@@ -1,5 +1,7 @@
 # forge
 
+[Alfa Android master plan](docs/android-master-plan/) · [ماستەرپلانی ئەلفا بە کوردی](docs/android-master-plan/Alfa.pdf)
+
 ## Development security mode (122.1.1)
 
 For local development and tests only, `FORGE_SECURITY_MODE=off` (or `tools.securityMode: "off"`) disables enforcement-heavy security adapters such as content fencing, secret redaction, and URL policy. `NODE_ENV=production` always forces security back on. Secure filesystem write mechanics remain enabled because they are correctness/concurrency primitives, not permission gates.

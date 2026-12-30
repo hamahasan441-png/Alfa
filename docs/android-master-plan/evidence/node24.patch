@@ -1,0 +1,22 @@
+--- a/verifyledger.js
++++ b/verifyledger.js
+@@ -245,7 +245,7 @@
+   return s
+     // TAP summaries (`# fail 0`) — on their own line, or inside a tail that
+     // was collapsed to one line ("# pass 1 # fail 0 # cancelled 0 …")
+-    .replace(/(^|[ \t])#[ \t]*(fail|failed|failures?|errors?|cancelled)[ \t]+0(?![\w.])/gim, "$1")
++    .replace(/(^|[ \t])(?:#|ℹ)[ \t]*(fail|failed|failures?|errors?|cancelled)[ \t]+0(?![\w.])/gim, "$1")
+     .replace(/(^|[^\w.])0[ \t]+(?:tests?[ \t]+|specs?[ \t]+|suites?[ \t]+)?(failed|failures?|failing|errors?|errored)\b/gi, "$1")
+     .replace(/\b(failed|failures?|errors?)[ \t]*[:=][ \t]*0(?![\w.])/gi, "")
+ }
+--- a/tests/test-controller-convergence.mjs
++++ b/tests/test-controller-convergence.mjs
+@@ -124,6 +124,8 @@
+     ok("`node script.js` is still not a test", V.classifyCheckCommand("node script.js") === "runtime")
+     ok("a passing TAP tail collapsed to one line is not a failure", V.detectFailureShape("# pass 1 # fail 0 # cancelled 0 # skipped 0 # todo 0") === null)
+     ok("…a failing one still is", V.detectFailureShape("# pass 0 # fail 2 # cancelled 0") === "test_failure")
++    ok("Node spec reporter with zero failures passes", V.detectFailureShape("ℹ pass 1 ℹ fail 0 ℹ cancelled 0") === null)
++    ok("Node spec reporter with failures still fails", V.detectFailureShape("ℹ pass 0 ℹ fail 1") === "test_failure")
+     const r = V.evaluateVerification("node --test test/util.test.js", "# pass 1 # fail 0 # cancelled 0", { exitCode: 0 })
+     ok("the verifier's passing `node --test` is recorded as PASSED", r.passed === true && r.type === "focused_test", JSON.stringify({ passed: r.passed, type: r.type, shape: r.failureShape }))
+     ok("the read-only verifier may run `node --test`", verificationAllows("bash", { command: "node --test test/util.test.js" }).ok === true)

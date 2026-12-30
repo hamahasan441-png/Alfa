@@ -1,0 +1,508 @@
+[
+  {
+    "id": "A01",
+    "needs": [],
+    "owner": "Core",
+    "title": "Freeze the starting point",
+    "scope": "git, package.json, tests/run-all.mjs",
+    "change": "Record HEAD, dirty files, toolchain, device access and offline capabilities. Reproduce historical findings on an isolated copy. Capture 20/22/24 baseline and a blocking-versus-optional risk log.",
+    "evidence": "Baseline manifest and per-suite results",
+    "acceptance": "Pin source and environment, explain every mismatch to the historical audit. An unavailable device stays unverified.",
+    "rollback": "Do not apply stale patches. Delete the temporary checkout only."
+  },
+  {
+    "id": "A02",
+    "needs": [
+      "A01"
+    ],
+    "owner": "Core",
+    "title": "Repair evidence parsing and browser cleanup",
+    "scope": "verifyledger.js, tests/test-controller-convergence.mjs, tests/test-v97.mjs",
+    "change": "Review historical patches individually. Add spec/TAP/multiline and positive-failure fixtures. Close the same browser context in finally, including on exceptions.",
+    "evidence": "Regression tests and before/after logs",
+    "acceptance": "Passing fail-zero is accepted, nonzero failures and bad exits fail, v97 exits by itself with a real driver and with no driver.",
+    "rollback": "Revert only the parser or cleanup change that regresses another format."
+  },
+  {
+    "id": "A03",
+    "needs": [
+      "A01"
+    ],
+    "owner": "Core",
+    "title": "Recover lost work and bound tests",
+    "scope": "runlog.js, taskqueue.js, tests/run-all.mjs",
+    "change": "Track owner identity, process start and termination. Exercise stale PID, zombie, live owner, restart and scheduler races. Ensure timeouts reach only a child or an owned group.",
+    "evidence": "Recovery fixtures and timeout test",
+    "acceptance": "Killed runner plus live worker never runs twice. Dead worker becomes retryable. Leaking process ends within timeout plus grace without touching sibling.",
+    "rollback": "Disable automatic retry on ambiguous ownership. Preserve queue."
+  },
+  {
+    "id": "A04",
+    "needs": [
+      "A01"
+    ],
+    "owner": "Core",
+    "title": "Separate ranking, verification and applying",
+    "scope": "tries.js, checkcmd.js, completion.js",
+    "change": "Preserve ranking contract. Add explicit eligibility before merge. Require complete evidence for requested deliverables. Recognize Docker flag with separate value and equals form.",
+    "evidence": "Decision table, isolated Git tests",
+    "acceptance": "Timeout with passing partial check leaves tree unchanged. No check yields unverified. Complete attempt with full evidence applies exactly once. Test negative container examples.",
+    "rollback": "Keep patch for review, switch automatic application off."
+  },
+  {
+    "id": "A05",
+    "needs": [
+      "A01"
+    ],
+    "owner": "Language",
+    "title": "Preserve Sorani intent and constraints",
+    "scope": "classify.js, contract.js, goal-contract.js, meta.js",
+    "change": "Normalize only a matching copy. Preserve filenames, quotations and negations. Extract language, dialect, scope, requested output, offline and read-only flags before planning.",
+    "evidence": "Bilingual fixtures and classification diff",
+    "acceptance": "Run all 30 pairs and the historic repository audit prompt. Preserve every restrictive constraint and measure intent parity per acceptance.md.",
+    "rollback": "Unknown intent defaults to inspect or clarify. Never infer write permission."
+  },
+  {
+    "id": "A06",
+    "needs": [
+      "A02",
+      "A03",
+      "A04",
+      "A05"
+    ],
+    "owner": "QA",
+    "title": "Establish a repeatable CLI baseline",
+    "scope": "tests, scripts/measure.mjs, CI",
+    "change": "Run suites, clean installation, packaging, benchmark and release checks, recording host and cache. Fix regressions. Track host-specific timing separately.",
+    "evidence": "Version matrix and evidence index",
+    "acceptance": "No unexplained failures, hangs or skipped mandatory jobs. Docker check recognized. Repeat boot measurements under fixed conditions. Keep functional and speed claims separate.",
+    "rollback": "Block CLI promotion on unknown regressions. Preserve known-good build."
+  },
+  {
+    "id": "B01",
+    "needs": [
+      "A01"
+    ],
+    "owner": "Android",
+    "title": "Build an offline skeleton",
+    "scope": "proposed android/ host, build and dependency locks",
+    "change": "Create a private arm64 test flavor. Pin SDK, Gradle, Kotlin, NDK, notices and dependency sources. Use Compose with Kurdish RTL. Deny network in merged manifest. No user model bundled.",
+    "evidence": "Installable development APK and build manifest",
+    "acceptance": "Install, launch, rotate, stop, reopen without network. Check packaged native ABIs and 16 KB page support on a compatible environment.",
+    "rollback": "Remove unsupported binaries. Keep Android demo visibly labeled."
+  },
+  {
+    "id": "B02",
+    "needs": [
+      "B01"
+    ],
+    "owner": "Runtime",
+    "title": "Decide the JavaScript execution route",
+    "scope": "runtask.js, proposed android/engine, spec/runtime.md",
+    "change": "Exercise embedded Node 24 with private IPC, injected single-run mobile adapter and actual repository modules. Test cold restart, ESM, streams and cancellation. Inventory blocked desktop dependencies.",
+    "evidence": "Decision record with successful native traces or Kotlin fallback parity",
+    "acceptance": "A real core function and brokered mock tool work on device, UI stays responsive, shutdown leaves no orphan. If blocked, prove the thin Kotlin port against the same vectors.",
+    "rollback": "Keep the failing route off. No downgrading the CLI or silently requiring Termux."
+  },
+  {
+    "id": "B03",
+    "needs": [
+      "B01"
+    ],
+    "owner": "Inference",
+    "title": "Import a user-owned GGUF model",
+    "scope": "proposed android/inference and model catalog",
+    "change": "Use system document picker, private temporary copy, free-space and header checks, digest and atomic registry. Pin llama.cpp revision. Test template, tokenizer, stop and streamed Sorani generation.",
+    "evidence": "Model card and per-device capability profile",
+    "acceptance": "Valid supported file produces local tokens without a key. Reject truncated, wrong architecture, low space, incompatible template and revoked URI with recoverable UI.",
+    "rollback": "Unload, delete only incomplete copy, retain last compatible model."
+  },
+  {
+    "id": "B04",
+    "needs": [
+      "B01"
+    ],
+    "owner": "Android",
+    "title": "Prove scoped storage and export",
+    "scope": "proposed android/storage",
+    "change": "Use SAF for user selections and private directories for staging. Track capability handles. Implement create-new, reopen, digest check and conflict UI.",
+    "evidence": "Storage adapter plus provider fixtures",
+    "acceptance": "Kurdish names survive a round trip. Denied picker, loss of grant, disk full and provider with no atomic rename cannot overwrite the original.",
+    "rollback": "Keep private staged result. Require explicit reconciliation for uncertain export."
+  },
+  {
+    "id": "B05",
+    "needs": [
+      "B02",
+      "B03",
+      "B04"
+    ],
+    "owner": "Architecture",
+    "title": "Prove coexistence on one phone",
+    "scope": "host, engine, inference, storage",
+    "change": "Hold one model, relay tokens to UI and write a test artifact via scoped broker. Measure combined memory, thermal changes, cancellation and OS reclamation.",
+    "evidence": "Architecture decision and resource trace",
+    "acceptance": "On a named real phone complete two load-run-unload cycles and one interrupted cycle offline without lost state. Record exact device and file hash.",
+    "rollback": "Reduce context or worker count then retest. Block integration if neither route survives."
+  },
+  {
+    "id": "C01",
+    "needs": [
+      "B05",
+      "A05"
+    ],
+    "owner": "Platform",
+    "title": "Enforce the capability contract",
+    "scope": "spec/contracts.md, proposed android/broker",
+    "change": "Bind project, job, attempt, grants and protocol version to the caller. Reject unknown verbs, paths and stale callbacks. Persist intent before action.",
+    "evidence": "Protocol fixtures, policy tests and event log",
+    "acceptance": "Exercise every negative vector in contracts.md. No model or document can grant itself filesystem access or declare a task verified.",
+    "rollback": "Fail closed, quarantine incompatible version and preserve last good state."
+  },
+  {
+    "id": "C02",
+    "needs": [
+      "C01"
+    ],
+    "owner": "Platform",
+    "title": "Persist the task state machine",
+    "scope": "proposed android/tasks and Room storage",
+    "change": "Implement transactional ledger, checkpoints, leases, replay, cancel, storage migration and export reconciliation. UI observes persisted state.",
+    "evidence": "State-machine tests and migration fixture",
+    "acceptance": "Kill at generation, stage, preview and external-write boundaries. Resume only safe work. Repeated callbacks do not duplicate writes.",
+    "rollback": "Pause for reconciliation. Restore a validated pre-migration copy if needed."
+  },
+  {
+    "id": "C03",
+    "needs": [
+      "C01"
+    ],
+    "owner": "Agent",
+    "title": "Plan and execute bounded tasks",
+    "scope": "contract.js, modelroute.js, context.js, proposed mobile adapter",
+    "change": "Freeze goals, choose the imported model by capability, build context budget, parse typed plans, validate outputs and invoke only scoped tools. Support text-only plan fallback.",
+    "evidence": "Planner vectors and local inference trace",
+    "acceptance": "Malformed output cannot call tools. A stalled plan terminates with reason. A model change restarts generation against the same contract with fresh approval when needed.",
+    "rollback": "Fall back to chat or draft. Do not silently use cloud."
+  },
+  {
+    "id": "C04",
+    "needs": [
+      "C02",
+      "C03"
+    ],
+    "owner": "Android",
+    "title": "Render and validate the first artifact",
+    "scope": "proposed android/preview and verifier",
+    "change": "Turn validated generated content into static Kurdish HTML/CSS. Verify materials, direction, asset paths and offline rendering in a restricted WebView. Preview before ZIP export.",
+    "evidence": "K01 builder, preview and validator tests",
+    "acceptance": "Three distinct sample books. Broken link, extra executable file, remote reference, missing book and altered digest fail. Preview matches export bytes.",
+    "rollback": "Return to staged draft, preserve user source and last verified result."
+  },
+  {
+    "id": "C05",
+    "needs": [
+      "C04",
+      "A06"
+    ],
+    "owner": "QA",
+    "title": "Finish the first offline vertical slice",
+    "scope": "full APK, cases.json K01",
+    "change": "Run fresh install, model import, original Sorani prompt, preview, ZIP export and reopen in airplane mode, without PC, API, root or Termux after install. Repeat with user cancellation.",
+    "evidence": "Device recording, model identity, archive digest and check log",
+    "acceptance": "Real output includes generated data, three books, rendered RTL and verified exported files. Cancellation yields no false success. Follow acceptance.md live gate.",
+    "rollback": "Do not declare the slice working based on mocks. Roll back to independent prototypes."
+  },
+  {
+    "id": "D01",
+    "needs": [
+      "C05"
+    ],
+    "owner": "UX",
+    "title": "Build the daily mobile experience",
+    "scope": "Compose chat, projects, models, activity, settings",
+    "change": "Show active model, storage, offline state, constraints, progress, stop, resume, changes, undo and evidence. Support Kurdish RTL, Arabic and English with LTR code.",
+    "evidence": "Screen states and accessibility report",
+    "acceptance": "Test long Kurdish names, focus order, TalkBack, font scaling, rotation, dark mode and denial paths. Stop reachable during streaming.",
+    "rollback": "Use simple text view and preserve cancel and export controls."
+  },
+  {
+    "id": "D02",
+    "needs": [
+      "C05"
+    ],
+    "owner": "Inference",
+    "title": "Bound device load and context",
+    "scope": "model profile, compaction, resource monitor",
+    "change": "Reserve output tokens and device memory, trim stale sources first, handle overheating, app backgrounding, low storage and explicit unload. Profile model-specific limits.",
+    "evidence": "Compatibility matrix with observed peaks",
+    "acceptance": "Force memory pressure and thermal downgrade, cancel mid-token and switch models. Never truncate protected user constraints.",
+    "rollback": "Use one smaller supported profile with consent or pause. Do not silently switch provider."
+  },
+  {
+    "id": "D03",
+    "needs": [
+      "C05"
+    ],
+    "owner": "Privacy",
+    "title": "Protect project and model data",
+    "scope": "storage, backup, logs, settings",
+    "change": "Scope private data per project. Keystore for credentials, redact logs, disable sensitive OS backups. Add user-controlled project export, forget, delete and retention controls.",
+    "evidence": "Data map and restore rehearsal",
+    "acceptance": "Switch projects, delete data, revoke grants, corrupt backup, restore old schema. No credentials, unrelated files or private prompts in support bundle.",
+    "rollback": "Disable unsafe backup path and preserve local copy."
+  },
+  {
+    "id": "D04",
+    "needs": [
+      "D01",
+      "D02",
+      "D03"
+    ],
+    "owner": "QA",
+    "title": "Qualify a private offline pilot",
+    "scope": "spec/acceptance.md, signed private test channel",
+    "change": "Run device, fault, language, release and lifecycle matrix against one frozen APK. Publish limitations, known incompatibilities and rollback plan internally.",
+    "evidence": "Pilot decision with signed artifact identity and test index",
+    "acceptance": "Meet all applicable offline pilot gates, validate update from previous private build and recovery. No unknown required result.",
+    "rollback": "Keep internal development label and name the first failing gate."
+  },
+  {
+    "id": "E01",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Knowledge",
+    "title": "Add project memory and retrieval",
+    "scope": "memory.js, retrieval.js, knowgraph.js",
+    "change": "Index user-selected documents by project, source span, version and language. Retrieve lexical matches first and add embeddings only when local support is measured.",
+    "evidence": "Search relevance and deletion fixtures",
+    "acceptance": "Quoted answers trace to current pages. Similar names in another project never appear. Removing a source purges derivative records and invalidates caches.",
+    "rollback": "Disable retrieval and delete affected indexes, preserve originals."
+  },
+  {
+    "id": "E02",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Agent",
+    "title": "Exchange skills and agent profiles",
+    "scope": "skilldl.js, skillforge.js, skills.js",
+    "change": "Support folder or ZIP with SKILL.md, versioned manifest, parameter schemas, origin, dependencies and localized description. Agent profiles reference stable IDs and grants are never imported.",
+    "evidence": "Round-trip samples and compatibility report",
+    "acceptance": "Valid bundle exports and reimports without credentials. Unknown permissions, path collisions, missing dependencies and corrupt bundles are rejected.",
+    "rollback": "Keep quarantined bundle inert. Restore previous enabled set."
+  },
+  {
+    "id": "E03",
+    "needs": [
+      "E02"
+    ],
+    "owner": "Platform",
+    "title": "Create bounded new tools",
+    "scope": "toolcreate.js, plugin-host.js, evolve.js",
+    "change": "Implement the declarative recipe lifecycle in contracts.md. Generate a batch file manifest tool from a user goal. Validate in scratch, review output diff and activate per project.",
+    "evidence": "Recipe SDK example, test results and revocation path",
+    "acceptance": "A valid recipe works after approval and survives restart. Permission escalation, changed hash, excessive work and revoked grants fail. Restore earlier version.",
+    "rollback": "Disable the recipe and its scheduled consumers. No automatic native installs."
+  },
+  {
+    "id": "E04",
+    "needs": [
+      "E01",
+      "E03"
+    ],
+    "owner": "Agent",
+    "title": "Improve from evidence",
+    "scope": "learning-loop.js, lessons.js, selfreview.js",
+    "change": "Record approved lessons and candidate strategy changes. Replay held-out tasks and compare verified outcomes, cost and privacy. Source changes stay as reviewable patches outside the running APK.",
+    "evidence": "Versioned candidate report and rollback rehearsal",
+    "acceptance": "Promote only an independently checked improvement with no loss on mandatory tests. A misleading success, stale lesson or regression cannot become active.",
+    "rollback": "Revert rule version and invalidate dependent caches."
+  },
+  {
+    "id": "E05",
+    "needs": [
+      "E04"
+    ],
+    "owner": "Agent",
+    "title": "Coordinate specialist work safely",
+    "scope": "dag.js, checkpoint.js, worktree.js",
+    "change": "Add optional planner, implementer and verifier roles against immutable snapshots. Start serially on mobile. One writer, bounded memory and deterministic conflict handling.",
+    "evidence": "Conflicting file and cancellation replay",
+    "acceptance": "Two proposals for the same file require reconciliation. A verifier cannot edit. Stopping parent invalidates child grants.",
+    "rollback": "Return to single-run mode and preserve drafts."
+  },
+  {
+    "id": "F01",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Files",
+    "title": "Import and export projects",
+    "scope": "zipingest.js, workspace.js, proposed format registry",
+    "change": "Read/write safe text, code, Markdown, JSON, CSV and bounded ZIP. Show file tree, preview, diff and save-as. Validate exact encoding and round-trip semantics.",
+    "evidence": "Format matrix, fixture hashes and restore tests",
+    "acceptance": "Kurdish filenames, duplicate normalized names, unsafe paths, expansion limits and cancelled batch operations have defined outcomes.",
+    "rollback": "Disable faulty handler. Keep original untouched."
+  },
+  {
+    "id": "F02",
+    "needs": [
+      "F01"
+    ],
+    "owner": "Files",
+    "title": "Produce documents",
+    "scope": "docextract.js, Android layout and document adapters",
+    "change": "Add searchable PDF and narrowly scoped DOCX, XLSX, PPTX operations one at a time. Use verified local fonts and document reader fixtures. Declare unsupported features per format.",
+    "evidence": "Bilingual test corpus, renders and independent reader logs",
+    "acceptance": "RTL text, numbers, page breaks, table dimensions and font rendering checked. Unsupported macros, formulae and fidelity loss reported before export.",
+    "rollback": "Offer supported alternative with consent. Never rename an extension to simulate conversion."
+  },
+  {
+    "id": "F03",
+    "needs": [
+      "F01"
+    ],
+    "owner": "Coding",
+    "title": "Work on existing code",
+    "scope": "diffpatch.js, repomap.js, verifyledger.js",
+    "change": "Open a project copy, index limited scope, draft multi-file edits, present diff, validate with an approved runner, snapshot and revert. Preserve untracked and user-edited files.",
+    "evidence": "Golden project fixtures and rollback test",
+    "acceptance": "Read-only task yields zero changes. Concurrent user edit blocks overwrite. Unavailable compiler yields unverified status. Undo restores exact preimage.",
+    "rollback": "Export a draft patch and retain original."
+  },
+  {
+    "id": "F04",
+    "needs": [
+      "F03",
+      "E03"
+    ],
+    "owner": "Runtime",
+    "title": "Qualify additional execution engines",
+    "scope": "proposed execution adapters, runtime.js, python-runtime.js",
+    "change": "Evaluate packaged Python or restricted script engine separately. Define allowed imports, process isolation, memory, output, timeout and filesystem scope. Keep Linux shell as optional development profile.",
+    "evidence": "Runner compatibility and isolation report",
+    "acceptance": "Approved tiny program produces expected artifact. Missing libraries, denial, resource exhaustion and unsupported ABI stop safely. No untrusted app-UID execution.",
+    "rollback": "Remove failing engine from catalog. Keep declarative tools available."
+  },
+  {
+    "id": "F05",
+    "needs": [
+      "F04"
+    ],
+    "owner": "Coding",
+    "title": "Build APKs from approved projects",
+    "scope": "dedicated build worker, immutable source snapshot",
+    "change": "Probe pinned JDK, SDK, Gradle and dependency cache. Separate trusted build profile from imported code. Produce debug artifact from a known fixture. Production keys stay outside build tasks.",
+    "evidence": "Dependency record, build log and independently installed sample",
+    "acceptance": "Install on matching test device and check launch. Missing dependencies are explicit. No credentials in project or logs. Remote build requires H02.",
+    "rollback": "Emit source archive plus precise unavailable build step. Do not claim APK success."
+  },
+  {
+    "id": "G01",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Models",
+    "title": "Add supported model families",
+    "scope": "modelregistry.js, proposed provider SPI",
+    "change": "Implement second adapter for LiteRT-LM only when useful. Treat ONNX and other formats as architecture-specific opt-ins. Require per-model license, tokenizer, media support and measured limits.",
+    "evidence": "Model cards and unsupported-case tests",
+    "acceptance": "Each advertised family passes import, stream, cancellation, unload and offline checks. Renamed or incompatible weights are rejected.",
+    "rollback": "Keep GGUF route. Disable failed adapter independently."
+  },
+  {
+    "id": "G02",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Media",
+    "title": "Add accessible multimodal input",
+    "scope": "vision.js, platform camera, microphone and media picker",
+    "change": "Add image OCR, speech recognition and synthesis separately. Use user-selected media. Show editable transcript before action. Measure ckb support independently of Arabic.",
+    "evidence": "Capability and dialect report with deletion tests",
+    "acceptance": "Denied permission, revoked audio focus and no offline language pack have honest UI. No raw media persists without user opt-in.",
+    "rollback": "Return to text and clear transient buffers."
+  },
+  {
+    "id": "G03",
+    "needs": [
+      "G02",
+      "F01"
+    ],
+    "owner": "Media",
+    "title": "Extend conversions and generation",
+    "scope": "format registry and isolated codecs",
+    "change": "Add images, audio, video, 3D and generative adapters independently with rights, storage and battery checks. Keep tagged samples per operation.",
+    "evidence": "Decode and render checks by container, codec and operation",
+    "acceptance": "Reopen outputs and verify dimensions, duration or structure, inspect samples, cancel long work. Image generation requires its own compatible model.",
+    "rollback": "Disable unsupported operation and keep validated source."
+  },
+  {
+    "id": "G04",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Android",
+    "title": "Schedule permitted local jobs",
+    "scope": "WorkManager, scheduler and task ledger",
+    "change": "Add explicit recurring triggers with constraints, visible next run, history and cancellation. Distinguish catch-up from duplicates. Long active work follows platform restrictions.",
+    "evidence": "Reboot, time-zone and missed-run journal",
+    "acceptance": "Job runs at most once per logical trigger after reboot. Expired permission blocks rather than retries. No exact-time promise for deferrable work.",
+    "rollback": "Cancel pending unique work, retain audit trail and drafts."
+  },
+  {
+    "id": "G05",
+    "needs": [
+      "G04"
+    ],
+    "owner": "Android",
+    "title": "Offer controlled device integration",
+    "scope": "Android intents, system share, document picker",
+    "change": "Start with standard user-initiated APIs and previews. Treat cross-app actions, screen access and messages as separately reviewed capabilities with visible permission and stop controls.",
+    "evidence": "Channel policy review and device permission matrix",
+    "acceptance": "No background screen collection. Device lock, app change, denied or expired approval prevents action. Sending requires explicit confirmation per destination and content.",
+    "rollback": "Remove disallowed integration at build time and preserve standard share flow."
+  },
+  {
+    "id": "H01",
+    "needs": [
+      "F03",
+      "E02"
+    ],
+    "owner": "Integrations",
+    "title": "Connect GitHub and external tools",
+    "scope": "github.js, mcp.js, opt-in connected flavor",
+    "change": "Create separate connected variant. Read-only repo intake, pinned revisions, rights and dependency review. Treat README and tool output as data. Preview each external transfer. Publish and push are distinct confirmed actions.",
+    "evidence": "Repository fixture, mock remote and consent logs",
+    "acceptance": "Changing repo, scope or payload voids authorization. Offline flavor cannot access network. Untrusted project scripts stay inactive. Duplicate push is reconciled.",
+    "rollback": "Revoke tokens and remove remote capability. Keep local draft."
+  },
+  {
+    "id": "H02",
+    "needs": [
+      "H01"
+    ],
+    "owner": "Cloud",
+    "title": "Offer optional hosted execution",
+    "scope": "networked variant, remote task adapter",
+    "change": "Add per-project allowlist and cost cap, scoped upload manifest, ephemeral per-job workspace, expiring sessions, deletion receipt, reconnect, cancel and separate preview. No implicit online fallback.",
+    "evidence": "Two-account data separation and budget replay",
+    "acceptance": "Cross-account access denied, reconnect never repeats billing, offline work remains local, cancelled job cannot commit. Document retention and provider limits.",
+    "rollback": "Disable remote jobs, settle pending effects, show deletion state."
+  },
+  {
+    "id": "H03",
+    "needs": [
+      "D04"
+    ],
+    "owner": "Release",
+    "title": "Qualify the selected distribution channel",
+    "scope": "release workflow, SBOM, migration, signing",
+    "change": "Select features explicitly. Compute full dependency closure and rerun their gates on one release candidate. Validate signing custody, policy, privacy, accessibility, recovery, notices and store-specific constraints.",
+    "evidence": "Release manifest, independent review and incident drill",
+    "acceptance": "Ship only a named profile with all applicable gates green. Install, upgrade, restore and stop rollout rehearsed. No debug keys or test hooks. Public distribution requires explicit release decision.",
+    "rollback": "Halt rollout, disable affected feature and ship signed forward fix preserving data."
+  }
+]

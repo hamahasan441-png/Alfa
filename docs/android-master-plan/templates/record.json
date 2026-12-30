@@ -1,0 +1,13 @@
+{
+  "A01": {
+    "status": "ACTIVE",
+    "owner": "<implementer>",
+    "next": "Capture the repository baseline in a disposable copy",
+    "reason": "",
+    "revision": "",
+    "proof": [],
+    "reviewer": "",
+    "decision": "",
+    "unmet": ["Fresh baseline and reviewed evidence"]
+  }
+}

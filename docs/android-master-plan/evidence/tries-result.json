@@ -1,0 +1,36 @@
+{
+  "winner": 1,
+  "applied": {
+    "ok": true,
+    "applied": true,
+    "files": [
+      "answer"
+    ],
+    "reason": null,
+    "conflicts": []
+  },
+  "baseline": {
+    "ok": false,
+    "code": 1,
+    "output": "",
+    "ms": 2,
+    "timedOut": false
+  },
+  "agent": {
+    "status": "TIMED_OUT",
+    "exitCode": 1,
+    "steps": null,
+    "toolCalls": null,
+    "usage": null,
+    "costUsd": null,
+    "reason": null
+  },
+  "check": {
+    "ok": true,
+    "code": 0,
+    "output": "",
+    "ms": 1,
+    "timedOut": false
+  },
+  "docsWritten": false
+}
