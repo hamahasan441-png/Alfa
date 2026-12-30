@@ -20,11 +20,11 @@
  *
  * Zero dependencies — stdlib only.
  */
-import { spawn } from "node:child_process"
 import path from "node:path"
 import fs from "node:fs"
 import os from "node:os"
 import { fileURLToPath } from "node:url"
+import { runBounded } from "../procid.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -50,6 +50,7 @@ const suites = [
   ["alpha-core", "node", ["test-alpha-core.mjs"]],
   ["runmode", "node", ["test-runmode.mjs"]],
   ["taskqueue", "node", ["test-taskqueue.mjs"]],
+  ["process-owner", "node", ["test-process-owner.mjs"]],
   ["measure", "node", ["test-measure.mjs"]],
   ["chain", "node", ["test-chain.mjs"]],
   ["combine", "node", ["test-combine.mjs"]],
@@ -483,53 +484,40 @@ function run([label, cmd, args]) {
     // there (a flaky out-of-credits failure, and 94MB of test state in one
     // home). Each suite now gets its own home, removed when it ends.
     const suiteHome = fs.mkdtempSync(path.join(os.tmpdir(), `forge-suite-${label.replace(/[^\w-]/g, "_")}-`))
-    const child = spawn(cmd, args, {
-      cwd: here,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, FORGE_HOME: suiteHome, FORGE_TEST_SUITE_HOME: suiteHome },
-    })
-    child.on("close", () => { try { fs.rmSync(suiteHome, { recursive: true, force: true }) } catch { /* best effort */ } })
+    const collect = (chunk) => { buf += String(chunk) }
     // A suite that leaks a handle can otherwise hold the whole runner open
     // forever. Bound each child so npm test reports a concrete failure instead
     // of becoming an apparent hang. The e2e/cleanroom suites are intentionally
     // given a longer budget because they are real integration runs.
-    const timeoutMs = suiteTimeoutMs({ command: cmd })
-    let timedOut = false
-    const timer = setTimeout(() => {
-      timedOut = true
-      const signalGroup = (signal) => {
-        try {
-          if (process.platform !== "win32" && child.pid) process.kill(-child.pid, signal)
-          else child.kill(signal)
-        } catch {}
-      }
-      signalGroup("SIGTERM")
-      setTimeout(() => signalGroup("SIGKILL"), 2000).unref()
-    }, timeoutMs)
-    timer.unref()
+    //
+    // The bound is real since procid.runBounded: the suite leads its own
+    // process group, so the timeout reaches what the suite started (a browser,
+    // a mock server) and never a suite running beside it. The old code signalled
+    // a group the child did not lead: the signal went nowhere and the suite ran on.
+    //
     // v89 perf: output is buffered and printed only when a suite FAILS (full
     // output + GitHub annotation) — with the parallel pool, live interleaved
     // forwarding from 4+ suites was unreadable. The summary table is unchanged.
-    const collect = (chunk) => { buf += String(chunk) }
-    child.stdout?.on("data", collect)
-    child.stderr?.on("data", collect)
-    child.on("error", (e) => {
-      clearTimeout(timer)
-      console.log(`\x1b[31m  cannot launch ${cmd}: ${e.message}\x1b[0m`)
-      resolve({ label, ok: false, ms: Date.now() - t0, output: buf })
-    })
-    child.on("close", (code) => {
-      clearTimeout(timer)
-      const ok = !timedOut && code === 0
+    const timeoutMs = suiteTimeoutMs({ command: cmd })
+    runBounded(cmd, args, {
+      cwd: here, timeoutMs, onData: collect,
+      env: { ...process.env, FORGE_HOME: suiteHome, FORGE_TEST_SUITE_HOME: suiteHome },
+    }).then((r) => {
+      try { fs.rmSync(suiteHome, { recursive: true, force: true }) } catch { /* best effort */ }
+      if (r.error) console.log(`\x1b[31m  cannot launch ${cmd}: ${r.error}\x1b[0m`)
+      const ok = !r.error && !r.timedOut && r.code === 0
       if (!ok) {
-        if (timedOut) buf += `\nFORGE_TEST_TIMEOUT: ${timeoutMs}ms\n`
+        if (r.timedOut) buf += `\nFORGE_TEST_TIMEOUT: ${timeoutMs}ms\n`
         process.stdout.write(buf)
         annotate(label, buf)
       }
-      resolve({ label, ok, ms: Date.now() - t0, output: buf })
+      resolve({ label, ok, ms: Date.now() - t0, output: buf, leaked: r.leaked })
     })
   })
 }
+// Suites lead their own process groups, so Ctrl+C no longer reaches them by
+// itself: leaving is what ends them (runBounded's exit hook).
+for (const [sig, n] of [["SIGINT", 2], ["SIGTERM", 15], ["SIGHUP", 1]]) process.once(sig, () => process.exit(128 + n))
 
 // v89 perf: the node suites run through a worker pool — they are independent
 // (per-suite mkdtemp FORGE_HOME — set by run() since v171, ephemeral ports, no
@@ -591,7 +579,7 @@ let failed = 0
 for (const r of results) {
   const tag = r.ok === null ? "\x1b[33mSKIP\x1b[0m" : r.ok ? "\x1b[32mPASS\x1b[0m" : "\x1b[31mFAIL\x1b[0m"
   if (r.ok === false) failed++
-  console.log(`  ${tag}  ${r.label.padEnd(11)} ${fmt(r.ms)}`)
+  console.log(`  ${tag}  ${r.label.padEnd(11)} ${fmt(r.ms)}${r.leaked ? "  (left processes running; ended)" : ""}`)
 }
 console.log("─".repeat(48))
 if (failed) {

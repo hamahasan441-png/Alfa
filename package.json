@@ -156,6 +156,7 @@
     "plugintel.js",
     "playbooks.js",
     "prediction.js",
+    "procid.js",
     "profile.js",
     "projectkey.js",
     "promote.js",

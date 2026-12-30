@@ -38,6 +38,7 @@ import { lazyExport, loadBuiltin } from "./lazybuiltin.js"
 const execFileSync = lazyExport("child_process", "execFileSync") // loaded on first use (lazybuiltin.js)
 import { parseListeningPorts } from "./runtime.js"
 import { projectDir } from "./memory.js"
+import { processBirth } from "./procid.js"
 
 const MAX_EVIDENCE = 120
 const MAX_LEDGER = 32
@@ -274,15 +275,6 @@ function saveLedger(cwd, data) {
   try { fs.writeFileSync(ledgerPath(cwd), JSON.stringify(data, null, 1), "utf8") } catch { /* best-effort */ }
 }
 
-/** /proc starttime (field 22) — the pid-reuse guard. null when unknown. */
-function procStarttime(pid) {
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8")
-    const rest = stat.slice(stat.lastIndexOf(")") + 2)
-    return Number(rest.split(" ")[19]) || null
-  } catch { return null }
-}
-
 function pidAlive(pid) {
   try { process.kill(Number(pid), 0); return true } catch { return false }
 }
@@ -344,7 +336,7 @@ export function createRuntimeSession({ cwd = process.cwd(), mgr } = {}) {
     const led = loadLedger(root)
     const pid = res.entry.pid ?? res.entry.child?.pid ?? null
     led.entries = led.entries.filter((e) => e.name !== id)
-    led.entries.push({ name: id, command: cmd, pid, pgid: pid, starttime: pid ? procStarttime(pid) : null, startedAt: Date.now(), source })
+    led.entries.push({ name: id, command: cmd, pid, pgid: pid, starttime: pid ? processBirth(pid) : null, startedAt: Date.now(), source })
     if (led.entries.length > MAX_LEDGER) led.entries.shift()
     saveLedger(root, led)
     record("process", `${phase} launched`, `${cmd} (from ${source})`, { pid, id })
@@ -457,7 +449,7 @@ export function createRuntimeSession({ cwd = process.cwd(), mgr } = {}) {
     let changed = false
     for (const e of led.entries) {
       const alive = e.pid ? pidAlive(e.pid) : false
-      const st = e.pid ? procStarttime(e.pid) : null
+      const st = e.pid ? processBirth(e.pid) : null
       if (alive && e.starttime != null && st != null && st !== e.starttime) {
         out.push({ name: e.name, pid: e.pid, verdict: "pid-reused", note: "pid exists but /proc starttime differs — NOT ours, never touched" })
         changed = true // drop the stale claim; we no longer own that pid
