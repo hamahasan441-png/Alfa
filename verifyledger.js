@@ -243,16 +243,40 @@ export const FAILURE_SHAPES = [
  */
 function withoutZeroCounts(s) {
   return s
-    // TAP summaries (`# fail 0`) — on their own line, or inside a tail that
-    // was collapsed to one line ("# pass 1 # fail 0 # cancelled 0 …")
-    .replace(/(^|[ \t])#[ \t]*(fail|failed|failures?|errors?|cancelled)[ \t]+0(?![\w.])/gim, "$1")
+    // TAP summaries (`# fail 0`) and node's spec reporter (`ℹ fail 0`) — on
+    // their own line, or inside a tail that was collapsed to one line
+    // ("# pass 1 # fail 0 # cancelled 0 …")
+    .replace(/(^|[ \t])[#ℹ][ \t]*(fail|failed|failures?|errors?|cancelled)[ \t]+0(?![\w.])/gim, "$1")
     .replace(/(^|[^\w.])0[ \t]+(?:tests?[ \t]+|specs?[ \t]+|suites?[ \t]+)?(failed|failures?|failing|errors?|errored)\b/gi, "$1")
     .replace(/\b(failed|failures?|errors?)[ \t]*[:=][ \t]*0(?![\w.])/gi, "")
 }
 
+const ANSI_SGR = /\x1b\[[0-9;]*m/g
+
+/**
+ * The NAME of a passing test is not a failure: "✔ rejects a failed login"
+ * matched `\bfailed\b` and turned a green run red. Only a whole line that
+ * reports ONE pass is dropped — a line that also carries a failing mark, a
+ * summary mark or a non-zero failure count (a tail collapsed to one line) is
+ * kept and judged like everything else. TAP repeats the name in its
+ * "# Subtest:" header, which reports no result at all.
+ */
+function withoutPassedNames(s) {
+  const seen = new Set()
+  const passed = /^\s*(?:[✔✓]\s|ok\s+\d+\b)/
+  const mixed = /[✗✘✖ℹ#]|\bnot ok\b|[✔✓].*[✔✓]|\b[1-9]\d*\s+(?:tests?\s+|specs?\s+)?(?:failed|failures?|failing|errors?)\b/
+  const lines = s.split("\n").filter((l) => {
+    if (!passed.test(l) || mixed.test(l)) return true
+    const tap = /^\s*ok\s+\d+\s+-?\s*(.*)$/.exec(l)
+    if (tap) seen.add(tap[1].trim())
+    return false
+  })
+  return lines.filter((l) => { const m = /^\s*# Subtest: (.*)$/.exec(l); return !(m && seen.has(m[1].trim())) }).join("\n")
+}
+
 /** Classify a result string when the exit status is unknown. */
 export function detectFailureShape(text = "") {
-  const out = withoutZeroCounts(String(text ?? ""))
+  const out = withoutZeroCounts(withoutPassedNames(String(text ?? "").replace(ANSI_SGR, "")))
   for (const shape of FAILURE_SHAPES) {
     if (shape.test.test(out)) return shape.kind
   }
