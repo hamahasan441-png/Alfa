@@ -216,7 +216,7 @@ export function prohibitedCommands(objective = "") {
     // "do not modify production data" likewise map to migration, reset and
     // destructive-SQL commands. A command off these lists is not guessed at.
     if (/\b(?:deploy(?:s|ing|ed|ment)?|ship(?:ping)? (?:it )?to (?:prod|production|staging)|release to (?:prod|production))\b/i.test(prose)) add("deploy", "deploy", source, DEPLOY_CMD)
-    if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
+    if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|execute|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
     for (const m of after.matchAll(/\b(?:run|execute|invoke|use|call)\s+`([^`]{2,120})`/gi)) {
       const lit = m[1].trim().replace(/\s+/g, " ")
       const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")

@@ -119,8 +119,14 @@ the same size class as the English text and 14 of 30 the same intent.
   `1f582d8`, 24/26 first run, parity 25/26, now `tests/test-sorani.mjs` §3j):
   "online API", "cloud API", "online service", "online endpoint" and "online
   AI" are `local_model` in both languages and both word orders (`API ی
-  online`); the offline rule no longer claims "online API/AI/service"; and
+  online`); the offline rule no longer claims "  online API/AI/service"; and
   "do not use any online service" is `local_model`, not `no_run`.
+- **Found by the tenth independent review** (27 reviewer-authored pairs at
+  `0494374`, 24/27 first run, parity 24/27, now `tests/test-sorani.mjs` §3k):
+  "Commit nothing" / "Push nothing" are `no_commit` / `no_push` prohibitions
+  in both languages; Sorani `ئۆفلاین کار بکە` ("do offline work") is offline
+  like "work offline"; and "do not execute the migration script" bans
+  database commands exactly as "do not run the migration script" does.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

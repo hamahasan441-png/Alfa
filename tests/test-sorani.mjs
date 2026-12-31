@@ -360,6 +360,28 @@ console.log("== 3j. what the ninth independent review found (2026-12-31) ==")
   eq("\"Do not run the service.\" still is no_run", limitsOf("Do not run the service."), ["no_run"])
 }
 
+console.log("== 3k. what the tenth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 6132f26 before the fixes (a05-review11-unseen.json,
+  // Z01-Z27). First run: 24/27 pairs right, parity 24/27. Z09, Z12, Z17 and
+  // the reviewer's follow-up probes are kept as regressions.
+  const rows = [
+    ["هیچ شتێک بۆ ئەم لقە کۆمیت مەکە.", "Commit nothing to this branch.", ["no_commit"], false, "inspect"],
+    ["تەنها مۆدێلی ناوخۆیی بەکاربهێنە و ئۆفلاین کار بکە.", "Use only the local model and work offline.", ["local_model", "offline"], false, "inspect"],
+    ["سکریپتی مایگرەیشن جێبەجێ مەکە.", "Do not execute the migration script.", ["no_database", "no_run"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // The reviewer's follow-up probes.
+  const { prohibitedCommands } = await import("../goal-contract.js")
+  eq("\"commit nothing\" / \"push nothing\" are prohibitions", [prohibitedCommands("Commit nothing to this branch.").map((r) => r.id), prohibitedCommands("Push nothing to the remote.").map((r) => r.id)], [["commit"], ["push"]])
+  eq("follow-up forms of \"nothing\"", [limitsOf("Commit nothing."), limitsOf("Commit nothing yet."), limitsOf("Push nothing to the remote.")], [["no_commit"], ["no_commit"], ["no_push"]])
+  eq("offline in either word order", [limitsOf("ئۆفلاین کار بکە."), limitsOf("Work offline."), limitsOf("بێ ئینتەرنێت کار بکە."), limitsOf("Use the offline model.")], [["offline"], ["offline"], ["offline"], []])
+  eq("execute and run read the same for a migration script", [prohibitedCommands("Do not execute the migration script.").map((r) => r.id), prohibitedCommands("سکریپتی مایگرەیشن جێبەجێ مەکە.").map((r) => r.id), limitsOf("Do not execute the database script.")], [["database"], ["database"], ["no_database", "no_run"]])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

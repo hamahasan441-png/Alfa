@@ -47,7 +47,7 @@ export function plainNegation(s) {
   return String(s ?? "")
     .replace(/\b(?:i (?:will not|won't|do not|don't) (?:let|allow|want) you(?: to)?|you (?:may not|are not allowed to|aren't allowed to|are not to|cannot|can't))\s+/gi, "do not ")
     .replace(/\b(change|modify|edit|touch|write|create|delete|remove|run|execute|install|send|export|read|open|use|add|make)\s+(?:no|zero)\s+(\w+)/gi, "do not $1 any $2")
-    .replace(/\b(change|modify|edit|touch|write|delete|remove|run|install|send|export)\s+nothing\b/gi, "do not $1 anything")
+    .replace(/\b(change|modify|edit|touch|write|delete|remove|run|execute|install|send|export|commit|push|merge|publish|deploy|upload|share|add|create|apply)\s+nothing\b/gi, "do not $1 anything")
     .replace(/\b(?:leave|keep)\s+((?:the|my|all|that|this|every)?\s*[^.,;!?]{0,60}?)\s+(?:unchanged|untouched|alone|as (?:it )?is|intact|as they are)\b/gi, "do not change $1")
     .replace(/\bexclude\b/gi, "do not include")
     .replace(/(^|[.,;!]\s*|\b(?:then|please|just)\s+)do nothing(?=(?:\s+(?:else|more|yet|now|for now|at all))?\s*(?:[.,;!]|$))/gi, "$1do not do anything")
@@ -87,7 +87,7 @@ const RULES = [
 /** id → "must not <label>", for the intent card. */
 export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), no_run_it: "run it", local_model: "use an online model", wait_approval: "start before you approve" })
 const labelOf = (id) => LIMIT_LABELS[id]
-const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,3}(?:internet|network|net\b|connection|web)\b/i
+const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|\boffline\s+(?:work|tasks?|mode|use|build|run)\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,3}(?:internet|network|net\b|connection|web)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
 const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|apis?|services?|endpoints?|llms?)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
