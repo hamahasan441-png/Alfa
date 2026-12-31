@@ -2093,25 +2093,27 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         }
       } catch { /* the plan is still in the chat; saving is a convenience */ }
       const questions = planQuestions(plan)
+      const { detectRequestLanguage, foldSorani } = await import("./sorani.js")
+      const ckb = detectRequestLanguage(pb.objective).lang === "ckb" ||
+        questions.some((q) => detectRequestLanguage(q).lang === "ckb")
       if (questions.length) {
-        out(bold("Before starting, the plan needs you to decide:"))
+        out(bold(ckb ? "پێش دەستپێکردن بڕیار بدە" : "Before starting, the plan needs you to decide:"))
         questions.forEach((q, i) => out(`  ${i + 1}. ${q}`))
-        const a = await askUser(bold("your answer (Enter = start as planned, n = not now) › "))
-        if (a === null) { info("answer in the chat and /plan again — or /plan go to start as planned"); return }
-        if (/^n(o)?$/i.test(a.trim())) { info("plan kept — /plan go starts it"); return }
-        if (a.trim()) {
-          messages.push({ role: "user", content: a.trim() })
-          persist()
-          pb = planningBrief({ line, messages })
-          continue
+        const a = await askUser(bold(ckb ? "وەڵامت (Enter بۆ دواخستن) › " : "your answer (Enter = not now) › "))
+        // Silence on an unresolved question cannot approve execution.
+        if (!a?.trim() || /^n(o)?$/i.test(a.trim()) || /^(?:نەخیر|نەخیرە|ئیستا نا|نا)$/.test(foldSorani(a.trim()))) {
+          info(ckb ? "پلان هەڵگیرا. وەڵام بدەرەوە و /plan دووبارە بکەوە." : "plan kept — answer in the chat and /plan again")
+          return
         }
-        await startApprovedPlan()
-        return
+        messages.push({ role: "user", content: a.trim() })
+        persist()
+        pb = planningBrief({ line, messages })
+        continue
       }
-      const a = await askUser(bold("start this plan now? [Y/n] "))
-      if (a === null) { info("start it with /plan go — or keep chatting and /plan again to revise it"); return }
-      if (!a.trim() || /^y(es)?$/i.test(a.trim())) { await startApprovedPlan(); return }
-      info("plan kept — keep chatting and /plan again to revise it, or /plan go to start it")
+      const a = await askUser(bold(ckb ? "ئێستا دەست بە پلانەکە بکەم؟ [بەڵێ/نەخێر] " : "start this plan now? [Y/n] "))
+      if (a === null) { info(ckb ? "بە /plan go دەست پێ بکە یان بە /plan پلانی نوێ دروست بکە." : "start it with /plan go — or keep chatting and /plan again to revise it"); return }
+      if ((!ckb && !a.trim()) || /^y(es)?$/i.test(a.trim()) || foldSorani(a.trim()) === "بەلی") { await startApprovedPlan(); return }
+      info(ckb ? "پلان هەڵگیرا. بۆ پێداچوونەوە /plan بنووسە." : "plan kept — keep chatting and /plan again to revise it, or /plan go to start it")
       return
     }
     info(`asked ${PLAN_ROUNDS} rounds of questions — /plan go starts the latest plan, or /plan again`)
