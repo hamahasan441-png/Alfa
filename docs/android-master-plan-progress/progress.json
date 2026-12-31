@@ -147,6 +147,10 @@
         {
           "path": "proof/a04-a05-host.md",
           "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
+        },
+        {
+          "path": "proof/k09-routing-followup.md",
+          "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
         }
       ],
       "reviewer": "",
@@ -181,6 +185,10 @@
         {
           "path": "proof/a06-integration.md",
           "sha256": "c39515c94ff29a83f5c7fcdeea85e65d77572ace5ed495c5e2b63904d3e9130f"
+        },
+        {
+          "path": "proof/k09-routing-followup.md",
+          "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
         }
       ],
       "reviewer": "",

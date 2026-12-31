@@ -25,3 +25,5 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 - [A04 and A05 changes and controls](proof/a04-a05-host.md)
 - [A06 suite failures, reruns and open K09 benchmark](proof/a06-integration.md)
 - [B01 build, hashes and outstanding device gate](proof/b01-host.md)
+
+- [K09 routing, executor gate and benchmark follow-up](proof/k09-routing-followup.md)
