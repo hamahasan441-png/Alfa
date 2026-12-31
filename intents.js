@@ -23,7 +23,7 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\b(?:mean|cause[ds]?|reason)\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed|ing)?\b/
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\b(?:mean|cause[ds]?|reason)\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed|ing)?\b|\bwhy\b[^.!?]{0,40}\b(?:crash(?:es|ed|ing)?|broken|broke|stop(?:s|ped)? working|not working|doesn'?t work)\b/
 // "Thanks, that fixed the bug." is a remark about the last run, not a request
 const ACK = /^\s*(?:thanks|thank you|thankyou|thx|cheers)\b[^.!?]{0,80}\b(?:fixed|solved|resolved|works?|working|helped|done)\b[^.!?]*[.!]?\s*$/i
 const SIGNALS = [

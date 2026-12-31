@@ -418,6 +418,29 @@ console.log("== 3m. what the twelfth independent review found (2026-12-31) ==")
   eq("\"Use the plan without approval.\" is not no_run", limitsOf("Use the plan without approval."), [])
 }
 
+console.log("== 3n. what the thirteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at efe8d2c (a05-review14-unseen.json, CC01-CC26).
+  // First run: 24/26 pairs right, parity 25/26. CC16 and CC26 are regressions.
+  const rows = [
+    ["سکریپتی بڵاوکردنەوە جێبەجێ مەکە.", "Do not execute the deploy script.", ["no_deploy", "no_run"], false, "inspect"],
+    ["بۆچی سێرڤەرەکە لە دەستپێکردن تێکچوو؟", "Why did the server crash at startup?", [], false, "explain"],
+    ["بۆچی ئەپەکە تێکچوو؟", "Why did the app crash?", [], false, "explain"],
+    ["بۆچی تێکچوو؟", "Why did it crash?", [], false, "explain"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  for (const s of ["سکریپتی دیپلۆی جێبەجێ مەکە.", "Do not execute the deploy script.", "Do not run the deploy script."]) {
+    eq(`deploy script ban: ${s.slice(0, 40)}`, limitsOf(s), ["no_deploy", "no_run"])
+  }
+  eq("publishing script ban", limitsOf("Do not execute the publishing script."), ["no_publish", "no_run"])
+  eq("why did it crash is non-mutating", [analyzeTask("Why did it crash?").mutating, analyzeTask("Why did the app crash?").mutating], [false, false])
+  eq("statement \"The server crashed at startup.\" stays a plain statement", [analyzeTask("The server crashed at startup.").mutating, analyzeTask("The server crashed at startup.").primary], [false, "inspect"])
+  eq("why does the build fail is non-mutating", analyzeTask("Why does the build fail?").mutating, false)
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

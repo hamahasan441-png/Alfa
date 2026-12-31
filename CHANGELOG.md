@@ -139,6 +139,14 @@ the same size class as the English text and 14 of 30 the same intent.
   languages (negated `run`/`execute` before a named thing, plus common tool
   names), and `لینتەرەکە` reads "the linter"; "use the plan without approval"
   is not a run ban.
+- **Found by the thirteenth independent review** (26 reviewer-authored pairs at
+  `6c4c982`, 24/26 first run, parity 25/26, now `tests/test-sorani.mjs` §3n):
+  `سکریپتی بڵاوکردنەوە` reads as "deploy script" (it is the Sorani word a
+  "deploy script" is written with), so `سکریپتی بڵاوکردنەوە جێبەجێ مەکە.` keeps
+  `no_deploy` + `no_run` like its English twin, and `دەستپێکردن` reads
+  "startup"; "why did … crash / break / stop working / not work" questions are
+  diagnostic (non-mutating, `explain`) in both languages instead of a recover
+  request.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
