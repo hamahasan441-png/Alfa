@@ -10,6 +10,7 @@
  * classifyTask() is the Ω API (MICRO…ARCHITECTURAL) plus the strategy the
  * meta controller actually executes.
  */
+import { matchingCopy } from "./sorani.js"
 export const TASK_CLASS = {
   MICRO: "MICRO",
   SMALL: "SMALL",
@@ -28,7 +29,7 @@ export const ALL_CLASSES = Object.values(TASK_CLASS)
  * This does not change that scorer. Callers that pick a workflow use it.
  */
 export function repositoryAuditDeliverable(task) {
-  const t = String(task ?? "").toLowerCase()
+  const t = matchingCopy(task).toLowerCase()
   const audit = /\baudit\w*\b/.test(t) || /\bcode\s*review\b/.test(t)
   const whole = /\b(?:repo|repository|codebase|github)\b/.test(t)
   const doc = /\b(?:pdf|report)\b/.test(t)
@@ -75,7 +76,7 @@ const MICRO_STRONG = [
  * updating tests/test-effort.mjs. Returns trivial|simple|moderate|complex|critical.
  */
 export function classifyTaskComplexity(task) {
-  const t = String(task ?? "").toLowerCase()
+  const t = matchingCopy(task).toLowerCase()
   const words = t.split(/\s+/).length
   let score = 0
   if (words > 12) score++
@@ -189,7 +190,7 @@ export function classifyTask(task, opts = {}) {
   }
   const legacy = classifyTaskComplexity(text)
   let klass = CLASS_OF_LEGACY[legacy] || TASK_CLASS.MEDIUM
-  const t = text.toLowerCase()
+  const t = matchingCopy(text).toLowerCase()
   const signals = []
   for (const s of TRIVIAL_SIGNALS) if (t.includes(s)) signals.push(`trivial:${s}`)
   for (const s of COMPLEX_SIGNALS) if (t.includes(s)) signals.push(`complex:${s}`)

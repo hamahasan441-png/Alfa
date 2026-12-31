@@ -25,6 +25,7 @@
  * Pure: no I/O, no imports beyond the classifier. The caller prints `why`.
  */
 import { classifyTask, TASK_CLASS } from "./classify.js"
+import { matchingCopy } from "./sorani.js"
 
 export const RUN_MODE = Object.freeze({ SINGLE: "single", META: "meta" })
 
@@ -87,7 +88,7 @@ const MICRO_TEXT = /\b(typo|one line|explain|what is|summari[sz]e|rename this)\b
 const FILE_TOKEN = /[\w.-]+\/[\w./-]+|\b[\w-]+\.(?:js|mjs|ts|tsx|jsx|py|go|rs|java|kt|rb|css|html|json|ya?ml|md)\b/g
 
 export function scopeOf(task, klass) {
-  const t = String(task ?? "")
+  const t = matchingCopy(task)
   if (klass !== "SMALL" || MICRO_TEXT.test(t)) return { class: klass, bumped: false, why: null }
   const files = new Set(t.match(FILE_TOKEN) ?? [])
   const deliverables = t.split(/\b(?:and then|then|and also|also|plus)\b|[;\n]|,\s*(?=(?:add|build|create|implement|fix|update|write|remove|refactor)\b)/i).map((x) => x.trim()).filter((x) => x.split(/\s+/).length >= 2)

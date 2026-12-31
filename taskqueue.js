@@ -40,7 +40,7 @@ import { spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { projectDir } from "./memory.js"
 import { writeStateFile, withStateFileLock, quarantineCorruptFile } from "./securefs.js"
-import { ownerAlive, processBirth } from "./procid.js"
+import { ownerAlive, birthMark } from "./procid.js"
 
 export const QUEUE_SCHEMA = 1
 export const MAX_QUEUE_ITEMS = 200
@@ -230,7 +230,7 @@ export function claimWorkerItem({ env = process.env, pid = process.pid } = {}) {
   return tx(c.file, (q) => {
     const it = q.items.find((x) => x.id === c.id)
     if (!it || it.status !== ITEM_STATUS.RUNNING || it.attempt !== c.attempt) return { ok: false, why: `queue item ${c.id} is no longer waiting for this agent (${it ? it.status : "removed"}) — not starting a second one` }
-    Object.assign(it, { agent_pid: pid, agent_birth: processBirth(pid) })
+    Object.assign(it, { agent_pid: pid, agent_birth: birthMark(pid) })
     return { ok: true, id: it.id }
   })
 }
@@ -361,7 +361,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
   reconcileQueue({ file: qf, alive })
   const claimed = tx(qf, (q) => {
     if (q.runner && q.runner.pid !== process.pid && alive(q.runner.pid, q.runner.birth)) return { ok: false, why: `another queue runner is already working here (pid ${q.runner.pid})` }
-    q.runner = { pid: process.pid, birth: processBirth(), started_at: Date.now(), parallel: width }
+    q.runner = { pid: process.pid, birth: birthMark(), started_at: Date.now(), parallel: width }
     return { ok: true }
   })
   if (!claimed.ok) return { ran: [], stopped: null, refused: claimed.why, parallel: width }
@@ -375,7 +375,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
     const i = q.items.findIndex((it) => it.status === ITEM_STATUS.PENDING && !(it.repo && busyRepos.has(it.repo.toLowerCase())))
     if (i < 0) return null
     const it = q.items[i]
-    Object.assign(it, { status: ITEM_STATUS.RUNNING, started_at: Date.now(), runner_pid: process.pid, runner_birth: processBirth(), agent_pid: undefined, agent_birth: undefined, attempt: crypto.randomBytes(8).toString("hex") })
+    Object.assign(it, { status: ITEM_STATUS.RUNNING, started_at: Date.now(), runner_pid: process.pid, runner_birth: birthMark(), agent_pid: undefined, agent_birth: undefined, attempt: crypto.randomBytes(8).toString("hex") })
     if (it.repo) busyRepos.add(it.repo.toLowerCase())
     return { item: { ...it }, position: i + 1, pending: q.items.filter((x) => x.status === ITEM_STATUS.PENDING).length }
   })
@@ -393,7 +393,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
       if (iso && !next.item.repo) prep = await iso.prepare(next.item)
       const onSpawn = (pid) => tx(qf, (q) => {
         const it = q.items.find((x) => x.id === next.item.id)
-        if (it && it.status === ITEM_STATUS.RUNNING && it.attempt === next.item.attempt) { it.agent_pid = pid; it.agent_birth = processBirth(pid) }
+        if (it && it.status === ITEM_STATUS.RUNNING && it.attempt === next.item.attempt) { it.agent_pid = pid; it.agent_birth = birthMark(pid) }
       })
       exit = await runItem(next.item, { resultFile, onSpawn, queueFile: qf, ...(prep?.cwd ? { cwd: prep.cwd } : {}) })
     } catch (e) { exit = { exitCode: null, error: String(e?.message ?? e) } }

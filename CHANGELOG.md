@@ -1,3 +1,38 @@
+## Unreleased (on top of 178.0.0) — a Sorani request is read like its English twin, and somebody else looks at the result
+
+Measured on the plan's 30 bilingual requests before this change: every
+restriction written in Sorani was missed (0 prohibitions found), 16 of 30 got
+the same size class as the English text and 14 of 30 the same intent.
+
+### Added
+- **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
+  user's text is never changed. All 30 pairs now keep the same enforced limits,
+  and at least 27 the same intent. On three sets written before they were run
+  the first results were 17/24, 9/20 and 10/18; the misses were then fixed, so
+  those sets are regression tests now and not a measure of unseen requests.
+- **A limit the user states is enforced** (`requestlimits.js`), in both
+  languages and with full access on: change nothing, leave the source alone, run
+  nothing, stay offline, delete nothing, do not export, do not read contents,
+  wait for my approval. Full access removes confirmation questions; it does not
+  overrule the user's own sentence.
+- **The intent card** (`intentcard.js`): when a Kurdish or Arabic-script request
+  has a part the rules cannot read, the model is asked once which limits it sets.
+  It can only add a limit, and only with a quote that stands in the request and
+  forbids something. Off: `agent.intentCard: false`.
+- **The independent critic** (`critic.js`): before a run that changed files may
+  finish, code looks for what was asked for and not done (a README, a test run),
+  and for more than a small edit one model question in a fresh context looks at
+  the request, the diff and the checks. A finding without a real quote is thrown
+  away; what is left goes back to the run once. `review.critic`: `true` |
+  `"always"` | `"rules"` (no model) | `false`; `review.criticModel` names another
+  model of the same provider. Cost: one model call for a medium or larger change.
+
+### Fixed
+- `Fix app.js without changing README.md` no longer protects `app.js` as well.
+- `do not delete anything` is no longer taken for a request to delete.
+- Every question asked in Sorani shared one decision key (`-`).
+- Search finds a Kurdish word in either keyboard spelling.
+
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
 Measured on main before this change, 13 realistic phrasings: forge

@@ -42,6 +42,8 @@
  * so it lives on the task record and in cognition.json.
  */
 import crypto from "node:crypto"
+import { glossSentences, hasArabicScript, matchingCopy } from "./sorani.js"
+import { plainNegation, requestLimits } from "./requestlimits.js"
 import { commandsIn, criterionKind } from "./combine.js"
 import { normalizeCommand } from "./checkcmd.js"
 
@@ -60,7 +62,7 @@ const MAX_ITEMS = 80, MAX_EVIDENCE = 40, MAX_DECISIONS = 40, MAX_STATE = 40
 const TEST_CMD_RE = /\b(?:test|tests|pytest|jest|vitest|mocha|ava|tap|spec|rspec|phpunit)\b/i
 const clean = (s, n = 300) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n)
 const STOP = new Set("the a an and or to of in on for with from that this is are be as it all do not must should can will it's its into by at we you i me my our please".split(" "))
-export const tokensOf = (s) => [...new Set(String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}_./-]+/gu, " ").split(/\s+/).filter((x) => x.length > 2 && !STOP.has(x)))]
+export const tokensOf = (s) => [...new Set(matchingCopy(s).toLowerCase().replace(/[^\p{L}\p{N}_./-]+/gu, " ").split(/\s+/).filter((x) => x.length > 2 && !STOP.has(x)))]
 const sentencesOf = (t) => String(t ?? "").split(/(?<=[.!?])\s+|\n+|;\s+/).map((x) => x.trim()).filter(Boolean)
 const PATH_RE = /(?:^|[\s`'"(])((?:[\w.-]+\/)*[\w.-]+\.(?:js|mjs|cjs|ts|tsx|jsx|py|go|rs|java|kt|rb|md|json|ya?ml|sh|toml|css|html))\b/g
 const pathsIn = (s) => [...new Set([...String(s ?? "").matchAll(PATH_RE)].map((m) => m[1]))]
@@ -88,11 +90,17 @@ const DEPENDENCY_RE = /\b(?:after|once|depends on|requires?|needs? .{1,30} first
 const RISK_RE = /\b(?:production|prod\b|migrat|delete|drop|irreversible|data loss|security|auth|payment|secret|credential|breaking change|public api)\w*/i
 const VAGUE_RE = /^\s*(?:make|improve|fix|clean ?up|optimi[sz]e|refactor|update|better|enhance|upgrade)\b[^.]{0,40}$|\b(?:make it (?:better|faster|nicer|work)|improve (?:it|things|performance|intelligence)|fix (?:it|memory|this|everything))\b/i
 const PROHIBIT_RE = /\b(?:do not|don'?t|never|must not|mustn'?t|without)\b[^.]{0,60}\b(?:change|modify|edit|touch|delete|remove|rewrite|alter|break|rename)\b/i
+// an instruction not to do something, whatever the verb: "do not run it", "but
+// don't push". At the start of a clause only — "the buttons do not work" is a symptom.
+const FORBID_RE = /(?:^|[,;:.]\s*|\b(?:and|but|then|please|only|you)\s+)(?:do not|don'?t|never|must not|mustn'?t)\s+(?!(?:know|work|think|see|have|understand|want|care|worry|forget|hesitate|need|let|like|appear|show up|match)\b)[a-z]+/i
 const ACCEPT_RE = /\b(?:make sure|ensure|so that|until|verify that|must pass|should pass|has to pass)\b/i
 const CONSTRAINT_RE = /\b(?:must|need(?:s)? to|has to|should|preserve|keep|only|without)\b/i
 const CHANGE_RE = /\b(?:fix|change|update|add|implement|refactor|rewrite|remove|delete|replace|migrate|build|create)\b/i
 const KEEP_RE = /\b(?:keep|preserve|do not (?:remove|change|touch|modify)|don'?t (?:remove|change|touch|modify)|must not (?:remove|change)|never (?:remove|change))\b\s+([^.;,]{2,60})/gi
 const DROP_RE = /\b(?:remove|delete|drop|replace|rewrite)\b\s+([^.;,]{2,60})/gi
+
+/** The copy without its "do not …" clauses: what is asked for, not what is ruled out. */
+const asksFor = (s) => plainNegation(s).replace(/\b(?:do not|don'?t|never|must not|mustn'?t|without)\b(?:[^.,;!?]|\.(?=\S))*?(?=$|[,;!?]|\.(?:\s|$)|\b(?:but|then)\b)/gi, " ")
 
 /**
  * One pass over the task text, seeded by what the existing extractors found.
@@ -106,7 +114,13 @@ export function deriveUnderstanding(task, { user = null, goal = null, context = 
   const text = clean(task, 4000)
   const items = []
   const add = (...a) => { const it = item(...a); if (it && !items.some((x) => x.kind === it.kind && x.text.toLowerCase() === it.text.toLowerCase())) items.push(it) }
-  const sentences = sentencesOf(text)
+  // matched in the words the rules know, recorded in the user's own
+  const rows = hasArabicScript(text) ? glossSentences(text) : sentencesOf(text).map((x) => ({ source: x, gloss: x }))
+  const copyOf = new Map(rows.map((r) => [r.source, plainNegation(r.gloss)]))
+  const sentences = [...copyOf.keys()]
+  const g = (s) => copyOf.get(s) ?? s
+  const copy = rows.map((r) => r.gloss).join(" ")
+  const forbids = (s) => PROHIBIT_RE.test(g(s)) || FORBID_RE.test(g(s))
 
   // what was said vs what is meant
   const hyps = Array.isArray(user?.intentHypotheses) ? user.intentHypotheses : []
@@ -117,53 +131,59 @@ export function deriveUnderstanding(task, { user = null, goal = null, context = 
     goal: inferredGoal || text,
     outcome: clean(user?.desiredOutcome || text, 400),
     hypotheses: hyps.slice(0, 5).map((h) => ({ meaning: clean(h.meaning || h.goal, 200), confidence: Number(h.confidence) || 0.5 })),
-    confidence: Number(user?.confidence) || (VAGUE_RE.test(text) ? 0.4 : 0.85),
+    confidence: Number(user?.confidence) || (VAGUE_RE.test(copy) ? 0.4 : 0.85),
     authority: user?.decisionAuthority ?? null,
   }
 
   // temporal: what is already done is context, not a request
   for (const s of sentences) {
-    if (PAST_RE.test(s)) add(UKIND.CONTEXT, s, UTYPE.EXPLICIT, { temporal: TEMPORAL.PAST, source: "task (past tense — already done, not a request)" })
-    else if (CONTINUE_RE.test(s)) add(UKIND.CONTEXT, s, UTYPE.EXPLICIT, { temporal: TEMPORAL.CONTINUE, source: "task (continue — preserve earlier work)" })
+    if (PAST_RE.test(g(s))) add(UKIND.CONTEXT, s, UTYPE.EXPLICIT, { temporal: TEMPORAL.PAST, source: "task (past tense — already done, not a request)" })
+    else if (CONTINUE_RE.test(g(s))) add(UKIND.CONTEXT, s, UTYPE.EXPLICIT, { temporal: TEMPORAL.CONTINUE, source: "task (continue — preserve earlier work)" })
   }
-  const isPast = (s) => PAST_RE.test(s)
+  const isPast = (s) => PAST_RE.test(g(s))
 
   // explicit, per sentence. The goal contract's own lists seed what a
   // sentence scan misses, but its clause splitter cuts "do not change a.js"
   // at the dot — whole sentences are kept here, fragments are not.
   const covered = (t) => items.some((x) => x.text.toLowerCase().includes(clean(t).toLowerCase()))
   for (const s of sentences) {
-    if (isPast(s) || CONTINUE_RE.test(s)) continue
-    if (PROHIBIT_RE.test(s)) { add(UKIND.PROHIBITION, s, UTYPE.EXPLICIT, { priority: "HIGH", subject: pathsIn(s)[0] ?? null }); continue }
-    if (NON_GOAL_RE.test(s)) { add(UKIND.NON_GOAL, s, UTYPE.EXPLICIT); continue }
-    if (PRIORITY_RE.test(s)) add(UKIND.PRIORITY, s, UTYPE.EXPLICIT)
-    if (DEPENDENCY_RE.test(s) && CHANGE_RE.test(s)) add(UKIND.DEPENDENCY, s, UTYPE.EXPLICIT)
-    const acc = ACCEPT_RE.exec(s)
+    if (isPast(s) || CONTINUE_RE.test(g(s))) { if (forbids(s)) add(UKIND.PROHIBITION, s, UTYPE.EXPLICIT, { priority: "HIGH", subject: pathsIn(s)[0] ?? null }); continue }
+    if (forbids(s)) {
+      add(UKIND.PROHIBITION, s, UTYPE.EXPLICIT, { priority: "HIGH", subject: pathsIn(s)[0] ?? null })
+      // "Fix app.js but do not touch README.md" asks for something too
+      if (!CHANGE_RE.test(asksFor(g(s)))) continue
+    }
+    if (!forbids(s) && NON_GOAL_RE.test(g(s))) { add(UKIND.NON_GOAL, s, UTYPE.EXPLICIT); continue }
+    if (PRIORITY_RE.test(g(s))) add(UKIND.PRIORITY, s, UTYPE.EXPLICIT)
+    if (DEPENDENCY_RE.test(g(s)) && CHANGE_RE.test(g(s))) add(UKIND.DEPENDENCY, s, UTYPE.EXPLICIT)
+    const own = g(s) === s // positions in the copy are positions in the sentence
+    const acc = ACCEPT_RE.exec(g(s))
     // "make sure X passes" starts at its keyword; "all tests must pass" has its
     // subject BEFORE the keyword — keep the whole clause, not "must pass."
-    let at = acc ? acc.index : -1
-    if (acc && /pass/i.test(acc[0])) {
+    let at = acc ? (own ? acc.index : 0) : -1
+    if (acc && own && /pass/i.test(acc[0])) {
       const before = s.slice(0, acc.index)
       const cuts = [...before.matchAll(/(?:[,;]|\band\b)\s+/gi)]
       at = cuts.length ? cuts[cuts.length - 1].index + cuts[cuts.length - 1][0].length : 0
     }
     if (acc) add(UKIND.ACCEPTANCE, s.slice(at), UTYPE.EXPLICIT)
-    const head = acc ? s.slice(0, at).replace(/\b(?:and|,)\s*$/i, "").trim() : s
-    if (CHANGE_RE.test(head) && head.split(/\s+/).length >= 2) add(UKIND.REQUIREMENT, head, UTYPE.EXPLICIT)
-    else if (!acc && CONSTRAINT_RE.test(s)) add(UKIND.CONSTRAINT, s, UTYPE.EXPLICIT, { priority: /security|preserv/i.test(s) ? "HIGH" : null })
+    const head = acc && own ? s.slice(0, at).replace(/\b(?:and|,)\s*$/i, "").trim() : s
+    if (CHANGE_RE.test(asksFor(g(head))) && head.split(/\s+/).length >= 2) add(UKIND.REQUIREMENT, head, UTYPE.EXPLICIT)
+    else if (!acc && CONSTRAINT_RE.test(g(s))) add(UKIND.CONSTRAINT, s, UTYPE.EXPLICIT, { priority: /security|preserv/i.test(s) ? "HIGH" : null })
   }
+  for (const l of requestLimits(text)) if (!items.some((x) => x.kind === UKIND.PROHIBITION && x.text === l.phrase)) add(UKIND.PROHIBITION, l.phrase, UTYPE.EXPLICIT, { priority: "HIGH", source: `limit: do not ${l.label}` })
   for (const c of goal?.prohibited ?? []) if (!covered(c) && c.split(/\s+/).length >= 3) add(UKIND.PROHIBITION, c, UTYPE.EXPLICIT, { priority: "HIGH" })
   for (const c of goal?.constraints ?? []) if (!isPast(c) && !covered(c) && c.split(/\s+/).length >= 3) add(UKIND.CONSTRAINT, c, UTYPE.EXPLICIT, { priority: /security|preserv/i.test(c) ? "HIGH" : null })
   const overlaps = (t) => covered(t) || items.some((x) => clean(t).toLowerCase().includes(x.text.toLowerCase()))
   for (const a of goal?.acceptance ?? []) if (!isPast(a) && !overlaps(a)) add(UKIND.ACCEPTANCE, a, UTYPE.EXPLICIT)
   // a path is a deliverable only if a sentence asks to change it — a path
   // named in "do not change x.js" or "we already did y.js" is not
-  const asked = (p) => sentences.some((s) => s.includes(p) && !isPast(s) && !PROHIBIT_RE.test(s) && !NON_GOAL_RE.test(s))
+  const asked = (p) => sentences.some((s) => s.includes(p) && !isPast(s) && !(forbids(s) && !CHANGE_RE.test(asksFor(g(s)))) && !NON_GOAL_RE.test(g(s)))
   for (const d of goal?.deliverables ?? []) if (asked(d)) add(UKIND.DELIVERABLE, d, UTYPE.EXPLICIT, { subject: d })
-  for (const s of sentences) { const m = RISK_RE.exec(s); if (m && !isPast(s)) add(UKIND.RISK, `${m[0]}: ${s}`, UTYPE.INFERRED, { confidence: 0.7, source: "risk words in the task" }) }
+  for (const s of sentences) { const m = RISK_RE.exec(asksFor(g(s))); if (m && !isPast(s)) add(UKIND.RISK, `${m[0]}: ${s}`, UTYPE.INFERRED, { confidence: 0.7, source: "risk words in the task" }) }
 
   // ambiguity: say the interpretations, record the smallest assumption
-  const ambiguous = (user?.ambiguities?.length ?? 0) > 0 || VAGUE_RE.test(text)
+  const ambiguous = (user?.ambiguities?.length ?? 0) > 0 || VAGUE_RE.test(copy)
   if (ambiguous) {
     add(UKIND.AMBIGUITY, `"${clean(text, 120)}" can mean more than one thing${hyps.length > 1 ? `: ${hyps.slice(0, 3).map((h) => clean(h.meaning || h.goal, 60)).join(" | ")}` : ""}`, UTYPE.UNKNOWN, { source: "ambiguity detection" })
     const smallest = hyps.length ? [...hyps].sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0] : null
@@ -173,19 +193,19 @@ export function deriveUnderstanding(task, { user = null, goal = null, context = 
   for (const a of user?.assumptions ?? []) add(UKIND.ASSUMPTION, `alternative reading: ${a}`, UTYPE.ASSUMED, { confidence: 0.3, source: "intent hypotheses" })
 
   // implicit engineering requirements — INFERRED, never EXPLICIT
-  if (CHANGE_RE.test(text) && !/\b(?:explain|describe|summari[sz]e|what is|how does)\b/i.test(text)) {
+  if (CHANGE_RE.test(asksFor(copy)) && !/\b(?:explain|describe|summari[sz]e|what is|how does)\b/i.test(copy)) {
     add(UKIND.IMPLICIT, "behaviour the task does not mention stays as it is (existing tests keep passing)", UTYPE.INFERRED, { confidence: 0.85, source: "engineering default" })
-    if (/\bfix|bug|broken|fail|crash|error\b/i.test(text)) add(UKIND.IMPLICIT, "a check that failed before the fix passes after it", UTYPE.INFERRED, { confidence: 0.8, source: "engineering default (fix tasks)" })
+    if (/\bfix|bug|broken|fail|crash|error\b/i.test(copy)) add(UKIND.IMPLICIT, "a check that failed before the fix passes after it", UTYPE.INFERRED, { confidence: 0.8, source: "engineering default (fix tasks)" })
   }
 
   // success criteria: the explicit acceptance, else the outcome itself (inferred)
   const explicitAcceptance = items.filter((x) => x.kind === UKIND.ACCEPTANCE)
   const firstReq = items.find((x) => x.kind === UKIND.REQUIREMENT)
-  if (!explicitAcceptance.length && CHANGE_RE.test(text)) add(UKIND.SUCCESS, `the requested outcome is observable: ${clean(firstReq?.text ?? intent.outcome, 200)}`, UTYPE.INFERRED, { confidence: 0.7, source: "no acceptance criteria were stated" })
+  if (!explicitAcceptance.length && CHANGE_RE.test(asksFor(copy))) add(UKIND.SUCCESS, `the requested outcome is observable: ${clean(firstReq?.text ?? intent.outcome, 200)}`, UTYPE.INFERRED, { confidence: 0.7, source: "no acceptance criteria were stated" })
 
   // contradictions inside the request: keep X ↔ remove/replace X
-  const keeps = [...text.matchAll(KEEP_RE)].map((m) => tokensOf(m[1]))
-  const drops = [...text.matchAll(DROP_RE)].map((m) => ({ raw: clean(m[1], 80), t: tokensOf(m[1]) }))
+  const keeps = [...copy.matchAll(KEEP_RE)].map((m) => tokensOf(m[1]))
+  const drops = [...asksFor(copy).matchAll(DROP_RE)].map((m) => ({ raw: clean(m[1], 80), t: tokensOf(m[1]) }))
   for (const k of keeps) for (const d of drops) {
     const shared = d.t.filter((x) => k.includes(x) && !/^(new|old|one|the|all|any|some|current|existing)$/.test(x))
     if (shared.length) {

@@ -38,6 +38,8 @@ import { isInspectionCommand } from "./shellguard.js"
 import { discoverToolchain } from "./lang.js"
 import { languagesIn, verifyFor } from "./langreason.js"
 import { repositoryAuditDeliverable } from "./classify.js"
+import { matchingCopy } from "./sorani.js"
+import { plainNegation } from "./requestlimits.js"
 
 // ---------------------------------------------------------------------------
 // 1. task analysis (§3)
@@ -58,7 +60,7 @@ export const INTENT = {
 
 const SIGNALS = [
   [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
-  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|support|wire up|hook up)\b/],
+  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?)\b))\b/],
   [INTENT.DISCOVER, /\b(find|where|locate|which file|search|look for|discover|list all|who calls|references?|usages?)\b/],
   [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
@@ -110,7 +112,12 @@ function negatedSpans(text) {
   const spans = []
   NEGATION.lastIndex = 0
   let m
-  while ((m = NEGATION.exec(text))) spans.push([m.index, m.index + m[0].length + NEGATION_WINDOW])
+  while ((m = NEGATION.exec(text))) {
+    // a negation ends with its sentence: in "Do not push. Fix the bug." the fix is asked for
+    const from = m.index + m[0].length
+    const stop = (/^without/i.test(m[0]) ? /[!?;,\n]|\.(?=\s|$)/ : /[!?;\n]|\.(?=\s|$)|,\s*(?:but|only|just)\b|\bbut\b/).exec(text.slice(from, from + NEGATION_WINDOW))
+    spans.push([m.index, stop ? from + stop.index : from + NEGATION_WINDOW])
+  }
   return spans
 }
 
@@ -139,7 +146,9 @@ const STOP_SYMBOLS = new Set(["README", "TODO", "JSON", "HTTP", "HTTPS", "API", 
  */
 export function analyzeTask(task, context = {}) {
   const text = String(task ?? "")
-  const t = text.toLowerCase()
+  // the signals below are English; a Sorani request is read through its gloss,
+  // and "change no files" as "do not change any files"
+  const t = plainNegation(matchingCopy(text)).toLowerCase()
   const spans = negatedSpans(t)
   const intents = []
   for (const [intent, re] of SIGNALS) {
@@ -154,6 +163,12 @@ export function analyzeTask(task, context = {}) {
   // request about a change is full of the word "change" — that is a subject,
   // not an instruction, and it must not buy the mutation pipeline.
   const readOnlyRequest = READ_ONLY_REQUEST.test(t)
+  // "Why does this error appear? Do not fix it": naming an error is not asking
+  // for the repair the same request rules out
+  if (/\b(?:do not|don'?t|never|without)\s+(?:try to\s+)?(?:fix|repair|solve|resolv)\w*/.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
+    intents.splice(intents.indexOf(INTENT.RECOVER), 1)
+    if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
+  }
   if (readOnlyRequest) {
     for (const gone of [INTENT.MODIFY, INTENT.RECOVER, INTENT.EXECUTE]) {
       const i = intents.indexOf(gone)

@@ -427,6 +427,8 @@ const suites = [
   ["modelwise", "node", ["test-modelwise.mjs"]],
   ["joint", "node", ["test-joint.mjs"]],
   ["critic", "node", ["test-critic.mjs"]],
+  ["independent-critic", "node", ["test-independent-critic.mjs"]],
+  ["sorani", "node", ["test-sorani.mjs"]],
   ["github", "node", ["test-github.mjs"]],
   ["github-cli", "node", ["test-github-cli.mjs"]],
   ["yolo-unlimited", "node", ["test-yolo-unlimited.mjs"]],

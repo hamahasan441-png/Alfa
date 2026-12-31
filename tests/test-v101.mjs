@@ -689,7 +689,9 @@ console.log("== 23. the nudge turns a false completion into a real one ==")
         // on the full default path. Scoping this section to its subject tests
         // the nudge honestly instead of re-tuning four mocks around a rule
         // they were never written to exercise.
-        config: { providers: {}, tools: { assumeYes: true }, agent: { autonomous: false, maxSteps: 10, cognition: false, ...agentCfg } },
+        // Nor the independent critic: it is a second look at a changed result
+        // and costs one call of its own (tests/test-independent-critic.mjs).
+        config: { providers: {}, tools: { assumeYes: true }, review: { critic: false }, agent: { autonomous: false, maxSteps: 10, cognition: false, ...agentCfg } },
         provider: { name: "mock", protocol: "openai", baseUrl: `http://127.0.0.1:${m.server.address().port}`, apiKey: "k", model: "mock-1" },
         timeoutMs: 60_000,
       })

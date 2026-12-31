@@ -29,15 +29,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const waitFor = async (fn, ms = 10000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { const v = fn(); if (v) return v } catch {} await sleep(25) } return null }
 const DEAD = 2 ** 22 + 12345 // above any pid_max
 const HAS_PROC = P.procStat(process.pid) != null
+/** The mark an earlier process with this same pid would have left. */
+const stranger = (pid) => `${pid}:${P.processBirth(pid) - 1}`
 const cleanup = []
 
 try {
   console.log("== 1. one process, not one number ==")
-  ok("this process is alive and its own owner", P.pidAlive(process.pid) && P.ownerAlive(process.pid, P.processBirth()))
-  ok("a pid that does not exist is not", !P.pidAlive(DEAD) && !P.ownerAlive(DEAD, 1) && !P.pidAlive(0) && !P.pidAlive(null))
+  ok("this process is alive and its own owner", P.pidAlive(process.pid) && P.ownerAlive(process.pid, P.birthMark()))
+  ok("a pid that does not exist is not", !P.pidAlive(DEAD) && !P.ownerAlive(DEAD, `${DEAD}:1`) && !P.pidAlive(0) && !P.pidAlive(null))
   ok("a claim without a birth is judged by pid alone (older records)", P.ownerAlive(process.ppid, null) === true)
   if (HAS_PROC) {
-    ok("a REUSED pid (same number, other start time) is not the owner", P.ownerAlive(process.ppid, P.processBirth(process.ppid)) === true && P.ownerAlive(process.ppid, P.processBirth(process.ppid) - 1) === false)
+    ok("a REUSED pid (same number, other start time) is not the owner", P.ownerAlive(process.ppid, P.birthMark(process.ppid)) === true && P.ownerAlive(process.ppid, stranger(process.ppid)) === false)
+    ok("a mark left behind by ANOTHER owner says nothing about this pid (an older forge took the record over)", P.ownerAlive(process.ppid, P.birthMark(process.pid)) === true)
     // a real zombie: the shell starts a child that exits, then becomes a
     // program that never waits for it
     const sh = spawn("/bin/sh", ["-c", "sh -c 'echo $$' & exec sleep 60"], { stdio: ["ignore", "pipe", "ignore"] })
@@ -61,13 +64,13 @@ try {
   console.log("== 1b. runs and tasks record and check the birth ==")
   {
     const j = R.openRun({ runId: "run-own-1", task: "x", cwd: TMP })
-    ok("a run records its process's birth", j.record.pidBirth === P.processBirth())
+    ok("a run records its process's birth", j.record.pidBirth === P.birthMark())
     j.end("completed")
     const t = TS.openTask("t-own-1", { create: true, objective: "x", cwd: TMP })
-    t.transition(TS.TASK_STATUS.EXECUTING, {}); t.record.pid = process.ppid; t.record.pid_birth = P.processBirth(process.ppid); t.flush(TS.DURABILITY.CRITICAL)
+    t.transition(TS.TASK_STATUS.EXECUTING, {}); t.record.pid = process.ppid; t.record.pid_birth = P.birthMark(process.ppid); t.flush(TS.DURABILITY.CRITICAL)
     ok("a task whose owner lives is not resumable", /still running/.test(TS.taskResumeRefusal(TS.readTask("t-own-1")) ?? ""))
     if (HAS_PROC) {
-      t.record.pid_birth -= 1; t.flush(TS.DURABILITY.CRITICAL)
+      t.record.pid_birth = stranger(process.ppid); t.flush(TS.DURABILITY.CRITICAL)
       ok("…a task whose pid now belongs to a stranger is", TS.taskResumeRefusal(TS.readTask("t-own-1")) === null && TS.interruptedTasks({ cwd: TMP }).some((x) => x.task_id === "t-own-1"))
     }
   }
@@ -78,7 +81,7 @@ try {
   if (HAS_PROC) {
     const file = fresh("reuse")
     Q.addItem("a", { file })
-    edit(file, (q) => Object.assign(q.items[0], { status: "RUNNING", runner_pid: process.ppid, runner_birth: P.processBirth(process.ppid) - 1, agent_pid: process.ppid, agent_birth: P.processBirth(process.ppid) - 1 }))
+    edit(file, (q) => Object.assign(q.items[0], { status: "RUNNING", runner_pid: process.ppid, runner_birth: stranger(process.ppid), agent_pid: process.ppid, agent_birth: stranger(process.ppid) }))
     Q.reconcileQueue({ file })
     ok("both owners' pids reused by strangers → INTERRUPTED", Q.readQueue({ file }).items[0].status === "INTERRUPTED")
     ok("…and retryable", Q.retryItem("1", { file }).ok === true)

@@ -29,6 +29,10 @@ export const DECISION_TYPE = {
   AUTHORIZATION: "AUTHORIZATION",
 }
 
+/** The key a decision is remembered under. Any script: when only a-z counted, every
+ *  Sorani question had the key "-" and one answer silently answered them all. */
+const decisionKeyOf = (s) => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 80)
+
 export const DECISION_STATUS = {
   PENDING: "PENDING",
   ANSWERED: "ANSWERED",
@@ -91,7 +95,7 @@ export function buildDecision({
     context: context != null ? String(context).slice(0, 1000) : null,
     task_id: taskId != null ? String(taskId).slice(0, 120) : null,
     node_id: nodeId != null ? String(nodeId).slice(0, 120) : null,
-    key: String(key ?? title ?? question ?? "decision").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80),
+    key: decisionKeyOf(key ?? title ?? question ?? "decision"),
     status: DECISION_STATUS.PENDING,
     created_at: Date.now(),
     answered_at: null,
@@ -179,7 +183,7 @@ export function createDecisionEngine({ cwd = process.cwd(), taskId = null, onWai
    * Returns { ask: boolean, why }.
    */
   function shouldAsk(key) {
-    const k = String(key ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80)
+    const k = decisionKeyOf(key)
     const prior = items.filter((d) => d.key === k)
     const answered = prior.find((d) => d.status === DECISION_STATUS.ANSWERED)
     if (answered) return { ask: false, why: `already answered in this project (${answered.answer})` }

@@ -14,6 +14,7 @@
  *   - classification is advisory metadata, never a gate — chat never blocks
  *   - the classifier never invents content: every class cites the matched text
  */
+import { matchingCopy } from "./sorani.js"
 export const MSG_CLASSES = [
   "goal", "requirement", "constraint", "preference", "correction",
   "decision", "approval", "rejection", "priority", "scope_change",
@@ -89,7 +90,7 @@ const RULES = [
  *  — empty classes when nothing matches (most turns are plain chat; that is
  *  honest, not a failure). */
 export function classifyUserMessage(text) {
-  const t = String(text ?? "").trim()
+  const t = matchingCopy(text).trim()
   if (!t) return { classes: [], primary: null }
   if (t.startsWith("AUTO-COMPACTED") || t.startsWith("[agent task]")) return { classes: [], primary: null }
   const hits = []

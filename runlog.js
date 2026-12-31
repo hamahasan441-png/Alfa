@@ -24,7 +24,7 @@ import path from "node:path"
 import { DEFAULT_DIR } from "./config.js"
 import { listCheckpoints } from "./checkpoint.js"
 import { sameProject } from "./projectkey.js"
-import { pidAlive, ownerAlive, processBirth } from "./procid.js"
+import { pidAlive, ownerAlive, birthMark } from "./procid.js"
 
 export const RUNS_DIR = path.join(DEFAULT_DIR, "runs")
 const MAX_RUNS = 200
@@ -52,7 +52,7 @@ export function openRun({ runId, task, cwd = process.cwd(), kind = "agent", prov
       rec = prior
       rec.status = "running"
       rec.pid = process.pid
-      rec.pidBirth = processBirth()
+      rec.pidBirth = birthMark()
       rec.endedAt = null
       rec.error = null
       if (provider) rec.provider = provider
@@ -67,7 +67,7 @@ export function openRun({ runId, task, cwd = process.cwd(), kind = "agent", prov
   function freshRec() {
     return {
       runId, kind, task: String(task ?? "").slice(0, 500), cwd: path.resolve(cwd), provider, model,
-      pid: process.pid, pidBirth: processBirth(), status: "running", startedAt: Date.now(), updatedAt: Date.now(), endedAt: null,
+      pid: process.pid, pidBirth: birthMark(), status: "running", startedAt: Date.now(), updatedAt: Date.now(), endedAt: null,
       step: 0, toolCalls: 0, lastTool: null, files: {}, checkpoints: [], error: null,
     }
   }

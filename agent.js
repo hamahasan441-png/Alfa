@@ -73,6 +73,8 @@ import { yoloState } from "./yolo.js"
 import { budgetPrompt } from "./promptbudget.js"
 import path from "node:path"
 import { watchProhibited, prohibitedCommands, commandBreaksProhibition } from "./goal-contract.js" // V7: the goal contract's prohibitions at the finish; §31: forbidden commands at the tool
+import { limitBroken, requestLimits } from "./requestlimits.js"
+import { hasArabicScript } from "./sorani.js"
 import { lazyExport } from "./lazybuiltin.js"
 const execFileSync = lazyExport("child_process", "execFileSync") // loaded on first use (lazybuiltin.js)
 import { selectV4Depth, adaptiveBudget } from "./v4.js"
@@ -537,7 +539,7 @@ export function resumeNote({ steps = null, reason = "", messages = null } = {}) 
   return `(forge: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
 }
 
-export async function runAgent({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null }) {
+export async function runAgent({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null }) {
   const nestedSource = sub != null || worker != null || maxStepsOverride != null || verifier === true
   let invocationBound = null
   let workspaceChoice = null
@@ -977,6 +979,7 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
       }
     } catch (e) { swallowed("agent", "load plan checklist", e); planRun = null }
   }
+  let taskLimits = [] // read from the request below; a delegate gets the same ones
   const tools = makeToolContext({
     plugins: pickedPlugins,
     // v160: the person's own words, which a memory `rule` must quote. Only on
@@ -1026,7 +1029,7 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
       : (subTask, subRole) =>
         runAgent({
           config, provider: p, task: subTask, onEvent: rawOnEvent ? (ev) => rawOnEvent(ev) : null, signal,
-          readOnly: true, maxStepsOverride: 10, role: subRole, sub: `w${++subCounter}`,
+          readOnly: true, maxStepsOverride: 10, role: subRole, sub: `w${++subCounter}`, inheritedLimits: taskLimits,
           taskId: effectiveTaskId, segmentId: effectiveSegmentId, nodeId: effectiveNodeId, runId: effectiveRunId,
         }).then((r) => r.text),
   })
@@ -1262,6 +1265,33 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
       return prohibitedCommands([said, String(task ?? "")].filter(Boolean).join("\n"))
     } catch { return [] }
   })()
+  // A05: the general limits the user set ("change nothing", "run no commands",
+  // "stay offline"), in whichever language they said it. Not a permission
+  // system: full access stays full access, minus what this request ruled out.
+  if (inheritedLimits) taskLimits = inheritedLimits
+  else {
+    try {
+      const said = understanding?.intent?.said ? String(understanding.intent.said) : ""
+      taskLimits = requestLimits([said, String(task ?? "")].filter(Boolean).join("\n")).filter((l) => !(l.id === "wait_approval" && plan))
+    } catch { taskLimits = [] }
+  }
+  // …and what the rules could not read of a Kurdish request, the model is asked
+  // about once; intentcard.js keeps only limits the request really states
+  if (!inheritedLimits && !sub && !verifier && !planOnly && config.agent?.intentCard !== false) {
+    try {
+      const { readIntentCard } = await import("./intentcard.js")
+      const card = await readIntentCard({ text: String(understanding?.intent?.said || task || ""), limits: taskLimits, provider: p, retry: config.retry, signal })
+      if (card.asked) {
+        taskLimits = card.limits
+        onEvent?.({ type: "INTENT_CARD", added: card.added.map((l) => ({ id: l.id, phrase: l.phrase })), dropped: card.dropped.length, unclear: card.unclear, error: card.error ?? null, ...identityMeta() })
+      }
+    } catch (e) { if (signal?.aborted) throw e; swallowed("agent", "intent card", e) }
+  }
+  if (taskLimits.length) onEvent?.({ type: "REQUEST_LIMITS", limits: taskLimits.map((l) => ({ id: l.id, phrase: l.phrase })), ...identityMeta() })
+  // Layer 6: the independent critic, once, before a direct run may finish. A
+  // controller's worker holds one step of a task; the controller asks for the
+  // whole (metacomplete.js).
+  let criticReport = null
   const prohibitedChangedNow = () => { try { return prohibitedWatch ? prohibitedWatch.changed() : [] } catch { return [] } }
   // The checks the OBJECTIVE names (`jest src/p.test.js`) and whether it asks
   // for a FIX: neither may be excused as "already red before this run" — the
@@ -2006,6 +2036,13 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
             onEvent?.({ type: "TOOL_BLOCKED", tool: mapped[i].name, reason, prohibition: broken.id, ...identityMeta(), toolCallId: mapped[i].id })
             continue
           }
+          const limit = limitBroken(taskLimits, mapped[i].name, mapped[i].args)
+          if (limit) {
+            const reason = `BLOCKED: the user said not to ${limit.label} ("${limit.phrase}") — this call was not run. Work within that limit; if the request cannot be met without breaking it, say so in your answer and leave it to the user.`
+            results[i] = { result: reason, ms: 0, blocked: true }
+            onEvent?.({ type: "TOOL_BLOCKED", tool: mapped[i].name, reason, prohibition: limit.id, ...identityMeta(), toolCallId: mapped[i].id })
+            continue
+          }
           const verdict = lastAuth ? enforceToolCall(mapped[i].name, lastAuth) : { ok: true }
           if (!verdict.ok) {
             results[i] = { result: verdict.reason, ms: 0, blocked: true }
@@ -2422,6 +2459,25 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
           messages.push({ role: "user", content: `TASK NOT COMPLETE. This task must reach ${sf.required} before it is done (it is ${sf.level}). What is missing:\n${sf.reasons.map((r) => `- ${r}`).join("\n")}\nNext required action: do exactly that, then restate your answer. If something on that list cannot be done in this environment, say so explicitly in your final answer instead — do not report the work as ${sf.required}.` })
           continue
         }
+      }
+      // Layer 6 — AN INDEPENDENT LOOK AT THE RESULT. Once, and only what it
+      // can prove with a quote goes back to the run.
+      if (!criticReport && !sub && !understanding && !readonly && !planOnly && !verifier && writesSoFar.length > 0
+          && !budgetNudgeFired && steps < maxSteps && !signal?.aborted) {
+        try {
+          const { runCritic, criticMode, criticMessage } = await import("./critic.js")
+          const mode = criticMode(config, { klass, foreign: hasArabicScript(task) })
+          criticReport = mode === "off" ? { findings: [], open: [], dropped: [], asked: false }
+            : await runCritic({ request: String(task ?? ""), files: [...new Set(writesSoFar)].filter((f) => f !== "(shell write)"), checks: commandChecks, answer: finalText, limits: taskLimits, provider: p, model: config.review?.criticModel || null, mode, retry: config.retry, signal })
+          if (criticReport.usage) { tokenUsage.prompt += Number(criticReport.usage.prompt_tokens ?? criticReport.usage.input_tokens ?? 0) || 0; tokenUsage.completion += Number(criticReport.usage.completion_tokens ?? criticReport.usage.output_tokens ?? 0) || 0; tokenUsage.total = tokenUsage.prompt + tokenUsage.completion }
+          if (mode !== "off") onEvent?.({ type: "CRITIC", asked: criticReport.asked, findings: criticReport.findings, open: criticReport.open, dropped: criticReport.dropped.length, error: criticReport.error ?? null, ...identityMeta() })
+          if (criticReport.findings.length || criticReport.open.length) {
+            if (!withdrawnText) withdrawnText = finalText
+            finalText = ""
+            messages.push({ role: "user", content: criticMessage(criticReport) })
+            continue
+          }
+        } catch (e) { if (signal?.aborted) throw e; criticReport ??= { findings: [], open: [], dropped: [], asked: false }; swallowed("agent", "critic", e) }
       }
       break
     }
@@ -2844,7 +2900,7 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
     const govReason = waitingForUser
       ? "GOVERNOR_ASK"
       : (governorHalt ? (completionAbandoned ? "COMPLETION_BLOCKED" : (fastGate.ok ? null : "GOVERNOR_STOP")) : stopReason)
-    const runResult = { routing: routing.slice(), status: resStatus, reason: waitingForUser || governorHalt ? govReason : stopReason, resource: waitingForUser || governorHalt ? null : (stopReason === "RESOURCE_LIMIT" ? "steps" : null), loopHalt: loopHalt ?? null, mutationsRefused: refusedOnly, completion: completionVerdict ?? null, completionCandidates, completionGate: fastGate, verification: verificationGap, verifyNudged: verifyNudgeFired, review: runReview, workspace: runWorkspace, created: createdFiles, outsideWrites, resume: checkpointId ? { checkpointId, steps, maxSteps } : null, text: finalText, answered: answerPresent, governorNote: governorNote || null, steps, taskId: effectiveTaskId ?? null, segmentId: effectiveSegmentId ?? null, nodeId: effectiveNodeId ?? null, runId, toolLog, commandChecks, planOnly, wrote, budgetHit, stepExtensions, maxStepsInitial, lastExtensionEvidence, findings: (tools.ctx?._findings ?? []).map((f) => ({ ...f })), governor: lastGov ? { action: lastGov.action, why: lastGov.why, depth: lastGov.depth, enforce: lastAuth?.enforce ?? false, halt: lastAuth?.halt ?? false, waitForUser: waitingForUser, decisionId: waitDecision?.decision_id ?? null } : null, usage: { promptTokens: tokenUsage.prompt ?? 0, completionTokens: tokenUsage.completion ?? 0, totalTokens: (tokenUsage.prompt ?? 0) + (tokenUsage.completion ?? 0), latencyMs: tokenUsage.latencyMs ?? 0, toolCalls: toolLog?.length ?? 0, ...tokenUsage }, toolStats: intel.stats(), toolRecords: intel.records(), trace: tracer.snapshot(), softFailures: softfailSnapshot(), understanding: understandingOut, error: null }
+    const runResult = { routing: routing.slice(), status: resStatus, reason: waitingForUser || governorHalt ? govReason : stopReason, resource: waitingForUser || governorHalt ? null : (stopReason === "RESOURCE_LIMIT" ? "steps" : null), loopHalt: loopHalt ?? null, mutationsRefused: refusedOnly, completion: completionVerdict ?? null, completionCandidates, completionGate: fastGate, verification: verificationGap, verifyNudged: verifyNudgeFired, review: runReview, critic: criticReport, limits: taskLimits, workspace: runWorkspace, created: createdFiles, outsideWrites, resume: checkpointId ? { checkpointId, steps, maxSteps } : null, text: finalText, answered: answerPresent, governorNote: governorNote || null, steps, taskId: effectiveTaskId ?? null, segmentId: effectiveSegmentId ?? null, nodeId: effectiveNodeId ?? null, runId, toolLog, commandChecks, planOnly, wrote, budgetHit, stepExtensions, maxStepsInitial, lastExtensionEvidence, findings: (tools.ctx?._findings ?? []).map((f) => ({ ...f })), governor: lastGov ? { action: lastGov.action, why: lastGov.why, depth: lastGov.depth, enforce: lastAuth?.enforce ?? false, halt: lastAuth?.halt ?? false, waitForUser: waitingForUser, decisionId: waitDecision?.decision_id ?? null } : null, usage: { promptTokens: tokenUsage.prompt ?? 0, completionTokens: tokenUsage.completion ?? 0, totalTokens: (tokenUsage.prompt ?? 0) + (tokenUsage.completion ?? 0), latencyMs: tokenUsage.latencyMs ?? 0, toolCalls: toolLog?.length ?? 0, ...tokenUsage }, toolStats: intel.stats(), toolRecords: intel.records(), trace: tracer.snapshot(), softFailures: softfailSnapshot(), understanding: understandingOut, error: null }
     if (resStatus !== "COMPLETED" && resStatus !== "COMPLETED_UNVERIFIED" && !planOnly) { try { Object.defineProperty(runResult, "continuation", { value: continuation(), enumerable: false }) } catch { /* best effort */ } }
     return runResult
   } catch (e) {

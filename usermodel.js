@@ -13,6 +13,9 @@
  * Roles (Explorer/Planner/Coder/…) are perspectives of the same core.
  * This is not a second brain.
  */
+import { matchingCopy } from "./sorani.js"
+import { plainNegation } from "./requestlimits.js"
+
 export const BELIEF = {
   EXPLICIT: "EXPLICIT",
   CONFIRMED: "CONFIRMED",
@@ -53,6 +56,9 @@ export const PREFERENCE_SCOPE = {
   OVERRIDE: "EXPLICIT_OVERRIDE",
   INFERRED: "INFERRED_PREFERENCE",
 }
+
+/** What the request asks for, in the words the rules below know, without its "do not …" clauses. */
+const asked = (raw) => plainNegation(matchingCopy(raw)).replace(/\b(?:do not|don'?t|never|must not|without)\b(?:[^.,;!?]|\.(?=\S))*/gi, " ")
 
 const STALE_MS = 14 * 24 * 60 * 60 * 1000
 
@@ -102,7 +108,7 @@ function belief(value, klass, extra = {}) {
 export function intentHypothesesFor(text) {
   const t = String(text ?? "").trim()
   if (!t) return []
-  const lower = t.toLowerCase()
+  const lower = matchingCopy(t).toLowerCase()
   const out = []
   const add = (meaning, goal, confidence, discriminating) => {
     out.push({
@@ -138,7 +144,7 @@ export function intentHypothesesFor(text) {
 }
 
 export function classifyFeedback(text) {
-  const t = String(text ?? "").trim().toLowerCase()
+  const t = matchingCopy(text).trim().toLowerCase()
   if (!t) return null
   if (/^(yes|y|ok|okay|lgtm|ship it|this is good|approved)\b/.test(t)) return FEEDBACK_KIND.APPROVAL
   if (/^(no|nope|stop|don't|dont|wrong|that's wrong|not that)\b/.test(t)) return FEEDBACK_KIND.REJECTION
@@ -205,18 +211,20 @@ export function createUserModel() {
 
   function understand(text, { source = "user" } = {}) {
     const raw = String(text ?? "").trim()
-    const ambiguous = AMBIGUOUS.some((re) => re.test(raw)) || raw.split(/\s+/).length < 4
-    const irreversible = IRREVERSIBLE.some((re) => re.test(raw))
+    const copy = matchingCopy(raw)
+    const wanted = asked(raw) // "do not delete anything" is not a request to delete
+    const ambiguous = AMBIGUOUS.some((re) => re.test(copy)) || copy.split(/\s+/).length < 4
+    const irreversible = IRREVERSIBLE.some((re) => re.test(wanted))
     const intentHypos = intentHypothesesFor(raw)
     const prefs = []
     for (const cue of PREFERENCE_CUES) {
-      if (cue.re.test(raw)) prefs.push(setPref({ key: cue.key, value: cue.value, scope: PREFERENCE_SCOPE.TASK, klass: BELIEF.EXPLICIT, source }))
+      if (cue.re.test(copy)) prefs.push(setPref({ key: cue.key, value: cue.value, scope: PREFERENCE_SCOPE.TASK, klass: BELIEF.EXPLICIT, source }))
     }
     const explicitIntent = belief(raw, BELIEF.EXPLICIT, { source, provenance: "current utterance" })
     const inferredIntent = intentHypos[0]
       ? belief(intentHypos[0].goal, BELIEF.INFERRED, { source: "intent-hypotheses", confidence: intentHypos[0].confidence })
       : belief("", BELIEF.UNKNOWN, { source: "none" })
-    const highImpact = irreversible || /\barchitect|redesign|rewrite|migrat|production\b/i.test(raw) || /\bmake forge\b|\bforge itself\b/i.test(raw)
+    const highImpact = irreversible || /\barchitect|redesign|rewrite|migrat|production\b/i.test(wanted) || /\bmake forge\b|\bforge itself\b/i.test(copy)
     understanding = {
       explicitIntent,
       inferredIntent,
@@ -236,7 +244,7 @@ export function createUserModel() {
       unknowns: ambiguous ? ["which interpretation the user means"] : [],
       decisionAuthority: userAuthorityFor({ irreversible, highImpact, ambiguous, reversible: !irreversible }),
       riskTolerance: null,
-      urgency: /\basap|urgent|now|today\b/i.test(raw) ? "high" : "normal",
+      urgency: /\basap|urgent|now|today\b/i.test(copy) ? "high" : "normal",
       qualityExpectations: prefs.find((p) => p?.key === "simplicity") ? "simple" : null,
       costSensitivity: null,
       complexityTolerance: null,

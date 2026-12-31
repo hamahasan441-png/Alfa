@@ -20,8 +20,10 @@
  *
  * Zero dependencies and no imports from forge, so any module may use it.
  */
-import fs from "node:fs"
-import { spawn } from "node:child_process"
+import { loadBuiltin, lazyExport } from "./lazybuiltin.js"
+
+const fs = loadBuiltin("fs")
+const spawn = lazyExport("child_process", "spawn") // loaded on first use: every forge start imports this file
 
 /** { state, starttime } from /proc/<pid>/stat, or null when unreadable. The
  *  command name may contain spaces and parentheses: parse after the LAST ")". */
@@ -44,16 +46,22 @@ export function pidAlive(pid) {
 /** The start time that, with the pid, names one process. null = unknown. */
 export function processBirth(pid = process.pid) { return procStat(pid)?.starttime ?? null }
 
+/** What a claim records beside its pid: "pid:birth", or null without /proc. */
+export function birthMark(pid = process.pid) { const b = processBirth(pid); return b == null ? null : `${pid}:${b}` }
+
 /**
- * Is the process that made this claim still running? `birth` is what
- * processBirth() returned when the claim was recorded; a claim without one
- * (older records, no /proc) is judged by pid alone.
+ * Is the process that made this claim still running? `mark` is the birthMark()
+ * stored with the pid; a claim without one (older records, no /proc) is judged
+ * by pid alone. So is one whose mark names ANOTHER pid: an older forge that
+ * took the record over wrote its pid and left the mark, and calling that live
+ * owner dead would run its work twice.
  */
-export function ownerAlive(pid, birth = null) {
+export function ownerAlive(pid, mark = null) {
   if (!pidAlive(pid)) return false
-  if (birth == null) return true
+  const m = /^(\d+):(\d+)$/.exec(String(mark ?? ""))
+  if (!m || Number(m[1]) !== Number(pid)) return true
   const now = processBirth(pid)
-  return now == null || now === birth
+  return now == null || now === Number(m[2])
 }
 
 const liveGroups = new Set()

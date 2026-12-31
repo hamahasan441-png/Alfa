@@ -27,7 +27,7 @@ import path from "node:path"
 import { DEFAULT_DIR } from "./config.js"
 import { sameProject } from "./projectkey.js"
 import { pidAlive } from "./runlog.js"
-import { ownerAlive, processBirth } from "./procid.js"
+import { ownerAlive, birthMark } from "./procid.js"
 
 export const TASKS_DIR = path.join(DEFAULT_DIR, "tasks")
 const MAX_TASKS = 200
@@ -219,7 +219,7 @@ export function blankTask({ taskId, runId = null, objective = "", cwd = process.
     recovery_log: [],
     failures: [],
     pid: process.pid,
-    pid_birth: processBirth(), // with pid, names ONE process (procid.js)
+    pid_birth: birthMark(), // with pid, names ONE process (procid.js)
     created_at: now,
     updated_at: now,
     started_at: null,
@@ -281,7 +281,7 @@ export function openTask(taskId, { create = true, claim = create, runId = null, 
     // process that only touches the record — answering a decision
     // (decisionengine.js), a note from inside a run — must not take
     // ownership: when it exits, the real owner would look dead.
-    if (claim) { rec.pid = process.pid; rec.pid_birth = processBirth() }
+    if (claim) { rec.pid = process.pid; rec.pid_birth = birthMark() }
   } else {
     if (!create) return null
     rec = blankTask({ taskId, runId, objective, cwd })
