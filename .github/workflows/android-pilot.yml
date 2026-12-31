@@ -39,6 +39,7 @@ jobs:
           ./gradlew --offline --no-daemon clean :app:pilotInventory :app:assembleOfflineDebug :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
           cmp pilot-runtime.sha256 app/build/reports/pilot-runtime.sha256
           python3 check-apk.py
+          python3 check-formats.py
       - name: Save private development APKs and reports
         uses: actions/upload-artifact@v4
         with:

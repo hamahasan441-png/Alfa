@@ -1,7 +1,6 @@
 package org.alfa.mobile
 
 import android.app.Activity
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.*
@@ -19,12 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private fun picker(action: String) = Intent(action).apply {
-    addCategory(Intent.CATEGORY_OPENABLE)
-    type = "text/*"
-    putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-}
-
 @Composable
 internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit) {
     val context = LocalContext.current
@@ -34,14 +27,21 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     var busy by remember { mutableStateOf(false) }
     var path by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf("") }
-    var preview by rememberSaveable { mutableStateOf<String?>(null) }
-    var export by rememberSaveable { mutableStateOf<String?>(null) }
+    var preview by rememberSaveable { mutableStateOf<Document?>(null) }
+    var suggested by rememberSaveable { mutableStateOf(DocumentFormat.TXT) }
+    var review by rememberSaveable { mutableStateOf<Document?>(null) }
+    var export by rememberSaveable { mutableStateOf<Document?>(null) }
     var deleting by remember { mutableStateOf<Entry?>(null) }
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    fun run(message: String, action: () -> String?) {
+    fun open(entry: Entry, answer: String? = null) =
+        Document(library.open(entry, answer), DocumentFormat.fromName(entry.path) ?: DocumentFormat.TXT)
+
+    fun run(message: String, writing: Boolean = false, action: () -> Document?) {
         if (busy) return
         busy = true
+        // Preserve uncertainty across recreation without replaying provider writes.
+        status = if (writing) "هەناردەکردن پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە." else ""
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { action() }
@@ -50,9 +50,13 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
                 status = message
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 state = withContext(Dispatchers.IO) { runCatching { library.state() }.getOrNull() }
-                status = "کارەکە سەرکەوتوو نەبوو. ناو، قەبارە و مۆڵەتی فایلەکە بپشکنە."
+                status = when {
+                    e is DocumentError -> e.problem.message()
+                    writing -> "لەوانەیە فایلەکە ناتەواو بێت. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە."
+                    else -> "کارەکە سەرکەوتوو نەبوو. ناو، قەبارە و مۆڵەتی فایلەکە بپشکنە."
+                }
             } finally { busy = false }
         }
     }
@@ -64,49 +68,52 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     val importer = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
-            run("") {
-                require(uri.scheme == "content")
-                checkNotNull(context.contentResolver.openInputStream(uri)).use { readTextFile(it) }
-            }
-        }
+            run("") { context.contentResolver.readDocument(uri) }
+        } else status = "هیچ فایلێک هاوردە نەکرا."
     }
     val exporter = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
         val uri = result.data?.data
         val snapshot = export
         export = null
         if (result.resultCode == Activity.RESULT_OK && uri != null && snapshot != null) {
-            run("دەقەکە هەناردە کرا.") {
-                require(uri.scheme == "content")
-                checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
-                    it.write(snapshot.toByteArray())
-                }
+            run("فایلەکە هەناردە کرا و ناوەڕۆکەکەی پشتڕاست کرایەوە.", writing = true) {
+                context.contentResolver.writeDocument(uri, snapshot)
                 null
+            }
+        } else status = "هیچ دەقێک هەناردە نەکرا."
+    }
+    review?.let { snapshot ->
+        ExportDialog(snapshot, onDismiss = { review = null }) { approved ->
+            review = null
+            export = approved
+            suggested = approved.format
+            try {
+                exporter.launch(createDocumentIntent(approved.format))
+            } catch (_: Exception) {
+                export = null
+                status = "هەڵبژێری فایل نەکرایەوە."
             }
         }
     }
     val question = state?.pending
-    val enabled = !saving && state != null && !busy && question == null
+    val enabled = !saving && state != null && !busy && question == null && export == null
     TextButton(onClick = { expanded = !expanded }) {
         Text(if (expanded) "داخستنی فایلەکان" else "فایلەکان • هاوردە و هەناردە")
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if (status.isNotEmpty()) Text(status)
+    if (!busy && status.isNotEmpty()) Text(status)
     if (expanded) {
         Text("فایلی دەقی UTF-8 • تا $LIMIT یەکەی UTF-16", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = enabled, onClick = {
-                try { importer.launch(picker(Intent.ACTION_OPEN_DOCUMENT)) }
+                status = ""
+                try { importer.launch(openDocumentIntent()) }
                 catch (_: Exception) { status = "فایل هەڵنەبژێردرا." }
             }) { Text("هاوردە") }
             OutlinedButton(enabled = enabled && draft.isNotBlank(), onClick = {
-                export = draft
-                try {
-                    exporter.launch(picker(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TITLE, "Alfa.txt")
-                    })
-                } catch (_: Exception) { export = null; status = "هەناردەکردن سەرکەوتوو نەبوو." }
-            }) { Text("هەناردەی TXT") }
+                status = ""
+                review = Document(draft, suggested)
+            }) { Text("هەناردەکردن…") }
         }
         Text("تا ٣٢ کۆپی لە ناو ئەپ هەڵبگرە. سنووری ناو ١٥٠ بایتە. بۆ هەر کۆپییەک ناوێکی جیاواز بنووسە.")
         OutlinedTextField(
@@ -120,12 +127,12 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
         }) { Text("هەڵگرتنی کۆپی") }
         OutlinedButton(enabled = enabled && path.isNotBlank(), onClick = {
             val name = path
-            run("") { library.find(name)?.let { library.open(it) } }
+            run("") { library.find(name)?.let { open(it) } }
         }) { Text("کردنەوە بە ناو") }
         state?.entries?.forEach { entry ->
             Row(Modifier.fillMaxWidth()) {
                 TextButton(enabled = enabled, modifier = Modifier.weight(1f),
-                    onClick = { run("") { library.open(entry) } }) { Text(entry.path) }
+                    onClick = { run("") { open(entry) } }) { Text(entry.path) }
                 TextButton(enabled = enabled, onClick = { deleting = entry }) { Text("سڕینەوە") }
             }
         }
@@ -137,7 +144,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     q.choices.forEach { entry ->
-                        TextButton(enabled = !busy, onClick = { run("") { library.open(entry, q.id) } }) {
+                        TextButton(enabled = !busy, onClick = { run("") { open(entry, q.id) } }) {
                             Text(entry.path)
                         }
                     }
@@ -162,10 +169,12 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
             title = { Text("دەقی ڕەشنووس بگۆڕدرێت؟") },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("گۆڕانکارییە هەڵنەگیراوەکان لەدەست دەچن.")
-                Text(value.ifEmpty { "فایلەکە بەتاڵە." })
+                Text("${value.format} • UTF-8 • ${value.text.toByteArray().size} بایت")
+                Text(value.text)
             } },
-            confirmButton = { TextButton(enabled = !saving && value.isNotBlank(), onClick = {
-                onLoad(value)
+            confirmButton = { TextButton(enabled = !saving && value.text.isNotBlank(), onClick = {
+                suggested = value.format
+                onLoad(value.text)
                 preview = null
                 expanded = false
             }) { Text("جێگرتنەوەی دەق") } },
