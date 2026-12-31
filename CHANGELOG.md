@@ -147,6 +147,16 @@ the same size class as the English text and 14 of 30 the same intent.
   "startup"; "why did … crash / break / stop working / not work" questions are
   diagnostic (non-mutating, `explain`) in both languages instead of a recover
   request.
+- **Found by the fourteenth independent review** (26 reviewer-authored pairs
+  at `ada5df9`, 16/26 first run, parity 23/26, now `tests/test-sorani.mjs`
+  §3o): Sorani verb lists keep every verb (`کۆمیت یان پوش مەکە` reads "do not
+  commit or push"; `کۆمیت` was read as کۆ "total" + endings); "do not delete
+  the old files" (any adjective before files) is `no_delete`, and `کۆچی`
+  reads "migration" so both languages enforce `no_delete` + `no_database` for
+  old migration files; "use the local model only" / "local model only" is
+  `local_model`, and `هەرگیز` reads "never"; "in this project" is work scope,
+  so "never use an online API in this project" keeps `local_model` while "in
+  the app" stays a product requirement.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

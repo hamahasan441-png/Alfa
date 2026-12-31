@@ -69,7 +69,7 @@ const table = (rows) => lazyMap(() => rows.flatMap(([en, ku]) => ku.split(" ").m
 
 // whole words: grammar, questions, answers
 const WORD_ROWS = [
-  ["and", "و"], ["or", "یان یا"], ["but", "بەڵام بەس"], ["if", "ئەگەر"], ["then", "پاشان دواتر ئینجا"], ["in", "لە"], ["for", "بۆ"], ["to", "بە"], ["with", "لەگەڵ"],
+  ["and", "و"], ["or", "یان یا"], ["never", "هەرگیز"], ["but", "بەڵام بەس"], ["if", "ئەگەر"], ["then", "پاشان دواتر ئینجا"], ["in", "لە"], ["for", "بۆ"], ["to", "بە"], ["with", "لەگەڵ"],
   ["this", "ئەم ئەمە"], ["in this", "لەم"], ["with this", "بەم"], ["that", "ئەو ئەوە"], ["it", "ئەوەی"], ["all", "هەموو گشت سەرجەم هەمووی هەموویان"], ["every", "هەر"], ["any", "هیچ"], ["other", "تر دیکە دیکەی"], ["only", "تەنها تەنیا"],
   ["without", "بەبێ بێ"], ["until", "تا هەتا تاوەکو تاکو"], ["before", "پێش"], ["after", "دوای"], ["now", "ئێستا"], ["always", "هەمیشە"], ["for now", "جارێ"], ["yet", "هێشتا"], ["enough", "بەسە"], ["let", "با"], ["defined", "پێناسە"], ["either", "هیچیان"], ["from now on", "لەمەودوا لەمەودواوە"],
   ["how", "چۆن"], ["what", "چی چییە چیە"], ["why", "بۆچی"], ["where", "کوێ کوێیە کوێدا کوێدایە"], ["when", "کەی"], ["who", "کێ"], ["which", "کام کامە"], ["how many", "چەند"], ["is it", "ئایا"],
@@ -111,7 +111,7 @@ const NOUNS = table([
   ["Kurdish", "کوردی"], ["Sorani", "سۆرانی"], ["English", "ئینگلیزی"], ["Arabic", "عەرەبی"], ["static", "ستاتیک"], ["old", "کۆن"], ["new", "نوێ تازە"], ["main", "سەرەکی"], ["current", "ئێستا"], ["broken", "شکاو تێکچوو"],
   ["better", "باشتر"], ["faster", "خێراتر"], ["smarter", "زیرەکتر"], ["simpler", "سادەتر"], ["private", "تایبەت"], ["external", "دەرەکی دەرەوەی"], ["full", "تەواو"], ["something", "شت"], ["architecture", "تەلارسازی ئەرشیتێکچەر"], ["production", "پرۆداکشن"],
   ["form", "فۆرم"], ["screen", "سکرین شاشە"], ["service", "خزمەتگوزاری"], ["feature", "تایبەتمەندی"], ["comment", "کۆمێنت سەرنج"], ["key", "کلیل"], ["secret", "نهێنی"], ["idea", "بیرۆکە"], ["question", "پرسیار"], ["answer", "وەڵام"],
-  ["work", "کار"], ["build", "بنیاتنان بونیاتنان"], ["way", "ڕێگا ڕێگە"], ["place", "شوێن"], ["row", "ڕیز"], ["header", "هێدەر"], ["menu", "مێنیو"], ["list", "لیست پێڕست"], ["migration", "مایگرەیشن"], ["field", "خانە"], ["green", "سەوز"], ["red", "سوور"], ["blue", "شین"], ["black", "ڕەش"], ["white", "سپی"], ["yellow", "زەرد"], ["fast", "خێرا"], ["small", "بچووک"], ["big", "گەورە"], ["mode", "دۆخ"], ["several", "چەند"], ["restaurant", "چێشتخانە"], ["words", "قسە"], ["addition", "کۆکردنەوە"], ["schema", "سکیما"],
+  ["work", "کار"], ["build", "بنیاتنان بونیاتنان"], ["way", "ڕێگا ڕێگە"], ["place", "شوێن"], ["row", "ڕیز"], ["header", "هێدەر"], ["menu", "مێنیو"], ["list", "لیست پێڕست"], ["migration", "مایگرەیشن کۆچ"], ["field", "خانە"], ["green", "سەوز"], ["red", "سوور"], ["blue", "شین"], ["black", "ڕەش"], ["white", "سپی"], ["yellow", "زەرد"], ["fast", "خێرا"], ["small", "بچووک"], ["big", "گەورە"], ["mode", "دۆخ"], ["several", "چەند"], ["restaurant", "چێشتخانە"], ["words", "قسە"], ["addition", "کۆکردنەوە"], ["schema", "سکیما"],
 ])
 
 // light verbs: what comes before کردن / دان / خستن decides the meaning
@@ -162,6 +162,8 @@ function readWord(w, raw = null) {
   if (raw != null && EXACT.has(raw)) return EXACT.get(raw)
   if (WORDS.has(w)) return WORDS.get(w)
   if (NOUNS.has(w)) return NOUNS.get(w)
+  // "کۆمیت" (commit) must not read as کۆ "total" + endings
+  if (LIGHT.has(w)) return LIGHT.get(w)
   for (let n = w.length - 1; n >= 2; n--) {
     const stem = w.slice(0, n)
     if (NOUNS.has(stem) && NOUN_RE.test(w.slice(n))) return (/^ی?ەک(?!ی?$)/.test(w.slice(n)) ? "the " : "") + NOUNS.get(stem) + (/کان/.test(w.slice(n)) ? "s" : "")
@@ -265,6 +267,8 @@ function renderClause(tokens, verb) {
     else if (en === "check" && has(/^(?:ریپو|پروژە|کود|کوگا)/) && has(/^(?:همو|هەمو|گشت|سەرجەم|تەواو)/)) en = "audit"
     else if (en === "change" && (has(/^ناو(?:ی|ەکەی|ەکان|یان)?$/) || toks.some((t) => t.raw === "بۆ"))) en = "rename"
   }
+  // "هەرگیز … مەهێنە": never + a negated verb is one "do not"
+  if (verb && has(/^هەرگیز$/)) { drop(toks.findIndex((t) => t.f === "هەرگیز")); neg = true }
   // words that lead the clause in English
   const lead = []
   { const k = tokens.findIndex((t) => t?.en === "no need to"); if (k >= 0 && verb) { lead.push("no need to"); drop(toks.findIndex((t) => t.raw === "no need to")); neg = false } }
@@ -305,6 +309,13 @@ function renderClause(tokens, verb) {
   let rest = body.filter(Boolean).join(" ").replace(/\bany something\b/g, "anything").replace(/\bany other$/g, "anything else").replace(/\bany (\w+?)s? other\b/g, "any other $1").replace(/\bany (\w+)s\b/g, "any $1").replace(/^\s*any\s*$/, "anything")
   if (any && /\bany$/.test(rest)) rest = rest.replace(/\bany$/, "anything")
   if (without && verb) neg = false
+  // "کۆمیت یان پوش مەکە": "commit or push" — the first verb of the list leads
+  if (verb && neg) {
+    const m1 = /^(.*?)\s*\b([a-z]+)\s+or$/i.exec(rest)
+    const m2 = /^(.*?)\b([a-z]+)\s+or\s+(\S+.*)$/i.exec(rest)
+    if (m1 && LIGHT_WORDS.has(m1[2].toLowerCase())) { en = `${m1[2]} or ${en}`; rest = m1[1].trim() }
+    else if (m2 && LIGHT_WORDS.has(m2[2].toLowerCase())) { en = `${m2[2]} or ${en}`; rest = `${m2[1]}${m2[3]}`.trim() }
+  }
   const phrase = verb ? `${neg ? "do not " : ""}${en}` : ""
   if (en === "do" && neg && any) rest = rest.replace(/^$/, "anything")
   if (verb && obj && !rest) rest = obj
@@ -314,6 +325,7 @@ function renderClause(tokens, verb) {
 
 const LEADS = /^(?:بەلام|بەس|تەنها|تەنیا)$/
 const lastlessFold = (t) => (typeof t === "string" ? foldSorani(t) : "")
+const LIGHT_WORDS = new Set(["commit", "push", "publish", "deploy", "update", "test", "build", "run", "execute", "create", "fix", "add", "export", "modify", "rename", "delete", "merge", "use", "save", "copy", "move", "start", "check", "explain", "show", "refactor", "convert", "split", "select", "close", "finish", "count", "zip", "answer", "call", "allow", "approve", "continue", "improve"])
 const GERUNDS = table([["using", "بەکارهێنان"], ["changing", "گۆڕین دەستکاریکردن"], ["deleting", "سڕینەوە"], ["running", "جێبەجێکردن ڕەنکردن"], ["installing", "دامەزراندن"], ["sending", "ناردن"], ["publishing", "بڵاوکردنەوە"], ["exporting", "هەناردەکردن"], ["reading", "خوێندنەوە"], ["pushing", "پوشکردن"], ["committing", "کۆمیتکردن"]])
 
 function glossSentence(src) {

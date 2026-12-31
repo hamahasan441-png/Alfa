@@ -441,6 +441,32 @@ console.log("== 3n. what the thirteenth independent review found (2026-12-31)")
   eq("why does the build fail is non-mutating", analyzeTask("Why does the build fail?").mutating, false)
 }
 
+console.log("== 3o. what the fourteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at e368279 (a05-review15-unseen.json, DD01-DD26).
+  // First run: 16/26 pairs right (17/26 after one withdrawn label), parity
+  // 23/26. DD07, DD10, DD15 and DD26 are regressions.
+  const rows = [
+    ["هیچ شتێک کۆمیت یان پوش مەکە.", "Do not commit or push anything.", ["no_commit", "no_push"], false, "inspect"],
+    ["فایلەکانی کۆچی کۆن مەسڕەوە.", "Do not delete the old migration files.", ["no_database", "no_delete"], false, "inspect"],
+    ["هەرگیز API ی ئۆنلاین لەم پڕۆژەیەدا بەکار مەهێنە.", "Never use an online API in this project.", ["local_model"], false, "inspect"],
+    ["ئۆفلاین بمێنەوە و تەنها مۆدێلی خۆجێیی بەکاربهێنە.", "Stay offline and use the local model only.", ["local_model", "offline"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  for (const s of ["کۆمیت یان پوش مەکە.", "پوش یان کۆمیت مەکە.", "Do not commit or push anything.", "Do not push or commit anything."]) {
+    eq(`commit or push ban: ${s.slice(0, 40)}`, limitsOf(s), ["no_commit", "no_push"])
+  }
+  eq("delete the old files is no_delete", limitsOf("Do not delete the old files."), ["no_delete"])
+  eq("do not modify the migrations is no_database", limitsOf("مایگرەیشنەکان دەستکاری مەکە."), ["no_database"])
+  eq("use the local model only", limitsOf("Use the local model only."), ["local_model"])
+  eq("use only the local model", limitsOf("Use only the local model."), ["local_model"])
+  eq("do not use online models in this project", limitsOf("Do not use online models in this project."), ["local_model"])
+  eq("a product requirement is still not about this work", limitsOf("Do not use a cloud model in the app."), [])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

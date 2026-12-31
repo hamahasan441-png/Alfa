@@ -81,7 +81,7 @@ const RULES = [
   { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|(?:(?:your|my|our)\s+)?anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?|(?:(?:the|any|a|my|your)\s+)?(?:\w+\s+)?(?:server|app|application|site|website|daemon|watcher|process|service|preview|backend|frontend|build|tests?|test\s+suites?|suites?|specs?|linters?|formatters?|type\s+checkers?|eslint|prettier|jest|vitest|mocha|pytest|tsc|deno|cargo|git|docker|kubectl|helm|terraform|npm|yarn|pnpm|bun|node|python3?|make))\b/i },
   // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
   { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
-  { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files|(?:(?:the|my|our|any|your)\\s+)?(?:\\w+\\s+)?(?:folders?|director(?:y|ies)|dirs?))\\b`, "i") },
+  { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your|these|those|all|any)\\s+(?:[\\p{L}\\p{N}_-]+\\s+){0,3}files?\\b|(?:(?:the|my|our|any|your)\\s+)?(?:[\\p{L}\\p{N}_-]+\\s+){0,2}(?:folders?|director(?:y|ies)|dirs?))\\b`, "iu") },
   { id: "offline", label: "use the internet", verb: "search|browse|use|access|connect(?:\\s+to)?|go|touch|create|build|need", object: /^\s*(?:(?:to|in|on)\s+)?(?:the\s+|any\s+)?(?:internet|network|web\b|online\b(?!\s+(?:models?|services?|apis?|ai|endpoints?|llms?)\b))/i },
   { id: "no_export", label: "export or send files out", verb: "export|send|upload|share|zip|archive", object: /^(?!\s*(?:an?\s+)?(?:emails?|messages?|notifications?|requests?|headers?)\b)/i },
   { id: "no_content_read", label: "read file contents", verb: "read|open", object: /^\s*(?:the\s+|any\s+|their\s+)*(?:(?:file'?s?\s+)?contents?)\b/i },
@@ -95,12 +95,14 @@ const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+
 const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|apis?|services?|endpoints?|llms?)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
 const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
 const HAS_ONLINE_MODEL = new RegExp(ONLINE_MODEL, "i")
-const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
+const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|code|function|class|it|users?|readme|docs?)\b/i
 const LOCAL_ONLY = [
   new RegExp(String.raw`\b(?:do not|don'?t|dont|never|avoid|refrain from)\s+(?:to\s+)?(?:(?:please|ever)\s+)?(?:us(?:e|ing)|call(?:ing)?|contact(?:ing)?|send(?:ing)?|switch(?:ing)?|fall(?:ing)?|connect(?:ing)?|rely(?:ing)?|go(?:ing)?)\b[^.!?]{0,60}?\b${ONLINE_MODEL}`, "i"),
   new RegExp(String.raw`\bwithout\s+(?:(?:do|use|using|any|an|the)\s+)*${ONLINE_MODEL}`, "i"),
   new RegExp(String.raw`(?:^|[,;]\s*)no\s+${ONLINE_MODEL}`, "i"),
   new RegExp(String.raw`(?:^|[,;]\s*|\band\s+)(?:please\s+)?(?:(?:only|just)\s+(?:use|work|run)|(?:use|work|run)\s+only)\b(?:\s+(?:with|on|the|a|any|my))*\s+${LOCAL_MODEL}`, "i"),
+  new RegExp(String.raw`\b(?:use|using|run|running|work\s+with|stick\s+to|keep\s+(?:using|on)|rely\s+on|stay\s+on)\s+(?:(?:with|on|the|a|any|my|just|please)\s+)*${LOCAL_MODEL}\s+only\b`, "i"),
+  new RegExp(String.raw`(?:^|[,;]\s*|\band\s+)${LOCAL_MODEL}\s+only\b`, "i"),
   /\b(?:keep|let|have|leave)\s+(?:everything|all(?:\s+of\s+it)?|it\s+all)\s+(?:be\s+|stay\s+|happen\s+)?(?:on|in)\s+(?:(?:my|this)\s+(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|the\s+(?:phone|device|computer|laptop)\s+my\s+own)\b/i,
 ]
 // "send nothing to the cloud": the request itself would go there with an online
@@ -109,7 +111,7 @@ const TO_CLOUD = new RegExp(String.raw`\b${NEG}\s+(?:send|upload)\s+(?:any(?:thi
 const BUILDS_PRODUCT = /\b(?:create|build|make|add|implement|design|develop)\b[^.!?]{0,50}\b(?:apps?|applications?|games?|sites?|websites?|pages?|programs?|features?|buttons?|functions?|services?|forms?)\b/i
 // "do not use a cloud model in the app" is a requirement on an app; "do not use
 // a cloud model for this work" is about this work
-const PRODUCT_AFTER = /^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\s+(?:\w+\s+){0,2}(?:apps?|applications?|sites?|websites?|pages?|programs?|projects?|games?|features?|buttons?|functions?|services?|forms?|tools?|product|plugin|extension|bot)\b/i
+const PRODUCT_AFTER = /^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\s+(?:\w+\s+){0,2}(?:apps?|applications?|sites?|websites?|pages?|programs?|games?|features?|buttons?|functions?|services?|forms?|tools?|product|plugin|extension|bot)\b/i
 const localOnly = (g) => LOCAL_ONLY.some((re) => { const m = re.exec(g); return m && !OPEN_ENDED.test(m[0]) && !ABOUT_PRODUCT.test(g.slice(0, m.index).split(/[,;]/).at(-1)) && !PRODUCT_AFTER.test(g.slice(m.index + m[0].length)) })
 // words inside quotes are material to write or repeat, not orders; backticks and
 // double quotes as before, plus single/curly quotes (an apostrophe in don't is not an opener)
