@@ -62,10 +62,10 @@ console.log("== 1. a command is a check because of what it RUNS, not what it men
   }
   { // docker: an option with a separate value must not be read as the image
     const { dockerInvocation: D } = await import("../checkcmd.js")
-    for (const c of ["docker run --memory-reservation 512m node:20 npm test", "docker run --memory-reservation=512m node:20 npm test", "docker run --rm -m 1g --memory-reservation 512m node:20 npm test"]) {
+    for (const c of ["docker run --rm --blkio-weight 500 node:20 npm test", "docker run --device-read-bps=/dev/sda:1mb node:20 npm test", "docker run --memory-reservation 512m node:20 npm test", "docker run --memory-reservation=512m node:20 npm test", "docker run --rm -m 1g --memory-reservation 512m node:20 npm test"]) {
       ok(`a check in a container: ${c}`, looksLikeCheck(c) && D(c).certain && D(c).image === "node:20")
     }
-    for (const c of ["docker run --memory-reservation 512m node:20 node server.js", "docker run --memory-reservation=512m node:20 cat test.log", "docker run --memory-reservation npm test", "docker run --unknown-flag x node:20 npm test", "docker pull node:20", "docker logs test"]) {
+    for (const c of ["docker run --blkio-weight 500 node:20 cat test.log", "docker run --memory-reservation 512m node:20 node server.js", "docker run --memory-reservation=512m node:20 cat test.log", "docker run --memory-reservation npm test", "docker run --unknown-flag x node:20 npm test", "docker pull node:20", "docker logs test"]) {
       ok(`not a check: ${c}`, !looksLikeCheck(c))
     }
   }

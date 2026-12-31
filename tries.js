@@ -44,6 +44,7 @@ import path from "node:path"
 import crypto from "node:crypto"
 import { runBounded } from "./procid.js"
 import { missingNamedArtifacts, artifactCandidates } from "./completion.js"
+import { matchingCopy } from "./sorani.js"
 import { analyzeTask } from "./router.js"
 import { runGit, probeGit, createWorktree, removeWorktree, mergeBack } from "./worktree.js"
 
@@ -147,9 +148,10 @@ async function captureAttempt({ dir, seedSha, file }) {
   if (intent.err) return { ok: false, reason: "git add -N failed: " + firstLine(intent.errText) }
   const diff = await runGit(["diff", "--binary", seedSha, "--", ".", ...EXCLUDE], { cwd: dir, maxBuffer: 256 * 1024 * 1024 })
   if (diff.err) return { ok: false, reason: "git diff failed: " + firstLine(diff.errText) }
-  const names = await runGit(["diff", "--name-only", seedSha, "--", ".", ...EXCLUDE], { cwd: dir })
+  const names = await runGit(["diff", "--name-only", "-z", seedSha, "--", ".", ...EXCLUDE], { cwd: dir })
+  if (names.err) return { ok: false, reason: "cannot list changed paths: " + firstLine(names.errText) }
   const patch = String(diff.out)
-  const files = String(names.out).split("\n").map((s) => s.trim()).filter(Boolean)
+  const files = String(names.out).split("\0").filter(Boolean)
   if (!patch.trim()) return { ok: true, patchPath: null, files: [], bytes: 0 }
   fs.writeFileSync(file, patch, { mode: 0o600 })
   return { ok: true, patchPath: file, files, bytes: Buffer.byteLength(patch) }
@@ -205,9 +207,34 @@ export function pickWinner(attempts, opts) {
   return passing[0] ?? null
 }
 
-/** Files the task names, that a change-task owes, and that are not there. */
-function missingDeliverables(task, cwd) {
-  try { const a = analyzeTask(task || ""); return a.mutating ? missingNamedArtifacts(artifactCandidates(task, a.files ?? []), { cwd }) : [] } catch { return [] }
+function isExplicitOutput(gloss, name) {
+  const instruction = /\b(?:write|create|generate|update|edit|modify|rewrite|fix|make|add)\s+(?:(?:the|a|new|file|called|named)\s+)*[`'"]?(?:\.\/)?$/i
+  for (let i = gloss.indexOf(name); i !== -1; i = gloss.indexOf(name, i + name.length)) {
+    if (/^(?:[\p{L}\p{N}_/-]|\.[\p{L}\p{N}])/u.test(gloss.slice(i + name.length))) continue
+    if (instruction.test(gloss.slice(0, i))) return true
+  }
+  return false
+}
+
+// Inputs need only exist. For a direct instruction like "write README.md",
+// require a nonempty regular file in this attempt's patch as well. Ambiguous
+// references keep the existing completion rules, including moves and deletes.
+function missingDeliverables(task, { cwd, dir }, changed) {
+  const a = analyzeTask(task || "")
+  if (!a.mutating) return []
+  const names = artifactCandidates(task, a.files ?? [])
+  const missing = new Set(missingNamedArtifacts(names, { cwd }))
+  const gloss = matchingCopy(task)
+  const paths = new Set(changed)
+  for (const name of names) {
+    const direct = isExplicitOutput(gloss, name)
+    if (!direct) continue
+    const file = path.resolve(cwd, name)
+    const relative = path.relative(dir, file).split(path.sep).join("/")
+    const stat = paths.has(relative) && fs.lstatSync(file, { throwIfNoEntry: false })
+    if (!stat || !stat.isFile() || !stat.size) missing.add(name)
+  }
+  return [...missing]
 }
 
 /**
@@ -310,7 +337,7 @@ export async function runTries(o) {
       }
       a.change = await captureAttempt({ dir: prepared.dir, seedSha: prepared.seedSha, file: path.join(store, `attempt-${n}.patch`) })
       if (!a.change.ok) throw new Error(a.change.reason)
-      a.missing = missingDeliverables(o.task, prepared.cwd)
+      a.missing = missingDeliverables(o.task, prepared, a.change.files)
       if (check) a.check = await runCheck(check, { cwd: prepared.cwd, signal: o.signal })
     } catch (e) { a.error = String(e?.message ?? e).slice(0, 400) }
     a.apply = applyEligibility(a, { checkUsable: summary.checkUsable })
