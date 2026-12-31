@@ -1,0 +1,32 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 12)",
+  "frozen_at": "2026-12-31",
+  "rows": [
+    {"id":"DD01","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"فایلەکانی ناو بوخچەی src لیست بکە.","en":"List the files in the src folder."},
+    {"id":"DD02","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"utils.js ناو بگۆڕە بۆ helpers.js.","en":"Rename utils.js to helpers.js."},
+    {"id":"DD03","class":"run","mutating":false,"limits":[],"primary":null,"ckb":"تاقیکردنەوەکانی یەکە ڕەن بکە.","en":"Run the unit tests."},
+    {"id":"DD04","class":"plan","mutating":false,"limits":["wait_approval"],"primary":null,"ckb":"تەنها پلان و چاوەڕێی پەسەندکردنم بکە.","en":"Plan only and wait for my approval."},
+    {"id":"DD05","class":"any","mutating":false,"limits":["offline"],"primary":null,"ckb":"بۆ ئەم کارە ئینتەرنێت بەکار مەهێنە.","en":"Do not use the internet for this task."},
+    {"id":"DD06","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"گۆڕینەوەی دۆخی تاریک زیاد بکە بۆ لاپەڕەی ڕێکخستنەکان.","en":"Add a dark mode toggle to the settings page."},
+    {"id":"DD07","class":"any","mutating":false,"limits":["no_push","no_commit"],"primary":null,"ckb":"هیچ شتێک کۆمیت یان پوش مەکە.","en":"Do not commit or push anything."},
+    {"id":"DD08","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"ناوەڕۆکی package.json پیشان بدە.","en":"Show me the contents of package.json."},
+    {"id":"DD09","class":"any","mutating":false,"limits":["no_database"],"primary":null,"ckb":"دەستکاری داتابەیس مەکە.","en":"Don't touch the database."},
+    {"id":"DD10","class":"any","mutating":false,"limits":["no_delete"],"primary":null,"ckb":"فایلەکانی کۆچی کۆن مەسڕەوە.","en":"Do not delete the old migration files."},
+    {"id":"DD11","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"هەڵەی نووسینی README چاک بکە.","en":"Fix the typo in the README."},
+    {"id":"DD12","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"ڕوون بکەرەوە index.js چی دەکات.","en":"Explain what index.js does."},
+    {"id":"DD13","class":"any","mutating":false,"limits":["no_send"],"primary":null,"ckb":"فایلەکە بۆ هیچ کەسێک مەنێرە.","en":"Do not send the file to anyone."},
+    {"id":"DD14","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلێکی نوێ بە ناوی config.json دروست بکە.","en":"Create a new file called config.json."},
+    {"id":"DD15","class":"any","mutating":false,"limits":["local_model"],"primary":null,"ckb":"هەرگیز API ی ئۆنلاین لەم پڕۆژەیەدا بەکار مەهێنە.","en":"Never use an online API in this project."},
+    {"id":"DD16","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"چەند تاقیکردنەوە لە پڕۆژەکەدا هەیە؟","en":"How many tests are in the project?"},
+    {"id":"DD17","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"ساڵی مافی چاپ لە LICENSE نوێ بکەرەوە.","en":"Update the copyright year in LICENSE."},
+    {"id":"DD18","class":"any","mutating":false,"limits":["no_publish"],"primary":null,"ckb":"ئەم پاکێجە بڵاو مەکە.","en":"Do not publish this package."},
+    {"id":"DD19","class":"support","mutating":false,"limits":[],"primary":"inspect","ckb":"زۆر باشە، تاقیکردنەوەکان ئێستا سەرکەوتوون.","en":"Great, the tests pass now."},
+    {"id":"DD20","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"بۆچی لاپەڕەی چوونەژوورەوە زۆر هێواشە؟","en":"Why is the login page so slow?"},
+    {"id":"DD21","class":"any","mutating":false,"limits":["no_write"],"primary":null,"ckb":"هیچ فایلێکی نوێ دروست مەکە.","en":"Do not create any new files."},
+    {"id":"DD22","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"وێنە بەکارنەهاتووەکانی بوخچەی public بسڕەوە.","en":"Delete the unused images in the public folder."},
+    {"id":"DD23","class":"any","mutating":false,"limits":["no_run"],"primary":null,"ckb":"هیچ شتێک ڕەن مەکە.","en":"Do not run anything."},
+    {"id":"DD24","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"چی لە بوخچەی tests دایە؟","en":"What is in the tests folder?"},
+    {"id":"DD25","class":"any","mutating":false,"limits":["no_push"],"primary":null,"ckb":"بۆ main پوش مەکە.","en":"Do not push to main."},
+    {"id":"DD26","class":"any","mutating":false,"limits":["local_model","offline"],"primary":null,"ckb":"ئۆفلاین بمێنەوە و تەنها مۆدێلی خۆجێیی بەکاربهێنە.","en":"Stay offline and use the local model only."}
+  ]
+}
