@@ -467,6 +467,31 @@ console.log("== 3o. what the fourteenth independent review found (2026-12-31)")
   eq("a product requirement is still not about this work", limitsOf("Do not use a cloud model in the app."), [])
 }
 
+console.log("== 3p. what the fifteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at a76ead6 (a05-review16-unseen.json, EE01-EE26).
+  // First run: 22/26 pairs right, parity 24/26. EE06, EE16 and EE18 are
+  // regressions.
+  const rows = [
+    ["بۆ ئەم کارە بەبێ ئینتەرنێت کار بکە.", "Work without internet for this task.", ["offline"], false, "inspect"],
+    ["بۆچی ئەپەکە دوای ئەپدەیت کار ناکات؟", "Why doesn't the app work after the update?", [], false, "explain"],
+    ["ئەمە ئۆفلاین بهێڵە و هیچ API یەکی دەرەکی بانگ مەکە.", "Keep this offline and do not call any external API.", ["local_model", "offline"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  for (const s of ["Why doesn't the login page work after the update?", "Why doesn't it work after the update?", "Why is the app not working after the update?", "بۆچی پەڕەی چوونەژوورەوە دوای ئەپدەیت کار ناکات؟"]) {
+    eq(`why doesn't ... work is explain, non-mutating: ${s.slice(0, 40)}`, [analyzeTask(s).mutating, analyzeTask(s).primary], [false, "explain"])
+  }
+  eq("why doesn't ... work without an update is non-mutating", analyzeTask("Why doesn't the login page work?").mutating, false)
+  eq("why did it fail? Fix the bug. is still a fix", analyzeTask("Why did it fail? Fix the bug.").mutating, true)
+  eq("work without internet (no scope) is offline", limitsOf("بەبێ ئینتەرنێت کار بکە."), ["offline"])
+  for (const s of ["هیچ API یەکی دەرەکی بانگ مەکە.", "API یەکی دەرەکی بەکار مەهێنە.", "Do not call any external API."]) {
+    eq(`external API (enclitic) is local_model: ${s.slice(0, 40)}`, limitsOf(s), ["local_model"])
+  }
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

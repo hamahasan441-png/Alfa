@@ -89,10 +89,10 @@ const RULES = [
 /** id → "must not <label>", for the intent card. */
 export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), no_run_it: "run it", local_model: "use an online model", wait_approval: "start before you approve" })
 const labelOf = (id) => LIMIT_LABELS[id]
-const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|\boffline\s+(?:work|tasks?|mode|use|build|run)\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,3}(?:internet|network|net\b|connection|web)\b/i
+const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|\boffline\s+(?:work|tasks?|mode|use|build|run)\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,6}(?:internet|network|net\b|connection|web)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
-const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|apis?|services?|endpoints?|llms?)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
+const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|models?|apis?|services?|endpoints?|llms?)\s+(?:(?:ی|یەکی|یەک)\s+)?(?:online|cloud|remote|hosted|external))\b`
 const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
 const HAS_ONLINE_MODEL = new RegExp(ONLINE_MODEL, "i")
 const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|code|function|class|it|users?|readme|docs?)\b/i

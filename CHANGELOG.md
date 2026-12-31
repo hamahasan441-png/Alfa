@@ -157,6 +157,15 @@ the same size class as the English text and 14 of 30 the same intent.
   `local_model`, and `هەرگیز` reads "never"; "in this project" is work scope,
   so "never use an online API in this project" keeps `local_model` while "in
   the app" stays a product requirement.
+- **Found by the fifteenth independent review** (26 reviewer-authored pairs
+  at `5daedb2`, 22/26 first run, parity 24/26, now `tests/test-sorani.mjs`
+  §3p): "work without internet for this task" / `بۆ ئەم کارە بەبێ ئینتەرنێت کار
+  بکە.` keeps `offline` when a scope phrase stands before `without` (the
+  without-pattern allows up to six words); "why doesn't … work after the
+  update?" (and `بۆچی … کار ناکات؟`) is a diagnostic question (`explain`,
+  non-mutating) in both languages unless a later clause asks for an action;
+  `API یەکی دەرەکی` / `external API` (indefinite enclitic, either word order)
+  keeps `local_model`.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

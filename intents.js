@@ -23,9 +23,19 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\b(?:mean|cause[ds]?|reason)\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed|ing)?\b|\bwhy\b[^.!?]{0,40}\b(?:crash(?:es|ed|ing)?|broken|broke|stop(?:s|ped)? working|not working|doesn'?t work)\b/
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\b(?:mean|cause[ds]?|reason)\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed|ing)?\b|\bwhy\b[^.!?]{0,40}\b(?:crash(?:es|ed|ing)?|broken|broke|stop(?:s|ped)? working|not working|doesn'?t work)\b|\bwhy\b[^.!?]{0,60}?\b(?:doesn'?t|don'?t|didn'?t|isn'?t|aren'?t|won'?t|wasn'?t|weren'?t|can'?t|cannot|couldn'?t|shouldn'?t|does not|do not|did not|is not|are not|will not|not)\b[^.!?]{0,40}?\bwork(?:s|ed|ing)?\b/
 // "Thanks, that fixed the bug." is a remark about the last run, not a request
 const ACK = /^\s*(?:thanks|thank you|thankyou|thx|cheers)\b[^.!?]{0,80}\b(?:fixed|solved|resolved|works?|working|helped|done)\b[^.!?]*[.!]?\s*$/i
+// "why doesn't the login page work after the update?": a pure diagnostic
+// question. MODIFY may have fired on a noun ("the update"); unless another
+// clause of the same request asks for an action, the question is not a request.
+const QUESTION_START = /^\s*(?:why|how|what|what's|where|when|who|which|is|are|was|were|does|do|did|can|could|should|would|will|has|have)\b/i
+const ACTION_VERB = /\b(?:fix|repair|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|improve|make|build|solve|resolve|undo|revert|clean up|run|execute|install|commit|push|publish|deploy)\b/i
+function diagnosticQuestion(own) {
+  const clauses = own.split(/[.!?;]\s*/).map((c) => c.trim()).filter(Boolean)
+  if (!clauses.length || !QUESTION_START.test(clauses[0])) return false
+  return !clauses.slice(1).some((c) => !QUESTION_START.test(c) && ACTION_VERB.test(c))
+}
 const SIGNALS = [
   [INTENT.RECOVER, /\b(failing|fails?|failed|broken|broke|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
   [INTENT.MODIFY, /\b(fix|repair|add|implement|create|write|refactor|rename|update|(?<!\b(?:the|last|latest|recent|this|that|any|no|every|each|one|of)\s)change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?|locally)\b))\b/],
@@ -188,6 +198,16 @@ export function readIntent(task) {
   // "If the build fails, tell me why" asks for the reason, not for the repair
   if (TELL_ME_WHY.test(own) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
     intents.splice(intents.indexOf(INTENT.RECOVER), 1)
+    if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
+  }
+  // "Why doesn't the login page work after the update?": why + not working,
+  // with MODIFY only from a noun like "update", is diagnostic unless a later
+  // clause asks for an action
+  if (TELL_ME_WHY.test(own) && diagnosticQuestion(own) && intents.some((i) => i === INTENT.MODIFY || i === INTENT.RECOVER)) {
+    for (const gone of [INTENT.MODIFY, INTENT.RECOVER]) {
+      const i = intents.indexOf(gone)
+      if (i >= 0) intents.splice(i, 1)
+    }
     if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
   }
   // "explain the error" asks what happened, not for a repair
