@@ -1,0 +1,111 @@
+{
+  "formats": [
+    {
+      "text": "# pass 1 # fail 0",
+      "shape": null
+    },
+    {
+      "text": "ℹ pass 1 ℹ fail 0",
+      "shape": "test_failure"
+    },
+    {
+      "text": "ℹ pass 0 ℹ fail 1",
+      "shape": "test_failure"
+    }
+  ],
+  "tasks": 27,
+  "prompts": [
+    {
+      "text": "Audit the entire repository and write a PDF report",
+      "audit": true,
+      "class": "MEDIUM",
+      "legacy": "simple",
+      "confidence": 0.58,
+      "signals": [
+        "deliverable:repository-audit"
+      ],
+      "strategy": {
+        "class": "MEDIUM",
+        "plan": "model",
+        "workers": 4,
+        "maxSegments": 40,
+        "deep": false,
+        "verification": [
+          "syntax",
+          "focused_test"
+        ],
+        "workflow": [
+          "inspect",
+          "plan",
+          "implement",
+          "test",
+          "repair",
+          "regression",
+          "verify"
+        ],
+        "requireReview": false,
+        "requireRepoModel": true
+      },
+      "task": "Audit the entire repository and write a PDF report"
+    },
+    {
+      "text": "هەموو ڕیپۆکە بپشکنە و ڕاپۆرتێکی PDF بنووسە",
+      "audit": false,
+      "class": "SMALL",
+      "legacy": "simple",
+      "confidence": 0.5,
+      "signals": [],
+      "strategy": {
+        "class": "SMALL",
+        "plan": "synthesize",
+        "workers": 0,
+        "maxSegments": 16,
+        "deep": false,
+        "verification": [
+          "syntax",
+          "focused_test"
+        ],
+        "workflow": [
+          "inspect",
+          "implement",
+          "test",
+          "verify"
+        ],
+        "requireReview": false,
+        "requireRepoModel": false
+      },
+      "task": "هەموو ڕیپۆکە بپشکنە و ڕاپۆرتێکی PDF بنووسە"
+    }
+  ],
+  "checks": [
+    {
+      "command": "docker run --rm -e CI=1 node:20 npm test",
+      "recognized": true
+    },
+    {
+      "command": "docker run --rm --memory-reservation 512m node:20 npm test",
+      "recognized": false
+    }
+  ],
+  "attempts": [
+    {
+      "agent": {
+        "status": "COMPLETED",
+        "exitCode": 0
+      },
+      "checkUsable": false,
+      "accepted": true
+    },
+    {
+      "agent": {
+        "status": "TIMED_OUT",
+        "exitCode": 1
+      },
+      "check": {
+        "ok": true
+      },
+      "checkUsable": true,
+      "accepted": true
+    }
+  ]
+}

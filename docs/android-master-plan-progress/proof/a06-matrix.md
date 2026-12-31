@@ -1,12 +1,12 @@
 # A06: one commit, every lane
 
-Commit `24f0a90`, fresh clones, same host as A01, suites four at a time.
+Commit `fe0f0d5`, fresh clones, same host as A01, suites four at a time.
 
 | Lane | Result |
 |---|---|
-| Fast lane, Node 20 | 342 of 342 |
-| Fast lane, Node 22 | 342 of 342 |
-| Fast lane, Node 24 | 342 of 342 |
+| Fast lane, Node 20 | 343 of 343 |
+| Fast lane, Node 22 | 343 of 343 |
+| Fast lane, Node 24 | 343 of 343 |
 | Clean-room package (pack, install into an empty tree) | 30 of 30 |
 | End-to-end CLI with a mock provider | 256 of 256 |
 | Security suites with security ON (5) | all passed |
@@ -22,20 +22,17 @@ a child they had left behind.
 
 `forge version`, 20 runs per cell, old and new alternating, machine idle.
 
-| Node | `7fc2bad` median | `06df041` median |
+| Node | `7fc2bad` median | `fe0f0d5` median |
 |---|---|---|
-| 20 | 150 ms | 146 ms |
-| 22 | 71 ms | 71 ms |
-| 24 | 81 ms | 80 ms |
-
-One earlier run on Node 20 missed the 400 ms boot budget (420 ms) while four
-suites shared the machine. It did not repeat.
+| 20.20.2 | 100 ms | 103 ms |
+| 22.24.0 | 50 ms | 53 ms |
+| 24.24.0 | 59 ms | 59 ms |
 
 ## Open
 
-- GitHub's runner uses Ubuntu 26.04, where a renamed copy of `sleep` does not
-  run. That broke one fixture in `test-process-owner.mjs`; the commit after
-  `24f0a90` replaces the fixture and changes no product code.
-- A bare `npm test` counts as a regression test and does not satisfy the
-  orchestrator's request for a focused test. `--auto` can therefore end WAITING
-  on a finished medium-risk change. This was so before and is unchanged.
+- `docker-unknown-option-check`: after a `docker run` option it does not know,
+  the CLI does not recognize the test command. The list of options is a list.
+- `memory.js`, `securefs.js`, `worktree.js` and `runtimesession.js` still judge
+  a lock's owner by its process number alone.
+- A child that calls `setsid` leaves the group that a timeout ends.
+- In `--tries`, an old or empty file with the requested name counts as delivered.

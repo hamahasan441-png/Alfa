@@ -6,13 +6,13 @@
     "A01": {
       "status": "REVIEW",
       "owner": "Claude Code",
-      "next": "An independent reviewer reads proof/a01-baseline.md and decides",
+      "next": "Second independent review of the amended record",
       "reason": "",
       "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
       "proof": [
         {
           "path": "proof/a01-baseline.md",
-          "sha256": "73859606c33b1aa0d0500241651d03f22792ef30e238f190e18fb1ed005f3af3"
+          "sha256": "6d8049df878ce5f66b5f638dfa995103483ab1d7f9a34ce49e9bff2044fd9c71"
         },
         {
           "path": "proof/a01-baseline-node20.txt",
@@ -25,118 +25,154 @@
         {
           "path": "proof/a01-baseline-node24.txt",
           "sha256": "aa20285a71613de9e5a786e63c14d3d654652e12751d7a9e10ed1da06372b7d7"
+        },
+        {
+          "path": "proof/a01-probes.json",
+          "sha256": "133a91125cfa3be3f313160e469184ad238e5ebe9aa699a3d93ea3cbf5314faf"
+        },
+        {
+          "path": "proof/review1-a01-a04.md",
+          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
-        "Independent review"
+        "Second independent review"
       ]
     },
     "A02": {
       "status": "BLOCKED",
       "owner": "Claude Code",
-      "next": "Review commit 8093c08",
-      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
-      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "next": "Second independent review of fe0f0d5",
+      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
+          "path": "proof/a02-a04-before-after.txt",
+          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+        },
+        {
           "path": "proof/a06-matrix.md",
-          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+        },
+        {
+          "path": "proof/review1-a01-a04.md",
+          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
         "A01 accepted",
-        "Independent review"
+        "Second independent review"
       ]
     },
     "A03": {
       "status": "BLOCKED",
       "owner": "Claude Code",
-      "next": "Review commits 14ccd14 and deb244b",
-      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
-      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "next": "Second independent review of fe0f0d5",
+      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
+          "path": "proof/a02-a04-before-after.txt",
+          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+        },
+        {
           "path": "proof/a06-matrix.md",
-          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+        },
+        {
+          "path": "proof/review1-a01-a04.md",
+          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
         "A01 accepted",
-        "Independent review"
+        "Second independent review"
       ]
     },
     "A04": {
       "status": "BLOCKED",
       "owner": "Claude Code",
-      "next": "Review commit 14ccd14",
-      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
-      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "next": "Second independent review of fe0f0d5",
+      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
+          "path": "proof/a02-a04-before-after.txt",
+          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+        },
+        {
           "path": "proof/a06-matrix.md",
-          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+        },
+        {
+          "path": "proof/review1-a01-a04.md",
+          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
         "A01 accepted",
-        "Independent review"
+        "Second independent review"
       ]
     },
     "A05": {
       "status": "BLOCKED",
       "owner": "Claude Code",
-      "next": "Review the EXPECT table in tests/test-sorani.mjs and supply unseen Sorani requests",
-      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
-      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "next": "Second independent review of fe0f0d5",
+      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
           "path": "proof/a05-routing.md",
-          "sha256": "5a9c6dd90a026d6ba0554bd4144ec9f0199dd2aa31ca121f6a87144402cb27da"
+          "sha256": "b027698a5e9691e4da4761aba3ce2ec28b9405c1ef1a67b7be2981d0ef893f65"
+        },
+        {
+          "path": "proof/review1-a05.md",
+          "sha256": "9d639a976fd639902de8fe1202edf213467946ffcc3e3b7bb3503680ca01d75a"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
         "A01 accepted",
-        "Independent review"
+        "Second independent review"
       ]
     },
     "A06": {
       "status": "BLOCKED",
       "owner": "Claude Code",
-      "next": "Review the matrix, then decide on the open points",
-      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
-      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "next": "Second independent review of fe0f0d5",
+      "reason": "Waits for A02 to A05.",
+      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
           "path": "proof/a06-matrix.md",
-          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
         },
         {
           "path": "proof/a06-node20.txt",
-          "sha256": "57cdee5585c361e24f345e86ab30d698c1d6146f636315a14663e44e67f6d937"
+          "sha256": "d75c2d30d3e84e7e4b9e70ccdc08e2f27934a819ecaa1e30ab37d1627a5903ad"
         },
         {
           "path": "proof/a06-node22.txt",
-          "sha256": "310624be8d044654d2299a790cf50a97513edbef02f953664f0f69f3fd3758cd"
+          "sha256": "a9915eeea3272fc7b6c6b0b2948f65c1de0aa7d58f45eb3d421e5490c80e1cda"
         },
         {
           "path": "proof/a06-node24.txt",
-          "sha256": "562537024cb4ca5095e0a5171970075cd9a70bb25979c09ed563e4b992cddffa"
+          "sha256": "bc6b8eb370ffdf21738f98f23519384a6099afff2c583b8d8844b73e503700a9"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
-        "A01 accepted",
+        "A02 to A05 accepted",
         "Independent review"
       ]
     }
