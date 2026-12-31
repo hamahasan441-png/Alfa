@@ -77,7 +77,7 @@ const RULES = [
   { id: "no_write", label: "change anything", verb: "change|modify|edit|touch|write|alter|implement|create|do|fix|repair", object: new RegExp(`^\\s*(?:to\\s+)?${ANY}\\b`, "i") },
   { id: "no_source_change", label: "change the existing project files", verb: "change|modify|edit|touch|alter|rewrite", object: /^\s*(?:the\s+|my\s+|this\s+|any\s+|existing\s+)*(?:code\s+project|project(?:'s)?\s+(?:source\s+)?(?:code|files?)|source\s+(?:code|files?)|code(?:base)?|files?\s+project|existing\s+files?|original(?:\s+(?:files?|code|version))?\b|files?\s+(?:the\s+)?original|repository|repo|project)\b/i },
   // "do not run the linter / the formatter / the whole test suite": any named thing run or executed
-  { id: "no_run", label: "run any command", verb: "run|execute", object: /^\s*(?:the|any|a|an|my|our|your)\s+[\p{L}\p{N}_-]+(?:\s+[\p{L}\p{N}_-]+){0,3}\b/iu },
+  { id: "no_run", label: "run any command", verb: "run|execute", object: /^\s*(?:(?:the|any|a|an|my|our|your)\s+[\p{L}\p{N}_-]+(?:\s+[\p{L}\p{N}_-]+){0,3}|(?!\s*(?:it|them|that|this|those|these)\s*(?:(?:yet|now|at all|please|first|again|yourself|either)\b|[.,;!?]|(?:and|or)\b|$))[\p{L}\p{N}_-]+\s+[\p{L}\p{N}_-]+(?:\s+[\p{L}\p{N}_-]+){0,2})\b/iu },
   { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|(?:(?:your|my|our)\s+)?anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?|(?:(?:the|any|a|my|your)\s+)?(?:\w+\s+)?(?:server|app|application|site|website|daemon|watcher|process|service|preview|backend|frontend|build|tests?|test\s+suites?|suites?|specs?|linters?|formatters?|type\s+checkers?|eslint|prettier|jest|vitest|mocha|pytest|tsc|deno|cargo|git|docker|kubectl|helm|terraform|npm|yarn|pnpm|bun|node|python3?|make))\b/i },
   // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
   { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
@@ -188,7 +188,8 @@ export function requestLimits(text) {
       let clause = clauseAfter(g, m.index + m[0].length)[0]
       // after "stop", "nothing else" leaves nothing
       if (/^\W*(?:no\W+)?(?:stop|halt|enough|pause)\b/i.test(g)) clause = clause.replace(/\banything else\b/i, "anything")
-      if (OPEN_ENDED.test(clause)) continue
+      // "send/export ... outside the team" is a destination, not an exception
+      if (OPEN_ENDED.test(clause) && !/^\s*(?:export|send|upload|share|zip|archive)\b/i.test(clause)) continue
       // "only explain it, do not fix it": with nothing else to change, "it" is
       // whatever is there. When the request changes something, the model decides.
       if (!readOnly && /^(?:fix|repair|solve|chang|modify|edit|touch|alter)(?:e|ing)?\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), MUTATES)) add("no_source_change", labelOf("no_source_change"), source)

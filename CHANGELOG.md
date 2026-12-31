@@ -166,6 +166,16 @@ the same size class as the English text and 14 of 30 the same intent.
   non-mutating) in both languages unless a later clause asks for an action;
   `API یەکی دەرەکی` / `external API` (indefinite enclitic, either word order)
   keeps `local_model`.
+- **Found by the sixteenth independent review** (26 reviewer-authored pairs
+  at `b9b9ff6`, 21/26 first run, parity 21/26, now `tests/test-sorani.mjs`
+  §3q): a comma + `و` before a negated clause keeps its ban
+  (`…، و هیچ فایلێک مەگۆڕە.` reads "… and do not change any file", `no_write`);
+  `سوپاس، ئەوە بنیاتنانی چاک کرد.` reads "thanks that build fixed." (a
+  thanks remark, not a change request); "send/export … outside the team" is a
+  destination, not an exception, so `no_export` stays; and "do not run
+  migration scripts" / `مایگرەیشنی داتابەیس جێبەجێ مەکە.` (a determiner-less
+  construct of two or more words) keeps `no_run`, while "do not run it yet"
+  and "do not run now" do not gain it.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

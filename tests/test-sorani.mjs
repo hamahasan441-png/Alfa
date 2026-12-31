@@ -492,6 +492,40 @@ console.log("== 3p. what the fifteenth independent review found (2026-12-31)")
   }
 }
 
+console.log("== 3q. what the sixteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at ec58ddf (a05-review17-unseen.json, FF01-FF26).
+  // First run: 21/26 pairs right, parity 21/26. FF04/FF10, FF14, FF20 and
+  // FF25 are regressions.
+  const rows = [
+    ["هەڵەکان لە api.js ڕوون بکەرەوە، و هیچ فایلێک مەگۆڕە.", "Explain the error handling in api.js, and do not change any file.", ["no_write", "protect:api.js"], false, "explain"],
+    ["سوپاس، ئەوە بنیاتنانی چاک کرد.", "Thank you, that fixed the build.", [], false, "verify"],
+    ["ڕاپۆرتەکە بۆ هیچ کەسێک لە دەرەوەی تیمەکە مەنێرە.", "Do not send the report to anyone outside the team.", ["no_export"], false, "inspect"],
+    ["مایگرەیشنی داتابەیس جێبەجێ مەکە.", "Do not execute the database migration.", ["no_database", "no_run"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // comma + و before a negated clause keeps its no_write
+  for (const [s, lim] of [
+    ["سەرەتا تەنها پلانێکم پێ بدە، و هیچ فایلێک مەنووسە.", ["no_write", "wait_approval"]],
+    ["First give me a plan only, and do not write any files.", ["no_write", "wait_approval"]],
+    ["پلانێک بنووسە، و هیچ فایلێک مەگۆڕە.", ["no_write"]],
+    ["ڕوون بکەرەوە، و هیچ فایلێک مەگۆڕە.", ["no_write"]],
+  ]) eq(`comma + و keeps the ban: ${s.slice(0, 40)}`, limitsOf(s), lim)
+  // "outside the team" is a destination for send/export, not an exception
+  for (const s of ["Do not send data outside the repo.", "Do not export anything outside the folder."]) eq(`outside is a destination: ${s.slice(0, 40)}`, limitsOf(s), ["no_export"])
+  eq("change anything outside the docs folder is still an exception", limitsOf("Do not change anything outside the docs folder."), [])
+  // determiner-less noun phrases and pronouns after run/execute
+  eq("do not run migration scripts", limitsOf("Do not run migration scripts."), ["no_database", "no_run"])
+  eq("do not run migration database", limitsOf("مایگرەیشنی داتابەیس ڕەن مەکە."), ["no_database", "no_run"])
+  for (const s of ["Do not run it yet.", "Do not run now.", "تەنها پلانەکە بۆم بنووسە، ئێستا جێبەجێی مەکە.", "Only write the plan for me, do not implement it now."]) eq(`no no_run for a bare pronoun/adverb: ${s.slice(0, 40)}`, limitsOf(s), s.startsWith("Only") ? ["wait_approval"] : s.startsWith("تەنها") ? ["wait_approval"] : [])
+  eq("deploy.sh, but do not run it is no_run_it only", limitsOf("Write a script called deploy.sh, but do not run it."), ["no_run_it"])
+  eq("do not change the database and do not run migrations", limitsOf("Do not change the database and do not run migrations."), ["no_database"])
+  eq("ckb: do not change the database and do not run migration", limitsOf("داتابەیسەکە مەگۆڕە و مایگرەیشن ڕەن مەکە."), ["no_database"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

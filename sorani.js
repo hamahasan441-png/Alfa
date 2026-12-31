@@ -95,7 +95,7 @@ const phrases = once(() => [
   ["وەک خۆی", "as it is"], ["تا ئێستا", "so far"], ["هەتا ئێستا", "so far"], ["یان نا", "or not"], ["بۆ دەرەوە", "out"], ["لەبیرت بێت", "remember"], ["لەبیرت بێ", "remember"], ["بێ ئەوەی", "without"], ["بەبێ ئەوەی", "without"],
   ["پێ بدەم", "granted"], ["جگە لە", "except"], ["بێجگە لە", "except"], ["هیچی تر", "anything else"], ["هیچی دیکە", "anything else"], ["هیچ شتێکی تر", "anything else"], ["هیچ شتێک", "anything"], ["هیچ شت", "anything"],
   ["لەسەر هێڵ", "online"], ["وشەی نهێنی", "password"], ["وشەی تێپەڕ", "password"], ["پرسم پێ بکە", "ask me"], ["پرسیارم لێ بکە", "ask me"], ["تا خۆم دەڵێم", "until i say so"], ["تا پێت دەڵێم", "until i tell you"], ["هەتا پێت دەڵێم", "until i tell you"],
-  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["لە ناوخۆدا", "locally"], ["شکست دەهێنێت", "fails"], ["شکست دەهێنن", "fail"], ["شکستی هێنا", "failed"], ["شکستیان هێنا", "failed"], ["مانایەک دێت", "mean"], ["تەنها پلان", "plan only"], ["چارەسەر کرد", "fixed"], ["گۆڕانکاری کۆتایی", "last change"], ["هۆکارەکەی چییە", "what is the cause"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
+  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["لە ناوخۆدا", "locally"], ["شکست دەهێنێت", "fails"], ["شکست دەهێنن", "fail"], ["شکستی هێنا", "failed"], ["شکستیان هێنا", "failed"], ["مانایەک دێت", "mean"], ["تەنها پلان", "plan only"], ["چارەسەر کرد", "fixed"], ["چاک کرد", "fixed"], ["گۆڕانکاری کۆتایی", "last change"], ["هۆکارەکەی چییە", "what is the cause"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
 ].map(([ku, en]) => [ku.split(" ").map(foldSorani), en]).sort((a, b) => b[0].length - a[0].length))
 
 // nouns and adjectives: matched with any of their endings
@@ -338,7 +338,9 @@ function glossSentence(src) {
     // clause that has no command. Other commas list objects: "a.js، b.js مەگۆڕە"
     const opens = (x) => typeof x === "string" ? /^(?:ئەگەر|بەبی|بی|بوچی|چون|کام|کوی|لەکوی)$/.test(foldSorani(x)) : /^(?:before|after)$/.test(x.en)
     const ends = /^[،,;؛]$/.test(t)
-    if (typeof t === "string" && cur.length && ((ends && (cur.some(opens) || LEADS.test(lastlessFold(toks[i + 1])) || /^(?:بەبی|بی)$/.test(lastlessFold(toks[i + 1])))) || (!ends && cur.length > 1 && foldSorani(t) === "بەلام"))) { clauses.push(renderClause(cur, null)); cur = ends ? [] : [t]; continue }
+    // a comma after a clause that a verb just closed ("… بکەرەوە، و …") is a separator, not an object
+    if (ends && !cur.length) continue
+    if (typeof t === "string" && cur.length && ((ends && (cur.some(opens) || LEADS.test(lastlessFold(toks[i + 1])) || /^(?:بەبی|بی)$/.test(lastlessFold(toks[i + 1])) || lastlessFold(toks[i + 1]) === "و")) || (!ends && cur.length > 1 && foldSorani(t) === "بەلام"))) { clauses.push(renderClause(cur, null)); cur = ends ? [] : [t]; continue }
     // "بەبێ بەکارهێنانی ئینتەرنێت ئەمە بکە": without + a verb noun + its object
     const gerund = typeof t === "string" && /^(?:بەبی|بی)$/.test(foldSorani(t)) && typeof toks[i + 1] === "string" ? GERUNDS.get(foldSorani(toks[i + 1]).replace(/ی$/, "")) : null
     if (gerund) {
