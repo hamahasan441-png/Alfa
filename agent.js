@@ -21,7 +21,7 @@
  *   - every execution event carries taskId, runId, segmentId, nodeId, toolCallId
  *   - deterministic node execution via executeNode/markCompleted
  */
-import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth } from "./providers.js"
+import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth, providerInScope } from "./providers.js"
 import { readHealth, recordHealth } from "./health.js"
 import { buildLevel2Brief } from "./autonomy-level2.js"
 import { makeToolContext, WRITE_TOOLS, BUILTIN_TOOL_NAMES, hasWriteRedirection, getProcessManager, renderFindings, isReadOnlyViolation, verificationAllows, readOnlyOpts } from "./tools.js"
@@ -74,6 +74,7 @@ import { budgetPrompt } from "./promptbudget.js"
 import path from "node:path"
 import { watchProhibited, prohibitedCommands, commandBreaksProhibition } from "./goal-contract.js" // V7: the goal contract's prohibitions at the finish; §31: forbidden commands at the tool
 import { limitBroken, requestLimits } from "./requestlimits.js"
+import { modelScopeReason, restrictModelScope, withModelScope } from "./modelscope.js"
 import { hasArabicScript } from "./sorani.js"
 import { lazyExport } from "./lazybuiltin.js"
 const execFileSync = lazyExport("child_process", "execFileSync") // loaded on first use (lazybuiltin.js)
@@ -539,7 +540,14 @@ export function resumeNote({ steps = null, reason = "", messages = null } = {}) 
   return `(forge: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
 }
 
-export async function runAgent({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null }) {
+/** One run of the agent loop. Its model calls obey "no online model" (modelscope.js). */
+export async function runAgent(o) {
+  const said = o?.understanding?.intent?.said ? String(o.understanding.intent.said) : ""
+  const limits = o?.inheritedLimits ?? requestLimits([said, String(o?.task ?? "")].filter(Boolean).join("\n"))
+  return withModelScope(modelScopeReason(o?.config, limits), () => agentRun({ ...o, provider: providerInScope(o?.config, o?.provider, o?.onEvent) }))
+}
+
+async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null }) {
   const nestedSource = sub != null || worker != null || maxStepsOverride != null || verifier === true
   let invocationBound = null
   let workspaceChoice = null
@@ -1283,6 +1291,7 @@ export async function runAgent({ config, provider, task, extraContext = "", cont
       const card = await readIntentCard({ text: String(understanding?.intent?.said || task || ""), limits: taskLimits, provider: p, retry: config.retry, signal })
       if (card.asked) {
         taskLimits = card.limits
+        restrictModelScope(modelScopeReason(null, taskLimits))
         onEvent?.({ type: "INTENT_CARD", added: card.added.map((l) => ({ id: l.id, phrase: l.phrase })), dropped: card.dropped.length, unclear: card.unclear, error: card.error ?? null, ...identityMeta() })
       }
     } catch (e) { if (signal?.aborted) throw e; swallowed("agent", "intent card", e) }

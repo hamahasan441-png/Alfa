@@ -157,6 +157,8 @@
     "playbooks.js",
     "prediction.js",
     "requestlimits.js",
+    "modelscope.js",
+    "suitecover.js",
     "critic.js",
     "intentcard.js",
     "oneshot.js",

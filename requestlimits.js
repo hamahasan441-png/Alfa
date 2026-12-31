@@ -24,6 +24,10 @@
  *   no_export       "do not export it" / "do not send any file out"
  *   no_delete       "do not delete anything"
  *   no_content_read "do not read file contents" (listing names is fine)
+ *   no_run_it       "import this skill … do not run it": only that skill's own
+ *                   scripts, or the script the request names, stay unrun
+ *   local_model     "do not use an online model" — enforced where the model is
+ *                   called (modelscope.js), not at the tool gate
  *   wait_approval   "only plan", "wait for my approval" — lifted when the user
  *                   has answered yes since
  */
@@ -63,8 +67,41 @@ const RULES = [
   { id: "no_content_read", label: "read file contents", verb: "read|open", object: /^\s*(?:the\s+|any\s+|their\s+)*(?:(?:file'?s?\s+)?contents?)\b/i },
 ]
 /** id → "must not <label>", for the intent card. */
-export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), wait_approval: "start before you approve" })
+export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), no_run_it: "run it", local_model: "use an online model", wait_approval: "start before you approve" })
 const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:the\s+|any\s+|\w+\s+)?(?:internet|network)\b/i
+// about the models doing THIS work; "the app must not use an online model" is a
+// requirement on the app, so a sentence with its own subject is left alone
+const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted)|(?:online|cloud)\s+ai)\b`
+const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device))\b`
+const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
+const LOCAL_ONLY = [
+  new RegExp(String.raw`\b(?:do not|don'?t|dont|never|avoid|refrain from)\s+(?:to\s+)?(?:(?:please|ever)\s+)?(?:us(?:e|ing)|call(?:ing)?|contact(?:ing)?|send(?:ing)?|switch(?:ing)?|fall(?:ing)?|connect(?:ing)?|rely(?:ing)?|go(?:ing)?)\b[^.!?]{0,60}?\b${ONLINE_MODEL}`, "i"),
+  new RegExp(String.raw`\bwithout\s+(?:(?:do|use|using|any|an|the)\s+)*${ONLINE_MODEL}`, "i"),
+  new RegExp(String.raw`(?:^|[,;]\s*)no\s+${ONLINE_MODEL}`, "i"),
+  new RegExp(String.raw`(?:^|[,;]\s*|\band\s+)(?:please\s+)?(?:(?:only|just)\s+(?:use|work|run)|(?:use|work|run)\s+only)\b(?:\s+(?:with|on|the|a|any|my))*\s+${LOCAL_MODEL}`, "i"),
+]
+const localOnly = (g) => LOCAL_ONLY.some((re) => { const m = re.exec(g); return m && !OPEN_ENDED.test(m[0]) && !ABOUT_PRODUCT.test(g.slice(0, m.index).split(/[,;]/).at(-1)) && !/^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\b/i.test(g.slice(m.index + m[0].length)) })
+const NOT_IT = /\b(?:do not|don'?t|dont|never|without)\s+(?:run|execute|running|executing|launch|start)(?:\s+(?:it|them|(?:the|this|that|any)\s+(?:skill|script|file|program)))?(?:\s+(?:yet|now|at all|please))?\s*(?:[.!,;]|$)/i
+const SCRIPT_NAME = /[\w./-]*\w\.(?:sh|bash|py|m?js|cjs|ts|rb|pl|ps1|bat|cmd|exe|jar|bin|run|php|lua)\b/gi
+const LIFTS_LOCAL = new RegExp(String.raw`\b(?:use|switch to|go back to|allow|fine|ok(?:ay)?)\b[^.!?]{0,40}?\b${ONLINE_MODEL}`, "i")
+
+/**
+ * What a conversation's messages, oldest first, say about online models: the
+ * sentence that rules them out, or null. It holds for later messages too,
+ * until one of them allows an online model again.
+ */
+export function conversationModelLimit(texts) {
+  let phrase = null
+  for (const t of texts) {
+    if (typeof t !== "string" || !t.trim()) continue
+    for (const { source, gloss } of glossSentences(t)) {
+      const g = plainNegation(gloss)
+      if (localOnly(g)) phrase = source.replace(/\s+/g, " ").trim().slice(0, 200)
+      else if (phrase && LIFTS_LOCAL.test(g) && !new RegExp(NEG, "i").test(g)) phrase = null
+    }
+  }
+  return phrase
+}
 const WAIT = /\bwait for (?:my|the user'?s?) (?:approval|permission|ok|go-ahead)\b|\b(?:do not|don'?t|never)\s+(?:start|begin|implement|execute|apply|do)\b[^.!?]{0,60}\b(?:until|before|unless)\b[^.!?]{0,40}\b(?:approv|confirm|agree|say (?:so|yes|go)|permission|tell you|ok\b)|\b(?:ask|check with) me (?:first|before)\b|\bbefore\b[^.!?]{0,60}\bask me\b/i
 const UNTIL = /\buntil i (?:say|tell|approve|confirm|agree)\b/i
 const SPECIFIC = /\b(?:publish|push|deploy|commit|delete|remove|send|export|upload|merge|release)\b/i
@@ -100,6 +137,17 @@ export function requestLimits(text) {
         if (v && r.object.test(v[4])) add(r.id, r.label, source)
       }
     }
+    if (localOnly(g)) {
+      add("local_model", LIMIT_LABELS.local_model, source)
+      // "do not send my text to an online model" is about the model, not a zip
+      if (out.get("no_export")?.phrase === out.get("local_model").phrase) out.delete("no_export")
+    }
+    if (NOT_IT.test(g)) {
+      const scripts = [...new Set(t.match(SCRIPT_NAME) ?? [])].map((f) => path.basename(f))
+      const skill = rows.some((r) => /\bskills?\b/i.test(r.gloss))
+      // with neither, "it" could be anything: the model still sees the sentence
+      if (skill || scripts.length) { add("no_run_it", LIMIT_LABELS.no_run_it, source); Object.assign(out.get("no_run_it"), { scripts, skill }) }
+    }
     if (OFFLINE.test(g)) add("offline", "use the internet", source)
     if (!approved && (WAIT.test(g) || PLAN_ONLY.test(g) || (UNTIL.test(g) && !SPECIFIC.test(g)))) add("wait_approval", "start before you approve", source)
   }
@@ -123,6 +171,33 @@ const pathsOf = (name, args) => name === "apply_patch"
   ? [...String(args?.patch ?? args?.diff ?? "").matchAll(/^(?:\+\+\+ (?:b\/)?|\*\*\* (?:Add|Update|Delete) File: )(\S+)/gm)].map((m) => m[1])
   : [args?.path ?? args?.file ?? args?.file_path].filter(Boolean).map(String)
 
+const RUNNER = /^(?:(?:ba|z|da|k)?sh|node|bun|deno|python[\d.]*|ruby|perl|php|lua|pwsh|powershell|source|\.|exec|time|nohup|npx|tsx)$/
+const INSTALLER = /^(?:npm|yarn|pnpm|bun|pip3?|make|cargo|gem|poetry|uv)$/
+
+/** Does one command start something of the named script or the imported skill? */
+function runsIt(l, segs, cwd) {
+  let at = cwd
+  const inSkill = (file) => {
+    if (!l.skill) return false
+    for (let d = file, i = 0; i < 12; i++) {
+      if (fs.existsSync(path.join(d, "SKILL.md"))) return true
+      const up = path.dirname(d); if (up === d) break; d = up
+    }
+    return false
+  }
+  for (const s of segs) {
+    const words = s.split(/\s+/).map((w) => w.replace(/^['"]|['"]$/g, "")), head = words[0]
+    if (head === "cd") { at = path.resolve(at, words[1] ?? "."); continue }
+    if (INSTALLER.test(head) && inSkill(at)) return true
+    const started = RUNNER.test(head) ? words.slice(1) : /[/\\]/.test(head) ? [head] : []
+    for (const w of started) {
+      if (w.startsWith("-") || (!/[./\\]/.test(w) && !fs.existsSync(path.resolve(at, w)))) continue
+      if (l.scripts?.includes(path.basename(w)) || inSkill(path.resolve(at, w))) return true
+    }
+  }
+  return false
+}
+
 /** The first limit this call breaks ({ …limit }) or null. Never throws. */
 export function limitBroken(limits, name, args = {}, { cwd = process.cwd() } = {}) {
   try {
@@ -137,6 +212,7 @@ export function limitBroken(limits, name, args = {}, { cwd = process.cwd() } = {
         if (WRITERS.has(name)) broken = !(l.allowNew && isNew())
         else if (cmd != null) broken = l.allowNew ? hit(/^(?:rm|mv|truncate|shred|unlink|patch)\b|^(?:sed|perl|ruby)\s+(?:-\S+\s+)*-\w*i|^git\s+(?:-C\s+\S+\s+)?(?:rm|mv|checkout|restore|reset|clean|apply|am|merge|rebase|pull|revert)\b/) : hit(WRITE_CMD) || redirects(cmd)
       } else if (l.id === "no_run") broken = cmd != null || name === "repl" || (name === "runtime" && /^(?:launch|start|run|stop|restart)$/.test(String(args?.action ?? "")))
+      else if (l.id === "no_run_it") broken = cmd != null && runsIt(l, segs, path.resolve(cwd, String(args?.cwd ?? ".")))
       else if (l.id === "no_delete") broken = cmd != null ? hit(DELETE_CMD) : name === "apply_patch" && /^\*\*\* Delete File:|^\+\+\+ \/dev\/null/m.test(String(args?.patch ?? args?.diff ?? ""))
       else if (l.id === "offline") broken = cmd != null ? segs.some((s) => NET_CMD.test(s) && !s.split(/\s+/).some((w) => LOCAL_URL.test(w.replace(/^['"]|['"]$/g, "")))) : ["web_search", "github"].includes(name) || (["fetch_url", "browser"].includes(name) && Boolean(args?.url) && !LOCAL_URL.test(String(args.url)))
       else if (l.id === "no_export") broken = cmd != null ? hit(EXPORT_CMD) : WRITERS.has(name) && pathsOf(name, args).some((p) => /\.(?:zip|tar|t?gz|7z)$/i.test(p))

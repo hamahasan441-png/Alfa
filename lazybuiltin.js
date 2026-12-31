@@ -41,6 +41,7 @@ const EAGER = LAZY ? null : {
   module: await import("node:module"),
   string_decoder: await import("node:string_decoder"),
   util: await import("node:util"),
+  async_hooks: await import("node:async_hooks"),
 }
 const cache = new Map()
 

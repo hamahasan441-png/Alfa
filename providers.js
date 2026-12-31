@@ -4,6 +4,7 @@ import { toAnthropicContent, providerSupportsVision } from "./vision.js"
 import { lazyBuiltin } from "./lazybuiltin.js"
 const crypto = lazyBuiltin("crypto") // loaded on first use (lazybuiltin.js)
 import { sleepAbortable } from "./retry-policy.js"
+import { isLocalModel, localModelsOnly, onlineModelRefusal } from "./modelscope.js"
 import { abortedRetryError } from "./retry-policy.js"
 import { rateLimitKey, storedRateLimit, storeRateLimit } from "./ratelimits.js"
 /**
@@ -116,7 +117,7 @@ export function buildProvider(config, name) {
 export function isFailoverWorthy(e) {
   // v165: 402 — this provider's balance is spent; a tested fallback's is not
   return e instanceof ProviderError && !e.contextOverflow &&
-    (e.retryable || e.status === 401 || e.status === 402 || e.status === 403 || e.status === 404)
+    (e.retryable || e.kind === "local_only" || e.status === 401 || e.status === 402 || e.status === 403 || e.status === 404)
 }
 
 /**
@@ -145,6 +146,8 @@ export function fallbackChain(config, activeName, { health = {} } = {}) {
   }
   // stable partition: tested-ok providers first, fastest first; the rest keep
   // config order
+  // K19: a run limited to local models has only local models to fall back on
+  if (localModelsOnly()) built.splice(0, built.length, ...built.filter(isLocalModel))
   const tested = built
     .filter((p) => health[p.name]?.ok)
     .sort((a, b) => (health[a.name]?.ms ?? Infinity) - (health[b.name]?.ms ?? Infinity))
@@ -224,6 +227,25 @@ export class ProviderError extends Error {
     // v167: a 429 that says what the limit is ("at most N requests per minute")
     this.rateLimit = rateLimit ?? null
   }
+}
+
+/** K19: the last step before any request that carries the user's words. */
+function requireAllowedModel(opts) {
+  const refused = onlineModelRefusal(opts)
+  if (refused) throw new ProviderError(refused, { kind: "local_only", retryable: false })
+}
+
+/**
+ * The provider a run limited to local models starts on: the one it was given
+ * when that is local, else the first configured local one. With none, the one
+ * given — its first call then says why nothing was sent.
+ */
+export function providerInScope(config, provider, onEvent = null) {
+  if (!provider || !localModelsOnly() || isLocalModel(provider)) return provider
+  const next = fallbackChain(config, provider.name)[0]
+  if (!next) return provider
+  try { onEvent?.({ type: "failover", from: `${provider.name}/${provider.model}`, to: `${next.name}/${next.model}`, reason: `the request allows local models only ("${localModelsOnly()}")` }) } catch { /* a listener's fault is not the run's */ }
+  return next
 }
 
 /** v20: recognize "context too large" rejections across providers so callers
@@ -736,7 +758,7 @@ export async function listModels({ protocol, baseUrl, apiKey, catalog, extraMode
       { warning: r.warning, entries: r.free?.length ? r.free : APINEX_FREE_FALLBACK, source: "offline" },
     )
   }
-  if (!base) return finish(catalog?.models ?? [], false)
+  if (!base || onlineModelRefusal({ baseUrl: base })) return finish(catalog?.models ?? [], false)
   try {
     const url = proto === "anthropic" ? `${base}/v1/models?limit=100` : `${base}/models`
     const res = await fetch(url, { headers: headersFor(proto, apiKey), signal: AbortSignal.timeout(15000) })
@@ -908,6 +930,7 @@ export async function* streamChat(opts) {
   const { protocol = "openai", baseUrl } = opts
   const base = (baseUrl || "").replace(/\/$/, "")
   if (!base) throw new ProviderError("no baseUrl configured for this provider")
+  requireAllowedModel(opts)
   const run = (o) => protocol === "anthropic" ? streamAnthropic(o, base) : streamOpenAI(o, base)
   let emitted = false
   await waitPace(opts)
@@ -1819,6 +1842,7 @@ async function chatOnceInner(opts) {
   const _deep = opts.deep
   const base = (baseUrl || "").replace(/\/$/, "")
   if (!base) throw new ProviderError("no baseUrl configured for this provider")
+  requireAllowedModel(opts)
   const isAnthropic = protocol === "anthropic"
 
   let url, body
@@ -1928,6 +1952,8 @@ function toAnthropicTool(t) {
 export async function probe({ protocol, baseUrl, apiKey, model, signal }) {
   const base = (baseUrl || "").replace(/\/$/, "")
   const t0 = Date.now()
+  const refused = onlineModelRefusal({ baseUrl, model })
+  if (refused) return { ok: false, ms: 0, error: refused }
   try {
     let res
     if (protocol === "anthropic") {

@@ -20,6 +20,16 @@ the same size class as the English text and 14 of 30 the same intent.
   has a part the rules cannot read, the model is asked once which limits it sets.
   It can only add a limit, and only with a quote that stands in the request and
   forbids something. Off: `agent.intentCard: false`.
+- "Do not use an online model" is now kept for every model call: the main loop,
+  the plan, the critic, summaries, failover and probes. A run that starts on an
+  online provider moves to a configured local one, or stops and says why.
+  `agent.localModels: true` makes it permanent.
+- "Do not run it" after "import this skill" or a named script blocks that
+  skill's scripts and installers, or that script, and nothing else.
+- `--auto` accepts a full `npm test` for a medium-risk change when a test in it
+  is shown to load the changed code. Otherwise it stays WAITING and says which
+  file no test loads.
+- The import graph sees `export … from`, `import()` and multi-line imports.
 - **The independent critic** (`critic.js`): before a run that changed files may
   finish, code looks for what was asked for and not done (a README, a test run),
   and for more than a small edit one model question in a fresh context looks at

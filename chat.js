@@ -78,6 +78,8 @@ import { loadCrewPerf } from "./crewroute.js"
 import { roleCatalog } from "./agentmanager.js"
 import { loadAskings, formatDecisionPanel } from "./decisionengine.js"
 import { memoryStats, memoryEntries } from "./memory.js"
+import { conversationModelLimit } from "./requestlimits.js"
+import { modelScopeReason, withModelScope } from "./modelscope.js"
 
 /** Command palette — one source of truth for /help, Tab completion and "did you mean". */
 export const COMMANDS = [
@@ -1234,7 +1236,12 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   }
 
   let lastUserTask = ""
-  async function turn(userText) {
+  /** "No online model" holds for the conversation, this turn's summary included. */
+  const turn = (userText) => withModelScope(
+    modelScopeReason(config, conversationModelLimit([...messages.filter((m) => m.role === "user").map((m) => m.content), userText])),
+    () => answerTurn(userText),
+  )
+  async function answerTurn(userText) {
     const lock = process.env.FORGE_SOURCE_LOCK
     if (lock !== "explicit" && lock !== "resume" && lock !== "bound") {
       try {

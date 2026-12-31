@@ -20,6 +20,8 @@
  */
 import path from "node:path"
 import { matchingCopy } from "./sorani.js"
+import { conversationModelLimit } from "./requestlimits.js"
+import { modelScopeReason, withModelScope } from "./modelscope.js"
 import { loadBuiltin } from "./lazybuiltin.js"
 import { saveSession, loadSession, sessionsForCwd, projectSessionFile } from "./sessions.js"
 import { describeFileIsolated, MAX_TEXT_CHARS } from "./docextract.js"
@@ -269,7 +271,12 @@ export function createWebChat(o) {
    * Answer one message. onEvent receives, in order: { type: "mode" },
    * then "delta" / "thinking" (chat) or "activity" (agent), then "done".
    */
-  async function send({ id, text, attachments = [], mode = "auto", deep = false }, { onEvent = () => {}, signal = null } = {}) {
+  async function send(message, sinks = {}) {
+    const said = (read(message?.id)?.messages ?? []).filter((m) => m.role === "user").map((m) => m.content)
+    return withModelScope(modelScopeReason(o.config, conversationModelLimit([...said, message?.text])), () => answer(message, sinks))
+  }
+
+  async function answer({ id, text, attachments = [], mode = "auto", deep = false }, { onEvent = () => {}, signal = null } = {}) {
     let s = read(id)
     if (!s) {
       // a conversation the page started (create) and has not saved yet, or a

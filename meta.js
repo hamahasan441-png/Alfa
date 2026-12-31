@@ -57,7 +57,7 @@ import { AGENT_BUDGETS } from "./config.js"
 import { createCognition } from "./cognition.js"
 import { yoloState } from "./yolo.js" // v122: one resolved full-control state (the meta loop honours it too)
 import { classifyUserMessage } from "./msgclass.js"
-import { ProviderError } from "./providers.js" // Audit 2026-10 (E4): a non-retryable provider error ends the task
+import { ProviderError, providerInScope } from "./providers.js" // Audit 2026-10 (E4): a non-retryable provider error ends the task
 import { requirementDelta, formatDelta } from "./reqdelta.js"
 // v91 ∞ CORE wiring: communication bus, crew intelligence, decisions, self-review
 import { createBus, MESSAGE_TYPE } from "./bus.js"
@@ -91,6 +91,9 @@ import { makeCompletion } from "./metacomplete.js"
 import { makeReplan } from "./metareplan.js"
 // replanMemory moved with the replan; re-exported so `import { replanMemory } from "./meta.js"` keeps working
 export { replanMemory } from "./metareplan.js"
+import { requestLimits } from "./requestlimits.js"
+import { suiteCoversChange } from "./suitecover.js"
+import { modelScopeReason, withModelScope } from "./modelscope.js"
 import fs from "node:fs"
 import path from "node:path"
 
@@ -116,7 +119,14 @@ function explicitFinalization(desired) {
 // to its record (the moments that change what the task knows)
 const UNDERSTANDING_PERSIST = new Set(["DAG_BUILT", "DAG_NODE_COMPLETED", "VERIFICATION_PASSED", "VERIFICATION_STATUS", "command_check", "PLAN_REPLAN_STARTED", "STEP_REPLANNED", "PLAN_REPLANNED", "STRATEGY_CHANGED", "ACCEPTANCE_CHECKED", "GOAL_REINTERPRETATION", "REPAIR_STARTED", "TASK_COMPLETED", "TASK_FINISHED"])
 
-export async function runMeta({ config, provider, task, onEvent = null, signal = null, resumeTaskId = null, segmentSteps, maxSegments, runAgent = null, deep, workers = null, pluginStartedAt = null, conversationId = null, episodeSink = null, approvedPlan = null } = {}) {
+/** The controller's own model calls (plans, the critic) obey the request too. */
+export async function runMeta(o = {}) {
+  let text = String(o.task ?? "")
+  if (o.resumeTaskId) { try { text += "\n" + String(readTask(o.resumeTaskId)?.objective ?? "") } catch { /* nothing recorded to read */ } }
+  return withModelScope(modelScopeReason(o.config, requestLimits(text)), () => metaRun({ ...o, provider: providerInScope(o.config, o.provider, o.onEvent) }))
+}
+
+async function metaRun({ config, provider, task, onEvent = null, signal = null, resumeTaskId = null, segmentSteps, maxSegments, runAgent = null, deep, workers = null, pluginStartedAt = null, conversationId = null, episodeSink = null, approvedPlan = null } = {}) {
   // Phase 2: the task's mutable run state, in ONE object. These twelve values
   // were separate `let`s that the segment loop AND closures defined in setup
   // (attemptCompletion, refuseCompletion, persistCritical, takeCompose, …)
@@ -339,7 +349,7 @@ export async function runMeta({ config, provider, task, onEvent = null, signal =
       emit({ type: "ENVIRONMENT_DRIFT", taskId, runId: taskRunId, signals: envCheck.drift.signals.slice(0, 6), note: formatDrift(envCheck.drift), advisory: true })
     }
   } catch { /* environment fingerprinting is advisory, never load-bearing */ }
-  const ledger = createLedger({ dockerInspect: engineInspect })
+  const ledger = createLedger({ dockerInspect: engineInspect, suiteCover: suiteCoversChange })
   if (Array.isArray(state.verification_results)) ledger.load(state.verification_results)
   const resources = createResourceManager({ config, cwd: process.cwd() })
   // v94 masterwise (§8/§10/§29): ONE authoritative ExecutionController. It owns

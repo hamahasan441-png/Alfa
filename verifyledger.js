@@ -468,7 +468,7 @@ function extractEvidence(out, type) {
   return String(pick).slice(0, 300)
 }
 
-export function createLedger({ dockerInspect = null } = {}) {
+export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
   const records = []
   let epoch = 0
 
@@ -620,6 +620,15 @@ export function createLedger({ dockerInspect = null } = {}) {
       byType.set(r.type, r)
     }
 
+    // A06: a passing FULL run is focused evidence too when a test in it is
+    // shown to load the changed code (suitecover.js); otherwise it says why not
+    let suite = null
+    if (suiteCover && cwd && changed.length && required.includes(VTYPE.FOCUSED_TEST) && !byType.has(VTYPE.FOCUSED_TEST) && byType.has(VTYPE.REGRESSION_TEST)) {
+      const run = byType.get(VTYPE.REGRESSION_TEST)
+      suite = suiteCover({ cwd, command: run.command, output: `${run.output ?? ""}\n${run.stdoutTail ?? ""}`, files: changed })
+      if (suite?.covers) byType.set(VTYPE.FOCUSED_TEST, run)
+    }
+
     const satisfied = []
     const missing = []
     for (const t of required) (byType.has(t) ? satisfied : missing).push(t)
@@ -677,7 +686,7 @@ export function createLedger({ dockerInspect = null } = {}) {
           ? (scopedFailures.every((f) => f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)
             ? `a verification command did not finish inside its time budget (${scopedFailures.map(f => f.type).join(", ")}) — narrow the check or raise its timeout; it did not fail`
             : `a verification command FAILED in scope: ${scopedFailures.filter(f => !(f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)).map(f => f.type).join(", ") || scopedFailures.map(f => f.type).join(", ")} — repair before completing`)
-          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}`,
+          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}${suite && !suite.covers ? ` — ${suite.why}` : ""}`,
     }
   }
 
