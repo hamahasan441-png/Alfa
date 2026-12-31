@@ -503,6 +503,15 @@ async function main() {
   }
   if (cmd === "help" || flags.help || flags.h) { printHelp(); return }
 
+  // A `forge queue` child claims its item before doing any work. If the item
+  // was interrupted or restarted meanwhile, this process would be the SECOND
+  // agent on it — it stops here (taskqueue.claimWorkerItem).
+  if (process.env.FORGE_QUEUE_CLAIM && (cmd === "agent" || cmd === "run")) {
+    const { claimWorkerItem } = await import("./taskqueue.js")
+    const claim = claimWorkerItem()
+    if (claim && !claim.ok) { err(claim.why); process.exit(3); return }
+  }
+
   // V5: housekeeping, at most once a day — project state whose project
   // directory is gone (owner known, idle, no unfinished task). Only on the
   // commands that run work; never a reason to fail one.
@@ -848,8 +857,8 @@ async function main() {
           const priced = costs.length > 0 && costs.every((c) => typeof c === "number")
           writeAgentResult(resultFile, {
             provider: p.name, model: p.model,
-            status: won ? "COMPLETED" : "INCOMPLETE",
-            reason: won ? null : (s.winner != null ? `attempt ${s.winner} passed but could not be applied: ${s.applied?.reason}` : "no attempt passed"),
+            status: won ? (s.verified ? "COMPLETED" : "COMPLETED_UNVERIFIED") : "INCOMPLETE",
+            reason: won ? null : (s.winner != null ? `attempt ${s.winner} passed but ${s.applied?.held ? "was not" : "could not be"} applied: ${s.applied?.reason}` : "no attempt passed"),
             steps: sum("steps"), toolCalls: sum("toolCalls"), elapsedMs: Date.now() - tStart,
             wrote: Boolean(s.applied?.applied),
             costUsd: priced ? costs.reduce((a, b) => a + b, 0) : null,

@@ -847,6 +847,8 @@ export async function runMeta({ config, provider, task, onEvent = null, signal =
   // settled workers count as progress even when the main segment mutates nothing)
   let workerCompletionsTotal = 0
   runState.repairCount = 0
+  runState.criticRounds = 0 // looks of the independent critic, at most two (metacomplete.js)
+  runState.criticOpen = []
   runState.completionRepairs = 0 // agent.requireCompletion turns, bounded separately (see refuseCompletion)
   runState.replanCount = 0
   runState.evidenceRequests = 0
@@ -906,7 +908,7 @@ export async function runMeta({ config, provider, task, onEvent = null, signal =
   // on every attempt, so they are dropped at the top of each attempt and
   // re-added only while still true. Event-driven actions (recover:,
   // reconcile:) are NOT recurring and stay sticky.
-  const RECURRING_ACTION_PREFIXES = ["review: ", "requirement ", "codereview: ", "critical-risk runtime validation: ", "acceptance ", "prohibited change: ", "completion "]
+  const RECURRING_ACTION_PREFIXES = ["review: ", "requirement ", "codereview: ", "critical-risk runtime validation: ", "acceptance ", "prohibited change: ", "critic: ", "completion "]
   const refreshRecurringActions = () => { for (const p of RECURRING_ACTION_PREFIXES) for (const a of [...requiredActions]) if (a.startsWith(p)) requiredActions.delete(a) }
 
   /**

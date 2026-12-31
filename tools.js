@@ -62,6 +62,7 @@ import { createReplManager } from "./repl.js"
 import { semanticSearch, formatSemanticSearch } from "./codesearch.js"
 import { createWorldModel } from "./worldmodel.js"
 import { ghInspect, formatGithub } from "./github.js"
+import { anySpelling } from "./sorani.js"
 
 // ---------------------------------------------------------------------------
 // path security — project boundary + sensitive files
@@ -1870,6 +1871,7 @@ function grep_files(ctx, args) {
   const root = sp.abs
   const risky = riskyRegexReason(args.pattern)
   if (risky) return `ERROR: unsafe regex: ${risky}. Rewrite it without the nested repeat (for example \`\\w+\` instead of \`(\\w+)+\`).`
+  args = { ...args, pattern: anySpelling(args.pattern) } // ی/ي, ک/ك … whichever keyboard typed the file
   let re
   try {
     re = new RegExp(args.pattern, "i")

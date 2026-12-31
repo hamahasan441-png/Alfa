@@ -3,6 +3,8 @@ import { lazyBuiltin, loadBuiltin } from './lazybuiltin.js'
 const crypto = lazyBuiltin('crypto') // loaded on first use (lazybuiltin.js)
 const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuiltin.js)
 import path from 'node:path'
+import { glossSentences, hasArabicScript } from './sorani.js'
+import { plainNegation } from './requestlimits.js'
 
 const STOP = new Set(['the','a','an','and','or','to','of','in','on','for','with','from','that','this','is','are','be','as','it','all','do','not','must','should','can','will'])
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 1200)
@@ -17,7 +19,9 @@ function constraints(text) {
     [/\bpreserv(?:e|ing|es?)\b[^.;,]*/gi, 'preserve'], [/\bnever\b[^.;,]*/gi, 'never'], [/\bdo not\b[^.;,]*/gi, 'do-not'],
     [/\bsecurity\b[^.;,]*/gi, 'security'], [/\btest(?:s|ing)?\b[^.;,]*/gi, 'test'],
   ]
-  for (const [re, kind] of patterns) for (const m of t.matchAll(re)) out.push({ kind, text: clean(m[0]) })
+  // a Sorani sentence is matched through its gloss and quoted whole, in the user's words
+  const rows = hasArabicScript(t) ? glossSentences(t) : [{ source: null, gloss: t }]
+  for (const [re, kind] of patterns) for (const { source, gloss } of rows) for (const m of gloss.matchAll(re)) out.push({ kind, text: clean(source ?? m[0]) })
   return [...new Map(out.map(x => [x.kind + ':' + x.text.toLowerCase(), x])).values()].slice(0, 40)
 }
 
@@ -59,15 +63,15 @@ export function createGoalContract(original = '') {
 export function deriveGoalContract(objective = "") {
   const text = clean(objective)
   const cons = constraints(text)
-  const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean)
-  const pick = (re) => [...new Set(sentences.filter((x) => re.test(x)).map((x) => x.slice(0, 200)))].slice(0, 12)
+  const sentences = hasArabicScript(text) ? glossSentences(text) : text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean).map((x) => ({ source: x, gloss: x }))
+  const pick = (re) => [...new Set(sentences.filter((x) => re.test(x.gloss)).map((x) => x.source.slice(0, 200)))].slice(0, 12)
   return {
     original: text,
     fingerprint: fp(text),
     derived: true,
     constraints: cons.filter((c) => !["never", "do-not", "without"].includes(c.kind)).map((c) => c.text),
     prohibited: cons.filter((c) => ["never", "do-not", "without"].includes(c.kind)).map((c) => c.text),
-    acceptance: pick(/\b(should|must|so that|until|ensure|make sure|verify|pass(es)?)\b/i).filter((x) => !x.endsWith("?")),
+    acceptance: pick(/\b(should|must|so that|until|ensure|make sure|verify|pass(es)?)\b/i).filter((x) => !/[?؟]$/.test(x)),
     deliverables: [...new Set((text.match(/[\w./-]+\.(?:js|mjs|cjs|ts|tsx|py|go|rs|java|rb|md|json|ya?ml|sh|toml)\b/g) ?? []))].slice(0, 20),
     ambiguities: pick(/\?|\b(either|or maybe|not sure|tbd|unclear)\b/i),
     interpretation: text,
@@ -84,10 +88,16 @@ export function deriveGoalContract(objective = "") {
 export function prohibitedTargets(objective = "") {
   const text = clean(objective)
   const out = new Set()
-  for (const sentence of text.split(/(?<=[.!?;])\s+|\n+/)) {
+  for (const { gloss } of glossSentences(text)) {
+    const sentence = plainNegation(gloss)
     if (!/\b(do not|don't|dont|never|must not|mustn't|without)\b/i.test(sentence)) continue
     if (!/\b(chang|modif|edit|touch|delet|remov|rewrit|alter)\w*/i.test(sentence)) continue
-    for (const m of sentence.matchAll(/(?:^|[\s`'"(])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]{1,8})(?=$|[\s`'",;:)\]!?]|\.(?:[\s)\]`'"]|$))/g)) {
+    // only what the negation governs: in "fix app.js without changing README.md"
+    // app.js is to be changed. "a.js must not change" names it before.
+    const neg = /\b(?:do not|don't|dont|never|must not|mustn't|without)\b/i.exec(sentence)
+    const after = sentence.slice(neg.index).split(/\b(?:but|then|instead)\b|\band\s+(?=(?:fix|change|update|add|edit|create|write|run|then|only)\b)|,\s*(?=(?:only|just|fix|change|update|add|edit|create|write|run)\b)/i)[0]
+    const governed = /[\w)]\.[A-Za-z0-9]{1,8}(?=$|[\s`'",;:)\]!?.])/.test(after) ? after : sentence.slice(0, neg.index)
+    for (const m of governed.matchAll(/(?:^|[\s`'"(])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]{1,8})(?=$|[\s`'",;:)\]!?]|\.(?:[\s)\]`'"]|$))/g)) {
       const p = m[1].replace(/^\.\//, "")
       if (/^\d+(\.\d+)+$/.test(p)) continue // a version number, not a path
       out.add(p)
@@ -139,15 +149,16 @@ export function prohibitedCommands(objective = "") {
   const text = clean(objective)
   const rules = new Map()
   const add = (id, label, phrase, re) => { if (!rules.has(id)) rules.set(id, { id, label, phrase: phrase.slice(0, 160), test: (cmd) => anySeg(cmd, re) }) }
-  for (const sentence of text.split(/(?<=[.!?;])\s+|\n+/)) {
+  for (const { source, gloss } of glossSentences(text)) {
+    const sentence = plainNegation(gloss)
     const neg = NEGATION.exec(sentence)
     if (!neg) continue
     // only what follows the negation, within the same clause
     const after = sentence.slice(neg.index).split(/,\s*(?:but|and then|then|so)\b|\bbut\b/i)[0]
-    if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(after)) add("push", "push to a remote", sentence, /^git\s+(?:-C\s+\S+\s+)?push\b/)
-    if (/\bcommit(?:s|ting|ted)?\b/i.test(after) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(after)) add("commit", "commit", sentence, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
-    if (/\bpublish(?:es|ing|ed)?\b/i.test(after)) add("publish", "publish a package", sentence, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)
-    if (/\b(?:add|install)(?:s|ing|ed)?\b[^.;]{0,40}\b(?:dependenc|packages?|librar|deps\b|modules?\b)/i.test(after)) add("dependencies", "add a dependency", sentence, PKG_ADD)
+    if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(after)) add("push", "push to a remote", source, /^git\s+(?:-C\s+\S+\s+)?push\b/)
+    if (/\bcommit(?:s|ting|ted)?\b/i.test(after) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(after)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
+    if (/\bpublish(?:es|ing|ed)?\b/i.test(after)) add("publish", "publish a package", source, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)
+    if (/\b(?:add|install)(?:s|ing|ed)?\b[^.;]{0,40}\b(?:dependenc|packages?|librar|deps\b|modules?\b)/i.test(after)) add("dependencies", "add a dependency", source, PKG_ADD)
     // Strategic Core §21 / Robot §21: two SEMANTIC prohibitions with a
     // deterministic command meaning. "Do not deploy" names no command, but the
     // commands that deploy are a known list; "don't touch the database" /
@@ -156,12 +167,12 @@ export function prohibitedCommands(objective = "") {
     // the semantic classes read the prose only: a backticked command is its
     // own exact rule (below), not a mention of "deploy"
     const prose = after.replace(/`[^`]*`/g, " ")
-    if (/\b(?:deploy(?:s|ing|ed|ment)?|ship(?:ping)? (?:it )?to (?:prod|production|staging)|release to (?:prod|production))\b/i.test(prose)) add("deploy", "deploy", sentence, DEPLOY_CMD)
-    if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", sentence, DB_CMD)
+    if (/\b(?:deploy(?:s|ing|ed|ment)?|ship(?:ping)? (?:it )?to (?:prod|production|staging)|release to (?:prod|production))\b/i.test(prose)) add("deploy", "deploy", source, DEPLOY_CMD)
+    if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
     for (const m of after.matchAll(/\b(?:run|execute|invoke|use|call)\s+`([^`]{2,120})`/gi)) {
       const lit = m[1].trim().replace(/\s+/g, " ")
       const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      add(`cmd:${lit}`, `run \`${lit}\``, sentence, new RegExp(`^${esc}(?:\\s|$)`))
+      add(`cmd:${lit}`, `run \`${lit}\``, source, new RegExp(`^${esc}(?:\\s|$)`))
     }
   }
   return [...rules.values()].slice(0, 12)

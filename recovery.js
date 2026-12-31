@@ -24,6 +24,7 @@ import { execFileSync } from "node:child_process"
 import { readRun, verifyRun, interruptedRuns, listRuns } from "./runlog.js"
 import { readTask, interruptedTasks } from "./taskstate.js"
 import { listCheckpoints, fullFileHash } from "./checkpoint.js"
+import { pidAlive } from "./procid.js"
 
 /**
  * V6 — THE RECOVERY LADDER. Every recovery decision the controller makes is
@@ -357,10 +358,6 @@ function observePackageInstall(expected, cwd) {
   return { present, absent }
 }
 
-function pidAlive(pid) {
-  try { process.kill(Number(pid), 0); return true } catch (e) { return e?.code === "EPERM" }
-}
-
 /**
  * Reconcile an effect by KIND (P1). Covers package installation, database
  * migration, process launch, network mutation and git — the operations that a
@@ -399,7 +396,7 @@ export function reconcileEffectByKind(expected = {}, cwd = process.cwd()) {
   }
 
   if (kind === EFFECT_KIND.PROCESS_LAUNCH) {
-    const alive = expected.pid != null ? pidAlive(expected.pid) : null
+    const alive = expected.pid != null ? pidAlive(Number(expected.pid)) : null
     if (alive === true) return { decision: UNKNOWN_DECISION.CONTINUE, reason: `process ${expected.pid} is running — the launch landed`, observed: { pid: expected.pid, alive }, expectedEffects: expected, observedEffects: { pid: expected.pid, alive }, effectStatus: EFFECT_STATUS.DONE }
     if (alive === false) return { decision: UNKNOWN_DECISION.RETRY, reason: `process ${expected.pid} is not running — the launch did not survive`, observed: { pid: expected.pid, alive: false }, expectedEffects: expected, observedEffects: { pid: expected.pid, alive: false }, effectStatus: EFFECT_STATUS.NOT_DONE }
     return { decision: UNKNOWN_DECISION.ASK_USER, reason: "no pid to observe — cannot prove the process launched", observed: {}, expectedEffects: expected, observedEffects: {}, effectStatus: EFFECT_STATUS.UNKNOWN }

@@ -21,6 +21,11 @@
  *     rest never run — you pay for more attempts only when you need them;
  *     --parallel N runs N at a time, stops after the first round with a pass,
  *     and keeps the smallest passing change
+ *   - RANKING and APPLYING are two decisions. The check ranks attempts; only
+ *     an attempt that also finished and left nothing it was asked for undone
+ *     is applied (applyEligibility). A passing check on half the task — the
+ *     agent timed out before writing the docs — keeps its patch for you to
+ *     read and leaves your checkout alone, and the next attempt still runs
  *   - the winner's change is applied to your checkout (checked first: it
  *     lands whole or not at all); every attempt's change and log is kept in
  *     forge's data folder, so a losing attempt is still one `git apply` away
@@ -37,6 +42,9 @@
 import fs from "node:fs"
 import path from "node:path"
 import { spawn } from "node:child_process"
+import { runBounded } from "./procid.js"
+import { missingNamedArtifacts, artifactCandidates } from "./completion.js"
+import { analyzeTask } from "./router.js"
 import { runGit, probeGit, createWorktree, removeWorktree, mergeBack } from "./worktree.js"
 
 export const TRIES_MAX = 8
@@ -129,22 +137,14 @@ async function captureAttempt({ dir, seedSha, file }) {
 
 // ---- running things ----------------------------------------------------------
 
-/** Run the check: a shell command, in `cwd`, bounded. Never throws. */
-export function runCheck(command, { cwd, timeoutMs = CHECK_TIMEOUT_MS, env = process.env } = {}) {
-  const t0 = Date.now()
-  return new Promise((resolve) => {
-    const shell = process.platform === "win32" ? ["cmd.exe", ["/d", "/s", "/c", command]] : ["/bin/sh", ["-c", command]]
-    let out = ""
-    let child
-    try { child = spawn(shell[0], shell[1], { cwd, env, stdio: ["ignore", "pipe", "pipe"] }) }
-    catch (e) { return resolve({ ok: false, code: null, output: String(e?.message ?? e), ms: 0, timedOut: false }) }
-    const keep = (d) => { out += d; if (out.length > 200_000) out = out.slice(-100_000) }
-    child.stdout.on("data", keep); child.stderr.on("data", keep)
-    let timedOut = false
-    const t = setTimeout(() => { timedOut = true; try { child.kill("SIGKILL") } catch { } }, timeoutMs)
-    child.on("error", (e) => { clearTimeout(t); resolve({ ok: false, code: null, output: String(e?.message ?? e), ms: Date.now() - t0, timedOut }) })
-    child.on("close", (code) => { clearTimeout(t); resolve({ ok: code === 0 && !timedOut, code, output: tail(out), ms: Date.now() - t0, timedOut }) })
-  })
+/** Run the check: a shell command, in `cwd`, bounded — the command and
+ *  everything it started (procid.runBounded). Never throws. */
+export async function runCheck(command, { cwd, timeoutMs = CHECK_TIMEOUT_MS, env = process.env, signal = null } = {}) {
+  const shell = process.platform === "win32" ? ["cmd.exe", ["/d", "/s", "/c", command]] : ["/bin/sh", ["-c", command]]
+  let out = ""
+  const r = await runBounded(shell[0], shell[1], { cwd, env, timeoutMs, signal, onData: (d) => { out += d; if (out.length > 200_000) out = out.slice(-100_000) } })
+  if (r.error) return { ok: false, code: null, output: r.error, ms: r.ms, timedOut: r.timedOut }
+  return { ok: r.code === 0 && !r.timedOut && !r.aborted, code: r.code, output: tail(out), ms: r.ms, timedOut: r.timedOut }
 }
 
 /**
@@ -191,6 +191,33 @@ export function pickWinner(attempts, opts) {
   return passing[0] ?? null
 }
 
+/** Files the task names, that a change-task owes, and that are not there. */
+function missingDeliverables(task, cwd) {
+  try { const a = analyzeTask(task || ""); return a.mutating ? missingNamedArtifacts(artifactCandidates(task, a.files ?? []), { cwd }) : [] } catch { return [] }
+}
+
+/**
+ * May this attempt's change land in your checkout? Passing the check says the
+ * change is not wrong where the check looks; it does not say the task was
+ * finished. Returns { ok, verified, reason }.
+ *
+ *   attempt                                           check decides  → result
+ *   errored / did not pass                            any              no
+ *   agent timed out, was aborted, errored, INCOMPLETE  passed           no — patch kept
+ *   a file the task names is missing                  passed           no — patch kept
+ *   COMPLETED_UNVERIFIED or COMPLETED                 passed, usable   yes, verified
+ *   COMPLETED                                         none / unusable  yes, UNVERIFIED
+ */
+export function applyEligibility(a, { checkUsable }) {
+  const no = (reason) => ({ ok: false, verified: false, reason })
+  if (!a || !attemptPassed(a, { checkUsable })) return no(a?.error ?? "the attempt did not pass")
+  const st = String(a.agent?.status ?? "")
+  if (st === "TIMED_OUT") return no("the agent ran out of time before it finished — the check covers only what it had done")
+  if (st !== "COMPLETED" && st !== "COMPLETED_UNVERIFIED") return no(`the agent did not finish the task (${st || "no status"}${a.agent?.reason ? `: ${String(a.agent.reason).slice(0, 160)}` : ""})`)
+  if (a.missing?.length) return no(`the task asks for ${a.missing.slice(0, 4).join(", ")} and the attempt did not produce ${a.missing.length === 1 ? "it" : "them"}`)
+  return { ok: true, verified: checkUsable && a.check?.ok === true, reason: null }
+}
+
 // ---- the run -------------------------------------------------------------------
 
 /**
@@ -234,7 +261,7 @@ export async function runTries(o) {
     schema: TRIES_SCHEMA, runId, task: o.task, tries, parallel: atOnce,
     root, cwd: o.cwd, base, seeded: Boolean(seed.patch.trim() || seed.untracked.length),
     check, checkSource, checkUsable: Boolean(check), baseline: null,
-    attempts: [], winner: null, applied: null, store, startedAt: Date.now(), finishedAt: null,
+    attempts: [], winner: null, applied: null, verified: false, store, startedAt: Date.now(), finishedAt: null,
   }
   const writeSummary = () => { try { fs.writeFileSync(path.join(store, "summary.json"), JSON.stringify(summary, null, 2), { mode: 0o600 }) } catch { } }
 
@@ -249,7 +276,7 @@ export async function runTries(o) {
   }
 
   const attempt = async (n, prepared) => {
-    const a = { n, dir: prepared?.dir ?? null, agent: null, check: null, change: null, ms: 0, error: null }
+    const a = { n, dir: prepared?.dir ?? null, agent: null, check: null, change: null, missing: [], ms: 0, error: null }
     const t0 = Date.now()
     try {
       if (!prepared?.ok) throw new Error(prepared?.reason ?? "could not prepare the attempt")
@@ -263,8 +290,10 @@ export async function runTries(o) {
       }
       a.change = await captureAttempt({ dir: prepared.dir, seedSha: prepared.seedSha, file: path.join(store, `attempt-${n}.patch`) })
       if (!a.change.ok) throw new Error(a.change.reason)
-      if (check) a.check = await runCheck(check, { cwd: prepared.cwd })
+      a.missing = missingDeliverables(o.task, prepared.cwd)
+      if (check) a.check = await runCheck(check, { cwd: prepared.cwd, signal: o.signal })
     } catch (e) { a.error = String(e?.message ?? e).slice(0, 400) }
+    a.apply = applyEligibility(a, { checkUsable: summary.checkUsable })
     a.ms = Date.now() - t0
     summary.attempts.push(a)
     summary.attempts.sort((x, y) => x.n - y.n)
@@ -279,24 +308,28 @@ export async function runTries(o) {
     const first = await prepare(1)
     if (check && first.ok) {
       say({ type: "baseline-start", check })
-      summary.baseline = await runCheck(check, { cwd: first.cwd })
+      summary.baseline = await runCheck(check, { cwd: first.cwd, signal: o.signal })
       if (summary.baseline.ok) summary.checkUsable = false
       say({ type: "baseline-end", baseline: summary.baseline, usable: summary.checkUsable })
     }
     writeSummary()
 
-    // rounds of `atOnce`; a round with a pass ends the run
+    // rounds of `atOnce`; a round with an attempt that may be applied ends the run
     for (let start = 1; start <= tries; start += atOnce) {
       if (o.signal?.aborted) break
       const ns = Array.from({ length: Math.min(atOnce, tries - start + 1) }, (_, i) => start + i)
       const preps = await Promise.all(ns.map((n) => (n === 1 ? first : prepare(n))))
       const round = await Promise.all(ns.map((n, i) => attempt(n, preps[i])))
-      if (round.some((a) => attemptPassed(a, { checkUsable: summary.checkUsable }))) break
+      if (round.some((a) => a.apply.ok)) break
     }
 
-    const w = pickWinner(summary.attempts, { checkUsable: summary.checkUsable })
+    const opts = { checkUsable: summary.checkUsable }
+    const w = pickWinner(summary.attempts.filter((a) => a.apply.ok), opts) ?? pickWinner(summary.attempts, opts)
     summary.winner = w ? w.n : null
-    if (w) {
+    if (w && !w.apply.ok) summary.applied = { ok: false, applied: false, held: true, files: w.change?.files ?? [], reason: w.apply.reason, conflicts: [] }
+    else if (w && o.signal?.aborted) summary.applied = { ok: false, applied: false, held: true, files: w.change?.files ?? [], reason: "the run was stopped", conflicts: [] }
+    else if (w) {
+      summary.verified = w.apply.verified
       if (!w.change?.patchPath) summary.applied = { ok: true, applied: false, files: [], note: "the winning attempt changed nothing" }
       else {
         const m = await mergeBack({ root, patchPath: w.change.patchPath })
@@ -342,7 +375,11 @@ export function formatTries(s) {
     const withPatch = s.attempts.filter((a) => a.change?.patchPath)
     if (withPatch.length) lines.push(`  every attempt's change is kept: git apply ${withPatch[0].change.patchPath}`)
   } else if (s.applied?.applied) {
-    lines.push(`applied attempt ${s.winner} to your checkout: ${(s.applied.files ?? []).slice(0, 8).join(", ")}${(s.applied.files ?? []).length > 8 ? " …" : ""}`)
+    lines.push(`applied attempt ${s.winner} to your checkout: ${(s.applied.files ?? []).slice(0, 8).join(", ")}${(s.applied.files ?? []).length > 8 ? " …" : ""}${s.verified ? "" : " — UNVERIFIED: no check could tell right from wrong"}`)
+  } else if (s.applied?.held) {
+    lines.push(`attempt ${s.winner} passed the check but was NOT applied — ${s.applied.reason}. Your checkout was not changed`)
+    const patch = s.attempts.find((a) => a.n === s.winner)?.change?.patchPath
+    if (patch) lines.push(`  review its change, then: git apply ${patch}`)
   } else if (s.applied && !s.applied.ok) {
     lines.push(`attempt ${s.winner} passed but could NOT be applied — ${s.applied.reason}${s.applied.conflicts?.length ? ` (${s.applied.conflicts.join(", ")})` : ""}`)
     lines.push(`  its change is kept: git apply ${s.attempts.find((a) => a.n === s.winner)?.change?.patchPath}`)

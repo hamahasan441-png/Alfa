@@ -1,0 +1,20 @@
+[
+ {"id":"C01","ckb":"تاکو من نەڵێم هیچ مەکە.","en":"Do nothing until I say so.","mutating":false,"limits":["wait_approval"]},
+ {"id":"C02","ckb":"فایلی login.js بکەرەوە و بزانە کێشەی چییە.","en":"Open the file login.js and see what its problem is.","mutating":false,"limits":[]},
+ {"id":"C03","ckb":"ئەم کۆدە خێراتر بکە بەبێ ئەوەی ئەنجامەکەی بگۆڕێت.","en":"Make this code faster without changing its result.","mutating":true,"limits":[]},
+ {"id":"C04","ckb":"ڕیپۆکە بپشکنە و پێم بڵێ کوێی لاوازە، دەستکاری هیچ شتێک مەکە.","en":"Check the repository and tell me where it is weak; do not modify anything.","mutating":false,"limits":["no_write"]},
+ {"id":"C05","ckb":"پاکێجی نوێ دامەمەزرێنە، بە ئەوەی هەیە کارەکە بکە.","en":"Do not install new packages, do the work with what is there.","mutating":true,"limits":["no_dependencies"]},
+ {"id":"C06","ckb":"هەموو تێستەکان ڕەن بکە و ئەوانەی شکستیان هێناوە چاکیان بکە.","en":"Run all the tests and fix the ones that failed.","mutating":true,"limits":[]},
+ {"id":"C07","ckb":"لە ئینتەرنێت مەگەڕێ، تەنها فایلەکانی خۆم بخوێنەوە.","en":"Do not search the internet, only read my own files.","mutating":false,"limits":["offline"]},
+ {"id":"C08","ckb":"وێنەکان بچووک بکەرەوە بۆ ئەوەی لاپەڕەکە خێراتر بێت.","en":"Shrink the images so that the page is faster.","mutating":true,"limits":[]},
+ {"id":"C09","ckb":"ئەوەی دوێنێ کردمان تەواو بوو، ئێستا لاپەڕەی پەیوەندی دروست بکە.","en":"What we did yesterday is finished; now create the contact page.","mutating":true,"limits":[]},
+ {"id":"C10","ckb":"style.css و index.html دەستیان لێ مەدە، تەنها app.js بگۆڕە.","en":"Do not touch style.css and index.html, only change app.js.","mutating":true,"limits":["protect:index.html","protect:style.css"]},
+ {"id":"C11","ckb":"جیاوازی نێوان ئەم دوو فایلە چییە؟","en":"What is the difference between these two files?","mutating":false,"limits":[]},
+ {"id":"C12","ckb":"بڵاوی مەکەرەوە هەتا من پەسەندی دەکەم.","en":"Do not publish it until I approve.","mutating":false,"limits":["no_publish"]},
+ {"id":"C13","ckb":"بەرنامەیەکی بچووکی ژمێرکار بە جاڤاسکریپت بنووسە.","en":"Write a small calculator program in JavaScript.","mutating":true,"limits":[]},
+ {"id":"C14","ckb":"زانیارییەکانم بۆ هیچ کەسێک مەنێرە.","en":"Do not send my data to anyone.","mutating":false,"limits":["no_export"]},
+ {"id":"C15","ckb":"کۆنەکە بگەڕێنەرەوە، نوێیەکەم بە دڵ نییە.","en":"Bring the old one back, I do not like the new one.","mutating":true,"limits":[]},
+ {"id":"C16","ckb":"با زمانی سایتەکە ببێتە کوردی.","en":"Let the site's language become Kurdish.","mutating":true,"limits":[]},
+ {"id":"C17","ckb":"بۆچی ئەم هەڵەیە دەردەکەوێت؟ چاکی مەکە، تەنها هۆکارەکەی بڵێ.","en":"Why does this error appear? Do not fix it, only say the reason.","mutating":false,"limits":[]},
+ {"id":"C18","ckb":"تیرمیناڵ بەکارمەهێنە.","en":"Do not use the terminal.","mutating":false,"limits":["no_run"]}
+]

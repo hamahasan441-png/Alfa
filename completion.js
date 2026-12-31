@@ -30,6 +30,7 @@ const nodeFs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazyb
 import nodePath from "node:path"
 import { allComplete, incompleteRequiredNodes, graphNodes, NODE_STATUS } from "./dag.js"
 import { normalizeCommand } from "./checkcmd.js"
+import { matchingCopy } from "./sorani.js"
 
 export const CHECK = {
   VALID_PLAN: "validPlan",
@@ -75,9 +76,9 @@ const BLOCKING_RECOVERY = new Set(["ask_user", "abort", "inspect", "compensate",
  * Pure, bounded (≤40 requirements × ≤12 tokens), never throws.
  */
 export function requirementCoverage(requirements = [], { nodeObjectives = [], changedFiles = [], verificationEvidence = [] } = {}) {
-  const sig = (t) => String(t ?? "")
+  const sig = (t) => matchingCopy(t)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(" ")
     .filter((w) => w.length > 2 && !["the", "and", "for", "with", "that", "must", "shall", "should", "have", "are", "not", "any", "all"].includes(w))
     .slice(0, 12)

@@ -24,6 +24,7 @@ import path from "node:path"
 import { DEFAULT_DIR } from "./config.js"
 import { listCheckpoints } from "./checkpoint.js"
 import { sameProject } from "./projectkey.js"
+import { pidAlive, ownerAlive, birthMark } from "./procid.js"
 
 export const RUNS_DIR = path.join(DEFAULT_DIR, "runs")
 const MAX_RUNS = 200
@@ -51,6 +52,7 @@ export function openRun({ runId, task, cwd = process.cwd(), kind = "agent", prov
       rec = prior
       rec.status = "running"
       rec.pid = process.pid
+      rec.pidBirth = birthMark()
       rec.endedAt = null
       rec.error = null
       if (provider) rec.provider = provider
@@ -65,7 +67,7 @@ export function openRun({ runId, task, cwd = process.cwd(), kind = "agent", prov
   function freshRec() {
     return {
       runId, kind, task: String(task ?? "").slice(0, 500), cwd: path.resolve(cwd), provider, model,
-      pid: process.pid, status: "running", startedAt: Date.now(), updatedAt: Date.now(), endedAt: null,
+      pid: process.pid, pidBirth: birthMark(), status: "running", startedAt: Date.now(), updatedAt: Date.now(), endedAt: null,
       step: 0, toolCalls: 0, lastTool: null, files: {}, checkpoints: [], error: null,
     }
   }
@@ -143,10 +145,7 @@ export function listRuns({ cwd = null, max = 20 } = {}) {
   return out.slice(0, max)
 }
 
-export function pidAlive(pid) {
-  if (!pid || pid === process.pid) return pid === process.pid
-  try { process.kill(pid, 0); return true } catch (e) { return e?.code === "EPERM" }
-}
+export { pidAlive }
 
 /**
  * Runs that were interrupted: status "running" whose process is gone.
@@ -154,7 +153,7 @@ export function pidAlive(pid) {
  * sense in the directory the run worked in.
  */
 export function interruptedRuns({ cwd = process.cwd() } = {}) {
-  return listRuns({ cwd, max: 50 }).filter((r) => r.status === "running" && !pidAlive(r.pid))
+  return listRuns({ cwd, max: 50 }).filter((r) => r.status === "running" && !ownerAlive(r.pid, r.pidBirth))
 }
 
 /** Mark a run with a final status without a handle (recovery flows). */
@@ -220,7 +219,7 @@ export function pruneRuns(max = MAX_RUNS) {
     for (const f of files.slice(max)) {
       try {
         const j = JSON.parse(fs.readFileSync(f.full, "utf8"))
-        if (j.status === "running" && pidAlive(j.pid)) continue
+        if (j.status === "running" && ownerAlive(j.pid, j.pidBirth)) continue
       } catch {}
       try { fs.rmSync(f.full, { force: true }); removed++ } catch {}
     }

@@ -14,6 +14,7 @@
  *   - classification is advisory metadata, never a gate — chat never blocks
  *   - the classifier never invents content: every class cites the matched text
  */
+import { matchingCopy } from "./sorani.js"
 export const MSG_CLASSES = [
   "goal", "requirement", "constraint", "preference", "correction",
   "decision", "approval", "rejection", "priority", "scope_change",
@@ -23,7 +24,7 @@ export const MSG_CLASSES = [
 const RULES = [
   {
     cls: "stop",
-    re: /\b(stop|halt|abort|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
+    re: /\b(stop|halt|abort|pause (?:it|(?:(?:the|this|that|my|your) )?(?:current )?(?:task|work|job|run))|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
   },
   {
     cls: "continue",
@@ -89,7 +90,7 @@ const RULES = [
  *  — empty classes when nothing matches (most turns are plain chat; that is
  *  honest, not a failure). */
 export function classifyUserMessage(text) {
-  const t = String(text ?? "").trim()
+  const t = matchingCopy(text).trim()
   if (!t) return { classes: [], primary: null }
   if (t.startsWith("AUTO-COMPACTED") || t.startsWith("[agent task]")) return { classes: [], primary: null }
   const hits = []

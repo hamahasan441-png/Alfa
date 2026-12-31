@@ -133,7 +133,10 @@ export function defaultConfig() {
     // mutated files (diff + LSP diagnostics + failing evidence in, structured
     // findings out; blockers become required actions). maxPerTask bounds the
     // cost per task; 0 disables. Non-privileged: any config layer may set it.
-    review: { code: true, maxPerTask: 4 },
+    // critic: an independent look at the finished change (critic.js) — true:
+    // code checks always, one model question for more than a small edit;
+    // "always" | "rules" (never the model) | false.
+    review: { code: true, maxPerTask: 4, critic: true, criticModel: "" },
     // v99 loopwise: plan-quality critique (coverage/granularity/verification
     // presence) with ONE bounded revision pass when majors exist. Applies to
     // model-planned tasks only. Non-privileged.

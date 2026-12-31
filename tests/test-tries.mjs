@@ -121,6 +121,15 @@ try {
     eq("an attempt that errored never passes", T.attemptPassed(A(1, { check: true, error: "boom" }), { checkUsable: true }), false)
     eq("the smallest passing change wins", T.pickWinner([A(1, { check: true, bytes: 90 }), A(2, { check: true, bytes: 30 }), A(3, { check: false, bytes: 1 })], { checkUsable: true })?.n, 2)
     eq("…ties go to the earliest", T.pickWinner([A(2, { check: true, bytes: 30 }), A(1, { check: true, bytes: 30 })], { checkUsable: true })?.n, 1)
+    // ranking is not applying: the decision table of applyEligibility
+    const E = (a, checkUsable = true) => { const r = T.applyEligibility(a, { checkUsable }); return [r.ok, r.verified] }
+    eq("finished + a check that can decide → applied, verified", E(A(1, { check: true })), [true, true])
+    eq("COMPLETED_UNVERIFIED + a deciding check → applied, verified", E(A(1, { check: true, agent: "COMPLETED_UNVERIFIED" })), [true, true])
+    for (const st of ["TIMED_OUT", "INCOMPLETE", "ABORTED", "ERROR", "RUNNING", "WAITING", ""]) eq(`${st || "no status"} + a passing check → NOT applied`, E(A(1, { check: true, agent: st })), [false, false])
+    eq("a missing deliverable + a passing check → NOT applied", E({ ...A(1, { check: true }), missing: ["DOCS.md"] }), [false, false])
+    eq("no check: the agent's COMPLETED is applied, UNVERIFIED", E(A(1, {}), false), [true, false])
+    eq("a check that cannot decide: UNVERIFIED too", E(A(1, { check: true }), false), [true, false])
+    eq("a failed check is never applied", E(A(1, { check: false })), [false, false])
     eq("no passing attempt, no winner", T.pickWinner([A(1, { check: false })], { checkUsable: true }), null)
   }
 
@@ -212,7 +221,33 @@ try {
     const r = await run(P, "make add.js add", "--single", "--tries", "2", "--check", "true")
     const s = summaryOf(r)
     ok("a check that passes before any attempt is measured as unable to decide", s?.baseline?.ok === true && s?.checkUsable === false)
+    ok("…a win it could not decide is never called COMPLETED", r.result?.status !== "COMPLETED", r.result?.status)
     ok("…and the report says the agent's own result decided", /cannot tell attempts apart/.test(r.out), r.out.slice(-600))
+  }
+
+  console.log("== 6b. passed the check, not finished: ranked, never applied ==")
+  {
+    const go = async (name, task, attempts, extra = {}) => {
+      const P = project(name)
+      let calls = 0
+      const r = await T.runTries({
+        cwd: P, dataDir: path.join(TMP, `data-${name}`), tries: attempts.length, task, check: CHECK, ...extra,
+        runAttempt: async ({ n, cwd }) => { calls++; const a = attempts[n - 1]; for (const [f, c] of Object.entries(a.files)) fs.writeFileSync(path.join(cwd, f), c); return { exitCode: a.timedOut ? null : 0, timedOut: a.timedOut === true, result: a.timedOut ? null : { status: a.status ?? "COMPLETED" } } },
+      })
+      return { P, s: r.summary, calls, clean: git(P, "status", "--porcelain").trim() === "" }
+    }
+    let r = await go("late", "make add.js add and write DOCS.md", [{ files: { "add.js": RIGHT }, timedOut: true }])
+    ok("a timeout with a passing partial check leaves the tree unchanged", r.clean && r.s.winner === 1 && r.s.applied.applied === false && r.s.applied.held === true, JSON.stringify(r.s.applied))
+    ok("…its patch is kept and the report says why", fs.existsSync(r.s.attempts[0].change.patchPath) && /was NOT applied — the agent ran out of time/.test(T.formatTries(r.s)), T.formatTries(r.s))
+    r = await go("nodocs", "make add.js add and write DOCS.md", [{ files: { "add.js": RIGHT } }, { files: { "add.js": RIGHT, "DOCS.md": "# add\n" } }])
+    ok("a missing deliverable does not end the run: attempt 2 is tried", r.calls === 2 && r.s.attempts[0].missing.includes("DOCS.md"), JSON.stringify(r.s.attempts[0]))
+    ok("…and the complete attempt is the one applied, whole", r.s.winner === 2 && r.s.applied.applied && r.s.verified && fs.readFileSync(path.join(r.P, "add.js"), "utf8") === RIGHT && fs.existsSync(path.join(r.P, "DOCS.md")), JSON.stringify(r.s.applied))
+    r = await go("small", "make add.js add and write DOCS.md", [{ files: { "add.js": RIGHT }, timedOut: true }, { files: { "add.js": RIGHT, "DOCS.md": "# add\n" } }], { parallel: 2 })
+    ok("in a round, a smaller unfinished change does not beat a finished one", r.s.winner === 2 && r.s.applied.applied, JSON.stringify({ w: r.s.winner, a: r.s.applied }))
+    r = await go("nocheck", "make add.js add", [{ files: { "add.js": RIGHT } }], { check: null })
+    ok("no check at all: applied and called UNVERIFIED", r.s.applied.applied && r.s.verified === false && /UNVERIFIED/.test(T.formatTries(r.s)))
+    const h = Date.now(), c = await T.runCheck("sleep 40 & sleep 40", { cwd: TMP, timeoutMs: 500 })
+    ok("a check that hangs with a child holding its output still times out", c.timedOut && !c.ok && Date.now() - h < 5000, `${Date.now() - h}ms`)
   }
 
   console.log("== 7. refusals and limits ==")

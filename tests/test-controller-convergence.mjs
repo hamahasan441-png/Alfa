@@ -20,6 +20,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import http from "node:http"
 
 let PASS = 0, FAIL = 0
@@ -124,6 +125,36 @@ try {
     ok("`node script.js` is still not a test", V.classifyCheckCommand("node script.js") === "runtime")
     ok("a passing TAP tail collapsed to one line is not a failure", V.detectFailureShape("# pass 1 # fail 0 # cancelled 0 # skipped 0 # todo 0") === null)
     ok("…a failing one still is", V.detectFailureShape("# pass 0 # fail 2 # cancelled 0") === "test_failure")
+    // the spec reporter (what `node --test` prints), collapsed and multi-line
+    const shape = V.detectFailureShape
+    ok("spec reporter: zero failures is not a failure", shape("ℹ pass 1 ℹ fail 0 ℹ cancelled 0") === null)
+    ok("…on separate lines, with colours", shape("\x1b[32m✔ adds \x1b[90m(0.5ms)\x1b[39m\x1b[39m\n\x1b[34mℹ pass 1\x1b[39m\n\x1b[34mℹ fail 0\x1b[39m\n") === null)
+    ok("…a non-zero count still fails", shape("ℹ pass 0 ℹ fail 1") === "test_failure" && shape("ℹ pass 9\nℹ fail 10") === "test_failure" && shape("\x1b[34mℹ fail 3\x1b[39m") === "test_failure")
+    ok("a passing test NAMED after a failure is not one", shape("✔ rejects a failed login (1ms)\nℹ pass 1\nℹ fail 0") === null)
+    ok("…nor in TAP, header included", shape("TAP version 13\n# Subtest: rejects a failed login\nok 1 - rejects a failed login\n1..1\n# pass 1\n# fail 0") === null)
+    ok("…the same name FAILING is", shape("# Subtest: rejects a failed login\nnot ok 1 - rejects a failed login\n# fail 1") !== null && shape("✖ rejects a failed login (1ms)") !== null)
+    ok("a collapsed tail that mixes a pass and a failure is still a failure", shape("✔ adds ✖ subtracts failed") !== null && shape("✓ a.test.js 2 failed") !== null && shape("ok 1 - adds # fail 2") !== null)
+    ok("a zero count does not clear a crash", shape("ℹ fail 0\nSegmentation fault") === "signal")
+    ok("a clean summary with a bad exit still fails", V.evaluateVerification("node --test", "ℹ pass 1\nℹ fail 0", { exitCode: 1 }).passed === false)
+    ok("…and with no observed exit it is not a pass", V.evaluateVerification("node --test", "ℹ pass 1\nℹ fail 0", {}).passed === false)
+    { // the real reporters, not hand-written samples
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), "forge-spec-"))
+      fs.writeFileSync(path.join(d, "good.test.mjs"), "import t from 'node:test'\nt('rejects a failed login', () => {})\n")
+      fs.writeFileSync(path.join(d, "bad.test.mjs"), "import t from 'node:test'\nt('adds', () => { throw new Error('x') })\n")
+      // NODE_TEST_CONTEXT (set when this suite itself runs under node --test)
+      // would make the child report to a parent instead of printing a summary
+      const env = { ...process.env, FORCE_COLOR: "1" }
+      delete env.NODE_TEST_CONTEXT; delete env.NO_COLOR
+      const real = (file, rep) => {
+        const r = spawnSync(process.execPath, ["--test", `--test-reporter=${rep}`, file], { cwd: d, encoding: "utf8", env })
+        return V.evaluateVerification("node --test", r.stdout + r.stderr, { exitCode: r.status }).passed
+      }
+      for (const rep of ["spec", "tap"]) {
+        ok(`real node --test (${rep}): green run is PASSED`, real("good.test.mjs", rep) === true)
+        ok(`real node --test (${rep}): red run is not`, real("bad.test.mjs", rep) === false)
+      }
+      fs.rmSync(d, { recursive: true, force: true })
+    }
     const r = V.evaluateVerification("node --test test/util.test.js", "# pass 1 # fail 0 # cancelled 0", { exitCode: 0 })
     ok("the verifier's passing `node --test` is recorded as PASSED", r.passed === true && r.type === "focused_test", JSON.stringify({ passed: r.passed, type: r.type, shape: r.failureShape }))
     ok("the read-only verifier may run `node --test`", verificationAllows("bash", { command: "node --test test/util.test.js" }).ok === true)

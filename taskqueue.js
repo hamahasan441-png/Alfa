@@ -27,6 +27,11 @@
  *  - A RUNNING item whose runner died is marked INTERRUPTED, never silently
  *    re-run: half of its work may already be on disk. `forge queue retry`
  *    puts it back, and `forge tasks --resume` can continue the agent's task.
+ *  - Owners are (pid, birth) pairs (procid.js): a zombie or a reused pid is
+ *    not an owner. Every start of an item carries a fresh `attempt` token and
+ *    the agent child claims the item with it before doing any work, so a child
+ *    whose item was meanwhile interrupted or restarted stops instead of
+ *    becoming a second worker (claimWorkerItem).
  */
 import fs from "node:fs"
 import path from "node:path"
@@ -35,7 +40,7 @@ import { spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { projectDir } from "./memory.js"
 import { writeStateFile, withStateFileLock, quarantineCorruptFile } from "./securefs.js"
-import { pidAlive } from "./runlog.js"
+import { ownerAlive, birthMark } from "./procid.js"
 
 export const QUEUE_SCHEMA = 1
 export const MAX_QUEUE_ITEMS = 200
@@ -154,7 +159,7 @@ export function removeItem(ref, { file } = {}) {
   })
 }
 
-export function retryItem(ref, { file, alive = pidAlive } = {}) {
+export function retryItem(ref, { file, alive = ownerAlive } = {}) {
   return tx(file ?? queuePath(), (q) => {
     const i = findItem(q, ref)
     if (i < 0) return { ok: false, why: `no queue item matches "${ref}"` }
@@ -162,8 +167,8 @@ export function retryItem(ref, { file, alive = pidAlive } = {}) {
     if (OPEN.has(it.status)) return { ok: false, why: `that item is already ${it.status}` }
     // the agent child outlives a killed runner: re-running the item while it
     // is still working would put two agents on the same task
-    if (it.agent_pid && alive(it.agent_pid)) return { ok: false, why: `that item's agent (pid ${it.agent_pid}) is still running — wait for it to finish or stop it first` }
-    Object.assign(it, { status: ITEM_STATUS.PENDING, started_at: null, finished_at: null, note: `retry of ${it.result?.status ?? it.status}`, result: null, agent_pid: undefined })
+    if (it.agent_pid && alive(it.agent_pid, it.agent_birth)) return { ok: false, why: `that item's agent (pid ${it.agent_pid}) is still running — wait for it to finish or stop it first` }
+    Object.assign(it, { status: ITEM_STATUS.PENDING, started_at: null, finished_at: null, note: `retry of ${it.result?.status ?? it.status}`, result: null, agent_pid: undefined, agent_birth: undefined, attempt: undefined })
     return { ok: true, item: it }
   })
 }
@@ -182,12 +187,12 @@ export function clearQueue({ file, all = false } = {}) {
  * An item whose agent child (agent_pid) is still alive stays RUNNING — the
  * work is still happening, so it is neither interrupted nor retryable yet.
  */
-export function reconcileQueue({ file, alive = pidAlive } = {}) {
+export function reconcileQueue({ file, alive = ownerAlive } = {}) {
   return tx(file ?? queuePath(), (q) => {
     let n = 0
     for (const it of q.items) {
-      if (it.status === ITEM_STATUS.RUNNING && !alive(it.runner_pid)) {
-        if (it.agent_pid && alive(it.agent_pid)) {
+      if (it.status === ITEM_STATUS.RUNNING && !alive(it.runner_pid, it.runner_birth)) {
+        if (it.agent_pid && alive(it.agent_pid, it.agent_birth)) {
           it.note = `the runner stopped, but its agent (pid ${it.agent_pid}) is still running — left RUNNING until it exits`
           continue
         }
@@ -195,13 +200,43 @@ export function reconcileQueue({ file, alive = pidAlive } = {}) {
         n++
       }
     }
-    if (q.runner && !alive(q.runner.pid)) q.runner = null
+    if (q.runner && !alive(q.runner.pid, q.runner.birth)) q.runner = null
     return n
   })
 }
 
+const CLAIM_ENV = "FORGE_QUEUE_CLAIM"
+
+/**
+ * The agent child's half of the ownership handshake; call it before any work.
+ *
+ * The runner records the child's pid just AFTER starting it. A runner killed
+ * in between left an item with a dead runner and no agent: reconcile offered
+ * it for retry while the child was starting, and two agents did the task. The
+ * child therefore claims the item itself, with the token of the start it
+ * belongs to. The claim and reconcile/retry run under the same file lock, so
+ * exactly one of them wins.
+ *
+ * @returns null when this process is not a queue child, else { ok, why? }.
+ * The claim leaves the environment, so nothing this process starts inherits it.
+ */
+export function claimWorkerItem({ env = process.env, pid = process.pid } = {}) {
+  const raw = env[CLAIM_ENV]
+  if (!raw) return null
+  delete env[CLAIM_ENV]
+  let c = null
+  try { c = JSON.parse(raw) } catch { /* handled below */ }
+  if (!c?.file || !c?.id || !c?.attempt) return { ok: false, why: "the queue claim this agent was started with is unreadable" }
+  return tx(c.file, (q) => {
+    const it = q.items.find((x) => x.id === c.id)
+    if (!it || it.status !== ITEM_STATUS.RUNNING || it.attempt !== c.attempt) return { ok: false, why: `queue item ${c.id} is no longer waiting for this agent (${it ? it.status : "removed"}) — not starting a second one` }
+    Object.assign(it, { agent_pid: pid, agent_birth: birthMark(pid) })
+    return { ok: true, id: it.id }
+  })
+}
+
 /** Default item runner: a `forge agent` child that writes a result file. */
-export function spawnAgentItem(item, { cwd = process.cwd(), resultFile, forgeJs = path.join(here, "forge-boot.js"), stdio = "inherit", env = process.env, onSpawn = null } = {}) {
+export function spawnAgentItem(item, { cwd = process.cwd(), resultFile, forgeJs = path.join(here, "forge-boot.js"), stdio = "inherit", env = process.env, onSpawn = null, queueFile = null } = {}) {
   const args = [forgeJs]
   if (item.repo) {
     // a repo item: its own clone and work branch (reporun.js) — `cwd` is not used
@@ -219,6 +254,8 @@ export function spawnAgentItem(item, { cwd = process.cwd(), resultFile, forgeJs 
   // not carry into an unrelated queued task
   const childEnv = { ...env }
   for (const k of ["FORGE_BOUND_ROOT", "FORGE_BOUND_INFO", "FORGE_BOUND_KIND", "FORGE_SOURCE_LOCK", "FORGE_LAUNCH_CWD"]) delete childEnv[k]
+  delete childEnv[CLAIM_ENV]
+  if (queueFile && item.attempt) childEnv[CLAIM_ENV] = JSON.stringify({ file: queueFile, id: item.id, attempt: item.attempt })
   return new Promise((resolve) => {
     let child
     try { child = spawn(process.execPath, args, { cwd, env: childEnv, stdio: ["ignore", stdio, stdio] }) }
@@ -309,7 +346,7 @@ export function worktreeIsolation({ root = process.cwd(), wt = null } = {}) {
  * @param {Function} [o.alive]      pid liveness check (tests)
  * @returns {Promise<{ ran: object[], stopped: string|null, refused?: string, parallel: number }>}
  */
-export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = false, max = Infinity, parallel = 1, isolation = null, root = process.cwd(), onItem = null, alive = pidAlive, signal = null } = {}) {
+export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = false, max = Infinity, parallel = 1, isolation = null, root = process.cwd(), onItem = null, alive = ownerAlive, signal = null } = {}) {
   const qf = file ?? queuePath()
   const resultDir = path.join(path.dirname(qf), "queue-results")
   const width = Math.max(1, Math.min(MAX_PARALLEL, Math.floor(Number(parallel) || 1)))
@@ -323,8 +360,8 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
   }
   reconcileQueue({ file: qf, alive })
   const claimed = tx(qf, (q) => {
-    if (q.runner && q.runner.pid !== process.pid && alive(q.runner.pid)) return { ok: false, why: `another queue runner is already working here (pid ${q.runner.pid})` }
-    q.runner = { pid: process.pid, started_at: Date.now(), parallel: width }
+    if (q.runner && q.runner.pid !== process.pid && alive(q.runner.pid, q.runner.birth)) return { ok: false, why: `another queue runner is already working here (pid ${q.runner.pid})` }
+    q.runner = { pid: process.pid, birth: birthMark(), started_at: Date.now(), parallel: width }
     return { ok: true }
   })
   if (!claimed.ok) return { ran: [], stopped: null, refused: claimed.why, parallel: width }
@@ -338,7 +375,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
     const i = q.items.findIndex((it) => it.status === ITEM_STATUS.PENDING && !(it.repo && busyRepos.has(it.repo.toLowerCase())))
     if (i < 0) return null
     const it = q.items[i]
-    Object.assign(it, { status: ITEM_STATUS.RUNNING, started_at: Date.now(), runner_pid: process.pid })
+    Object.assign(it, { status: ITEM_STATUS.RUNNING, started_at: Date.now(), runner_pid: process.pid, runner_birth: birthMark(), agent_pid: undefined, agent_birth: undefined, attempt: crypto.randomBytes(8).toString("hex") })
     if (it.repo) busyRepos.add(it.repo.toLowerCase())
     return { item: { ...it }, position: i + 1, pending: q.items.filter((x) => x.status === ITEM_STATUS.PENDING).length }
   })
@@ -356,9 +393,9 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
       if (iso && !next.item.repo) prep = await iso.prepare(next.item)
       const onSpawn = (pid) => tx(qf, (q) => {
         const it = q.items.find((x) => x.id === next.item.id)
-        if (it && it.status === ITEM_STATUS.RUNNING) it.agent_pid = pid
+        if (it && it.status === ITEM_STATUS.RUNNING && it.attempt === next.item.attempt) { it.agent_pid = pid; it.agent_birth = birthMark(pid) }
       })
-      exit = await runItem(next.item, { resultFile, onSpawn, ...(prep?.cwd ? { cwd: prep.cwd } : {}) })
+      exit = await runItem(next.item, { resultFile, onSpawn, queueFile: qf, ...(prep?.cwd ? { cwd: prep.cwd } : {}) })
     } catch (e) { exit = { exitCode: null, error: String(e?.message ?? e) } }
     const r = readResult(resultFile)
     let status = r?.status && r.status !== "RUNNING" ? String(r.status) : ITEM_STATUS.FAILED
@@ -377,7 +414,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
     const done = tx(qf, (q) => {
       const it = q.items.find((x) => x.id === next.item.id)
       if (!it) return null // removed while running — nothing to record into
-      Object.assign(it, { status, finished_at: Date.now(), result, runner_pid: undefined, agent_pid: undefined, note: note ?? it.note })
+      Object.assign(it, { status, finished_at: Date.now(), result, runner_pid: undefined, runner_birth: undefined, agent_pid: undefined, agent_birth: undefined, attempt: undefined, note: note ?? it.note })
       return { ...it }
     })
     const finished = done ?? { ...next.item, status, result }

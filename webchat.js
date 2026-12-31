@@ -19,6 +19,7 @@
  * model input by docextract.js.
  */
 import path from "node:path"
+import { matchingCopy } from "./sorani.js"
 import { loadBuiltin } from "./lazybuiltin.js"
 import { saveSession, loadSession, sessionsForCwd, projectSessionFile } from "./sessions.js"
 import { describeFileIsolated, MAX_TEXT_CHARS } from "./docextract.js"
@@ -52,7 +53,7 @@ const ASKING = /^\s*(what|why|how|when|where|who|which|is|are|can|could|should|w
  *    instruction → chat
  */
 export function chooseMode(text, { attachments = 0, lastMode = null } = {}) {
-  const t = String(text ?? "").trim()
+  const t = matchingCopy(text).trim()
   if (/^\/agent\b/i.test(t)) return { mode: "agent", why: "you asked for the agent (/agent)" }
   if (/^\/chat\b/i.test(t)) return { mode: "chat", why: "you asked for a plain answer (/chat)" }
   if (/^(yes|ok|okay|go|go ahead|do it|continue|proceed|sure|please do)\b[.!]?$/i.test(t) && lastMode === "agent") return { mode: "agent", why: "continuing the agent's work" }

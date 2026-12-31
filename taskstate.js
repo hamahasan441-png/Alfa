@@ -27,6 +27,7 @@ import path from "node:path"
 import { DEFAULT_DIR } from "./config.js"
 import { sameProject } from "./projectkey.js"
 import { pidAlive } from "./runlog.js"
+import { ownerAlive, birthMark } from "./procid.js"
 
 export const TASKS_DIR = path.join(DEFAULT_DIR, "tasks")
 const MAX_TASKS = 200
@@ -218,6 +219,7 @@ export function blankTask({ taskId, runId = null, objective = "", cwd = process.
     recovery_log: [],
     failures: [],
     pid: process.pid,
+    pid_birth: birthMark(), // with pid, names ONE process (procid.js)
     created_at: now,
     updated_at: now,
     started_at: null,
@@ -279,7 +281,7 @@ export function openTask(taskId, { create = true, claim = create, runId = null, 
     // process that only touches the record — answering a decision
     // (decisionengine.js), a note from inside a run — must not take
     // ownership: when it exits, the real owner would look dead.
-    if (claim) rec.pid = process.pid
+    if (claim) { rec.pid = process.pid; rec.pid_birth = birthMark() }
   } else {
     if (!create) return null
     rec = blankTask({ taskId, runId, objective, cwd })
@@ -588,7 +590,7 @@ export function listTasks({ cwd = null, status = null, max = 50 } = {}) {
 
 export function interruptedTasks({ cwd = process.cwd() } = {}) {
   return listTasks({ cwd, max: 100 }).filter(
-    (t) => !TERMINAL.has(t.status) && t.status !== TASK_STATUS.WAITING && !pidAlive(t.pid)
+    (t) => !TERMINAL.has(t.status) && t.status !== TASK_STATUS.WAITING && !ownerAlive(t.pid, t.pid_birth)
   )
 }
 
@@ -597,10 +599,10 @@ export function interruptedTasks({ cwd = process.cwd() } = {}) {
  * Terminal records are final; a record whose owning process is still alive is
  * being worked on — resuming it would run the same task twice.
  */
-export function taskResumeRefusal(rec, { alive = pidAlive } = {}) {
+export function taskResumeRefusal(rec, { alive = ownerAlive } = {}) {
   if (!rec || typeof rec !== "object") return "no such task"
   if (TERMINAL.has(rec.status)) return `task ${rec.task_id} is ${rec.status} — a finished task is not resumed`
-  if (rec.pid && rec.pid !== process.pid && alive(rec.pid)) return `task ${rec.task_id} is still running (pid ${rec.pid}) — resuming it would run it twice`
+  if (rec.pid && rec.pid !== process.pid && alive(rec.pid, rec.pid_birth)) return `task ${rec.task_id} is still running (pid ${rec.pid}) — resuming it would run it twice`
   return null
 }
 
@@ -623,7 +625,7 @@ export function pruneTasks(max = MAX_TASKS) {
     for (const f of files.slice(max)) {
       try {
         const j = JSON.parse(fs.readFileSync(f.full, "utf8"))
-        if (!TERMINAL.has(j.status) && j.status !== TASK_STATUS.WAITING && pidAlive(j.pid)) continue
+        if (!TERMINAL.has(j.status) && j.status !== TASK_STATUS.WAITING && ownerAlive(j.pid, j.pid_birth)) continue
       } catch {}
       try { fs.rmSync(f.full, { force: true }); removed++ } catch {}
     }

@@ -340,7 +340,11 @@ console.log("== P4 §42: browser errors action (evidence surface) ==")
   ok("errors is an action", browser.ACTIONS.includes("errors"))
   ok("errors is read-only (VERIFY_ACTIONS)", browser.VERIFY_ACTIONS.includes("errors"))
   // no driver → honest unavailable, not a fake "no errors"
-  const out = await browser.runBrowser({ cwd: work, root: work }, { action: "errors" })
+  // a machine WITH a browser starts one here: close it whatever happens, or it
+  // keeps this process (and its /tmp profile) alive after the last check
+  const browserCtx = { cwd: work, root: work }
+  let out
+  try { out = await browser.runBrowser(browserCtx, { action: "errors" }) } finally { await browser.closeBrowserSession(browserCtx) }
   ok("no-session errors is honest (mock or unavailable, never fabricated 'NONE')", typeof out === "string" && out.length > 0)
   const src = fs.readFileSync(new URL("../browser.js", import.meta.url), "utf8")
   ok("CDP wires console + network capture", src.includes("Runtime.consoleAPICalled") && src.includes("Network.loadingFailed") && src.includes("Log.entryAdded"))

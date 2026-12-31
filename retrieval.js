@@ -15,17 +15,23 @@
  * falls back to the plain BM25 ordering — hybrid can never break retrieval.
  */
 
+import { hasArabicScript, searchStem } from "./sorani.js"
+
 const STOP = new Set(
   "a an the is are was were be been being to of in on for with and or not it this that these those i you he she we they do does did how what why when where which who if then as at by from into over under out up down off no yes can will would should could may might must have has had get got make made use used using code file files function functions".split(" ")
 )
 
-/** Tokenize for ranking: lowercase, split on non-identifier chars, drop stops. */
+/**
+ * Tokenize for ranking: lowercase, split on non-identifier chars, drop stops.
+ * Any script. Arabic-script words are compared folded and without their endings
+ * (sorani.js searchStem), so "كوردي" finds "کوردی" and "فایلەکان" finds "فایل".
+ */
 export function tokenize(s) {
-  return String(s ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP.has(w))
+  const t = String(s ?? "").toLowerCase()
+  if (!hasArabicScript(t)) return t.replace(/[^\p{L}\p{N}_]+/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w))
+  return t.replace(/[^\p{L}\p{N}\p{M}_\u200C]+/gu, " ").split(/\s+/)
+    .map((w) => (hasArabicScript(w) ? searchStem(w) : w.length > 2 && !STOP.has(w) ? w : ""))
+    .filter(Boolean)
 }
 
 /**

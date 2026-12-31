@@ -2142,13 +2142,13 @@ export const PROGRAMME_CASES = [
     name: "a test run in a container is a check even with an option forge does not know",
     lane: LANE.PROGRAMME, how: HOW.EXERCISED,
     discipline: DISCIPLINE.HARNESS,
-    why: "V5 recognizes `docker run img npm test` as a check, but only when every option before the image is in a bounded list: after an option it does not know, the next word may be that option's value or the image, so the parse is uncertain and the command is not treated as a check at all. A failing test behind `--memory-reservation 512m` is then invisible to the completion gate. Exercised on the live classifier (checkcmd.looksLikeCheck, which agent.js uses to record checks)",
+    why: "V5 recognizes `docker run img npm test` as a check, but only when every option before the image is in a bounded list: after an option it does not know, the next word may be that option's value or the image, so the parse is uncertain and the command is not treated as a check at all. A failing test behind `--blkio-weight 500` is then invisible to the completion gate. `--memory-reservation`, this case's first example, is on the list now; the list is still a list. Exercised on the live classifier (checkcmd.looksLikeCheck, which agent.js uses to record checks)",
     async check() {
       const { looksLikeCheck } = await import("./checkcmd.js")
       const known = looksLikeCheck("docker run --rm -e CI=1 node:20 npm test")
-      const unknown = looksLikeCheck("docker run --rm --memory-reservation 512m node:20 npm test")
+      const unknown = looksLikeCheck("docker run --rm --blkio-weight 500 node:20 npm test")
       if (!known) return ok(false, "the known-option form is not a check either — the baseline is broken")
-      return ok(unknown, unknown ? "recognized as a check despite the unknown option" : "`docker run --memory-reservation 512m node:20 npm test` is not recognized as a check — its result never reaches the completion gate")
+      return ok(unknown, unknown ? "recognized as a check despite the unknown option" : "`docker run --blkio-weight 500 node:20 npm test` is not recognized as a check — its result never reaches the completion gate")
     },
   },
   {

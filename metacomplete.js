@@ -27,6 +27,8 @@ import { focusedVerify } from "./verify.js"
 import { maybeShip } from "./gitship.js"
 import { verificationPlanForRisk } from "./plannerisk.js"
 import { yoloState } from "./yolo.js"
+import { requestLimits } from "./requestlimits.js"
+import { hasArabicScript } from "./sorani.js"
 
 export function makeCompletion(deps) {
   const { addRequiredAction, agent, boundedRepair, changedFiles, classified, clearRequiredActions, cognition, completionSummary, config, ctxEngine, decisions91, emit, engMem, episodeSink, ledger, liveRisk, manager, maxRepairs, nodeModels, omega, persistCritical, planRisk, planValidation, pluginStartedAtMs, provRef, recomputeFinalRisk, recoveryDrift, recoveryGateState, refreshRecurringActions, requiredActions, runState, seenConflicts, settleWorkers, signal, state, taskId, taskRunId, ts, FINAL, explicitFinalization } = deps
@@ -170,6 +172,33 @@ export function makeCompletion(deps) {
         addRequiredAction(`acceptance FAILED: ${String(a.criterion ?? "").slice(0, 160)} — ${String(a.evidence ?? "").slice(0, 160)}`)
       }
     } catch { /* acceptance is a gate input; its failure must not bypass the gate */ }
+    // Layer 6 — an independent look at the whole task's result (critic.js).
+    // The model is asked once per task; the code-only obligations are read
+    // again on the next attempt, and hold it at most twice: a critic must not
+    // be able to keep a finished task from ending.
+    try {
+      const { runCritic, criticMode } = await import("./critic.js")
+      const round = (runState.criticRounds ?? 0) + 1
+      const mode = criticMode(config, { klass: classified.class, foreign: hasArabicScript(state.objective) })
+      if (changedFiles.size && mode !== "off" && round <= 2 && !signal?.aborted) {
+        runState.criticRounds = round
+        const c = await runCritic({
+          request: state.objective, files: [...changedFiles], answer: text, mode: round === 1 ? mode : "rules",
+          checks: (ledger.records() ?? []).filter((r) => r.command).map((r) => { const exitCode = Number(r.exit_code ?? r.exitCode ?? 0); return { command: r.command, exitCode, passed: r.passed ?? exitCode === 0, tail: r.evidence ?? null } }),
+          limits: requestLimits(state.objective), provider: runState.prov ?? provRef.prov, model: config?.review?.criticModel || null, retry: config?.retry, signal,
+        })
+        emit({ type: "CRITIC", taskId, runId: taskRunId, segmentId, nodeId, round, asked: c.asked, findings: c.findings, open: c.open, dropped: c.dropped.length, error: c.error ?? null })
+        runState.criticOpen = c.open
+        for (const o of c.open) addRequiredAction(`critic: ${o.text} — "${o.quote.slice(0, 160)}"`)
+        for (const f of c.findings) addRequiredAction(`critic: ${f.kind}${f.file ? ` (${f.file})` : ""}: ${f.why} — fix it, or show why it does not hold`)
+      }
+      // out of rounds: the points no longer hold the task, but they are read
+      // once more and what is left is said in the report, never dropped
+      else if (changedFiles.size && runState.criticOpen?.length) {
+        const { openObligations } = await import("./critic.js")
+        runState.criticOpen = openObligations(state.objective, { changed: changedRel, checks: (ledger.records() ?? []).filter((r) => r.command) })
+      }
+    } catch (e) { if (signal?.aborted) throw e /* otherwise the gate decides without the critic */ }
     const gate = canCompleteTask({
       planValid: planValidation ? planValidation.ok !== false : true,
       planErrors: planValidation?.errors ?? [],
@@ -253,6 +282,7 @@ export function makeCompletion(deps) {
         runState.finalText = synthesized ? `${synthesized}\n\n${combineReport({ nodes, changedFiles: changedRel, acceptance: accShown ? acc : [], conflicts: seenConflicts, completion: level, verification: vv })}` : report
       }
     } catch { /* the combine step is additive — the answer stands without it */ }
+    if (runState.criticOpen?.length) runState.finalText += `\n\nAsked for, and not seen in the result:\n${runState.criticOpen.map((o) => `- ${o.text}`).join("\n")}`
     clearRequiredActions()
     ts.setNextAction(null)
     ts.transition(TASK_STATUS.COMPLETED, { reason: "completion gate satisfied", durability: DURABILITY.CRITICAL })
@@ -345,17 +375,18 @@ export function makeCompletion(deps) {
     // the check, meet the criterion) — so it gets a bounded repair turn with
     // the reasons, through the same repair path, instead of parking in
     // WAITING. At most twice per task; after that the gate's WAITING stands.
+    // What the independent critic found is the same kind of work.
     const completionOnly = gate.blockers.length > 0
       && gate.blockers.every((b) => b.check === GATE_CHECK.NO_PENDING_REQUIRED_ACTIONS)
-      && requiredActions.size > 0 && [...requiredActions].every((a) => a.startsWith("completion "))
+      && requiredActions.size > 0 && [...requiredActions].every((a) => /^(?:completion |critic: )/.test(a))
     if (completionOnly && runState.completionRepairs < 2 && segment < runState.maxSeg && !signal?.aborted) {
       runState.completionRepairs++
       const why = [...requiredActions].join("; ")
       ts.transition(TASK_STATUS.REPAIRING, { reason: why.slice(0, 300) })
-      emit({ type: "REPAIR_STARTED", taskId, runId: taskRunId, segmentId, nodeId, error: why.slice(0, 300), reason: "completion level below agent.requireCompletion" })
+      emit({ type: "REPAIR_STARTED", taskId, runId: taskRunId, segmentId, nodeId, error: why.slice(0, 300), reason: [...requiredActions].some((a) => a.startsWith("completion ")) ? "completion level below agent.requireCompletion" : "the independent critic found open points" })
       await boundedRepair({
         agent, config, provider: runState.prov, signal, emit, state,
-        error: `the task is not done to the required level — ${why}`,
+        error: `the task is not done ${why.includes("completion ") ? "to the required level" : "yet"} — ${why}`,
         segment, ts, ledger, ctxEngine, verification: v, taskRunId, taskId, segmentId, nodeId,
         finalRisk: finalRiskLevel, liveRisk, episodeSink, verifierReport: runState.lastVerifierReport,
       })

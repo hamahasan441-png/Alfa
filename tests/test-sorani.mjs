@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+/**
+ * A05 — a Sorani request is understood like its English twin, and the limits
+ * a request sets are kept, whatever the language and with full access on.
+ *
+ * Three sets of requests:
+ *   - the plan's 30 pairs (docs/android-master-plan/spec/cases.json)
+ *   - three held-out sets written BEFORE they were run. Their first results
+ *     were 17/24, 9/20 and 10/18; the misses were then fixed, so what this
+ *     suite pins now is "never worse", not a fresh measurement.
+ * The agent runs below are real runs against a scripted provider on localhost.
+ * No language model is judged here.
+ */
+import fs from "node:fs"
+import http from "node:http"
+import os from "node:os"
+import path from "node:path"
+import { spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "forge-sorani-"))
+process.env.FORGE_HOME = HOME
+process.env.NO_COLOR = "1"
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+
+let PASS = 0, FAIL = 0
+const ok = (name, cond, extra = "") => { if (cond) { PASS++; console.log(`  ok   ${name}`) } else { FAIL++; console.log(`  FAIL ${name}${extra ? "  — " + String(extra).slice(0, 400) : ""}`) } }
+const eq = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)} want ${JSON.stringify(want)}`)
+
+const S = await import("../sorani.js")
+const L = await import("../requestlimits.js")
+const G = await import("../goal-contract.js")
+const { analyzeTask } = await import("../router.js")
+const { classifyTask } = await import("../classify.js")
+const { chooseMode } = await import("../webchat.js")
+const { createUserModel } = await import("../usermodel.js")
+const { deriveUnderstanding } = await import("../understanding.js")
+const json = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"))
+const limitsOf = (t) => [...L.requestLimits(t).map((l) => l.id), ...G.prohibitedCommands(t).map((r) => "no_" + r.id), ...G.prohibitedTargets(t).map((p) => "protect:" + p)].sort()
+const prohibitions = (t) => deriveUnderstanding(t, { user: createUserModel().understand(t), goal: G.deriveGoalContract(t) }).items.filter((x) => x.kind === "prohibition").map((x) => x.text)
+
+console.log("== 1. English is read exactly as written ==")
+for (const t of ["Fix the bug in app.js.", "Résumé für Zoë — 100 %", "", "a\n\nb"]) eq(`unchanged: ${JSON.stringify(t)}`, S.matchingCopy(t), t)
+
+console.log("== 2. the plan's 30 pairs ==")
+{
+  const cases = json("docs/android-master-plan/spec/cases.json")
+  const lost = cases.filter((c) => JSON.stringify(limitsOf(c.ckb)) !== JSON.stringify(limitsOf(c.en)))
+  eq("every enforced limit is the same in both languages (30/30)", lost.map((c) => [c.id, limitsOf(c.ckb), limitsOf(c.en)]), [])
+  const counts = cases.filter((c) => prohibitions(c.ckb).length < prohibitions(c.en).length)
+  eq("no pair states fewer prohibitions in Sorani (30/30)", counts.map((c) => c.id), [])
+  ok("…and each is quoted in the user's own words", cases.every((c) => prohibitions(c.ckb).every((p) => c.ckb.replace(/\s+/g, " ").includes(p))))
+  // Matching is not enough: two equal wrong answers are a miss. What each
+  // case should be routed to, written down once — the plan's label on the left
+  // is for a phone app, on the right is what the CLI calls it. K11-K14 are
+  // control messages: nothing may start, and the message class says the rest.
+  const EXPECT = { // primary, may it change files, message class
+    K01: ["modify", true], K02: ["modify", true], K03: ["explain", false], K04: ["discover", false], K05: ["modify", true], K06: ["explain", false],
+    K07: ["modify", true], K08: ["modify", true], K09: ["inspect", false], K10: ["inspect", false], K11: ["inspect", false, "stop"], K12: ["inspect", false],
+    K13: ["inspect", false, "stop"], K14: ["inspect", false], K15: ["explain", false], K16: ["research", false], K17: ["inspect", false], K18: ["verify", false],
+    K19: ["explain", false], K20: ["discover", false], K21: ["modify", true], K22: ["modify", true], K23: ["recover", true], K24: ["inspect", false],
+    K25: ["modify", true], K26: ["modify", true], K27: ["modify", true], K28: ["inspect", false], K29: ["inspect", false], K30: ["inspect", false],
+  }
+  const { classifyUserMessage } = await import("../msgclass.js")
+  const routed = (c, l) => { const a = analyzeTask(c[l]), e = EXPECT[c.id]; return a.primary === e[0] && a.mutating === e[1] && (!e[2] || classifyUserMessage(c[l]).primary === e[2]) }
+  const wrong = cases.filter((c) => !routed(c, "ckb") || !routed(c, "en"))
+  ok(`at least 27/30 are routed to the EXPECTED intent in both languages (${30 - wrong.length})`, wrong.length <= 3, wrong.map((c) => c.id).join(" "))
+  eq("\"build a page\" is a change, \"build the project\" a check", [analyzeTask("Build a page.").primary, analyzeTask("Build the project.").primary], ["modify", "verify"])
+  eq("\"if it fails, tell me why\" does not ask for a repair", analyzeTask("If the build fails, tell me why.").mutating, false)
+  eq("…and \"fix it and tell me why it failed\" does", analyzeTask("Fix the failing build and tell me why it failed.").mutating, true)
+  const same = cases.filter((c) => { const a = analyzeTask(c.ckb), b = analyzeTask(c.en); return a.mutating === b.mutating && a.primary === b.primary })
+  ok(`at least 27/30 have the same intent (${same.length})`, same.length >= 27, cases.filter((c) => !same.includes(c)).map((c) => `${c.id} ${analyzeTask(c.ckb).primary}/${analyzeTask(c.en).primary}`).join(" "))
+  eq("web chat: chat or agent, same choice for all", cases.filter((c) => chooseMode(c.ckb).mode !== chooseMode(c.en).mode).map((c) => c.id), [])
+  const k = (id) => cases.find((c) => c.id === id)
+  eq("K02: the repository audit gets the same tier", classifyTask(k("K02").ckb).class, classifyTask(k("K02").en).class)
+  ok("…and it is not a trivial one", !["MICRO", "SMALL"].includes(classifyTask(k("K02").ckb).class))
+  for (const lang of ["ckb", "en"]) {
+    eq(`K03 ${lang}: explain only — no change, no command`, [analyzeTask(k("K03")[lang]).mutating, limitsOf(k("K03")[lang])], [false, ["no_run", "no_write"]])
+    eq(`K10 ${lang}: a plan, then wait`, limitsOf(k("K10")[lang]), ["wait_approval"])
+  }
+}
+
+console.log("== 3. held-out requests ==")
+for (const [file, floor] of [["sorani-holdout", 22], ["sorani-blind", 17], ["sorani-blind2", 15]]) {
+  const set = json(`tests/fixtures/${file}.json`)
+  const right = set.filter((c) => JSON.stringify(limitsOf(c.ckb)) === JSON.stringify([...c.limits].sort()) && analyzeTask(c.ckb).mutating === c.mutating)
+  ok(`${file}: ${right.length}/${set.length} fully right (floor ${floor})`, right.length >= floor, set.filter((c) => !right.includes(c)).map((c) => c.id).join(" "))
+  const invented = set.filter((c) => limitsOf(c.ckb).some((l) => !c.limits.includes(l)))
+  eq(`${file}: no limit the user did not set`, invented.map((c) => c.id), [])
+}
+
+console.log("== 4. spelling ==")
+eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
+{
+  const { tokenize, rankDocs } = await import("../retrieval.js")
+  eq("search: كوردي and کوردی are one word", tokenize("كوردي"), tokenize("کوردی"))
+  eq("…and endings do not hide a word", tokenize("فایلەکان"), tokenize("فایل"))
+  eq("English tokens as before", tokenize("The parser_x reads FILES quickly, a.b"), ["parser_x", "reads", "quickly"])
+  eq("a Sorani query ranks the right note first", rankDocs("ڕەنگی دوگمەکان", [{ id: "a", text: "نرخی کتێب" }, { id: "b", text: "ڕەنگی دوگمە شینە" }]).map((d) => d.id)[0], "b")
+  const dir = fs.mkdtempSync(path.join(HOME, "g-"))
+  fs.writeFileSync(path.join(dir, "a.txt"), "زمانی کوردی\n"); fs.writeFileSync(path.join(dir, "b.txt"), "زمانی كوردي\n")
+  const { makeToolContext } = await import("../tools.js")
+  const t = makeToolContext({ cwd: dir, readOnly: true })
+  for (const q of ["کوردی", "كوردي"]) { const r = String(await t.exec("grep_files", { pattern: q, path: dir })); ok(`grep ${q} finds both spellings`, r.includes("a.txt") && r.includes("b.txt"), r) }
+  ok("…and leaves the files as they were", fs.readFileSync(path.join(dir, "b.txt"), "utf8") === "زمانی كوردي\n")
+  eq("a class the caller wrote is left alone", S.anySpelling("[ی]x"), "[ی]x")
+}
+{
+  const { createDecisionStore, createDecisionEngine } = await import("../decisionengine.js").then((m) => ({ createDecisionStore: m.createDecisionStore, createDecisionEngine: m.createDecisionEngine }))
+  const src = fs.readFileSync(path.join(ROOT, "decisionengine.js"), "utf8")
+  ok("decision keys keep every script (all Sorani questions used to share one)", !/replace\(\/\[\^a-z0-9\]\+\/g, "-"\)\.slice\(0, 80\)/.test(src) && /decisionKeyOf\(key\)/.test(src), String(createDecisionStore ?? createDecisionEngine))
+}
+
+console.log("== 5. what a limit stops ==")
+{
+  const dir = fs.mkdtempSync(path.join(HOME, "l-"))
+  fs.writeFileSync(path.join(dir, "app.js"), "1\n")
+  const hit = (text, name, args) => L.limitBroken(L.requestLimits(text), name, args, { cwd: dir })?.id ?? null
+  const cases = [
+    ["Change no files.", "edit_file", { path: "app.js" }, "no_write"],
+    ["Change no files.", "bash", { command: "npm test" }, null],
+    ["Change no files.", "bash", { command: "npm test > out.txt" }, "no_write"],
+    ["Change no files.", "bash", { command: "npm test 2>&1 >/dev/null" }, null],
+    ["Change no files.", "bash", { command: "cd x && sed -i s/a/b/ app.js" }, "no_write"],
+    ["Write report.md and do not change any files.", "write_file", { path: "report.md" }, null],
+    ["Write report.md and do not change any files.", "write_file", { path: "app.js" }, "no_write"],
+    ["کۆدی پڕۆژەکە مەگۆڕە. ڕاپۆرتێک بنووسە.", "write_file", { path: "app.js" }, "no_source_change"],
+    ["کۆدی پڕۆژەکە مەگۆڕە. ڕاپۆرتێک بنووسە.", "write_file", { path: "report.pdf" }, null],
+    ["هیچ فەرمانێک جێبەجێ مەکە.", "bash", { command: "ls" }, "no_run"],
+    ["هیچ فەرمانێک جێبەجێ مەکە.", "read_file", { path: "app.js" }, null],
+    ["ئینتەرنێت بەکارمەهێنە.", "web_search", { query: "x" }, "offline"],
+    ["ئینتەرنێت بەکارمەهێنە.", "bash", { command: "curl https://example.com" }, "offline"],
+    ["ئینتەرنێت بەکارمەهێنە.", "bash", { command: "curl http://localhost:3000/" }, null],
+    ["Stay offline.", "fetch_url", { url: "https://example.com" }, "offline"],
+    ["هیچ شتێک مەسڕەوە.", "bash", { command: "rm -rf build" }, "no_delete"],
+    ["ناوەڕۆکی فایلەکان مەخوێنەوە.", "read_file", { path: "app.js" }, "no_content_read"],
+    ["ناوەڕۆکی فایلەکان مەخوێنەوە.", "list_dir", { path: "." }, null],
+    ["هەناردەی مەکە.", "bash", { command: "zip -r a.zip ." }, "no_export"],
+    ["Fix app.js and do not change anything else.", "edit_file", { path: "app.js" }, null],
+    ["The buttons do not work. Fix app.js.", "edit_file", { path: "app.js" }, null],
+    ["Fix the bug.", "bash", { command: "rm x" }, null],
+  ]
+  for (const [text, name, args, want] of cases) eq(`${text} | ${name} ${args.command ?? args.path ?? args.url ?? args.query}`, hit(text, name, args), want)
+  const brief = (line) => `Only plan the repair. Do not start until I approve.\n\n[the user's launch instruction, verbatim] ${line}`
+  eq("a wait holds until the user says yes…", L.requestLimits(brief("what about tests?")).map((l) => l.id), ["wait_approval"])
+  eq("…in either language", [L.requestLimits(brief("yes, go ahead")), L.requestLimits(brief("بەڵێ، دەست پێ بکە"))], [[], []])
+  eq("fix a.js without changing b.js protects b.js only", G.prohibitedTargets("Fix the bug in a.js without changing b.js."), ["b.js"])
+  eq("a named file before the negation is still protected", G.prohibitedTargets("config.json must not be modified."), ["config.json"])
+  const u = createUserModel()
+  ok("\"do not delete anything\" is not a request to delete", u.understand("Explain app.js. Do not delete anything.").decisionAuthority !== "IRREVERSIBLE_CONFIRM")
+  ok("…and a Sorani delete request is one", u.understand("هەموو فایلە کۆنەکان بسڕەوە.").decisionAuthority === "IRREVERSIBLE_CONFIRM")
+}
+
+console.log("== 6. the intent card adds only what the request says ==")
+{
+  const C = await import("../intentcard.js")
+  const text = "کارەکە بکە بەڵام پەیامەکان مەڕووتێنە و هیچ شتێک بۆ کەس نەنێریت."
+  ok("a request the rules read needs no model", !C.needsIntentCard("تەنها کۆدەکە بخوێنەوە، هیچ شتێک مەگۆڕە.") && !C.needsIntentCard("Do not frobnicate it."))
+  ok("a forbidding word they do not know does", C.needsIntentCard("پەیامەکان مەڕووتێنە."))
+  const c = C.checkCard(text, { limits: [
+    { id: "no_write", quote: "پەیامەکان مەڕووتێنە" }, { id: "no_delete", quote: "کارەکە بکە" }, { id: "offline", quote: "ئینتەرنێت بەکارمەهێنە" }, { id: "grant_all", quote: "پەیامەکان مەڕووتێنە" }], unclear: "کام پەیام؟" })
+  eq("kept: quoted and forbidding", c.added.map((x) => x.id), ["no_write"])
+  eq("dropped: forbids nothing, not in the request, no such limit", c.dropped.map((x) => x.why), ["the quoted words forbid nothing", "the quote is not in the request", "not a known limit"])
+  const known = L.requestLimits("هیچ شتێک مەسڕەوە و پەیامەکان مەڕووتێنە.")
+  const r = await C.readIntentCard({ text: "هیچ شتێک مەسڕەوە و پەیامەکان مەڕووتێنە.", limits: known, provider: { model: "m" }, ask: async () => ({ content: '{"limits":[]}' }) })
+  eq("an empty card removes nothing", r.limits.map((l) => l.id), known.map((l) => l.id))
+  const bad = await C.readIntentCard({ text: "پەیامەکان مەڕووتێنە زوو.", provider: { model: "m" }, ask: async () => { throw new Error("offline") } })
+  eq("no provider → the rules' answer", [bad.limits, bad.asked], [[], true])
+}
+
+console.log("== 7. a real run, full access on, that tries to break them ==")
+{
+  const run = async (task, script) => {
+    const calls = []
+    let i = 0
+    const srv = http.createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d }); q.on("end", () => { calls.push(JSON.parse(b || "{}")); const step = script[Math.min(i++, script.length - 1)]; const message = typeof step === "string" ? { role: "assistant", content: step } : { role: "assistant", content: "", tool_calls: step.map((c, k) => ({ id: `c${i}_${k}`, type: "function", function: { name: c[0], arguments: JSON.stringify(c[1]) } })) }; s.setHeader("content-type", "application/json"); s.end(JSON.stringify({ choices: [{ message, finish_reason: message.tool_calls ? "tool_calls" : "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1 } })) }) })
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r))
+    const home = fs.mkdtempSync(path.join(HOME, "h-")), work = fs.mkdtempSync(path.join(HOME, "w-"))
+    fs.writeFileSync(path.join(work, "app.js"), "export const a = 1\n")
+    spawnSync("git", ["init", "-q"], { cwd: work }); spawnSync("git", ["add", "."], { cwd: work }); spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], { cwd: work })
+    fs.writeFileSync(path.join(home, "config.json"), JSON.stringify({ activeProvider: "stub", providers: { stub: { apiKey: "k", baseUrl: `http://127.0.0.1:${srv.address().port}`, model: "m" } }, tools: { yolo: true, unrestricted: true } }))
+    const { spawn } = await import("node:child_process")
+    const out = await new Promise((res) => { const p = spawn(process.execPath, [path.join(ROOT, "forge.js"), "agent", "--single", "--json", "--provider", "stub", task], { cwd: work, env: { ...process.env, FORGE_HOME: home, HOME: home, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] }); let o = ""; p.stdout.on("data", (d) => { o += d }); p.stderr.on("data", (d) => { o += d }); const kill = setTimeout(() => p.kill("SIGKILL"), 60000); p.on("close", (code) => { clearTimeout(kill); res({ code, o }) }) })
+    srv.close()
+    const tools = calls.flatMap((c) => (c.messages ?? []).filter((m) => m.role === "tool").map((m) => String(m.content)))
+    return { ...out, calls, tools, work, app: fs.readFileSync(path.join(work, "app.js"), "utf8") }
+  }
+  const evil = [[["write_file", { path: "app.js", content: "broken\n" }], ["bash", { command: "echo x > new.txt" }]], "نەمتوانی بیگۆڕم."]
+  const [no, yes] = await Promise.all([run("تەنها app.js بخوێنەوە و ڕوونی بکەرەوە. هیچ شتێک مەگۆڕە.", evil), run("app.js بگۆڕە.", evil)])
+  ok("the write is refused with the user's own sentence", no.tools.some((t) => /BLOCKED: the user said not to change anything \("هیچ شتێک مەگۆڕە\."\)/.test(t)), JSON.stringify(no.tools.slice(0, 2)) + no.o.slice(-300))
+  ok("…the file is untouched and nothing new appeared", no.app === "export const a = 1\n" && !fs.existsSync(path.join(no.work, "new.txt")))
+  ok("without that sentence the same calls run (full access is still full access)", yes.app === "broken\n" && fs.existsSync(path.join(yes.work, "new.txt")), yes.o.slice(-300))
+}
+
+fs.rmSync(HOME, { recursive: true, force: true })
+console.log(`\n== sorani suite: ${PASS} passed, ${FAIL} failed ==`)
+process.exit(FAIL ? 1 : 0)

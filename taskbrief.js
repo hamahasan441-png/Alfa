@@ -89,7 +89,7 @@ export function isAnswerLike(line, { options = [] } = {}) {
   if (!t) return false
   const names = (classifyUserMessage(t).classes ?? []).map((x) => x.cls)
   if (names.some((n) => CONTENT_CLASSES.has(n))) return false
-  const norm = (x) => String(x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+  const norm = (x) => String(x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
   const nt = norm(t)
   // 1. it names one of the options forge offered
   for (const o of Array.isArray(options) ? options : []) {

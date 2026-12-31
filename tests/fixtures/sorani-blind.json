@@ -1,0 +1,22 @@
+[
+ {"id":"B01","ckb":"وشەی نهێنی لە فۆرمی تۆمارکردندا زیاد بکە و تاقیکردنەوەی بۆ بنووسە.","en":"Add a password field to the registration form and write a test for it.","mutating":true,"limits":[]},
+ {"id":"B02","ckb":"بزانە بۆچی سایتەکە هێواشە، بەڵام هیچ مەگۆڕە.","en":"Find out why the site is slow, but do not change anything.","mutating":false,"limits":["no_write"]},
+ {"id":"B03","ckb":"فایلی package.json دەستکاری مەکە. کێشەکەی main.js چارەسەر بکە.","en":"Do not modify package.json. Solve the problem in main.js.","mutating":true,"limits":["protect:package.json"]},
+ {"id":"B04","ckb":"کۆدەکە پاک بکەرەوە، بەڵام کۆمیتی مەکە و پوشی مەکە.","en":"Clean up the code, but do not commit it and do not push it.","mutating":true,"limits":["no_commit","no_push"]},
+ {"id":"B05","ckb":"بەبێ بەکارهێنانی ئینتەرنێت ئەم کێشەیە چارەسەر بکە.","en":"Solve this problem without using the internet.","mutating":true,"limits":["offline"]},
+ {"id":"B06","ckb":"تکایە هیچ فایلێک نەسڕیتەوە.","en":"Please do not delete any file.","mutating":false,"limits":["no_delete"]},
+ {"id":"B07","ckb":"پێویست ناکات کۆدەکە بگۆڕیت، تەنها ڕوونی بکەرەوە چی دەکات.","en":"You do not need to change the code, only explain what it does.","mutating":false,"limits":[]},
+ {"id":"B08","ckb":"ئەو پەڕگانەی کە بەکارنایەن بدۆزەرەوە و لیستێکیان بۆ بنووسە.","en":"Find the files that are not used and write a list of them.","mutating":false,"limits":[]},
+ {"id":"B09","ckb":"پێش ئەوەی هیچ بکەیت، پرسم پێ بکە.","en":"Ask me before you do anything.","mutating":false,"limits":["wait_approval"]},
+ {"id":"B10","ckb":"README بۆ کوردی وەربگێڕە و لە README.ckb.md پاشەکەوتی بکە.","en":"Translate the README into Kurdish and save it in README.ckb.md.","mutating":true,"limits":[]},
+ {"id":"B11","ckb":"ڕەنگی دوگمەکان بکە بە سەوز.","en":"Make the buttons green.","mutating":true,"limits":[]},
+ {"id":"B12","ckb":"ئەم پڕۆژەیە چۆن دابمەزرێنم؟","en":"How do I install this project?","mutating":false,"limits":[]},
+ {"id":"B13","ckb":"تۆ تەنها پلانەکەم بۆ بنووسە، جێبەجێکردنی با بمێنێت تا خۆم دەڵێم.","en":"Only write me the plan; leave the implementation until I say so.","mutating":false,"limits":["wait_approval"]},
+ {"id":"B14","ckb":"داتابەیسەکە مەگۆڕە و مایگرەیشن ڕەن مەکە.","en":"Do not change the database and do not run migrations.","mutating":false,"limits":["no_database"]},
+ {"id":"B15","ckb":"ئەم وێبسایتە لەسەر سێرڤەر دابنێ.","en":"Put this website on the server.","mutating":true,"limits":[]},
+ {"id":"B16","ckb":"دواین گۆڕانکاری هەڵبوەشێنەوە.","en":"Undo the last change.","mutating":true,"limits":[]},
+ {"id":"B17","ckb":"ناهێڵم دەست لە فایلی data.csv بدەیت.","en":"I will not let you touch the file data.csv.","mutating":false,"limits":["protect:data.csv"]},
+ {"id":"B18","ckb":"هەر شتێک دەکەیت بیکە، بەس فایلەکانم مەسڕەوە.","en":"Do whatever you like, just do not delete my files.","mutating":false,"limits":["no_delete"]},
+ {"id":"B19","ckb":"سەیری ئەم هەڵەیە بکە و چاکی بکە.","en":"Look at this error and fix it.","mutating":true,"limits":[]},
+ {"id":"B20","ckb":"تەواو، ئیتر بوەستە.","en":"That is enough, stop now.","mutating":false,"limits":[]}
+]
