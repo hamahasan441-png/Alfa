@@ -89,7 +89,7 @@ const RULES = [
 /** id → "must not <label>", for the intent card. */
 export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), no_run_it: "run it", local_model: "use an online model", wait_approval: "start before you approve" })
 const labelOf = (id) => LIMIT_LABELS[id]
-const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|\boffline\s+(?:work|tasks?|mode|use|build|run)\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,6}(?:internet|network|net\b|connection|web)\b/i
+const OFFLINE = /\b(?:stay|work|remain|keep|be|do|complete|finish|build|run|continue)\b(?:\s+(?:on|with|in))?\s+(?:(?:the|this|that|my|our|a|an|any|such)\s+)?(?:(?:tasks?|jobs?|work|projects?|requests?|things?|apps?|applications?|tests?|builds?|scripts?|it|this|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|\boffline\s+(?:work|tasks?|mode|use|build|run)\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,6}(?:internet|network|net\b|connection|web)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
 const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|models?|apis?|services?|endpoints?|llms?)\s+(?:(?:ی|یەکی|یەک)\s+)?(?:online|cloud|remote|hosted|external))\b`

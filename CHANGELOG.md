@@ -176,6 +176,12 @@ the same size class as the English text and 14 of 30 the same intent.
   migration scripts" / `مایگرەیشنی داتابەیس جێبەجێ مەکە.` (a determiner-less
   construct of two or more words) keeps `no_run`, while "do not run it yet"
   and "do not run now" do not gain it.
+- **Found by the seventeenth independent review** (26 reviewer-authored pairs
+  at `12eddae8`, 25/26 first run, parity 26/26, now `tests/test-sorani.mjs`
+  §3r): "do this task fully offline" / `ئەم کارە بە تەواوەتی ئۆفلاین بکە.` keeps
+  `offline` when a task/work/job noun stands between the verb and "offline"
+  (and with "on this task", "complete/finish this task"); `بە تەواوەتی` reads
+  "completely", so the Sorani gloss is "do this work completely offline."
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
