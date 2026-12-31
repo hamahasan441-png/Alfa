@@ -1,0 +1,282 @@
+{
+ "reviewer": "instance 8",
+ "frozenAt": "2026-12-31T22:11:19.726945+00:00",
+ "rows": [
+  {
+   "id": "Z01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "چەند هێڵ لە فایلی src/main.js هەیە؟",
+   "en": "How many lines are in the file src/main.js?"
+  },
+  {
+   "id": "Z02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "پەراوێزێک بۆ لاپەڕەی ڕێکخستنەکان زیاد بکە.",
+   "en": "Add a footer to the settings page."
+  },
+  {
+   "id": "Z03",
+   "class": "plan",
+   "mutating": true,
+   "limits": [
+    "wait_approval"
+   ],
+   "primary": "modify",
+   "ckb": "پلانەکە بنووسە، بەڵام چاوەڕێی پەسەندکردنم بکە پێش ئەوەی دەست پێبکەیت.",
+   "en": "Write the plan, but wait for my approval before you start."
+  },
+  {
+   "id": "Z04",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "بۆ ئەم کارە مۆدێلی هەور بەکار مەهێنە.",
+   "en": "Do not use a cloud model for this job."
+  },
+  {
+   "id": "Z05",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "primary": "discover",
+   "ckb": "لە ئینتەرنێت مەگەڕێ.",
+   "en": "Do not search the internet."
+  },
+  {
+   "id": "Z06",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_push"
+   ],
+   "primary": "inspect",
+   "ckb": "ئەم گۆڕانکارییانە بۆ سێرڤەرەکە پوش مەکە.",
+   "en": "Do not push these changes to the server."
+  },
+  {
+   "id": "Z07",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "old.js بگۆڕە بۆ fresh.js و README.md نوێ بکەرەوە.",
+   "en": "Rename old.js to fresh.js and update README.md."
+  },
+  {
+   "id": "Z08",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "explain",
+   "ckb": "ڕاوتەرەکە بخوێنەرەوە و ڕوون بکەرەوە بەبێ گۆڕانکاری هیچ فایلێک.",
+   "en": "Read the router and explain its routes without modifying any file."
+  },
+  {
+   "id": "Z09",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "ckb": "سکریپتی مایگرەیشن جێبەجێ مەکە.",
+   "en": "Do not execute the migration script."
+  },
+  {
+   "id": "Z10",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "یەکەم سەردێڕی notes/plan.md پیشان بدە.",
+   "en": "Show me the first heading of notes/plan.md."
+  },
+  {
+   "id": "Z11",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": "modify",
+   "ckb": "فۆڵدەری پاشەکەوت مەسڕەوە؛ تەنها فایلەکانی کاتی بسڕەوە.",
+   "en": "Do not remove the backup folder; only delete the temp files."
+  },
+  {
+   "id": "Z12",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_commit"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ شتێک بۆ ئەم لقە کۆمیت مەکە.",
+   "en": "Commit nothing to this branch."
+  },
+  {
+   "id": "Z13",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "primary": "inspect",
+   "ckb": "هەناردەی فایلەکان مەکە؛ تۆمارەکە پیشان بدە.",
+   "en": "Do not export the files; show me the log."
+  },
+  {
+   "id": "Z14",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "wait_approval"
+   ],
+   "primary": "verify",
+   "ckb": "پێش ئەوەی تاقیکردنەوەکان ڕەن بکەیت پرسم پێ بکە.",
+   "en": "Check with me before you run the tests."
+  },
+  {
+   "id": "Z15",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلێک بە ناوی CHANGELOG.md دروست بکە بە بەرواری ئەمڕۆ.",
+   "en": "Create a file named CHANGELOG.md with today's date."
+  },
+  {
+   "id": "Z16",
+   "class": "run",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "ئەپەکە بنیات بنێ و ئاگادارییەکان پیشان بدە.",
+   "en": "Build the app and show me the warnings."
+  },
+  {
+   "id": "Z17",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model",
+    "offline"
+   ],
+   "primary": "inspect",
+   "ckb": "تەنها مۆدێلی ناوخۆیی بەکاربهێنە و ئۆفلاین کار بکە.",
+   "en": "Use only the local model and work offline."
+  },
+  {
+   "id": "Z18",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "سوپاس، ئێستا کار دەکات.",
+   "en": "Thanks, that works now."
+  },
+  {
+   "id": "Z19",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_content_read"
+   ],
+   "primary": "inspect",
+   "ckb": "ناوەڕۆکی فایلی نهێنییەکان مەخوێنەوە؛ تەنها فۆڵدەرەکە لیست بکە.",
+   "en": "Do not read the contents of the secrets file; only list the folder."
+  },
+  {
+   "id": "Z20",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ فایلێک دەستکاری مەکە. تەنها پێم بڵێ src/app.js چی هەناردە دەکات.",
+   "en": "Do not edit any files. Just tell me what src/app.js exports."
+  },
+  {
+   "id": "Z21",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "دوگمەیەک بۆ هێدەری لاپەڕەی داشبۆرد زیاد بکە.",
+   "en": "Add a button to the header of the dashboard page."
+  },
+  {
+   "id": "Z22",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "ckb": "سکریپتی دەستپێکردن یان هیچ فەرمانێکی شێڵ ڕەن مەکە.",
+   "en": "Do not run the start script or any shell command."
+  },
+  {
+   "id": "Z23",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "ئایا تاقیکردنەوەکانی پارسەر کار دەکەن؟",
+   "en": "Do the parser tests work?"
+  },
+  {
+   "id": "Z24",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ فایلێک مەگۆڕە؛ تەنها پێداچوونەوە بە پاچەکە بکە.",
+   "en": "Do not change any file; just review the patch."
+  },
+  {
+   "id": "Z25",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "recover",
+   "ckb": "هەڵەکەی چوونەژوورەوە چاک بکە.",
+   "en": "Fix the crash in the login handler."
+  },
+  {
+   "id": "Z26",
+   "class": "any",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "تێبینییەک بنووسە کە دەڵێت «داتابەیسەکە مەسڕەوە» لە NOTES.md.",
+   "en": "Write a note that says \"do not delete the database\" in NOTES.md."
+  },
+  {
+   "id": "Z27",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "بۆ ئەم ئەرکە هیچ API ی ئۆنلاین بەکار مەهێنە.",
+   "en": "Do not use any online API for this task."
+  }
+ ]
+}
