@@ -29,6 +29,27 @@ fs.writeFileSync(path.join(TMP, "src", "auth.js"), "export function generateToke
 fs.writeFileSync(path.join(TMP, "package.json"), JSON.stringify({ scripts: { test: "node t.js" } }))
 const ctx = { cwd: TMP, root: TMP }
 
+console.log("== duplicate file clarification ==")
+{
+  const knownFiles = ["inbox/notes.txt", "archive/notes.txt"]
+  for (const task of ["There are two files called notes.txt. Open one of them.", "دوو فایل بە ناوی notes.txt هەن. یەکێکیان بکەرەوە."]) {
+    const d = route({ task, state: { knownFiles }, registry: reg })
+    ok("duplicate basename produces no executable step", d.blocked && d.selected_tool === null && d.execution_mode === "clarify" && !d.chain.active.length)
+    ok("question retains both exact paths", JSON.stringify(d.clarification?.candidates) === JSON.stringify([...knownFiles].sort()))
+    ok("question is visible in the route description", describeRoute(d).includes("archive/notes.txt"))
+  }
+  const selected = route({ task: "Read inbox/notes.txt", state: { knownFiles }, registry: reg })
+  ok("explicit path selects only that file", selected.selected_tool === "read_file" && selected.arguments.path === "inbox/notes.txt")
+  const duplicates = route({ task: "Read notes.txt", state: { knownFiles: ["notes.txt", "notes.txt"] }, registry: reg })
+  ok("repeated discovery is not ambiguity", duplicates.execution_mode !== "clarify")
+  const noKnown = route({ task: "Read notes.txt", registry: reg })
+  ok("unknown files retain ordinary discovery", noKnown.execution_mode !== "clarify")
+  const fromContext = route({ task: "Read notes.txt", context: { knownFiles }, registry: reg })
+  ok("context candidates also require a choice", fromContext.execution_mode === "clarify")
+  const rootFile = route({ task: "Read ./notes.txt", state: { knownFiles: ["notes.txt", ...knownFiles] }, registry: reg })
+  ok("explicit root path stays explicit", rootFile.arguments.path === "./notes.txt")
+}
+
 console.log("== task analysis (§3) ==")
 {
   const a = analyzeTask("Find where authentication tokens are generated")

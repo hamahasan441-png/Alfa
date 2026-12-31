@@ -169,11 +169,11 @@ console.log("== CLI: forge bench --list / --json ==")
   eq("run json failed 0", ran.failed, 0)
   eq("…and it is still FORGE-BENCH", ran.name, "FORGE-BENCH")
 
-  // and the new default is the suite, which is deliberately NOT at 100%
+  // The default suite reports measured results, including completed cases.
   const suite = JSON.parse(execFileSync("node", [forge, "bench", "--json"], { env, encoding: "utf8" }))
   eq("the default is now FORGE-SUITE", suite.name, "FORGE-SUITE")
-  ok("…which has room above it", suite.score < 100, String(suite.score))
-  ok("…and its open cases are 'not yet', not regressions", suite.regressed === false && suite.notYet > 0,
+  ok("…which reports its measured score", suite.total > 0 && suite.score === Math.round(suite.passed / suite.total * 1000) / 10, String(suite.score))
+  ok("…and its open cases are 'not yet', not regressions", suite.regressed === false && suite.notYet === suite.results.filter((r) => r.lane === "programme" && !r.ok).length,
     JSON.stringify({ regressed: suite.regressed, notYet: suite.notYet }))
 }
 

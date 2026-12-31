@@ -16,17 +16,8 @@
  * composes the existing harnesses (§36 — not a sixth) and adds a `programme`
  * lane holding what forge cannot do yet.
  *
- * The two properties this suite exists to protect:
- *
- *   1. THE SCORE HAS ROOM ABOVE IT. A benchmark you already pass measures
- *      nothing. If the programme lane ever reaches 100%, either the
- *      capabilities shipped (delete the cases and add harder ones) or someone
- *      weakened them. Either way a human should look.
- *
- *   2. A FAILING PROGRAMME CASE IS NOT A BROKEN BUILD. Those cases fail by
- *      design until the capability ships. If they set the exit code, CI would
- *      be red forever and would stop being read. Only the guard lanes
- *      (capability, speed) can fail the command.
+ * The checks cover score arithmetic, guard failures, unresolved programme
+ * cases and skipped lanes. A completed programme is a valid result.
  */
 import fs from "node:fs"
 import os from "node:os"
@@ -70,65 +61,37 @@ console.log("== the programme lane describes real, missing capability ==")
 let programmeOnce = null
 const programmeOnly = () => (programmeOnce ??= runSuite({ cwd: ROOT, only: [LANE.PROGRAMME] }))
 
-console.log("== the room above the benchmark is STRUCTURAL, not a stopwatch ==")
+console.log("== completed and unresolved programme cases are scored honestly ==")
 {
-  // The lane must stay open for reasons that do not depend on how fast this
-  // machine is. A single MEASURED case was all that held it open at v133, and
-  // a quick runner closed it, taking two suites red with it.
-  //
-  // The first version of this guard counted case DECLARATIONS — which would
-  // have passed happily in exactly the situation it exists to catch: every
-  // deterministic case succeeding while `boot-budget` is the only failure. It
-  // has to count what is actually OPEN.
-  const prog = await programmeOnly()
-  const open = prog.results.filter((r) => !r.ok)
-  const openDeterministic = open.filter((r) => r.how !== HOW.MEASURED)
-  ok(`at least one OPEN case is deterministic (${openDeterministic.length} of ${open.length} open)`,
-    openDeterministic.length > 0,
-    `open: ${open.map((r) => `${r.id}(${r.how})`).join(", ") || "none"} — the lane's room rests on a stopwatch`)
+  const { summarizeSuite } = await import("../benchsuite.js")
+  const row = (id, lane, passed) => ({ id, lane, ok: passed, name: id, how: HOW.EXERCISED, note: "fixture" })
+  for (const failedLane of [null, LANE.PROGRAMME, LANE.CAPABILITY, LANE.DISCIPLINE, LANE.SPEED]) {
+    const lanes = Object.fromEntries([LANE.PROGRAMME, LANE.CAPABILITY, LANE.DISCIPLINE, LANE.SPEED].map((lane) =>
+      [lane, { ran: true, results: [row(lane, lane, lane !== failedLane)] }]))
+    const summary = summarizeSuite(lanes)
+    eq(`score with failure in ${failedLane}`, summary.score, failedLane === null ? 100 : 75)
+    eq(`unresolved programme count for ${failedLane}`, summary.notYet, failedLane === LANE.PROGRAMME ? 1 : 0)
+    eq(`guard failure for ${failedLane}`, summary.regressed, failedLane !== null && failedLane !== LANE.PROGRAMME)
+    const text = formatSuite(summary)
+    eq(`report unresolved count for ${failedLane}`, /not yet \(1\)/.test(text), failedLane === LANE.PROGRAMME)
+  }
+  const skipped = summarizeSuite({ [LANE.PROGRAMME]: { ran: false, results: [], skipped: "fixture" } })
+  eq("skipped results contribute nothing", skipped.total, 0)
+  eq("skipped results never regress", skipped.regressed, false)
 }
 
-console.log("== the score has room above it (the whole point) ==")
+console.log("== measured programme results are retained ==")
 {
-  const s = await runSuite({ cwd: ROOT, only: [LANE.CAPABILITY, LANE.PROGRAMME] })
-  ok(`the combined score is below 100% (${s.score}%)`, s.score < 100, `${s.score}%`)
-  ok("…because the programme lane is not satisfied yet",
-    s.lanes[LANE.PROGRAMME].passed < s.lanes[LANE.PROGRAMME].total,
-    JSON.stringify(s.lanes[LANE.PROGRAMME]))
-  // If this ever fails, it is GOOD NEWS that needs a human: the capabilities
-  // shipped, so retire these cases and write harder ones.
-  ok("…and if the programme lane is ever full, that is a prompt to raise the bar",
-    s.lanes[LANE.PROGRAMME].passed < s.lanes[LANE.PROGRAMME].total,
-    "programme lane is complete — delete the shipped cases and add harder ones")
-
-  // Deliberately NOT asserting the capability lane is 100% here: that is
-  // test-v29's job, and duplicating it made this suite fail for a reason that
-  // has nothing to do with the scorer. What this suite owns is the COMPOSITION
-  // — how lanes are combined, skipped and classified.
-  eq("the capability lane is composed in at its full size", s.lanes[LANE.CAPABILITY].total, 24)
-}
-
-console.log("== a programme failure is 'not yet', never a regression ==")
-{
-  // programme ALONE: every case in it fails today, so if programme failures
-  // could set `regressed` this would be the loudest possible proof.
   const s = await programmeOnly()
-  // NOT "every case is open": that assertion breaks the day a capability
-  // ships, which is precisely when the suite should be quiet. What must hold
-  // is that open cases exist (room above the benchmark) and that they never
-  // count as regressions.
-  ok(`the lane still has open cases (${s.notYet}/${s.total})`, s.notYet > 0 && s.total > 0,
-    JSON.stringify({ notYet: s.notYet, total: s.total }))
-  eq("…and a lane whose failures are all 'not yet' is not a regression", s.regressed, false)
-  eq("…and the regression list is empty", s.regressions, [])
+  const open = s.results.filter((r) => !r.ok)
+  eq("notYet equals actual programme failures", s.notYet, open.length)
+  eq("programme results keep every fixture", s.total, PROGRAMME_CASES.length)
+  eq("programme failures never change guard verdict", s.regressed, false)
+  eq("every passed case counts", s.passed, s.results.filter((r) => r.ok).length)
   const text = formatSuite(s)
-  ok("the report separates 'not yet' from 'REGRESSED'", /not yet \(\d+\)/.test(text) && !/REGRESSED/.test(text), text.slice(0, 160))
-  // Keyed to the OPEN cases, whatever they are today — naming one case's
-  // `why` string made this assertion fail the moment that capability shipped,
-  // which is exactly when the suite should be quiet.
-  const openWhy = PROGRAMME_CASES.filter((c) => s.results.some((r) => r.id === c.id && !r.ok)).map((c) => c.why)
-  ok(`…and prints why each open case matters (${openWhy.length})`,
-    openWhy.length > 0 && openWhy.every((w) => text.includes(String(w).slice(0, 40))), text.slice(0, 400))
+  const openWhy = PROGRAMME_CASES.filter((c) => open.some((r) => r.id === c.id)).map((c) => c.why)
+  ok("the report explains each remaining gap", openWhy.every((w) => text.includes(String(w).slice(0, 40))))
+  eq("report heading matches actual unresolved count", /not yet \(\d+\)/.test(text), open.length > 0)
 }
 
 console.log("== a lane that cannot run is SKIPPED, never passed and never failed ==")

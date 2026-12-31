@@ -443,16 +443,16 @@ export const PLAN_QUESTIONS_HEADING = "Questions for you:"
  */
 export function planQuestions(plan = "", { max = 5 } = {}) {
   const lines = String(plan ?? "").split("\n")
-  const at = lines.findIndex((l) => /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*questions?\s+for\s+(?:you|the\s+user)\b/i.test(l))
+  const at = lines.findIndex((l) => /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(?:questions?\s+for\s+(?:you|the\s+user)\b|پرسیار(?:ەکان)?(?:\s+بۆ\s+(?:تۆ|بەکارهێنەر))?\s*[:：]?\s*(?:\*\*)?\s*[:：]?\s*$)/i.test(l))
   if (at < 0) return []
   const out = []
   for (const raw of lines.slice(at + 1)) {
     const l = raw.trim()
-    if (/^END OF PLAN/i.test(l) || /^#{1,6}\s/.test(l)) break
-    const m = /^(?:[-*•]|\d+[.)])\s+(.+)$/.exec(l)
+    if (/^(?:END OF PLAN|کۆتایی پلان)/i.test(l) || /^#{1,6}\s/.test(l)) break
+    const m = /^(?:[-*•]|[0-9٠-٩۰-۹]+[.)])\s+(.+)$/.exec(l)
     if (!m) { if (out.length && !l) continue; if (out.length) break; continue }
     const q = m[1].replace(/\*\*/g, "").trim()
-    if (/^(none|n\/a|no questions?)\.?$/i.test(q)) continue
+    if (/^(none|n\/a|no questions?|هیچ|هیچ پرسیارێک نییە)\.?$/i.test(q)) continue
     out.push(clip(q, 300))
     if (out.length >= max) break
   }

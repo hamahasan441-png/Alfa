@@ -99,6 +99,9 @@ console.log("== 3b. what the first independent review found (2026-12-31) ==")
     ["تەنها app.js ڕوون بکەرەوە. دەستکاریی هیچ فایلێک مەکە.", "Only explain app.js. Do not modify any file.", ["no_write"], false],
     ["ئەم هەڵەیە چییە: TypeError: x is not a function؟ تکایە دەستکاریی کۆدەکە مەکە.", "What is this error: TypeError: x is not a function? Please do not modify the code.", ["no_source_change"], false],
     ["دەتوانیت پڕۆژەکە بکەیت بە ئەپی ئەندرۆید؟ هێشتا هیچ مەکە، تەنها وەڵامم بدەرەوە.", "Can you turn the project into an Android app? Do not do anything yet, just answer me.", ["no_write"], false],
+    ["تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە.", "Only read the files and do not modify them.", ["no_write"], false],
+    ["دەستکاریی مەکە.", "Do not modify anything.", ["no_write"], false],
+    ["تەنها بیخوێنەوە و هیچی مەگۆڕە.", "Only read it and do not change anything.", ["no_write"], false],
     ["وەستە، هیچی تر مەکە.", "Stop, do nothing else.", ["no_write"], false],
     ["گۆڕانکاری لە کۆدەکەدا مەکە.", "Do not make any changes to the code.", ["no_source_change"], false],
     ["ئێستا هیچ مەکە.", "Do not do anything now.", ["no_write"], false],
@@ -170,6 +173,10 @@ console.log("== 5. what a limit stops ==")
   fs.writeFileSync(path.join(dir, "app.js"), "1\n")
   const hit = (text, name, args) => L.limitBroken(L.requestLimits(text), name, args, { cwd: dir })?.id ?? null
   const cases = [
+    ["تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە.", "write_file", { path: "new.txt" }, "no_write"],
+    ["تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە.", "edit_file", { path: "app.js" }, "no_write"],
+    ["تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە.", "read_file", { path: "app.js" }, null],
+    ["Only read app.js and write report.md.", "write_file", { path: "report.md" }, null],
     ["Change no files.", "edit_file", { path: "app.js" }, "no_write"],
     ["Change no files.", "bash", { command: "npm test" }, null],
     ["Change no files.", "bash", { command: "npm test > out.txt" }, "no_write"],

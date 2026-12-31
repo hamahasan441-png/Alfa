@@ -45,6 +45,7 @@ async function stubServer() {
     getMode: "stream",        // "stream" | 405 | 404 | 500
     forget: false,            // answer an unknown/old session id with 404
     sessions: new Set(), nextSession: 1,
+    holdInitialized: false, initializedReplies: [],
   }
   s.server = http.createServer((req, res) => {
     const sid = req.headers["mcp-session-id"] ?? null
@@ -74,6 +75,10 @@ async function stubServer() {
         return res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "stub", version: "1" } } }))
       }
       if (s.forget && sid && !s.sessions.has(sid)) { res.writeHead(404); return res.end() }
+      if (msg?.method === "notifications/initialized" && s.holdInitialized) {
+        s.initializedReplies.push(res)
+        return
+      }
       if (msg?.id === undefined) { res.writeHead(202); return res.end() }
       res.writeHead(200, { "content-type": "application/json" })
       res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: `ok ${msg.method}` }] } }))
@@ -86,6 +91,7 @@ async function stubServer() {
   s.drop = () => { const r = s.streams.pop(); try { r?.end() } catch {} }
   s.restart = () => { s.sessions.clear(); s.forget = true; for (const r of s.streams.splice(0)) try { r.end() } catch {} }
   s.stop = async () => {
+    for (const r of s.initializedReplies.splice(0)) try { r.end() } catch {}
     for (const r of s.streams.splice(0)) try { r.end() } catch {}
     try { s.server.closeAllConnections?.() } catch {}
     await new Promise((r) => s.server.close(r))
@@ -223,12 +229,19 @@ console.log("== the server restarted: a new session, as the spec requires ==")
   try {
     const firstSession = client._sessionId
     eq("a session was assigned", firstSession, "sess-1")
+    s.holdInitialized = true
     s.restart() // forgets every session and hangs up every stream
     ok("a new session is established", await until(() => client._sessionId === "sess-2" && client.backChannel === "open", 4000), `${client._sessionId} ${client.backChannel}`)
+    ok("renewal reaches the initialized notification", await until(() => s.initializedReplies.length === 1))
+    ok("an open stream alone does not mean renewal finished", !states().includes("session_renewed"))
+    s.holdInitialized = false
+    for (const reply of s.initializedReplies.splice(0)) { reply.writeHead(202); reply.end() }
+    ok("renewal completion is announced", await until(() => states().includes("session_renewed"), 4000))
     const inits = s.posts.filter((p) => p.msg?.method === "initialize")
     eq("two initializes in all", inits.length, 2)
     eq("the second carries NO session id", inits[1]?.session, null)
     ok("…and declares again what the channel allows", Boolean(inits[1]?.msg?.params?.capabilities?.roots))
+    eq("renewal is announced exactly once", states().filter((state) => state === "session_renewed").length, 1)
     ok("expired → renewed, said", states().includes("session_expired") && states().includes("session_renewed"), states().join(","))
     let r = null, err = null
     try { r = await client.callTool("anything", {}) } catch (e) { err = e.message }

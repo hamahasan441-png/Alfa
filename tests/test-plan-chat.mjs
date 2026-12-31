@@ -61,6 +61,9 @@ console.log("== 2. questions only the person can answer ==")
   ok("a 'Questions for you:' list is read", JSON.stringify(T.planQuestions("1. do x\n\nQuestions for you:\n- Which Node version?\n2) Output to stdout or a file?\nEND OF PLAN")) === JSON.stringify(["Which Node version?", "Output to stdout or a file?"]))
   ok("…as a markdown heading, bold, or 'for the user'", T.planQuestions("## Questions for you\n1. A?\n").length === 1 && T.planQuestions("**Questions for the user:**\n- B?").length === 1)
   ok("'none' is no question", T.planQuestions("Questions for you:\n- None\nEND OF PLAN").length === 0)
+  ok("Sorani questions preserve wording and stop at the next heading", JSON.stringify(T.planQuestions("## پرسیارەکان بۆ بەکارهێنەر:\n١. کام فایل؟\n۲) کەی؟\n## مەترسی\n- A")) === JSON.stringify(["کام فایل؟", "کەی؟"]))
+  ok("Sorani empty lists", !T.planQuestions("**پرسیارەکان:**\n- هیچ").length)
+  ok("Sorani heading stops at end of plan", T.planQuestions("پرسیار بۆ تۆ\n- کوێ؟\nکۆتایی پلان\n- B").length === 1)
   ok("a plan without the heading has none, even with '?' in its steps", T.planQuestions("1. Is the parser broken? Check it.\nEND OF PLAN").length === 0)
   ok("the list ends at END OF PLAN or the next heading", T.planQuestions("Questions for you:\n- A?\n## Risks\n- not a question").length === 1)
   ok("…even a heading right after it: the next section's bullets are not questions", T.planQuestions("Questions for you:\n\n## Risks\n- not a question").length === 0)
@@ -77,7 +80,7 @@ console.log("== 3. the approved plan is what runs ==")
 }
 
 // ── a stub model, and a real `forge chat` ───────────────────────────────────
-function stubModel() {
+function stubModel(ckb = false) {
   const calls = []
   const srv = http.createServer((req, res) => {
     let b = ""
@@ -97,6 +100,7 @@ function stubModel() {
         // asks where the output goes until the conversation has said so
         reply = /stdout/i.test(text)
           ? "1. Create convert.js streaming rows with a CSV parser (PLAN-MARK-7731)\n2. Add --pretty\n3. Verify with node convert.js sample.csv\nEND OF PLAN"
+          : ckb ? "١. convert.js دروست بکە. (PLAN-MARK-0000)\n\nپرسیارەکان بۆ تۆ\n١. کام فایل بەکار بهێنم؟\nکۆتایی پلان"
           : "1. Create convert.js (PLAN-MARK-0000)\n\nQuestions for you:\n- Should the JSON go to stdout or to a file?\nEND OF PLAN"
       } else if (kind === "agent") reply = "Done — convert.js follows the approved plan."
       if (j.stream) { // chat streams its answers
@@ -164,8 +168,8 @@ console.log("== 4. piped chat: talk, /plan, /plan go ==")
   fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(work, { recursive: true, force: true })
 }
 
-async function terminalFlow(plainUI) {
-  const m = await stubModel()
+async function terminalFlow(plainUI, defer = false) {
+  const m = await stubModel(defer)
   const home = forgeHome(m.port)
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "forge-planchat-tty-"))
   fs.writeFileSync(path.join(work, "package.json"), '{"name":"probe"}\n')
@@ -184,6 +188,13 @@ async function terminalFlow(plainUI) {
     say("I need a CLI that converts CSV to JSON in convert.js")
     await until(/Noted\./)
     say("/plan")
+    if (defer) {
+      if (!(await until(/وەڵامت/))) return "no Sorani prompt"
+      say("")
+      if (!(await until(/پلان هەڵگیرا/))) return "question was not held"
+      say("/exit")
+      return "ok"
+    }
     if (!(await until(/your answer/))) return "no question prompt"
     say("stdout please")
     if (!(await until(/start this plan now\?/))) return "no start prompt"
@@ -203,6 +214,11 @@ async function terminalFlow(plainUI) {
   const runs = m.calls.filter((c) => c.kind === "agent")
   const tag = plainUI ? "plain terminal" : "full-screen terminal"
   ok(`${tag}: the flow ran to the end`, flow === "ok", `${flow}; ${out.slice(-700)}`)
+  if (defer) {
+    ok("Sorani unanswered question is shown and never starts a run", /کام فایل بەکار بهێنم/.test(out) && plans.length === 1 && !runs.length && !/starting the approved plan/.test(out))
+    fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(work, { recursive: true, force: true })
+    return
+  }
   ok(`${tag}: the plan's question was put to the person`, /Should the JSON go to stdout or to a file\?/.test(out))
   const passes = (out.match(/planning from this conversation:/g) ?? []).length
   ok(`${tag}: the answer joined the conversation and the plan was made again`, passes === 2 && plans.some((c) => /USER: stdout please/.test(c.text)), `${passes} plan passes`)
@@ -215,6 +231,7 @@ async function terminalFlow(plainUI) {
 console.log("== 5. a real terminal: the plan asks, the answer re-plans, Enter starts ==")
 await terminalFlow(true)
 await terminalFlow(false)
+await terminalFlow(true, true)
 
 console.log(`\n== plan-chat suite: ${PASS} passed, ${FAIL} failed ==`)
 process.exit(FAIL ? 1 : 0)

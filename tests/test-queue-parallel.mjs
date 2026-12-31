@@ -44,7 +44,20 @@ await t("parallel items run at the same time, in worktrees, and all merge back",
   const dir = repo(), file = qfile(dir)
   for (const x of ["write a.txt A", "write b.txt B", "write c.txt C"]) Q.addItem(x, { file })
   let running = 0, peak = 0
-  const gate = async () => { running++; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 60)); running-- }
+  // Hold each writer until all three entered. Worktree setup can take longer
+  // than a short sleep on a loaded runner without reducing actual parallelism.
+  let release
+  const allEntered = new Promise((resolve) => { release = resolve })
+  const gate = async () => {
+    running++; peak = Math.max(peak, running)
+    if (running === 3) release()
+    let deadline
+    try {
+      await Promise.race([allEntered, new Promise((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("three parallel writers did not enter")), 5000)
+      })])
+    } finally { clearTimeout(deadline); running-- }
+  }
   const seen = []
   const res = await Q.runQueue({ file, root: dir, parallel: 3, runItem: writer({ seen, gate }) })
   assert.equal(res.parallel, 3); assert.equal(peak, 3, "three ran at once")

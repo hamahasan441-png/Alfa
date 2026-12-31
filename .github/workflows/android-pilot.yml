@@ -1,0 +1,60 @@
+name: Android offline pilot
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-pilot.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-pilot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install pinned SDK components
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve verified dependencies and build pilot
+        working-directory: android
+        run: >-
+          ./gradlew --no-daemon :app:pilotInventory :app:assembleOfflineDebug
+          :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
+      - name: Rebuild from clean outputs using cached dependencies
+        working-directory: android
+        run: |
+          ./gradlew --offline --no-daemon clean :app:pilotInventory :app:assembleOfflineDebug :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
+          cmp pilot-runtime.sha256 app/build/reports/pilot-runtime.sha256
+          python3 check-apk.py
+      - name: Save private development APKs and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: alfa-offline-pilot-debug
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            android/app/build/outputs/apk/offline/debug/*.apk
+            android/app/build/outputs/apk/androidTest/offline/debug/*.apk
+            android/app/build/reports/
+            android/app/build/test-results/
+      - name: Save dependency verification diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dependency-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: android/build/reports/dependency-verification/

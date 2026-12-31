@@ -51,6 +51,32 @@ function realIntel(tmp, opts = {}) {
   return { intel, events, tools }
 }
 
+console.log("== duplicate file reads require clarification before execution ==")
+{
+  const tmp = project()
+  fs.mkdirSync(path.join(tmp, "inbox"))
+  fs.mkdirSync(path.join(tmp, "archive"))
+  fs.writeFileSync(path.join(tmp, "inbox/notes.txt"), "first")
+  fs.writeFileSync(path.join(tmp, "archive/notes.txt"), "second")
+  const executed = []
+  const intel = createToolIntel({
+    ctx: { cwd: tmp, root: tmp },
+    config: {}, task: "دوو فایل بە ناوی notes.txt هەن. یەکێکیان بکەرەوە.", runId: "ambiguity", taskId: "ambiguity",
+    exec: async (name, args) => {
+      executed.push({ name, args })
+      return name === "glob_files" ? "inbox/notes.txt\narchive/notes.txt" : "selected contents"
+    },
+  })
+  await intel.runCall({ name: "glob_files", args: { pattern: "**/notes.txt" } })
+  const blocked = await intel.runCall({ name: "read_file", args: { path: "notes.txt" } })
+  ok("ambiguous read is blocked before executor sees it", blocked.record.status === "blocked" && executed.length === 1)
+  ok("Sorani request gets a Sorani question", blocked.result.includes("کام فایلی"))
+  ok("block includes both paths for the question", blocked.result.includes("inbox/notes.txt") && blocked.result.includes("archive/notes.txt"))
+  const chosen = await intel.runCall({ name: "read_file", args: { path: "inbox/notes.txt" } })
+  ok("explicit selection reaches executor once", chosen.record.status === "ok" && executed.length === 2 && executed[1].args.path === "inbox/notes.txt")
+  fs.rmSync(tmp, { recursive: true, force: true })
+}
+
 // ---------------------------------------------------------------------------
 console.log("== §9 failure classification ==")
 {

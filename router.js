@@ -27,6 +27,7 @@
  * produces decisions that toolintel.js runs through the existing gates.
  */
 import path from "node:path"
+import { detectRequestLanguage } from "./sorani.js"
 import { loadBuiltin } from "./lazybuiltin.js"
 const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuiltin.js)
 import {
@@ -317,6 +318,23 @@ export function route({ task, state = {}, availableTools = null, constraints = {
   const reg = registry ?? context.registry ?? null
   const cons = { ...constraints, availableTools, maxRisk: risk ?? constraints.maxRisk ?? null }
   const analysis = analyzeTask(task, { ...state, cwd: context.cwd })
+  // A basename is insufficient when discovery found multiple candidates.
+  // This is a routing decision only. The caller owns asking and resuming.
+  const known = [...new Set([...(context.knownFiles ?? []), ...(state.knownFiles ?? []),
+    ...(state.readFiles ?? [])].filter((f) => typeof f === "string"))]
+  for (const name of analysis.files) {
+    if (name.includes("/") || name.includes("\\")) continue
+    const candidates = known.filter((f) => path.posix.basename(f.replace(/\\/g, "/")) === name).sort()
+    if (candidates.length < 2) continue
+    const question = detectRequestLanguage(analysis.task).lang === "ckb"
+      ? `کام فایلی ${name} مەبەستتە؟` : `Which ${name} do you mean?`
+    return {
+      selected_tool: null, reason: question, arguments: {}, execution_mode: "clarify",
+      clarification: { question, candidates, filename: name },
+      verification_plan: { required: false, checks: [], summary: "awaiting file selection" },
+      chain: { steps: [], active: [], reason: question }, alternatives: [], risk: RISK.LOW, blocked: true,
+    }
+  }
   const chain = planChain(analysis, {
     registry: reg,
     context: { ...context, ...state, cwd: context.cwd },
@@ -843,6 +861,7 @@ export function describeRoute(decision) {
   lines.push(`selected_tool     ${decision.selected_tool ?? "(none)"}`)
   lines.push(`reason            ${decision.reason}`)
   lines.push(`arguments         ${JSON.stringify(decision.arguments)}`)
+  if (decision.clarification) lines.push(`clarification     ${JSON.stringify(decision.clarification)}`)
   lines.push(`execution_mode    ${decision.execution_mode}`)
   lines.push(`risk              ${decision.risk}`)
   lines.push(`verification      ${decision.verification_plan?.summary ?? "n/a"}`)
