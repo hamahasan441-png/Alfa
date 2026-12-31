@@ -95,14 +95,14 @@ Every row extends an existing ID. The [card detail](cards.md) retains the origin
 | D04 | Freeze a private offline pilot APK, retest language and recovery, upgrade from a previous build and record support limits. Keep the pilot usable as later features grow. |
 | E01 | Build the project index and memory views. Require span citations, spelling variants, revision invalidation, project isolation and full deletion. |
 | E02 | Import and round-trip skill, workflow and role profiles. Inspect localized metadata, origin and dependencies without activating embedded content. |
-| E03 | Generate the extension-count CSV recipe, then K25 line counting on the sample only. Validate independently, activate by digest and test rollback. |
-| E04 | Run measured research and improvement using the [lab protocol](research.md). Keep unsuccessful candidates, fixed baselines and sealed evaluations. |
+| E03 | Generate the extension-count CSV recipe, then K25 line counting on the sample only. Validate independently, activate by digest and test rollback. Pass X1–X3 including cross-project denial and restart recovery. |
+| E04 | Run measured research and improvement using the [lab protocol](research.md). Keep unsuccessful candidates, fixed baselines and sealed evaluations. Pass X4–X6 on supported profiles with zero spending and preserve the original project. |
 | E05 | Create, schedule and retire task-specific roles. Test a conflict, halted parent, independent reviewer and equal-budget candidate comparison. |
 | F01 | Round-trip text, code, Markdown, JSON, CSV and bounded ZIP projects. Exercise colliding names, changed user files, unsafe archives and interrupted imports. |
 | F02 | Qualify PDF, DOCX, XLSX and PPTX per operation. Independently check RTL fonts, pages, numeric cells, tables and slide order. K02 leaves source untouched. |
 | F03 | Add multi-file project edits, symbol navigation, Git diff, local history, patch preview, checks and conflict-aware undo. Preserve untracked files. |
 | F04 | Qualify each on-device runtime separately with the matrix below. Persist actual process outcomes, cancellation and scoped output. |
-| F05 | Build a known debug APK from a trusted pinned project. Install and launch independently. Preserve source with a build report if toolchain support is missing. Hosted builds also require H02. |
+| F05 | Build a known debug APK from a trusted pinned project. Install and launch independently. Preserve source with a build report if toolchain support is missing. Hosted builds also require H02. Record verified upgrade and recovery or flag the update path unavailable. |
 | G01 | Add local adapter profiles independently. Score compatible weights, template, tokenizer, structured output, cancellation, offline behavior and resource use. |
 | G02 | Add OCR, voice input, speech playback and image understanding per language. Test denial and missing packs. Confirm editable transcripts before actions. |
 | G03 | Add image, audio, video, 3D conversion and generation by supported operation. Verify decode, dimensions, duration, channels or mesh with an independent reader. |
@@ -157,6 +157,28 @@ B02 governs trusted embedded engine code. F04 governs execution of user projects
 | Browser, APIs and MCP | Separate the inert offline preview from opt-in browsing. Validate version handshake, schema, capability list, cancellation and reconnection. Test local transport separately from remote transport and keep unknown tools inactive. |
 
 Each runtime is loaded on demand. Packaged dependencies and on-device package installation require separate evidence. Use version locks, origin, digests, compatible ABI and license records. An embedded process sharing the app UID is insufficient isolation for untrusted code. Use an enforceable isolated executor with narrow input and output handles or show that execution is unavailable. Keep editing and export usable. No mandatory external runtime.
+
+## Reusable tools and creative projects
+
+These are planned acceptance tests within E03, E04 and F05. Keep the existing recipe, K25 and research gates. Run later integration tests only after their adapters qualify. Report each missing prerequisite separately. Never infer device support from a plan, generated source or a desktop test.
+
+Use one agent, the current workspace and existing screens. Both studios open as project views. Require an offline Android path with free tools and locally licensed assets, no paid API, account, subscription, root, desktop or server. Enforce a zero spending limit across retries and dependencies. Test in airplane mode after local provisioning. Record license, version, device, memory peak, run time, output digest, independent checks and limitations for each fixture.
+
+### E03 · Creation and reuse
+
+- **X1 · Persistent catalog.** On a missing capability, search for a compatible tool before generating one. Stage files privately, validate the manifest in contracts.md, run independent fixtures, show changes and requested access in Sorani, then activate the approved digest atomically. Keep a last working version. Interrupt activation and restart offline. Confirm exactly one working entry. Share a reviewed version across projects by explicit choice. Project B sees a template only and must authorize its own handles. Never share A's files, memory, secrets or grants. Test revoke, downgrade, deletion and backup restore without restoring grants.
+- **X2 · Dynamic UI.** Render a versioned schema with host controls for inputs, file selection, actions, progress and results. Bind actions to approved tool IDs through the broker. Generate a file summary screen, rotate, restart and reopen it in RTL. Reject unknown actions, stale versions and excessive nesting. Removing the tool removes its view. Keep host settings and approval prompts outside generated UI.
+- **X3 · Optional code plugins.** Keep recipes declarative. After F04 qualification, test JavaScript and Python separately in isolated workers with typed messages, scoped handles, deadlines, memory and output caps, cancellation and no ambient network or host access. Never load generated native or DEX code into ALFA. Verify a simple text transform, denied unrelated reads, worker termination and host recovery. If isolation is missing, retain inactive source only. Imported code never activates automatically.
+
+### E04 · Design, games and improvement
+
+- **X4 · Design Studio.** Generate editable HTML, CSS, SVG and local assets from a brief or an authorized screenshot. Store design tokens, component states and responsive rules. Keep C04 static export unchanged. Use a separate isolated preview for interactive work. Check a bilingual page at 360 and 800 dp, RTL and LTR, large text, contrast, focus, touch targets and reduced motion. Capture actual renders locally, seed an overflow defect, repair it and compare before and after against layout assertions. Require visual review for subjective quality. If local vision is unavailable, label screenshot interpretation unavailable.
+- **X5 · Game Studio.** Build an original offline 2D touch game with local graphics and sound, animation, collision rules, a simple opponent, scoring, pause, save and resume. Replay fixed inputs against independent expected states, repair a seeded collision defect and rerun. Validate frame times and memory against declared device budgets. Reopen the exported project offline and play through to restart. Test 3D separately with a small scene, camera, depth and input on qualified devices. Offer 2D when unsupported. APK export depends on F05.
+- **X6 · Improvement.** Preserve the original and stage each proposed revision separately. Compare against fixed baselines and sealed cases under equal budgets per research.md. Reject a visually improved candidate that breaks an action, changes permissions or loses a saved game. Stop on budget or stagnation. Promote only after independent verification and review. Restore the prior files, state and UI together.
+
+### F05 · ALFA updates
+
+- **X7 · Optional assisted update.** Keep core changes as reviewable patches. Automate local tests and staging from an approved snapshot where supported. Separate signing from the agent. Verify identity, signer continuity, version and artifact digest before handing off to Android's installer with user consent. Test cancellation, wrong signer, migration and restart on a test profile. Preserve a data backup and rehearse recovery with a compatible signed build. Never promise an in-place APK rewrite or silent install. If unavailable, deliver the patch and exact blocker.
 
 ## Definition of done
 

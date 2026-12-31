@@ -301,9 +301,9 @@
     "owner": "Platform",
     "title": "Create bounded new tools",
     "scope": "toolcreate.js, plugin-host.js, evolve.js",
-    "change": "Implement the declarative recipe lifecycle in contracts.md. Generate a batch file manifest tool from a user goal. Validate in scratch, review output diff and activate per project.",
+    "change": "Implement the declarative recipe lifecycle in contracts.md. Generate a batch file manifest tool from a user goal. Validate in scratch, review output diff and activate per project. Reuse the registry for project tools, an opt-in shared catalog, dynamic screens and isolated plugins under spec/infinity-prime.md.",
     "evidence": "Recipe SDK example, test results and revocation path",
-    "acceptance": "A valid recipe works after approval and survives restart. Permission escalation, changed hash, excessive work and revoked grants fail. Restore earlier version.",
+    "acceptance": "A valid recipe works after approval and survives restart. Permission escalation, changed hash, excessive work and revoked grants fail. Restore earlier version. Pass X1–X3 including cross-project denial and restart recovery.",
     "rollback": "Disable the recipe and its scheduled consumers. No automatic native installs."
   },
   {
@@ -315,9 +315,9 @@
     "owner": "Agent",
     "title": "Improve from evidence",
     "scope": "learning-loop.js, lessons.js, selfreview.js",
-    "change": "Record approved lessons and candidate strategy changes. Replay held-out tasks and compare verified outcomes, cost and privacy. Source changes stay as reviewable patches outside the running APK.",
+    "change": "Record approved lessons and candidate strategy changes. Replay held-out tasks and compare verified outcomes, cost and privacy. Source changes stay as reviewable patches outside the running APK. Apply the same candidate review to Design Studio, Game Studio and self-improvement patches.",
     "evidence": "Versioned candidate report and rollback rehearsal",
-    "acceptance": "Promote only an independently checked improvement with no loss on mandatory tests. A misleading success, stale lesson or regression cannot become active.",
+    "acceptance": "Promote only an independently checked improvement with no loss on mandatory tests. A misleading success, stale lesson or regression cannot become active. Pass X4–X6 on supported profiles with zero spending and preserve the original project.",
     "rollback": "Revert rule version and invalidate dependent caches."
   },
   {
@@ -394,9 +394,9 @@
     "owner": "Coding",
     "title": "Build APKs from approved projects",
     "scope": "dedicated build worker, immutable source snapshot",
-    "change": "Probe pinned JDK, SDK, Gradle and dependency cache. Separate trusted build profile from imported code. Produce debug artifact from a known fixture. Production keys stay outside build tasks.",
+    "change": "Probe pinned JDK, SDK, Gradle and dependency cache. Separate trusted build profile from imported code. Produce debug artifact from a known fixture. Production keys stay outside build tasks. Qualify the optional local ALFA update path in X7 separately.",
     "evidence": "Dependency record, build log and independently installed sample",
-    "acceptance": "Install on matching test device and check launch. Missing dependencies are explicit. No credentials in project or logs. Remote build requires H02.",
+    "acceptance": "Install on matching test device and check launch. Missing dependencies are explicit. No credentials in project or logs. Remote build requires H02. Record verified upgrade and recovery or flag the update path unavailable.",
     "rollback": "Emit source archive plus precise unavailable build step. Do not claim APK success."
   },
   {
