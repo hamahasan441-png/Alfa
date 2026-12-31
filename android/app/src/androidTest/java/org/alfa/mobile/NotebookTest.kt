@@ -45,6 +45,7 @@ class NotebookTest {
     }
 
     @Test fun restoredPromptPreviewsOnlySelectedCopy() {
+        assumeTrue(ProjectStore(ui.activity.noBackupFilesDir).state().active == DEFAULT_PROJECT)
         val dir = java.io.File(ui.activity.noBackupFilesDir, "library")
         val lib = Library(dir)
         assumeTrue("Requires an empty library", lib.state().entries.isEmpty())
@@ -87,5 +88,22 @@ class NotebookTest {
         ui.onNodeWithText("پاشگەزبوونەوە").performClick()
         tap("داخستنی فایلەکان")
         ui.onNode(hasSetTextAction()).assertTextContains(note)
+    }
+
+    @Test fun cancelNewProjectLeavesCurrentLibraryAlone() {
+        val store = ProjectStore(ui.activity.noBackupFilesDir)
+        val original = store.state()
+        assumeTrue(original.projects.size == 1 && original.files.pending == null)
+        awaitText("فایلەکان • هاوردە و هەناردە")
+        tap("فایلەکان • هاوردە و هەناردە")
+        val picker = "پرۆژە • ${DEFAULT_PROJECT.name} ▾"
+        awaitText(picker)
+        tap(picker)
+        ui.onNodeWithText("پرۆژەی نوێ").performClick()
+        ui.onNodeWithText("هەڵگرتنی پرۆژە").assertIsNotEnabled()
+        ui.onNodeWithText("پاشگەزبوونەوە").performClick()
+        ui.activityRule.scenario.recreate()
+        awaitText(picker)
+        org.junit.Assert.assertEquals(original, store.state())
     }
 }

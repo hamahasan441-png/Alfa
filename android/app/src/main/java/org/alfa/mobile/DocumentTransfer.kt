@@ -30,7 +30,7 @@ internal fun createDocumentIntent(format: DocumentFormat) = Intent(Intent.ACTION
     putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 
-private fun ContentResolver.displayName(uri: Uri): String? =
+internal fun ContentResolver.displayName(uri: Uri): String? =
     query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
         val index = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (index >= 0 && it.moveToFirst()) it.getString(index) else null

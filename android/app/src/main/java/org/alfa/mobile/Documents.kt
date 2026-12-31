@@ -16,14 +16,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit) {
     val context = LocalContext.current
-    val library = remember { Library(File(context.noBackupFilesDir, "library")) }
+    val store = remember { ProjectStore(context.noBackupFilesDir) }
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LibraryState?>(null) }
+    var workspace by remember { mutableStateOf<Workspace?>(null) }
+    val state = workspace?.files
+    val library = store.library(workspace?.active ?: DEFAULT_PROJECT)
     var busy by remember { mutableStateOf(false) }
     var path by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf("") }
@@ -45,13 +46,13 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { action() }
-                state = withContext(Dispatchers.IO) { library.state() }
+                workspace = withContext(Dispatchers.IO) { store.state() }
                 preview = result
                 status = message
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                state = withContext(Dispatchers.IO) { runCatching { library.state() }.getOrNull() }
+                workspace = withContext(Dispatchers.IO) { runCatching { store.state() }.getOrNull() }
                 status = when {
                     e is DocumentError -> e.problem.message()
                     writing -> "لەوانەیە فایلەکە ناتەواو بێت. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە."
@@ -62,8 +63,8 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     }
 
     LaunchedEffect(Unit) {
-        state = withContext(Dispatchers.IO) { runCatching { library.state() }.getOrNull() }
-        if (state == null) status = "نەتوانرا فایلەکان بخوێندرێنەوە."
+        workspace = withContext(Dispatchers.IO) { runCatching { store.state() }.getOrNull() }
+        if (workspace == null) status = "نەتوانرا فایلەکان بخوێندرێنەوە."
     }
     val importer = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
         val uri = result.data?.data
@@ -97,11 +98,20 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     }
     val question = state?.pending
     val enabled = !saving && state != null && !busy && question == null && export == null
-    TextButton(onClick = { expanded = !expanded }) {
+    TextButton(enabled = !busy, onClick = { expanded = !expanded }) {
         Text(if (expanded) "داخستنی فایلەکان" else "فایلەکان • هاوردە و هەناردە")
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (!busy && status.isNotEmpty()) Text(status)
+    ProjectPanel(
+        store, workspace, expanded, enabled,
+        onBusy = { busy = it },
+        onStatus = { status = it },
+        onRefresh = { updated ->
+            if (updated.active != workspace?.active) path = ""
+            workspace = updated
+        }
+    )
     if (expanded) {
         Text("فایلی دەقی UTF-8 • تا $LIMIT یەکەی UTF-16", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,7 +125,8 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
                 review = Document(draft, suggested)
             }) { Text("هەناردەکردن…") }
         }
-        Text("تا ٣٢ کۆپی لە ناو ئەپ هەڵبگرە. سنووری ناو ١٥٠ بایتە. بۆ هەر کۆپییەک ناوێکی جیاواز بنووسە.")
+        Text("تا ٣٢ کۆپی لە پرۆژەی ئێستا هەڵبگرە. سنووری ناو ١٥٠ بایتە. بۆ هەر کۆپییەک ناوێکی جیاواز بنووسە.")
+        Text("TXT • MD • JSON • CSV • KT • PY • JS")
         OutlinedTextField(
             value = path, onValueChange = { if (it.length <= 150) path = it },
             label = { Text("ناو یان ڕێڕەوی فایل") }, placeholder = { Text("work/notes.txt") },

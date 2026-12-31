@@ -70,18 +70,7 @@ internal data class Document(val text: String, val format: DocumentFormat) : Ser
     // Success requires exact read-back, including EOF. Never retry a write.
     fun writeVerified(output: () -> OutputStream, reopen: () -> InputStream) {
         validate(export = true)
-        val bytes = text.toByteArray()
-        output().use { it.write(bytes) }
-        val matches = try {
-            reopen().buffered().use { input ->
-                bytes.all { input.read() == (it.toInt() and 255) } && input.read() == -1
-            }
-        } catch (_: IOException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
-        if (!matches) throw DocumentError(Problem.VERIFY)
+        writeAndVerify(text.toByteArray(), output, reopen)
     }
 
     companion object {
@@ -90,6 +79,20 @@ internal data class Document(val text: String, val format: DocumentFormat) : Ser
             return Document(readTextFile(input), format).also { it.validate(export = false) }
         }
     }
+}
+
+internal fun writeAndVerify(bytes: ByteArray, output: () -> OutputStream, reopen: () -> InputStream) {
+    output().use { it.write(bytes) }
+    val matches = try {
+        reopen().buffered().use { input ->
+            bytes.all { input.read() == (it.toInt() and 255) } && input.read() == -1
+        }
+    } catch (_: IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+    if (!matches) throw DocumentError(Problem.VERIFY)
 }
 
 internal fun readTextFile(input: InputStream): String {

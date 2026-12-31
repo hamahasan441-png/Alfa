@@ -220,11 +220,15 @@
         {
           "path": "proof/b01-text-formats.md",
           "sha256": "44d475aa3267a891590a18b98a27ade884302e911d0c6ced82c08e83d86b42ff"
+        },
+        {
+          "path": "proof/b01-projects.md",
+          "sha256": "22c383d27e5fae7ce68c90f598a52bb0f5e6d02eda12b7ced3a3cfccd41ff0f7"
         }
       ],
       "status": "BLOCKED",
       "owner": "Codex",
-      "revision": "d60d3b006ed6be2b2e972cd494c1217a1bde10f8",
+      "revision": "72a5adfeff417c2ec9b9acb375f06eefd49dcbc9",
       "next": "Use android/README.md to test the debug candidate on private arm64 devices and review dependency provenance.",
       "reason": "No arm64 Android device is attached. Only host and APK checks have run.",
       "reviewer": "",
