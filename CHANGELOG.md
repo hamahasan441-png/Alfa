@@ -127,6 +127,11 @@ the same size class as the English text and 14 of 30 the same intent.
   in both languages; Sorani `ئۆفلاین کار بکە` ("do offline work") is offline
   like "work offline"; and "do not execute the migration script" bans
   database commands exactly as "do not run the migration script" does.
+- **Found by the eleventh independent review** (26 reviewer-authored pairs at
+  `e6bc02e`, 23/26 first run, parity 25/26, now `tests/test-sorani.mjs` §3l):
+  `بەبێ دەستکاریکردنی هیچ فایلێک` and `چ فایلێک` read "without changing any
+  file" (the "any" and its noun no longer split by a comma), so Sorani keeps
+  `no_write` like "without modifying any file".
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

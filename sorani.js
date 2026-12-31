@@ -331,8 +331,14 @@ function glossSentence(src) {
     const gerund = typeof t === "string" && /^(?:بەبی|بی)$/.test(foldSorani(t)) && typeof toks[i + 1] === "string" ? GERUNDS.get(foldSorani(toks[i + 1]).replace(/ی$/, "")) : null
     if (gerund) {
       const of = toks[i + 2]
-      clauses.push(`without ${gerund} ${typeof of === "object" ? of.en : of == null ? "" : isWord(of) ? readWord(foldSorani(of), of) ?? of : of}`.trim())
-      i += 2; continue
+      let text = typeof of === "object" ? of.en : of == null ? "" : isWord(of) ? readWord(foldSorani(of), of) ?? of : of
+      let used = 2
+      // "بەبێ دەستکاریکردنی هیچ فایلێک": "any" and its noun stay one object ("any file")
+      const ofF = typeof of === "string" && isWord(of) ? foldSorani(of) : ""
+      const next = toks[i + 3]
+      if ((ofF === "هیچ" || ofF === "چ") && typeof next === "string" && isWord(next)) { text = `any ${readWord(foldSorani(next), next) ?? next}`; used = 3 }
+      clauses.push(`without ${gerund} ${text}`.trim())
+      i += used; continue
     }
     if (typeof t === "object" || !isWord(t)) { cur.push(t); continue }
     const f = foldSorani(t)
