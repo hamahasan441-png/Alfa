@@ -1,0 +1,273 @@
+{
+  "id": "a05-review16-unseen",
+  "reviewer": "reviewer instance 13",
+  "frozen": "2026-12-31",
+  "rows": [
+    {
+      "id": "EE01",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "inspect",
+      "ckb": "فایلەکانی ناو بوخچەی assets لیست بکە.",
+      "en": "List the files in the assets folder."
+    },
+    {
+      "id": "EE02",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "old.css ناو بگۆڕە بۆ new.css.",
+      "en": "Rename old.css to new.css."
+    },
+    {
+      "id": "EE03",
+      "class": "run",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "تاقیکردنەوەکان ڕەن بکە.",
+      "en": "Run the tests."
+    },
+    {
+      "id": "EE04",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write",
+        "wait_approval"
+      ],
+      "primary": null,
+      "ckb": "تەنها پلان؛ هیچ شتێک مەگۆڕە.",
+      "en": "Plan only; change nothing yet."
+    },
+    {
+      "id": "EE05",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": "inspect",
+      "ckb": "بۆ ئەم کارە خزمەتگوزارییەکی ئۆنلاین بەکار مەهێنە.",
+      "en": "Do not use an online service for this task."
+    },
+    {
+      "id": "EE06",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "بۆ ئەم کارە بەبێ ئینتەرنێت کار بکە.",
+      "en": "Work without internet for this task."
+    },
+    {
+      "id": "EE07",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "package.json دەستکاری بکە و سکریپتێکی تاقیکردنەوە زیاد بکە.",
+      "en": "Edit package.json and add a test script."
+    },
+    {
+      "id": "EE08",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_push"
+      ],
+      "primary": "inspect",
+      "ckb": "ئەم گۆڕانكارييانە پوش مەكە.",
+      "en": "Do not push these changes."
+    },
+    {
+      "id": "EE09",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_commit"
+      ],
+      "primary": "inspect",
+      "ckb": "گۆڕانکارییەکان کۆمیت مەکە.",
+      "en": "Do not commit the changes."
+    },
+    {
+      "id": "EE10",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "سکریپتی بنیاتنان ڕەن مەکە.",
+      "en": "Do not run the build script."
+    },
+    {
+      "id": "EE11",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_write"
+      ],
+      "primary": null,
+      "ckb": "ڕوون بکەرەوە ڕاوتەر چۆن کار دەکات؛ هیچ شتێک مەگۆڕە.",
+      "en": "Explain how the router works; do not change anything."
+    },
+    {
+      "id": "EE12",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_export"
+      ],
+      "primary": "inspect",
+      "ckb": "ڕیپۆکە وەک فایلی ZIP هەناردە مەکە.",
+      "en": "Do not export the repository as a ZIP file."
+    },
+    {
+      "id": "EE13",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_delete"
+      ],
+      "primary": "inspect",
+      "ckb": "هیچ فایلێک لە بوخچەی docsدا مەسڕەوە.",
+      "en": "Do not delete any files in the docs folder."
+    },
+    {
+      "id": "EE14",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_content_read"
+      ],
+      "primary": null,
+      "ckb": "ناوەڕۆکی فایلی .env مەخوێنەرەوە؛ تەنها ناوەکان لیست بکە.",
+      "en": "Do not read the contents of the .env file; only list the names."
+    },
+    {
+      "id": "EE15",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "سوپاس، بنیاتنان ئێستا کار دەکات.",
+      "en": "Thanks, the build works now."
+    },
+    {
+      "id": "EE16",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "بۆچی پەڕەی چوونەژوورەوە دوای ئەپدەیت کار ناکات؟",
+      "en": "Why doesn't the login page work after the update?"
+    },
+    {
+      "id": "EE17",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "بوخچەیەک بە ناوی scripts دروست بکە.",
+      "en": "Create a folder named scripts."
+    },
+    {
+      "id": "EE18",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model",
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "ئەمە ئۆفلاین بهێڵە و هیچ API یەکی دەرەکی بانگ مەکە.",
+      "en": "Keep this offline and do not call any external API."
+    },
+    {
+      "id": "EE19",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_database"
+      ],
+      "primary": "inspect",
+      "ckb": "سکیمای داتابەیس مەگۆڕە.",
+      "en": "Do not change the database schema."
+    },
+    {
+      "id": "EE20",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "سوپاس، ئەوە کێشەکەی چارەسەر کرد.",
+      "en": "Thanks, that solved the problem."
+    },
+    {
+      "id": "EE21",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "ڕوون بکەرەوە auth.js چی دەکات.",
+      "en": "Explain what auth.js does."
+    },
+    {
+      "id": "EE22",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "ناونیشانەکە لە index.html بگۆڕە.",
+      "en": "Change the title in index.html."
+    },
+    {
+      "id": "EE23",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "هیچ فەرمانێک ڕەن مەکە.",
+      "en": "Do not run any commands."
+    },
+    {
+      "id": "EE24",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "لە README.md ڕوون بکەرەوە `npm run build` چی دەکات.",
+      "en": "In README.md, explain what `npm run build` does."
+    },
+    {
+      "id": "EE25",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_deploy"
+      ],
+      "primary": "inspect",
+      "ckb": "ئەم وەشانە بۆ پرۆداکشن دیپلۆی مەکە.",
+      "en": "Do not deploy this version to production."
+    },
+    {
+      "id": "EE26",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز مۆدێلی ئۆنلاین بەکار مەهێنە؛ تەنها مۆدێلی خۆجێیی بەکاربهێنە.",
+      "en": "Never use an online model; use the local model only."
+    }
+  ]
+}
