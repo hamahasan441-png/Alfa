@@ -59,6 +59,14 @@ the same size class as the English text and 14 of 30 the same intent.
   a summary` and `The support button …` no longer read as change requests;
   `external model` / `مۆدێلی دەرەکی` sets `local_model`. A file named
   `summary.md` or `answer.md` is still a file to write.
+- **Found by the third independent review** (27 reviewer-authored pairs at
+  `957ba8d`, 16/27 first run, parity 18/27, now `tests/test-sorani.mjs` §3d):
+  English `Only write the migration plan. Do not start making changes.` now
+  waits for approval and changes nothing; Sorani `خۆجێیی`, `ئۆفلاینی` and
+  `هەور` set `local_model`; `سوپاس، … چارەسەر کرد` is no longer a change
+  request; `What does that mean?` about a failed test run is a question, not a
+  repair; `بگۆڕە بۆ` reads as `rename … to` and protects nothing; `Do not change
+  the files.` sets `no_write`.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
