@@ -189,6 +189,10 @@
         {
           "path": "proof/k09-routing-followup.md",
           "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
+        },
+        {
+          "path": "proof/ci-races-and-android-workflow.md",
+          "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
         }
       ],
       "reviewer": "",
@@ -204,6 +208,10 @@
         {
           "path": "proof/b01-host.md",
           "sha256": "16f2a4a8e41fa59af747988692d256994a0d5508eb4c16ee41500430ade93408"
+        },
+        {
+          "path": "proof/ci-races-and-android-workflow.md",
+          "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
         }
       ],
       "status": "BLOCKED",

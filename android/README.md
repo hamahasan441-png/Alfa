@@ -64,3 +64,12 @@ retains it, then delete, force-stop and reopen to verify removal. Repeat on
 APK digest, crashes and traces. Observe outbound attempts including delegated
 intents on a monitored network. A static permission check alone cannot show this.
 Remove only the disposable pilot profile to roll back. The CLI has its own tests.
+
+## Automated build
+
+The Android offline pilot workflow builds the app and instrumentation APK on
+Ubuntu with JDK 21 and the pinned SDK components. It then removes build outputs
+and rebuilds with Gradle offline mode, compares the runtime inventory and checks
+the APK permissions and 16 KB alignment. Successful runs retain development APKs
+and reports as the alfa-offline-pilot-debug Actions artifact for seven days.
+The workflow compiles instrumentation tests. The device gate above remains open.
