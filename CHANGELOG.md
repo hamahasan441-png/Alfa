@@ -107,6 +107,14 @@ the same size class as the English text and 14 of 30 the same intent.
   … چارەسەر کرد` are remarks, not changes; "the last change" is not a change
   request; "explain the error" is not a recovery; and `repair` in a commit
   request is a change.
+- **Found by the eighth independent review** (26 reviewer-authored pairs at
+  `fe292c8`, 23/26 first run, parity 24/26, now `tests/test-sorani.mjs` §3i):
+  "do not run the tests" / `تاقیکردنەوەکان ڕەن مەکە` is `no_run` (tests, test
+  suite, specs and npm/yarn/pnpm/bun/node/make are named programs); Sorani
+  `تەنها پلان، هیچ کۆدێک مەگۆڕە` reads "plan only, do not change any code"
+  (keeps `wait_approval`, `no_write` and `no_source_change` like its twin);
+  and `buildDecision({ question })` keys distinct Sorani questions apart
+  instead of sharing one empty key.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

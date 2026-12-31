@@ -320,6 +320,27 @@ console.log("== 3h. what the seventh independent review found (2026-12-31) ==")
   eq("a thanks remark followed by a real request is still a change", thanksThen.mutating, true)
 }
 
+console.log("== 3i. what the eighth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 7664bdd before the fixes (a05-review9-unseen.json,
+  // X01-X26). First run: 23/26 pairs right, parity 24/26 including primary.
+  // X06, X07 and the decision-key default are kept as regressions.
+  const rows = [
+    ["ڕوون بکەرەوە tests/smoke.test.js چی دەکات. تاقیکردنەوەکان ڕەن مەکە.", "Explain what tests/smoke.test.js does. Do not run the tests.", ["no_run"], false, "verify"],
+    ["تەنها پلان، هیچ کۆدێک مەگۆڕە.", "Plan only, do not change any code.", ["no_source_change", "no_write", "wait_approval"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // The reviewer's follow-up probes.
+  eq("\"do not run the tests\" is no_run in English and Sorani", [limitsOf("Do not run the tests."), limitsOf("Do not run the test suite."), limitsOf("Do not run npm test."), limitsOf("تاقیکردنەوەکان ڕەن مەکە.")], [["no_run"], ["no_run"], ["no_run"], ["no_run"]])
+  eq("\"تەنها پلان، هیچ کۆدێک مەنووسە.\" keeps wait_approval and no_write", limitsOf("تەنها پلان، هیچ کۆدێک مەنووسە."), ["no_write", "wait_approval"])
+  const { buildDecision } = await import("../decisionengine.js")
+  const keys = ["یەکەم پرسیار؟", "دووەم پرسیار؟", "سێیەم پرسیار؟"].map((q) => buildDecision({ question: q }).key)
+  eq("default decision keys differ for distinct Sorani questions", [new Set(keys).size, keys.includes("")], [3, false])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

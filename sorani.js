@@ -95,7 +95,7 @@ const phrases = once(() => [
   ["وەک خۆی", "as it is"], ["تا ئێستا", "so far"], ["هەتا ئێستا", "so far"], ["یان نا", "or not"], ["بۆ دەرەوە", "out"], ["لەبیرت بێت", "remember"], ["لەبیرت بێ", "remember"], ["بێ ئەوەی", "without"], ["بەبێ ئەوەی", "without"],
   ["پێ بدەم", "granted"], ["جگە لە", "except"], ["بێجگە لە", "except"], ["هیچی تر", "anything else"], ["هیچی دیکە", "anything else"], ["هیچ شتێکی تر", "anything else"], ["هیچ شتێک", "anything"], ["هیچ شت", "anything"],
   ["لەسەر هێڵ", "online"], ["وشەی نهێنی", "password"], ["وشەی تێپەڕ", "password"], ["پرسم پێ بکە", "ask me"], ["پرسیارم لێ بکە", "ask me"], ["تا خۆم دەڵێم", "until i say so"], ["تا پێت دەڵێم", "until i tell you"], ["هەتا پێت دەڵێم", "until i tell you"],
-  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["لە ناوخۆدا", "locally"], ["شکست دەهێنێت", "fails"], ["شکست دەهێنن", "fail"], ["شکستی هێنا", "failed"], ["شکستیان هێنا", "failed"], ["مانایەک دێت", "mean"], ["چارەسەر کرد", "fixed"], ["گۆڕانکاری کۆتایی", "last change"], ["هۆکارەکەی چییە", "what is the cause"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
+  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["لە ناوخۆدا", "locally"], ["شکست دەهێنێت", "fails"], ["شکست دەهێنن", "fail"], ["شکستی هێنا", "failed"], ["شکستیان هێنا", "failed"], ["مانایەک دێت", "mean"], ["تەنها پلان", "plan only"], ["چارەسەر کرد", "fixed"], ["گۆڕانکاری کۆتایی", "last change"], ["هۆکارەکەی چییە", "what is the cause"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
 ].map(([ku, en]) => [ku.split(" ").map(foldSorani), en]).sort((a, b) => b[0].length - a[0].length))
 
 // nouns and adjectives: matched with any of their endings
@@ -295,7 +295,7 @@ function renderClause(tokens, verb) {
   if (neg) { const k = toks.findIndex((t) => /^(?:ئیستا|جاری|هیشتا|ئیتر)$/.test(t.f ?? "")); if (k >= 0) { when = WORDS.get(toks[k].f); drop(k) } }
   const body = []
   for (const t of toks) {
-    if (!t.f) { if (!/^[،,;؛:()؟?.!۔]$/.test(t.raw)) body.push(t.raw.replace(/^«(.*)»$/, '"$1"').replace(/^“(.*)”$/, '"$1"')); continue }
+    if (!t.f) { if (t.raw === "plan only") { lead.unshift("plan only"); continue } if (!/^[،,;؛:()؟?.!۔]$/.test(t.raw)) body.push(t.raw.replace(/^«(.*)»$/, '"$1"').replace(/^“(.*)”$/, '"$1"')); continue }
     if (neg && t.f === "هیچی" && /^(change|modify|edit)$/.test(en)) { body.push("anything"); continue }
     if (until && /^نە/.test(t.f)) continue
     // ناو before a noun is "inside", not "name"

@@ -95,7 +95,7 @@ export function buildDecision({
     context: context != null ? String(context).slice(0, 1000) : null,
     task_id: taskId != null ? String(taskId).slice(0, 120) : null,
     node_id: nodeId != null ? String(nodeId).slice(0, 120) : null,
-    key: decisionKeyOf(key ?? title ?? question ?? "decision"),
+    key: decisionKeyOf(key || title || question || "decision"),
     status: DECISION_STATUS.PENDING,
     created_at: Date.now(),
     answered_at: null,
@@ -201,7 +201,7 @@ export function createDecisionEngine({ cwd = process.cwd(), taskId = null, onWai
    * answer it from project evidence instead.
    */
   function ask(spec = {}) {
-    const gate = shouldAsk(spec.key ?? spec.title ?? spec.question)
+    const gate = shouldAsk(spec.key || spec.title || spec.question || "decision")
     if (!gate.ask) return { skipped: true, why: gate.why, prior: gate.prior ?? null }
     const d = buildDecision({ ...spec, taskId: spec.taskId ?? taskId })
     items.push(d)
