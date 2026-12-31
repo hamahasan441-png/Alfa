@@ -132,6 +132,13 @@ the same size class as the English text and 14 of 30 the same intent.
   `بەبێ دەستکاریکردنی هیچ فایلێک` and `چ فایلێک` read "without changing any
   file" (the "any" and its noun no longer split by a comma), so Sorani keeps
   `no_write` like "without modifying any file".
+- **Found by the twelfth independent review** (26 reviewer-authored pairs at
+  `77d3806`, 23/26 first run, limits+mutating parity 26/26, now
+  `tests/test-sorani.mjs` §3m): "do not run the linter / the formatter / the
+  type checker / eslint / the linter or the formatter" is `no_run` in both
+  languages (negated `run`/`execute` before a named thing, plus common tool
+  names), and `لینتەرەکە` reads "the linter"; "use the plan without approval"
+  is not a run ban.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
