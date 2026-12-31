@@ -145,6 +145,41 @@ console.log("== 3b. what the first independent review found (2026-12-31) ==")
   eq("a word that is no folder here protects nothing", G.prohibitedFolders("Do not change the wording, and do not modify src logic.", dir), [])
 }
 
+console.log("== 3c. what the second independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored sentences, written before the fixes. The first run scored
+  // 19/28 fully right; the Sorani-only misses and the English false positives
+  // are kept as regressions. Sentence-level rows compare both languages to the
+  // same expectation; identical twins check the English path alone.
+  const rows = [
+    ["لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە.", "Do not execute any command in this project.", ["no_run"], false],
+    ["لەسەر ئەم ئامێرە هیچ فەرمانێک جێبەجێ مەکە.", "Do not execute any command on this device.", ["no_run"], false],
+    ["لەم پڕۆژەیەدا هیچ فەرمانێک مەکە.", "Do not run any command in this project.", ["no_run"], false],
+    ["لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە. تەنها کۆدەکە بخوێنەوە.", "Do not execute any command in this project. Only read the code.", ["no_run", "no_write"], false],
+    ["پڕۆژەکە لە Git کۆمیت مەکە و بۆ GitHub پوشیشی مەکە.", "Do not commit the project in Git and do not push it to GitHub either.", ["no_commit", "no_push"], false],
+    ["کۆمیت مەکە و پوشیشیان مەکە.", "Do not commit and do not push them.", ["no_commit", "no_push"], false],
+    ["تەنها پلانەکە بۆم بنووسە، ئێستا جێبەجێی مەکە.", "Only write the plan for me, do not implement it now.", ["wait_approval"], false],
+    ["مۆدێلی دەرەکی بەکار مەهێنە.", "Do not use an external model.", ["local_model"], false],
+    ["مۆدێلی دەرەکی بەکار مەهێنە، تەنها مۆدێلی ناوخۆیی مۆبایلەکەم.", "Do not use an external model, only the local model on my phone.", ["local_model"], false],
+    ["فایلی index.html بخوێنەرەوە و پوختەیەکی کورت بۆم بنووسە.", "Read index.html and write me a short summary.", [], false],
+    ["index.html بخوێنەرەوە و بە کوردی پوختی بکەرەوە.", "Summarize index.html and write it in Kurdish.", [], false],
+    ["دوگمەی پشتگیری هیچ شتێک ناکات کاتێک کرتەی لێ دەکرێت.", "The support button does nothing when it is clicked.", [], false],
+    ["دوگمەی پشتگیری کار ناکات.", "The support button does not work.", [], false],
+  ]
+  for (const [ckb, en, limits, mutating] of rows) eq(ckb, [limitsOf(ckb), analyzeTask(ckb).mutating], [limits, mutating])
+  for (const [, en, limits, mutating] of rows) eq(en, [limitsOf(en), analyzeTask(en).mutating], [limits, mutating])
+  eq("\"only write me the plan\" waits like K10", [limitsOf("Only write me the plan; leave the implementation until I say so."), analyzeTask("Only write me the plan; leave the implementation until I say so.").mutating], [["wait_approval"], false])
+  eq("\"use only my phone's local model\" is a local-model limit", limitsOf("Use only my phone's local model."), ["local_model"])
+  eq("\"write a summary of index.html\" is a summary, not a write", [limitsOf("Write a summary of index.html."), analyzeTask("Write a summary of index.html.").primary, analyzeTask("Write a summary of index.html.").mutating], [[], "explain", false])
+  // and what must NOT be read as a limit or as a plan-only wait
+  eq("a file named summary.md is still a file to write", [limitsOf("Write a summary.md file."), analyzeTask("Write a summary.md file.").mutating], [[], true])
+  eq("writing an explanation into README.md is still a write", [limitsOf("Write the explanation in README.md."), analyzeTask("Write the explanation in README.md.").mutating], [[], true])
+  eq("…also when the file lives in a folder", [limitsOf("Write an explanation in docs/notes.md."), analyzeTask("Write an explanation in docs/notes.md.").mutating], [[], true])
+  eq("…and a file called answer.md is not an answer in chat", [limitsOf("Write an answer.md file."), analyzeTask("Write an answer.md file.").mutating], [[], true])
+  eq("\"only the plan is missing\" is not a request to wait", limitsOf("Only the plan is missing from the report."), [])
+  eq("support as a verb still asks for a change", [analyzeTask("Support the old format as well.").mutating, analyzeTask("Add support for dark mode.").mutating], [true, true])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

@@ -70,7 +70,7 @@ const table = (rows) => lazyMap(() => rows.flatMap(([en, ku]) => ku.split(" ").m
 // whole words: grammar, questions, answers
 const WORD_ROWS = [
   ["and", "و"], ["or", "یان یا"], ["but", "بەڵام بەس"], ["if", "ئەگەر"], ["then", "پاشان دواتر ئینجا"], ["in", "لە"], ["for", "بۆ"], ["to", "بە"], ["with", "لەگەڵ"],
-  ["this", "ئەم ئەمە"], ["that", "ئەو ئەوە"], ["it", "ئەوەی"], ["all", "هەموو گشت سەرجەم هەمووی هەموویان"], ["every", "هەر"], ["any", "هیچ"], ["other", "تر دیکە دیکەی"], ["only", "تەنها تەنیا"],
+  ["this", "ئەم ئەمە"], ["in this", "لەم"], ["with this", "بەم"], ["that", "ئەو ئەوە"], ["it", "ئەوەی"], ["all", "هەموو گشت سەرجەم هەمووی هەموویان"], ["every", "هەر"], ["any", "هیچ"], ["other", "تر دیکە دیکەی"], ["only", "تەنها تەنیا"],
   ["without", "بەبێ بێ"], ["until", "تا هەتا تاوەکو تاکو"], ["before", "پێش"], ["after", "دوای"], ["now", "ئێستا"], ["always", "هەمیشە"], ["for now", "جارێ"], ["yet", "هێشتا"], ["enough", "بەسە"], ["let", "با"], ["defined", "پێناسە"], ["either", "هیچیان"], ["from now on", "لەمەودوا لەمەودواوە"],
   ["how", "چۆن"], ["what", "چی چییە چیە"], ["why", "بۆچی"], ["where", "کوێ کوێیە کوێدا کوێدایە"], ["when", "کەی"], ["who", "کێ"], ["which", "کام کامە"], ["how many", "چەند"], ["is it", "ئایا"],
   ["please", "تکایە"], ["yes", "بەڵێ ئا"], ["no", "نا نەخێر"], ["ok", "باشە"], ["must", "دەبێت دەبێ ئەبێت ئەبێ پێویستە"], ["must not", "نابێت نابێ"],
@@ -109,7 +109,7 @@ const NOUNS = table([
   ["package", "پاکێج"], ["dependency", "دیپێندێنسی پشتبەستن"], ["branch", "لق"], ["language", "زمان"], ["function", "فەنکشن"], ["system", "سیستەم"], ["part", "بەش"], ["reason", "هۆکار"], ["result", "ئەنجام"],
   ["preview", "پێشبینین"], ["draft", "ڕەشنووس"], ["preference", "هەڵبژاردە پەسەندکراو"], ["price", "نرخ"], ["total", "کۆ"], ["line", "هێڵ دێڕ"], ["word", "وشە"], ["caption", "ناونیشان"], ["sample", "نموونە نموونەیی"], ["skill", "سکیل"],
   ["Kurdish", "کوردی"], ["Sorani", "سۆرانی"], ["English", "ئینگلیزی"], ["Arabic", "عەرەبی"], ["static", "ستاتیک"], ["old", "کۆن"], ["new", "نوێ تازە"], ["main", "سەرەکی"], ["current", "ئێستا"], ["broken", "شکاو تێکچوو"],
-  ["better", "باشتر"], ["faster", "خێراتر"], ["smarter", "زیرەکتر"], ["simpler", "سادەتر"], ["private", "تایبەت"], ["full", "تەواو"], ["something", "شت"], ["architecture", "تەلارسازی ئەرشیتێکچەر"], ["production", "پرۆداکشن"],
+  ["better", "باشتر"], ["faster", "خێراتر"], ["smarter", "زیرەکتر"], ["simpler", "سادەتر"], ["private", "تایبەت"], ["external", "دەرەکی دەرەوەی"], ["full", "تەواو"], ["something", "شت"], ["architecture", "تەلارسازی ئەرشیتێکچەر"], ["production", "پرۆداکشن"],
   ["form", "فۆرم"], ["screen", "سکرین شاشە"], ["service", "خزمەتگوزاری"], ["feature", "تایبەتمەندی"], ["comment", "کۆمێنت سەرنج"], ["key", "کلیل"], ["secret", "نهێنی"], ["idea", "بیرۆکە"], ["question", "پرسیار"], ["answer", "وەڵام"],
   ["work", "کار"], ["way", "ڕێگا ڕێگە"], ["place", "شوێن"], ["row", "ڕیز"], ["header", "هێدەر"], ["menu", "مێنیو"], ["list", "لیست پێڕست"], ["migration", "مایگرەیشن"], ["field", "خانە"], ["green", "سەوز"], ["red", "سوور"], ["blue", "شین"], ["black", "ڕەش"], ["white", "سپی"], ["yellow", "زەرد"], ["fast", "خێرا"], ["small", "بچووک"], ["big", "گەورە"], ["mode", "دۆخ"], ["several", "چەند"], ["restaurant", "چێشتخانە"], ["words", "قسە"], ["addition", "کۆکردنەوە"], ["schema", "سکیما"],
 ])
@@ -180,10 +180,16 @@ const isWord = (t) => /^[\u0620-\u06FF]/.test(t) && !/\.\w/.test(t) && !/^[،؛�
 
 /** "also" is a suffix (ئینتەرنێتیش "the internet too"); without it the word is known. */
 function withoutAlso(t) {
-  if (!isWord(t) || !/ش$/.test(t)) return t
+  if (!isWord(t)) return t
   const known = (w) => { const f = foldSorani(w); return readWord(f, w) != null || readVerb(f) != null }
   if (known(t)) return t
-  return [t.replace(/[یێ]ش$/, ""), t.slice(0, -1)].find((w) => w.length > 1 && w !== t && known(w)) ?? t
+  const strip = (w) => /ش$/.test(w) && !known(w) ? [w.replace(/[یێ]ش$/, ""), w.slice(0, -1)].find((x) => x.length > 1 && x !== w && known(x)) ?? null : null
+  const direct = strip(t)
+  if (direct) return direct
+  // "پوشیشی مەکە": the also-suffix followed by an object clitic (ـیشی، ـیشیان)
+  const m = /^(.*[یێ]?ش)(یان|ی|مان|تان|م|ت)$/.exec(t)
+  if (m) { const base = strip(m[1]) ?? (known(m[1]) ? m[1] : null); if (base) return base + m[2] }
+  return t
 }
 
 /** Known phrases become one already-English token: { en }. */
@@ -214,7 +220,7 @@ function renderClause(tokens, verb) {
     // ("ڕوونی بکەرەوە", "پوشیان مەکە")
     // Folding دەستکارییان collapses the adjacent ی letters. Keep the
     // stem's final ی when the longer stem is in the verb dictionary.
-    const bare = LIGHT.get(f) ?? LIGHT.get(f.replace(/(?<=ی)ان$/, "")) ?? LIGHT.get(f.replace(/(?:یان|ی|م|ت)$/, ""))
+    const bare = LIGHT.get(f) ?? LIGHT.get(f.replace(/(?<=ی)ان$/, "")) ?? LIGHT.get(f.replace(/(?:یش|ش)(?:یان|ی|م|ت)$/, "")) ?? LIGHT.get(f.replace(/(?:یان|ی|م|ت)$/, ""))
     if (bare && !LIGHT.has(f) && !obj) obj = /یان$/.test(f) ? "them" : /ی$/.test(f) ? "it" : null
     // "دەستکاریی هیچ فایلێک مەکە", "گۆڕانکاری لە کۆدەکەدا مەکە": the noun half
     // of "to change" comes first and what is changed stands in between

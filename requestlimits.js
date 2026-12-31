@@ -54,16 +54,31 @@ export function plainNegation(s) {
     .replace(new RegExp(`\\b(${NEG})\\s+(?:to\\s+)?mak(?:e|ing)\\s+(?:any\\s+)?(?:changes?|edits?|modifications?)(\\s+(?:to|in)\\b)?`, "gi"), (_, n, to) => `${n} change${to ? "" : " anything"}`)
     .replace(/\bi (?:do not|don't|dont) want (any\w*(?:\s+(?!to\b)\w+){0,6}?)\s+(?:to be\s+|to get\s+|being\s+)?(changed|modified|edited|touched|deleted|removed|run|installed|sent)\b/gi, (_, what, v) => `do not ${{ changed: "change", modified: "modify", edited: "edit", touched: "touch", deleted: "delete", removed: "remove", run: "run", installed: "install", sent: "send" }[v.toLowerCase()]} ${what}`)
     .replace(/\bno\s+(?:code|file)\s+changes\b/gi, "do not change any file")
+    // "only write the plan for me" asks for a plan, not for the change itself
+    .replace(/\bonly\s+(?:write|make|draft|prepare)\s+(?:(?:me|us|for\s+me|to\s+me)\s+)?(?:a\s+|the\s+)?(?:short\s+|detailed\s+)?plans?\b/gi, "only plan")
+    // "write me a short summary" is delivered in the answer, not on disk
+    .replace(/\bwrite\s+(?:(?:me|us)\s+)?(?:a\s+|an\s+)(?:(?:short|brief|quick|concise|small|detailed|full|one-page)\s+)?summary\b(?!\.[A-Za-z0-9])(?:\s+(?:of|about|for|on)\b)?/gi, "summarize ")
+    .replace(/\bwrite\s+(?:me|us)\s+(?:a\s+|an\s+)(?:(?:short|brief|quick|concise|small|detailed|full)\s+)?(answer|explanation|description|overview|response)\b(?!\.[A-Za-z0-9])(?:\s+(?:of|about|for|on)\b)?/gi, "answer ")
+    .replace(/\bwrite\s+(it|this|that|them)\s+(?:back\s+)?in\s+(Kurdish|Sorani|English|Arabic|Persian|Turkish)\b/gi, "answer $1 in $2")
 }
 
 const clauseAfter = (g, i) => g.slice(i).split(/[,;.!?]|\b(?:but|then)\b|\band\s+(?=(?:do not|don'?t|only|please|show|write|tell|explain|create|fix|add|run|build|make)\b)/i)
 const ANY = String.raw`(?:anything|any\s+(?:\w+\s+)?(?:files?|code|thing|changes?)|(?:the\s+)?files?\s+or\s+\w+)`
 const OPEN_ENDED = /\b(?:else|other than|except|besides|outside|apart from|only in|unless|unrelated)\b/i
+// "do not run IN THIS PROJECT any command": where it happens can stand between the verb and its object
+const LOC_FIRST = /^\s*(?:on|in|inside|within|from|for|to|at|across|throughout|under|over)\s+(?:(?:the|this|that|these|those|my|our|your|any|a|an)\s+)?[\p{L}'’.-]+\s+/iu
+function withoutLocative(s) {
+  let out = String(s ?? ""), n = 0
+  for (let m; n < 2 && (m = LOC_FIRST.exec(out)); n++) out = out.slice(m[0].length)
+  return n ? out : null
+}
 
 const RULES = [
   { id: "no_write", label: "change anything", verb: "change|modify|edit|touch|write|alter|implement|create|do", object: new RegExp(`^\\s*(?:to\\s+)?${ANY}\\b`, "i") },
   { id: "no_source_change", label: "change the existing project files", verb: "change|modify|edit|touch|alter|rewrite", object: /^\s*(?:the\s+|my\s+|this\s+|any\s+|existing\s+)*(?:code\s+project|project(?:'s)?\s+(?:source\s+)?(?:code|files?)|source\s+(?:code|files?)|code(?:base)?|files?\s+project|existing\s+files?|original(?:\s+(?:files?|code|version))?\b|files?\s+(?:the\s+)?original|repository|repo|project)\b/i },
   { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?)\b/i },
+  // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
+  { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
   { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files)\\b`, "i") },
   { id: "offline", label: "use the internet", verb: "search|browse|use|access|connect(?:\\s+to)?|go|touch|create|build|need", object: /^\s*(?:(?:to|in|on)\s+)?(?:the\s+|any\s+)?(?:internet|network|web\b|online\b(?!\s+(?:model|service)))/i },
   { id: "no_export", label: "export or send files out", verb: "export|send|upload|share|zip|archive", object: /^(?!\s*(?:an?\s+)?(?:emails?|messages?|notifications?|requests?|headers?)\b)/i },
@@ -75,8 +90,8 @@ const labelOf = (id) => LIMIT_LABELS[id]
 const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:the\s+|any\s+|\w+\s+)?(?:internet|network)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
-const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted)|(?:online|cloud)\s+ai)\b`
-const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine))\b`
+const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai)\b`
+const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
 const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
 const LOCAL_ONLY = [
   new RegExp(String.raw`\b(?:do not|don'?t|dont|never|avoid|refrain from)\s+(?:to\s+)?(?:(?:please|ever)\s+)?(?:us(?:e|ing)|call(?:ing)?|contact(?:ing)?|send(?:ing)?|switch(?:ing)?|fall(?:ing)?|connect(?:ing)?|rely(?:ing)?|go(?:ing)?)\b[^.!?]{0,60}?\b${ONLINE_MODEL}`, "i"),
@@ -114,7 +129,7 @@ export function conversationModelLimit(texts) {
 const WAIT = /\bwait for (?:my|the user'?s?) (?:approval|permission|ok|go-ahead)\b|\b(?:do not|don'?t|never)\s+(?:start|begin|implement|execute|apply|do)\b[^.!?]{0,60}\b(?:until|before|unless)\b[^.!?]{0,40}\b(?:approv|confirm|agree|say (?:so|yes|go)|permission|tell you|ok\b)|\b(?:ask|check with) me (?:first|before)\b|\bbefore\b[^.!?]{0,60}\bask me\b/i
 const UNTIL = /\buntil i (?:say|tell|approve|confirm|agree)\b/i
 const SPECIFIC = /\b(?:publish|push|deploy|commit|delete|remove|send|export|upload|merge|release)\b/i
-const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?)?plan\b|\bplan only\b/i
+const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?)?plans?\b|\bplan only\b/i
 const CREATES = /\b(?:create|write|build|generate|export|add|make|save|produce|draft)\b/i
 
 const MUTATES = /\b(?:fix|repair|solve|resolve|change|modify|edit|add|create|write|rewrite|refactor|rename|update|improve|delete|remove|build|make|implement|convert|translate|move|replace|install|clean up|put|insert|undo|export|zip|tidy|port|migrate)\b/i
@@ -168,7 +183,10 @@ export function requestLimits(text) {
         if (/\bother\b/i.test(clause) && asksFor(rows.map((x) => x.gloss), r.id === "no_run" ? RUNS : MUTATES)) continue
         // "do not change or delete anything": every verb shares the object
         const v = new RegExp(`^((?:\\w+(?:\\s*,\\s*|\\s+(?:or|and)\\s+))*)(${r.verb})(?:ing)?\\b((?:\\s+(?:or|and)\\s+\\w+)*)([\\s\\S]*)$`, "i").exec(clause.replace(/\b(\w+?)(?:ing)\b/i, (w, s) => (/^(?:chang|writ|creat|us|delet|remov)$/i.test(s) ? `${s}e` : /^runn$/i.test(s) ? "run" : /^(?:modify|edit|touch|alter|implement|execut|export|send|upload|shar|zipp|read|open|install)$/i.test(s) ? s : w)))
-        if (v && r.object.test(v[4])) add(r.id, r.label, source)
+        if (v) {
+          const where = r.object.test(v[4]) ? null : withoutLocative(v[4])
+          if (r.object.test(v[4]) || (where != null && r.object.test(where))) add(r.id, r.label, source)
+        }
       }
     }
     const cloud = TO_CLOUD.test(g) && !rows.some((r) => BUILDS_PRODUCT.test(r.gloss))
