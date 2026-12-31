@@ -115,6 +115,12 @@ the same size class as the English text and 14 of 30 the same intent.
   (keeps `wait_approval`, `no_write` and `no_source_change` like its twin);
   and `buildDecision({ question })` keys distinct Sorani questions apart
   instead of sharing one empty key.
+- **Found by the ninth independent review** (26 reviewer-authored pairs at
+  `1f582d8`, 24/26 first run, parity 25/26, now `tests/test-sorani.mjs` §3j):
+  "online API", "cloud API", "online service", "online endpoint" and "online
+  AI" are `local_model` in both languages and both word orders (`API ی
+  online`); the offline rule no longer claims "online API/AI/service"; and
+  "do not use any online service" is `local_model`, not `no_run`.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

@@ -80,7 +80,7 @@ const RULES = [
   // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
   { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
   { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files|(?:(?:the|my|our|any|your)\\s+)?(?:\\w+\\s+)?(?:folders?|director(?:y|ies)|dirs?))\\b`, "i") },
-  { id: "offline", label: "use the internet", verb: "search|browse|use|access|connect(?:\\s+to)?|go|touch|create|build|need", object: /^\s*(?:(?:to|in|on)\s+)?(?:the\s+|any\s+)?(?:internet|network|web\b|online\b(?!\s+(?:model|service)))/i },
+  { id: "offline", label: "use the internet", verb: "search|browse|use|access|connect(?:\\s+to)?|go|touch|create|build|need", object: /^\s*(?:(?:to|in|on)\s+)?(?:the\s+|any\s+)?(?:internet|network|web\b|online\b(?!\s+(?:models?|services?|apis?|ai|endpoints?|llms?)\b))/i },
   { id: "no_export", label: "export or send files out", verb: "export|send|upload|share|zip|archive", object: /^(?!\s*(?:an?\s+)?(?:emails?|messages?|notifications?|requests?|headers?)\b)/i },
   { id: "no_content_read", label: "read file contents", verb: "read|open", object: /^\s*(?:the\s+|any\s+|their\s+)*(?:(?:file'?s?\s+)?contents?)\b/i },
 ]
@@ -90,7 +90,7 @@ const labelOf = (id) => LIMIT_LABELS[id]
 const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,3}(?:internet|network|net\b|connection|web)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
-const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|api)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
+const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?(?:models?|apis?|services?|endpoints?|llms?)|(?:models?|apis?|services?)\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|apis?|services?|endpoints?|llms?)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
 const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
 const HAS_ONLINE_MODEL = new RegExp(ONLINE_MODEL, "i")
 const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
@@ -196,9 +196,10 @@ export function requestLimits(text) {
         if ((r.id === "no_write" || r.id === "no_run") && UNTIL.test(g)) continue
         // "run npm test and no other command", "fix a.js and touch no other file"
         if (/\bother\b/i.test(clause) && asksFor(rows.map((x) => x.gloss), r.id === "no_run" ? RUNS : MUTATES)) continue
-        // a sentence that rules out online models is about the model, not a zip
         // "do not send requests to a cloud model" is about the model, not a zip
         if (r.id === "no_export" && (HAS_ONLINE_MODEL.test(clause) || (localSentence && HAS_ONLINE_MODEL.test(g)))) continue
+        // "do not use any online service" is about the model, not running a command
+        if (r.id === "no_run" && HAS_ONLINE_MODEL.test(clause)) continue
         // "do not change or delete anything": every verb shares the object;
         // "do not execute it or run any commands": each verb phrase is read
         const matchRule = (cl) => {

@@ -341,6 +341,25 @@ console.log("== 3i. what the eighth independent review found (2026-12-31) ==")
   eq("default decision keys differ for distinct Sorani questions", [new Set(keys).size, keys.includes("")], [3, false])
 }
 
+console.log("== 3j. what the ninth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 4d9a003 before the fixes (a05-review10-unseen.json,
+  // Y01-Y26). First run: 24/26 pairs right, parity 25/26. Y19 (online API)
+  // and the reviewer's online-service / online-AI follow-ups are regressions.
+  const rows = [
+    ["ئۆفلاین بمێنەوە و هیچ API ی ئۆنلاین بەکار مەهێنە.", "Stay offline and do not use any online API.", ["local_model", "offline"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // An online API or service is a model limit, not offline and not no_run.
+  for (const s of ["Do not use any online API.", "Do not call any online API.", "Never use an online API for this work.", "Do not use any cloud API.", "Do not use any online AI.", "Do not use any online service.", "هیچ API ی ئۆنلاین بەکار مەهێنە.", "هیچ API ی ئۆنلاین بانگ مەکە.", "هیچ خزمەتگوزارییەکی ئۆنلاین بەکار مەهێنە."]) {
+    eq(`online API/service is local_model only: ${s.slice(0, 40)}`, limitsOf(s), ["local_model"])
+  }
+  eq("\"Do not run the service.\" still is no_run", limitsOf("Do not run the service."), ["no_run"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {
