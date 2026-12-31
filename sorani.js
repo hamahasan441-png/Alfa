@@ -60,8 +60,12 @@ export function detectRequestLanguage(text) {
 
 // ---- the lexicon ---------------------------------------------------------------
 
-const exact = (rows) => new Map(rows.flatMap(([en, ku]) => ku.split(" ").map((w) => [normalizeSorani(w), en])))
-const table = (rows) => { const m = new Map(); for (const [en, ku] of rows) for (const w of ku.split(" ")) m.set(foldSorani(w.replace(/_/g, "")), en); return m }
+// Built on first use: `forge version` and every English-only run load this file
+// and never look a word up.
+const once = (make) => { let v = null; return () => (v ??= make()) }
+const lazyMap = (entries) => { const at = once(() => new Map(entries())); return { has: (k) => at().has(k), get: (k) => at().get(k) } }
+const exact = (rows) => lazyMap(() => rows.flatMap(([en, ku]) => ku.split(" ").map((w) => [normalizeSorani(w), en])))
+const table = (rows) => lazyMap(() => rows.flatMap(([en, ku]) => ku.split(" ").map((w) => [foldSorani(w.replace(/_/g, "")), en])))
 
 // whole words: grammar, questions, answers
 const WORD_ROWS = [
@@ -86,13 +90,13 @@ const WORDS = table(WORD_ROWS)
 const EXACT = exact(WORD_ROWS)
 
 // several words that mean one thing; matched on the exact spelling, whole words
-const PHRASES = [
+const phrases = once(() => [
   ["بار نەبوو", "fails to load"], ["بار نابێت", "fails to load"], ["کار ناکات", "does not work"], ["کار ناکا", "does not work"], ["کار دەکات", "work"], ["کار دەکا", "work"],
   ["وەک خۆی", "as it is"], ["تا ئێستا", "so far"], ["هەتا ئێستا", "so far"], ["یان نا", "or not"], ["بۆ دەرەوە", "out"], ["لەبیرت بێت", "remember"], ["لەبیرت بێ", "remember"], ["بێ ئەوەی", "without"], ["بەبێ ئەوەی", "without"],
   ["پێ بدەم", "granted"], ["جگە لە", "except"], ["بێجگە لە", "except"], ["هیچی تر", "anything else"], ["هیچی دیکە", "anything else"], ["هیچ شتێکی تر", "anything else"], ["هیچ شتێک", "anything"], ["هیچ شت", "anything"],
   ["لەسەر هێڵ", "online"], ["وشەی نهێنی", "password"], ["وشەی تێپەڕ", "password"], ["پرسم پێ بکە", "ask me"], ["پرسیارم لێ بکە", "ask me"], ["تا خۆم دەڵێم", "until i say so"], ["تا پێت دەڵێم", "until i tell you"], ["هەتا پێت دەڵێم", "until i tell you"],
   ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
-].map(([ku, en]) => [ku.split(" ").map(foldSorani), en]).sort((a, b) => b[0].length - a[0].length)
+].map(([ku, en]) => [ku.split(" ").map(foldSorani), en]).sort((a, b) => b[0].length - a[0].length))
 
 // nouns and adjectives: matched with any of their endings
 const NOUNS = table([
@@ -130,15 +134,15 @@ const VERBS = [
 const CLITIC = "(?:یان|مان|تان|ی|م|ت)?"
 const AGAIN = "(?:ەوە|رەوە|ەرەوە|وە|نەوە|تەوە|ێرەوە|یرەوە)"
 const PERSON = "(?:ە|ەن|ن|یت|ی|م|ین|ات|ێت|یتن|رێت|ریت|رێ|ری|رێن|رین|ت|ێن)?"
-const FINITE = VERBS.flatMap((v) => v.stems.map((st) => ({
+const finite = once(() => VERBS.flatMap((v) => v.stems.map((st) => ({
   v, re: new RegExp(`^${v.pre}(ب|مە|نە${v.pre ? "|" : ""})${CLITIC}${st}${PERSON}(${AGAIN})?$`.replace(/ێ/g, "ی").replace(/ڕ/g, "ر")),
-})))
+}))))
 const NOUN_END = "(?:یەکانی|یەکانت|یەکان|یەکەی|یەکە|ەکانی|ەکانم|ەکانت|ەکان|ەکەی|ەکەم|ەکەت|ەکە|کانی|کان|کەی|کەم|کەت|کە|یەکی|یەک|ەک|ەکی|یکی|یک|انی|انە|ان|یان|یە|ی|م|ت|مان|تان|ە|دا|ەوە|انەی|ن|ەکەدا|ەکەدایە|یەدا|ەدا){0,3}"
 const NOUN_RE = new RegExp(`^${NOUN_END}$`)
 
 /** A finite command form: { en, neg, again } or null. `w` is folded. */
 function readVerb(w) {
-  for (const { v, re } of FINITE) {
+  for (const { v, re } of finite()) {
     const m = re.exec(w)
     if (!m) continue
     const again = Boolean(m[2])
@@ -177,7 +181,7 @@ const isWord = (t) => /^[\u0620-\u06FF]/.test(t) && !/^[،؛؟۔]$/.test(t)
 function joinPhrases(toks) {
   const folded = toks.map((t) => (isWord(t) ? foldSorani(t) : null)), out = []
   for (let i = 0; i < toks.length; i++) {
-    const p = folded[i] && PHRASES.find(([ku]) => ku.every((w, k) => folded[i + k] === w))
+    const p = folded[i] && phrases().find(([ku]) => ku.every((w, k) => folded[i + k] === w))
     if (!p) { out.push(toks[i]); continue }
     // these open a clause; the rules for that read the word itself
     if (p[1] === "without") out.push("بەبێ"); else out.push({ en: p[1] })

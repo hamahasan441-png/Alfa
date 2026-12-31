@@ -123,7 +123,7 @@ console.log("== 5. the orchestrator asks for the whole task ==")
   // a project with a real test, run by name: for a change of this risk the
   // orchestrator asks for a focused test, and takes neither a one-line
   // `node -e` nor a bare `npm test` for one (nor did it before the critic)
-  const files = { "package.json": '{"name":"util","type":"module","scripts":{"test":"node --test"}}\n', "util.test.js": 'import test from "node:test"\nimport assert from "node:assert"\nimport { add } from "./util.js"\ntest("add", () => assert.equal(add(1, 2), 3))\n' }
+  const files = { "package.json": '{"name":"util","type":"module","scripts":{"test":"node --test"}}\n', "util.test.js": 'import test from "node:test"\nimport assert from "node:assert"\nimport { add } from ' + JSON.stringify("./util.js") + '\ntest("add", () => assert.equal(add(1, 2), 3))\n' }
   const RAN = "# pass 1"
   let agentCalls = 0
   const author = (gives) => (k, n, body) => {
