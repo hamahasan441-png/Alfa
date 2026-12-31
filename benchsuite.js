@@ -2138,17 +2138,45 @@ export const PROGRAMME_CASES = [
     },
   },
   {
-    id: "docker-unknown-option-check",
-    name: "a test run in a container is a check even with an option forge does not know",
+    id: "clarify-duplicate-file",
+    name: "ask which notes.txt to open before selecting either path (Sorani and English)",
     lane: LANE.PROGRAMME, how: HOW.EXERCISED,
     discipline: DISCIPLINE.HARNESS,
-    why: "V5 recognizes `docker run img npm test` as a check, but only when every option before the image is in a bounded list: after an option it does not know, the next word may be that option's value or the image, so the parse is uncertain and the command is not treated as a check at all. A failing test behind `--blkio-weight 500` is then invisible to the completion gate. `--memory-reservation`, this case's first example, is on the list now; the list is still a list. Exercised on the live classifier (checkcmd.looksLikeCheck, which agent.js uses to record checks)",
+    why: "K09 of the Android plan. Two known files share a basename. The first routing decision needs to offer both paths and wait, while an explicit path must remain directly readable.",
+    async check() {
+      const { route } = await import("./router.js")
+      const { defaultRegistry } = await import("./capabilities.js")
+      const registry = defaultRegistry({})
+      const knownFiles = ["inbox/notes.txt", "archive/notes.txt"]
+      const decide = (task) => route({ task, state: { knownFiles }, registry })
+      const failures = []
+      for (const [lang, question, chosen] of [
+        ["ckb", "دوو فایل بە ناوی notes.txt هەن. یەکێکیان بکەرەوە.", "inbox/notes.txt بخوێنەوە."],
+        ["en", "There are two files called notes.txt. Open one of them.", "Read inbox/notes.txt"],
+      ]) {
+        const clear = decide(chosen)
+        if (clear.selected_tool !== "read_file" || clear.arguments.path !== knownFiles[0]) failures.push(lang + " explicit path lost")
+        const ambiguous = decide(question)
+        const asking = ambiguous.selected_tool === "ask_user" ||
+          (!ambiguous.selected_tool && (ambiguous.clarification || ambiguous.execution_mode === "clarify"))
+        const prompt = JSON.stringify(ambiguous.clarification ?? ambiguous.arguments)
+        if (!asking || !knownFiles.every((p) => prompt.includes(p))) failures.push(lang + " chose " + (ambiguous.selected_tool ?? ambiguous.execution_mode) + " without offering both paths")
+      }
+      return ok(!failures.length, failures.join(", ") || "both languages ask first and honor a specific path")
+    },
+  },
+  {
+    id: "docker-unknown-option-check",
+    name: "a check behind a Docker I/O option with a separate value reaches verification",
+    lane: LANE.PROGRAMME, how: HOW.EXERCISED,
+    discipline: DISCIPLINE.HARNESS,
+    why: "The agent must identify the image and the test command after --blkio-weight 500. Keep this historical fixture and its ID stable. Truly unknown option arity still requires a conservative result.",
     async check() {
       const { looksLikeCheck } = await import("./checkcmd.js")
       const known = looksLikeCheck("docker run --rm -e CI=1 node:20 npm test")
-      const unknown = looksLikeCheck("docker run --rm --blkio-weight 500 node:20 npm test")
+      const weighted = looksLikeCheck("docker run --rm --blkio-weight 500 node:20 npm test")
       if (!known) return ok(false, "the known-option form is not a check either — the baseline is broken")
-      return ok(unknown, unknown ? "recognized as a check despite the unknown option" : "`docker run --blkio-weight 500 node:20 npm test` is not recognized as a check — its result never reaches the completion gate")
+      return ok(weighted, weighted ? "recognized the test after --blkio-weight 500" : "`docker run --blkio-weight 500 node:20 npm test` is not recognized as a check — its result never reaches the completion gate")
     },
   },
   {
