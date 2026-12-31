@@ -212,11 +212,15 @@
         {
           "path": "proof/ci-races-and-android-workflow.md",
           "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
+        },
+        {
+          "path": "proof/b01-documents.md",
+          "sha256": "b336a98c269d037b60e2191438fca606f55bddbf755926725900509459ad68d2"
         }
       ],
       "status": "BLOCKED",
       "owner": "Codex",
-      "revision": "6234a3e548fbd85691b865983648d8aad08a07b0",
+      "revision": "174f9634b3afd51b1fcca36013990ee31a7f99c4",
       "next": "Use android/README.md to test the debug candidate on private arm64 devices and review dependency provenance.",
       "reason": "No arm64 Android device is attached. Only host and APK checks have run.",
       "reviewer": "",

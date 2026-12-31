@@ -43,4 +43,30 @@ class NotebookTest {
             ui.onNodeWithText(note).assertDoesNotExist()
         }
     }
+
+    @Test fun restoredPromptPreviewsOnlySelectedCopy() {
+        val dir = java.io.File(ui.activity.noBackupFilesDir, "library")
+        val lib = Library(dir)
+        assumeTrue("Requires an empty library", lib.state().entries.isEmpty())
+        ui.activityRule.scenario.close()
+        lib.save("one/a.txt", "first document")
+        lib.save("two/a.txt", "second document")
+        lib.find("a.txt")
+        try {
+            androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { fresh ->
+                awaitText("کام فایل مەبەستتە؟")
+                fresh.recreate()
+                awaitText("two/a.txt")
+                ui.onNodeWithText("two/a.txt").performClick()
+                awaitText("second document")
+                ui.onNodeWithText("first document").assertDoesNotExist()
+                ui.onNodeWithText("جێگرتنەوەی دەق").performClick()
+                ui.onNode(hasSetTextAction()).assertTextContains("second document")
+                org.junit.Assert.assertNull(lib.state().pending)
+            }
+        } finally {
+            lib.state().pending?.let { lib.cancel(it.id) }
+            lib.state().entries.forEach { lib.remove(it) }
+        }
+    }
 }

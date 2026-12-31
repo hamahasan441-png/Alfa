@@ -7,7 +7,21 @@ or discard it with confirmation. Save replaces the previous draft. The
 editor accepts up to 8,000 UTF-16 code units. Unsaved edits can be lost
 when the process stops. Preferences are sandboxed, without app-level encryption.
 
-No model is installed or invoked. No agent, file picker, project access or
+The files panel requests local documents through Android's system picker.
+Import previews UTF-8 text up to the editor limit. Confirm to replace the
+editor contents, then save separately to persist the draft. Export writes
+a TXT snapshot to the selected destination outside the sandbox. A provider
+may handle files differently, so use a trusted local location. The app
+requests local-only selection and retains no persistent URI grants.
+
+Save up to 32 named copies in private no-backup storage. Relative names
+(up to 150 UTF-8 bytes) are labels such as work/notes.txt. Existing labels
+cannot be overwritten. Delete a copy explicitly to reuse its name.
+Open notes.txt to see matching paths or ./notes.txt for the root copy.
+An unanswered selection survives relaunch. Cancelling leaves the draft
+alone. Deleting a draft does not delete copies or exports.
+
+No model is installed or invoked. No agent, project access or
 provider configuration runs inside this APK. Existing CLI providers are separate.
 Do not enter keys or sensitive material in the draft.
 
@@ -56,6 +70,12 @@ adb shell getconf PAGE_SIZE
 
 Check the connected test report for skips. The Compose test covers recreation,
 explicit save, fresh activity, cancelled deletion and confirmed deletion.
+The library test needs an empty library and exercises a restored choice
+and preview. Manually import a Sorani TXT file, cancel and repeat with
+confirmation. Export and verify exact UTF-8 content. Check invalid UTF-8,
+oversize input and picker cancellation preserve the draft. Save two copies
+with matching basenames, request that name and force-stop during the prompt.
+Reopen, select the second path and verify the preview before replacing.
 Separately install the exact candidate from above on a dedicated test device.
 Start offline, type Sorani and a mixed-script filename, rotate before saving,
 save, force-stop and relaunch. Check the exact text. Confirm cancellation

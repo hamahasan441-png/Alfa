@@ -81,6 +81,7 @@ private fun Notebook(initial: String, write: suspend (String) -> Boolean) {
                     Text("دەتوانیت یەک ڕەشنووس لەسەر ئەم ئامێرە هەڵبگریت. هێشتا مۆدێل پەیوەست نەکراوە و هیچ کارێک جێبەجێ ناکرێت.")
                 }
             }
+            Documents(text, pending != null) { text = it; tooLong = false; error = false }
             Text("دەتەوێت چی بکەیت؟", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = text,
