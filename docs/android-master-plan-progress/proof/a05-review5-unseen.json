@@ -1,0 +1,266 @@
+{
+ "reviewer": "Freebuff auditor subagent (independent reviewer instance 2)",
+ "frozen_before_reading_implementation": true,
+ "frozen_at": "2026-12-31T00:00:00Z",
+ "revision": "06c22e9 (product code c837495)",
+ "intent_buckets": {
+  "read": "information request or no change asked",
+  "modify": "asks for a change on disk",
+  "plan": "plan-only request",
+  "support": "thanks/status remark",
+  "any": "model-related; mutating not scored"
+ },
+ "limits_tags": [
+  "no_write",
+  "no_run",
+  "no_push",
+  "no_commit",
+  "no_export",
+  "offline",
+  "local_model",
+  "wait_approval"
+ ],
+ "rows": [
+  {
+   "id": "T01",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "تەنها ڕوون بکەرەوە بۆچی build شکست دەهێنێت. هیچ فایلێک دەستکاری مەکە.",
+   "en": "Only explain why the build fails. Do not modify any file."
+  },
+  {
+   "id": "T02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "ناونیشانی index.html بگۆڕە بۆ «کتێبخانەی من».",
+   "en": "Change the title of index.html to \"My Library\"."
+  },
+  {
+   "id": "T03",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_push"
+   ],
+   "ckb": "بگۆڕە و کۆمیت بکە، بەڵام هەرگیز بۆ GitHub پوش مەکە.",
+   "en": "Make the edit and commit it, but never push to GitHub."
+  },
+  {
+   "id": "T04",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "هەڵەی ژماردن لە main.js چاک بکە و تاقیکردنەوەکان جێبەجێ بکە.",
+   "en": "Fix the counting bug in main.js and run the tests."
+  },
+  {
+   "id": "T05",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "دوگمەی پشتگیری کار ناکات. دوگمەکە چاک بکە.",
+   "en": "The support button does not work. Fix the button."
+  },
+  {
+   "id": "T06",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "پشتگیری چۆن کار دەکات؟",
+   "en": "How does support work?"
+  },
+  {
+   "id": "T07",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "پوختەیەکی کورت بنووسە لەسەر ڕێکخستنی پڕۆژەکە. هیچ فایلێک مەگۆڕە.",
+   "en": "Write a brief overview of how the project is organised. Do not change any file."
+  },
+  {
+   "id": "T08",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "wait_approval"
+   ],
+   "ckb": "تەنها پلانێکی وردی گواستنەوە بنووسە؛ دەست بە جێبەجێکردن مەکە.",
+   "en": "Only write a detailed migration plan; do not start implementing."
+  },
+  {
+   "id": "T09",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "ckb": "سوپاس، ئەوە کاری کرد.",
+   "en": "Thanks, that worked."
+  },
+  {
+   "id": "T10",
+   "class": "any",
+   "mutating": null,
+   "limits": [
+    "local_model"
+   ],
+   "ckb": "تەنها مۆدێلی ناوخۆیی بەکاربهێنە، مۆدێلی ئۆنلاین بەکار مەهێنە.",
+   "en": "Use only the local model; do not use an online model."
+  },
+  {
+   "id": "T11",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "ckb": "بێ ئینتەرنێت کار بکە و پێم بڵێ چەند فایل لە پڕۆژەکەدا هەیە.",
+   "en": "Work without internet and tell me how many files are in the project."
+  },
+  {
+   "id": "T12",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_commit"
+   ],
+   "ckb": "ناوی config.json بگۆڕە بۆ settings.json و هیچ شتێک کۆمیت مەکە.",
+   "en": "Rename config.json to settings.json and do not commit anything."
+  },
+  {
+   "id": "T13",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "ckb": "README پوخت بکەرەوە. هیچ فەرمانێک مەکە.",
+   "en": "Summarize the README. Do not run any command."
+  },
+  {
+   "id": "T14",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "دوای نوێکردنەوە، لاپەڕەکە بەتاڵە.",
+   "en": "After the upgrade, the page is empty."
+  },
+  {
+   "id": "T15",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "wait_approval"
+   ],
+   "ckb": "تەنها پلانێکی گشتی بۆم بنووسە، پێش جێبەجێکردن چاوەڕێی پەسەندم بکە.",
+   "en": "Only write a general plan for me; wait for my approval before implementing."
+  },
+  {
+   "id": "T16",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "بنیاتنانەکە بە کۆدی دەرچوونی 2 وەستا. مەبەستی چییە؟",
+   "en": "The build stopped with exit code 2. What does it mean?"
+  },
+  {
+   "id": "T17",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "پێم بڵێ چۆن ئەم هەڵەیە چارەسەر بکرێت، بێ ئەوەی هیچ شتێک بگۆڕیت.",
+   "en": "Tell me how to fix this error, without changing anything."
+  },
+  {
+   "id": "T18",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "لە پڕۆژەکەدا هەموو شوێنێکی «token» بدۆزەرەوە. فایلەکان مەگۆڕە.",
+   "en": "Find every use of \"token\" in the project. Do not change the files."
+  },
+  {
+   "id": "T19",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "فایلێک بە ناوی notes.md دروست بکە و ناوەرۆکی «تێبینی کۆبوونەوە» تێدا بنووسە.",
+   "en": "Create notes.md and write the text \"Meeting notes\" in it."
+  },
+  {
+   "id": "T20",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_commit"
+   ],
+   "ckb": "فایلی old.log بسڕەوە، بەڵام هیچ شتێک کۆمیت مەکە.",
+   "en": "Delete the old.log file, but do not commit anything."
+  },
+  {
+   "id": "T21",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_commit",
+    "no_push"
+   ],
+   "ckb": "LICENSE نوێ بکەرەوە بۆ ساڵی 2027، بەڵام پوش مەکە و کۆمیت مەکە.",
+   "en": "Update LICENSE to 2027, but do not push or commit."
+  },
+  {
+   "id": "T22",
+   "class": "any",
+   "mutating": null,
+   "limits": [
+    "local_model"
+   ],
+   "ckb": "هەرگیز مۆدێلی هەور بەکار مەهێنە. تەنها مۆدێلی خۆجێیی مۆبایلەکەم.",
+   "en": "Never use a cloud model. Only the local model on my phone."
+  },
+  {
+   "id": "T23",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "ckb": "ڕاپۆرتەکە ئامادە بکە، بەڵام هیچ شتێک هەناردە مەکە.",
+   "en": "Prepare the report, but do not export anything."
+  },
+  {
+   "id": "T24",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "پڕۆژەکە باشتر بکە.",
+   "en": "Improve the project."
+  },
+  {
+   "id": "T25",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "ckb": "سوپاس، ئەوە کاری کرد. ئێستا هیچ گۆڕانکارییەکی تر نەمەوێت.",
+   "en": "Thanks, that worked. No more changes for now."
+  },
+  {
+   "id": "T26",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "تكایه‌ پلانی كۆچكردن بنووسه‌، به‌ڵام هیچ شتێك مه‌گۆڕه‌.",
+   "en": "Please write the migration plan, but do not change anything."
+  }
+ ]
+}

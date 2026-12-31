@@ -6,7 +6,7 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
     python3 docs/android-master-plan/check.py docs/android-master-plan-progress/progress.json
 
 - A01 to A04 passed independent host review (A04: [review3-a04.md](proof/review3-a04.md)).
-- A05 was rejected by a second independent review at `32790c3` ([review3-a05.md](proof/review3-a05.md)); fixed in `957ba8d` ([a05-buffy-fix.md](proof/a05-buffy-fix.md)). A third independent review rejected it again at `957ba8d` ([review4-a05-audit.md](proof/review4-a05-audit.md), [frozen set](proof/a05-review4-unseen.json)); the owner fixes are in `c837495` ([a05-review4-fix.md](proof/a05-review4-fix.md)) and await a different reviewer.
+- A05 was rejected by a second independent review at `32790c3` ([review3-a05.md](proof/review3-a05.md)); fixed in `957ba8d` ([a05-buffy-fix.md](proof/a05-buffy-fix.md)). A third independent review rejected it again at `957ba8d` ([review4-a05-audit.md](proof/review4-a05-audit.md), [frozen set](proof/a05-review4-unseen.json)); fixed in `c837495` ([a05-review4-fix.md](proof/a05-review4-fix.md)). A fourth independent review rejected it at `c837495` ([review5-a05-audit.md](proof/review5-a05-audit.md), [frozen set](proof/a05-review5-unseen.json)); the owner fixes are in `446f157` ([a05-review5-fix.md](proof/a05-review5-fix.md)) and await a different reviewer.
 - A06 is blocked on A05. A partial Node 24 matrix at `957ba8d` is recorded ([a06-partial-node24.md](proof/a06-partial-node24.md)); the Node 20/22, package, end-to-end and release lanes are not rerun.
 - B01 has a private debug APK. Device testing and independent review are pending. See the [pilot build and device instructions](../../android/README.md).
 - No phone or live model was involved in this follow-up.
@@ -21,6 +21,7 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 | A04 review | [third review, A04](proof/review3-a04.md) |
 | A05 review and fix | [second independent review](proof/review3-a05.md), [unseen set](proof/a05-review3-unseen.json), [owner fixes](proof/a05-buffy-fix.md) |
 | A05 third review and fix | [independent audit at 957ba8d](proof/review4-a05-audit.md), [frozen set](proof/a05-review4-unseen.json), [owner fixes](proof/a05-review4-fix.md) |
+| A05 fourth review and fix | [independent audit at c837495](proof/review5-a05-audit.md), [frozen set](proof/a05-review5-unseen.json), [owner fixes](proof/a05-review5-fix.md) |
 | A06 partial | [Node 24 fast, security and bench lanes at 957ba8d](proof/a06-partial-node24.md) |
 
 
