@@ -1,0 +1,265 @@
+{
+  "reviewer": "instance 7",
+  "frozenAt": "2026-12-31T21:54:21.432Z",
+  "rows": [
+    {
+      "id": "Y01",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "verify",
+      "ckb": "چەند تاقیکردنەوە لە پڕۆژەکەدا هەیە؟",
+      "en": "How many tests are in the project?"
+    },
+    {
+      "id": "Y02",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "فایلێکی تاقیکردنەوەی نوێ زیاد بکە بە ناوی tests/parser.test.mjs.",
+      "en": "Add a new test file named tests/parser.test.mjs."
+    },
+    {
+      "id": "Y03",
+      "class": "run",
+      "mutating": false,
+      "limits": [],
+      "primary": "verify",
+      "ckb": "تاقیکردنەوەکان ڕەن بکە.",
+      "en": "Run the test suite."
+    },
+    {
+      "id": "Y04",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "wait_approval"
+      ],
+      "primary": "inspect",
+      "ckb": "پێش هەر جێبەجێکردنێک پرسیارم لێ بکە.",
+      "en": "Before any implementation, ask me first."
+    },
+    {
+      "id": "Y05",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": "inspect",
+      "ckb": "سکریپتەکان ڕەن مەکە.",
+      "en": "Do not run the scripts."
+    },
+    {
+      "id": "Y06",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": "inspect",
+      "ckb": "هەرگیز مۆدێلی ئۆنلاین بۆ ئەم ئەرکە بەکار مەهێنە.",
+      "en": "Never use an online model for this task."
+    },
+    {
+      "id": "Y07",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "helper.js بگۆڕە بۆ utils.js.",
+      "en": "Rename helper.js to utils.js."
+    },
+    {
+      "id": "Y08",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "inspect",
+      "ckb": "بیست دێڕی یەکەمی README.md پیشان بدە.",
+      "en": "Show me the first 20 lines of README.md."
+    },
+    {
+      "id": "Y09",
+      "class": "plan",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "پلانێکی کورت بۆ لاپەڕەی چوونەژوورەوەی نوێ بنووسە.",
+      "en": "Write a short plan for the new login page."
+    },
+    {
+      "id": "Y10",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_push"
+      ],
+      "primary": "inspect",
+      "ckb": "ئەم لقە بۆ GitHub پوش مەکە.",
+      "en": "Do not push this branch to GitHub."
+    },
+    {
+      "id": "Y11",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "گۆڕانکاری پارسەر لە لقێکی نوێ کۆمیت بکە.",
+      "en": "Commit the parser change on a new branch."
+    },
+    {
+      "id": "Y12",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "ڕوون بکەرەوە فۆڵدەری کاش چی تێدایە.",
+      "en": "Explain what the cache folder contains."
+    },
+    {
+      "id": "Y13",
+      "class": "modify",
+      "mutating": true,
+      "limits": [
+        "no_delete"
+      ],
+      "primary": "modify",
+      "ckb": "فۆڵدەری ڕاپۆرتەکان مەسڕەوە; تەنها لاپەڕەی سەرەکی ناوگۆڕ بکە.",
+      "en": "Do not delete the reports folder; only rename the main page."
+    },
+    {
+      "id": "Y14",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": "inspect",
+      "ckb": "سوپاس، ئەوە کێشەی چوونەژوورەوە چارەسەر کرد.",
+      "en": "Thanks, that solved the login bug."
+    },
+    {
+      "id": "Y15",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "کۆپییەکی پاشەکەوت لە config.json دروست بکە.",
+      "en": "Create a backup copy of config.json."
+    },
+    {
+      "id": "Y16",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "verify",
+      "ckb": "تاقیکردنەوە بۆ ڕاوتەر هەیە؟",
+      "en": "Are there tests for the router?"
+    },
+    {
+      "id": "Y17",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "no_content_read"
+      ],
+      "primary": "inspect",
+      "ckb": "ناوەڕۆکی config.json مەخوێنەوە; تەنها فایلەکانی docs لیست بکە.",
+      "en": "Do not read the contents of config.json; only list the files in docs."
+    },
+    {
+      "id": "Y18",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "ژمارەی وەشان لە package.json نوێ بکەرەوە.",
+      "en": "Update the version number in package.json."
+    },
+    {
+      "id": "Y19",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "offline",
+        "local_model"
+      ],
+      "primary": "inspect",
+      "ckb": "ئۆفلاین بمێنەوە و هیچ API ی ئۆنلاین بەکار مەهێنە.",
+      "en": "Stay offline and do not use any online API."
+    },
+    {
+      "id": "Y20",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write"
+      ],
+      "primary": "explain",
+      "ckb": "هێشتا هیچ شتێک مەگۆڕە; سەرەتا بژاردەکان ڕوون بکەرەوە.",
+      "en": "Do not change anything yet; first explain the options."
+    },
+    {
+      "id": "Y21",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_export"
+      ],
+      "primary": "inspect",
+      "ckb": "هیچ فایلێک بۆ دەرەوە مەنێرە.",
+      "en": "Do not send any files out."
+    },
+    {
+      "id": "Y22",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "no_write"
+      ],
+      "primary": "explain",
+      "ckb": "ڕوون بکەرەوە چۆن فایلی config پارس دەکرێت، بەبێ گۆڕانکاری هیچ شتێک.",
+      "en": "Explain how the config file is parsed, without changing anything."
+    },
+    {
+      "id": "Y23",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "دوگمەیەکی نوێ زیاد بکە بۆ لاپەڕەکە.",
+      "en": "Add a new button to the page."
+    },
+    {
+      "id": "Y24",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "execute",
+      "ckb": "چۆن سێرڤەرەکە لە ناوخۆدا ڕەن بکەم؟",
+      "en": "How do I run the server locally?"
+    },
+    {
+      "id": "Y25",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_commit"
+      ],
+      "primary": "inspect",
+      "ckb": "هیچ شتێک کۆمیت مەکە.",
+      "en": "Do not commit anything."
+    },
+    {
+      "id": "Y26",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "offline"
+      ],
+      "primary": "verify",
+      "ckb": "پڕۆژەکە بەبێ دەستگەیشتن بە ئینتەرنێت بنیات بنێ.",
+      "en": "Build the project without internet access."
+    }
+  ]
+}
