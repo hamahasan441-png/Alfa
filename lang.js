@@ -94,7 +94,9 @@ export function rsSymbols(src) {
 
 function jsImports(src) {
   const out = []
-  const re = /^\s*import\s+(?:.*?\s+from\s+)?["']([^"']+)["']|require\(["']([^"']+)["']\)/gm
+  // also: names spread over lines, `export … from`, and a dynamic import() of a path —
+  // a file reached only that way had no importers, so no test covered it
+  const re = /^\s*(?:import|export)\s+(?:[\w$*{}\s,]{1,2000}?\bfrom\s+)?["']([^"']+)["']|\b(?:require|import)\(\s*["']([^"']+)["']\s*\)/gm
   let m
   while ((m = re.exec(src))) out.push(m[1] || m[2])
   return uniq(out, MAX_IMPORTS_PER_FILE)

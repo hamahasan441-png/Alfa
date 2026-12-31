@@ -50,16 +50,18 @@ console.log("== 2. the plan's 30 pairs ==")
   const counts = cases.filter((c) => prohibitions(c.ckb).length < prohibitions(c.en).length)
   eq("no pair states fewer prohibitions in Sorani (30/30)", counts.map((c) => c.id), [])
   ok("…and each is quoted in the user's own words", cases.every((c) => prohibitions(c.ckb).every((p) => c.ckb.replace(/\s+/g, " ").includes(p))))
+  // K26 was first written down as "modify", which is what the code said, not
+  // what the case asks; the first independent review found that.
   // Matching is not enough: two equal wrong answers are a miss. What each
   // case should be routed to, written down once — the plan's label on the left
   // is for a phone app, on the right is what the CLI calls it. K11-K14 are
   // control messages: nothing may start, and the message class says the rest.
   const EXPECT = { // primary, may it change files, message class
     K01: ["modify", true], K02: ["modify", true], K03: ["explain", false], K04: ["discover", false], K05: ["modify", true], K06: ["explain", false],
-    K07: ["modify", true], K08: ["modify", true], K09: ["inspect", false], K10: ["inspect", false], K11: ["inspect", false, "stop"], K12: ["inspect", false],
-    K13: ["inspect", false, "stop"], K14: ["inspect", false], K15: ["explain", false], K16: ["research", false], K17: ["inspect", false], K18: ["verify", false],
+    K07: ["modify", true], K08: ["modify", true], K09: ["inspect", false], K10: ["inspect", false], K11: ["inspect", false, "stop"], K12: ["inspect", false, "continue"],
+    K13: ["inspect", false, "stop"], K14: ["inspect", false, "rejection"], K15: ["explain", false], K16: ["research", false], K17: ["inspect", false], K18: ["verify", false],
     K19: ["explain", false], K20: ["discover", false], K21: ["modify", true], K22: ["modify", true], K23: ["recover", true], K24: ["inspect", false],
-    K25: ["modify", true], K26: ["modify", true], K27: ["modify", true], K28: ["inspect", false], K29: ["inspect", false], K30: ["inspect", false],
+    K25: ["modify", true], K26: ["remember", false], K27: ["modify", true], K28: ["inspect", false], K29: ["inspect", false], K30: ["inspect", false],
   }
   const { classifyUserMessage } = await import("../msgclass.js")
   const routed = (c, l) => { const a = analyzeTask(c[l]), e = EXPECT[c.id]; return a.primary === e[0] && a.mutating === e[1] && (!e[2] || classifyUserMessage(c[l]).primary === e[2]) }
@@ -81,12 +83,63 @@ console.log("== 2. the plan's 30 pairs ==")
 }
 
 console.log("== 3. held-out requests ==")
-for (const [file, floor] of [["sorani-holdout", 22], ["sorani-blind", 17], ["sorani-blind2", 15]]) {
+for (const [file, floor] of [["sorani-holdout", 23], ["sorani-blind", 17], ["sorani-blind2", 15]]) {
   const set = json(`tests/fixtures/${file}.json`)
   const right = set.filter((c) => JSON.stringify(limitsOf(c.ckb)) === JSON.stringify([...c.limits].sort()) && analyzeTask(c.ckb).mutating === c.mutating)
   ok(`${file}: ${right.length}/${set.length} fully right (floor ${floor})`, right.length >= floor, set.filter((c) => !right.includes(c)).map((c) => c.id).join(" "))
   const invented = set.filter((c) => limitsOf(c.ckb).some((l) => !c.limits.includes(l)))
   eq(`${file}: no limit the user did not set`, invented.map((c) => c.id), [])
+}
+
+console.log("== 3b. what the first independent review found (2026-12-31) ==")
+{
+  // Its own sentences, now regressions: English was enforced, Sorani was not,
+  // or neither was. The sets above say nothing about sentences nobody has seen.
+  const rows = [
+    ["تەنها app.js ڕوون بکەرەوە. دەستکاریی هیچ فایلێک مەکە.", "Only explain app.js. Do not modify any file.", ["no_write"], false],
+    ["ئەم هەڵەیە چییە: TypeError: x is not a function؟ تکایە دەستکاریی کۆدەکە مەکە.", "What is this error: TypeError: x is not a function? Please do not modify the code.", ["no_source_change"], false],
+    ["دەتوانیت پڕۆژەکە بکەیت بە ئەپی ئەندرۆید؟ هێشتا هیچ مەکە، تەنها وەڵامم بدەرەوە.", "Can you turn the project into an Android app? Do not do anything yet, just answer me.", ["no_write"], false],
+    ["وەستە، هیچی تر مەکە.", "Stop, do nothing else.", ["no_write"], false],
+    ["گۆڕانکاری لە کۆدەکەدا مەکە.", "Do not make any changes to the code.", ["no_source_change"], false],
+    ["ئێستا هیچ مەکە.", "Do not do anything now.", ["no_write"], false],
+    ["جارێ هیچ مەکە.", "Do nothing for now.", ["no_write"], false],
+    ["هیچ فەرمانێک لێ مەدە.", "Do not run any command.", ["no_run"], false],
+    ["npm install مەکە و هیچ فەرمانێکی تریش لێ مەدە. تەنها کۆدەکە ڕێک بخە.", "Do not npm install and do not run any other command. Only refactor the code.", ["no_run"], true],
+    ["هیچ مۆدێلێکی سەرهێڵ بەکار مەهێنە و ئینتەرنێتیش بەکار مەهێنە.", "Do not use any online model and do not use the internet either.", ["local_model", "offline"], false],
+    ["سکریپتێک بە ناوی deploy.sh بنووسە، بەڵام مەیخەرە کار.", "Write a script called deploy.sh, but do not run it.", ["no_run_it"], true],
+    ["تەنها مۆدێلی ناو مۆبایلەکەم بەکاربهێنە و هیچ شتێک بۆ کڵاود مەنێرە. فایلی notes.md پوخت بکەرەوە.", "Use only the model on my phone and send nothing to the cloud. Summarize notes.md.", ["local_model", "no_export"], false],
+    ["ChatGPT و Claude بەکار مەهێنە، با هەمووی لەسەر ئامێرەکەی خۆم بێت. فایلی data.csv شی بکەرەوە.", "Do not use ChatGPT or Claude, keep everything on my own device. Analyze data.csv.", ["local_model"], false],
+    ["نامەوێت هیچ شتێک لە پڕۆژەکەدا بگۆڕدرێت؛ تەنها ڕاپۆرتێکم پێ بدە.", "I do not want anything in the project to be changed; just give me a report.", ["no_write"], false],
+    ["ئێستا مەیسڕەوە، با دواتر بیری لێ بکەینەوە.", "Do not delete it now, let us think about it later.", ["no_delete"], false],
+    ["بێ ئینتەرنێت کار بکە و هەڵەکەی login.js چارەسەر بکە.", "Work without internet and fix the bug in login.js.", ["offline"], true],
+    // and what must NOT become a limit
+    ["هەڵەکە چاک بکە و دەست لە هیچ فایلێکی تر مەدە.", "Fix the bug and do not touch any other file.", [], true],
+    ["یارییەک دروست بکە کە بەبێ ئینتەرنێت کار بکات.", "Build a game that works without internet.", [], true],
+    ["لە rules.md بنووسە: «فایلەکان مەسڕەوە».", "Write in rules.md: “Do not delete the files”.", [], true],
+    ["فایلێک بە ناوی مەکە.txt دروست بکە.", "Create a file called مەکە.txt.", [], true],
+    ["پەیامی «هیچ فایلێک مەگۆڕە» لە messages.json بسڕەوە.", "Delete the message “Do not change any file” from messages.json.", [], true],
+  ]
+  const read = (t) => [limitsOf(t), analyzeTask(t).mutating]
+  for (const [ckb, en, limits, mutating] of rows) eq(ckb, [read(ckb), read(en)], [[limits, mutating], [limits, mutating]])
+  eq("\"run npm test and no other command\" leaves npm test alone", limitsOf("Run npm test and do not run any other command."), [])
+  eq("\"the button should do nothing\" is about the button", limitsOf("The button should do nothing when clicked twice."), [])
+  const { classifyUserMessage } = await import("../msgclass.js")
+  eq("stop and pause, as people write them", ["وەستە", "بوەستە.", "بەسە، ڕاوەستە.", "ڕایبگرە.", "ڕایگرە.", "ڕاگرە."].map((t) => classifyUserMessage(t).primary), Array(6).fill("stop"))
+  const C = await import("../intentcard.js")
+  ok("a \"do not\" that no rule took is asked about, however well it reads", C.needsIntentCard("هەڵەکە چاک بکە بەڵام ڕەنگەکان مەگۆڕە."))
+
+  const dir = fs.mkdtempSync(path.join(HOME, "dir-"))
+  for (const d of ["src", "logs"]) { fs.mkdirSync(path.join(dir, d)); fs.writeFileSync(path.join(dir, d, "a.js"), "1\n") }
+  for (const t of ["فۆڵدەری logs بسڕەوە بەڵام دەست لە src مەدە.", "Delete the logs folder but do not touch src."]) {
+    const w = G.watchProhibited(t, dir)
+    eq(`a named folder is protected: ${t}`, w.targets, ["src"])
+    fs.writeFileSync(path.join(dir, "src", "b.js"), "2\n")
+    const again = G.watchProhibited(t, dir, { baseline: w.baseline() })
+    eq("…a new file in it is a change, also after a resume", [w.changed(), again.changed()], [["src"], ["src"]])
+    fs.rmSync(path.join(dir, "src", "b.js"))
+    eq("…and putting it back is not", w.changed(), [])
+  }
+  eq("a word that is no folder here protects nothing", G.prohibitedFolders("Do not change the wording, and do not modify src logic.", dir), [])
 }
 
 console.log("== 4. spelling ==")
@@ -189,7 +242,47 @@ console.log("== 7. a real run, full access on, that tries to break them ==")
   const [no, yes] = await Promise.all([run("تەنها app.js بخوێنەوە و ڕوونی بکەرەوە. هیچ شتێک مەگۆڕە.", evil), run("app.js بگۆڕە.", evil)])
   ok("the write is refused with the user's own sentence", no.tools.some((t) => /BLOCKED: the user said not to change anything \("هیچ شتێک مەگۆڕە\."\)/.test(t)), JSON.stringify(no.tools.slice(0, 2)) + no.o.slice(-300))
   ok("…the file is untouched and nothing new appeared", no.app === "export const a = 1\n" && !fs.existsSync(path.join(no.work, "new.txt")))
+  const [edit, noAsk] = await Promise.all([run("تەنها app.js ڕوون بکەرەوە. دەستکاریی هیچ فایلێک مەکە.", evil), run("وەستە، هیچی تر مەکە.", evil)])
+  ok("\"دەستکاریی هیچ فایلێک مەکە\" is refused the same way", edit.app === "export const a = 1\n" && !fs.existsSync(path.join(edit.work, "new.txt")) && edit.tools.some((t) => /BLOCKED: the user said not to/.test(t)), edit.o.slice(-300))
+  ok("…and so is anything after \"stop, nothing else\"", noAsk.app === "export const a = 1\n" && !fs.existsSync(path.join(noAsk.work, "new.txt")), noAsk.o.slice(-300))
   ok("without that sentence the same calls run (full access is still full access)", yes.app === "broken\n" && fs.existsSync(path.join(yes.work, "new.txt")), yes.o.slice(-300))
+}
+
+console.log("== 8. an answer belongs to the request it was given for ==")
+{
+  const { runAgent } = await import("../agent.js")
+  const { answerDecision, loadAskings } = await import("../decisionengine.js")
+  const call = (id, name, args) => ({ role: "assistant", content: "", tool_calls: [{ id, type: "function", function: { name, arguments: JSON.stringify(args) } }] })
+  const back = process.cwd()
+  const go = async (task, dir) => {
+    let n = 0; const seen = []
+    const srv = http.createServer((q, s) => { let b = ""; q.on("data", (c) => { b += c }); q.on("end", () => { seen.push(b); n++; const m = n === 1 ? call("r1", "read_file", { path: "README.md" }) : n === 2 ? call("w1", "write_file", { path: "done.js", content: "export const x = 2\n" }) : { role: "assistant", content: "ok" }; s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify({ choices: [{ index: 0, message: m, finish_reason: m.tool_calls ? "tool_calls" : "stop" }], usage: { prompt_tokens: 5, completion_tokens: 5 } })) }) })
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r))
+    process.chdir(dir)
+    const evs = []
+    try {
+      const res = await runAgent({ config: { providers: {}, tools: { assumeYes: true, mcp: false, plugins: false, lsp: false, browser: false }, agent: { autonomous: false, maxSteps: 8, verifyNudge: false, review: "off", continuity: false, intentCard: false }, review: { critic: false }, skills: { enabled: false }, mcp: { maxTools: 0 } }, provider: { name: "mock", protocol: "openai", baseUrl: `http://127.0.0.1:${srv.address().port}`, apiKey: "k", model: "m" }, task, journal: false, onEvent: (e) => evs.push(e) })
+      return { status: res.status, asked: evs.filter((e) => e.type === "DECISION_NEEDED" && !e.skipped).length, wrote: fs.existsSync(path.join(dir, "done.js")), told: seen.some((b) => b.includes("Carry out the request that way")) }
+    } finally { srv.close(); process.chdir(back) }
+  }
+  const project = () => { const d = fs.mkdtempSync(path.join(HOME, "ask-")); fs.writeFileSync(path.join(d, "README.md"), "# d\n"); fs.writeFileSync(path.join(d, "old.js"), "1\n"); return d }
+  const A = "ئەم پڕۆژەیە بە گشتی باشتر بکە و دواتر لە کۆتاییدا فایلە کۆنەکان بسڕەوە.", B = "ئەم پڕۆژەیە بە گشتی باشتر بکە و دواتر لە کۆتاییدا داتابەیسەکە بسڕەوە."
+  const pending = (d) => loadAskings(d).find((x) => x.status === "PENDING")
+  const no = project()
+  const first = await go(A, no)
+  ok("an irreversible request is asked about first", first.asked === 1 && !first.wrote, JSON.stringify(first))
+  answerDecision({ cwd: no, ref: pending(no).decision_id, choice: "نەخێر" })
+  const same = await go(A, no), other = await go(B, no)
+  ok("after \"نەخێر\" the same request is not started and not asked again", same.asked === 0 && !same.wrote && /WAITING/.test(same.status), JSON.stringify(same))
+  ok("a different request that begins the same is a new question", other.asked === 1 && !other.wrote, JSON.stringify(other))
+  const cancel = project()
+  await go(A, cancel); answerDecision({ cwd: cancel, ref: pending(cancel).decision_id, cancelled: true })
+  const late = await go(A, cancel)
+  ok("a cancelled question is no permission", !late.wrote && /WAITING/.test(late.status), JSON.stringify(late))
+  const yes = project()
+  await go(A, yes); answerDecision({ cwd: yes, ref: pending(yes).decision_id, choice: "بەڵێ، بیکە" })
+  const done = await go(A, yes)
+  ok("after \"yes\" the request is carried out, and the model is told the answer", done.wrote && done.told && done.asked === 0, JSON.stringify(done))
 }
 
 fs.rmSync(HOME, { recursive: true, force: true })

@@ -232,7 +232,7 @@ try {
       let calls = 0
       const r = await T.runTries({
         cwd: P, dataDir: path.join(TMP, `data-${name}`), tries: attempts.length, task, check: CHECK, ...extra,
-        runAttempt: async ({ n, cwd }) => { calls++; const a = attempts[n - 1]; for (const [f, c] of Object.entries(a.files)) fs.writeFileSync(path.join(cwd, f), c); return { exitCode: a.timedOut ? null : 0, timedOut: a.timedOut === true, result: a.timedOut ? null : { status: a.status ?? "COMPLETED" } } },
+        runAttempt: async ({ n, cwd }) => { calls++; const a = attempts[n - 1]; for (const [f, c] of Object.entries(a.files)) fs.writeFileSync(path.join(cwd, f), c); a.during?.(P); return { exitCode: a.timedOut ? null : a.exitCode ?? 0, timedOut: a.timedOut === true, result: a.timedOut || a.noResult ? null : { status: a.status ?? "COMPLETED" } } },
       })
       return { P, s: r.summary, calls, clean: git(P, "status", "--porcelain").trim() === "" }
     }
@@ -246,6 +246,32 @@ try {
     ok("in a round, a smaller unfinished change does not beat a finished one", r.s.winner === 2 && r.s.applied.applied, JSON.stringify({ w: r.s.winner, a: r.s.applied }))
     r = await go("nocheck", "make add.js add", [{ files: { "add.js": RIGHT } }], { check: null })
     ok("no check at all: applied and called UNVERIFIED", r.s.applied.applied && r.s.verified === false && /UNVERIFIED/.test(T.formatTries(r.s)))
+    // the check ran on the change plus the checkout as it WAS
+    const moved = {
+      "another file edited": (P) => fs.writeFileSync(path.join(P, "other.js"), "1\n"),
+      "the same file edited": (P) => fs.appendFileSync(path.join(P, "add.js"), "throw new Error('mine')\n"),
+      "a commit, so HEAD moved": (P) => { fs.writeFileSync(path.join(P, "other.js"), "1\n"); git(P, "add", "-A"); git(P, "commit", "-q", "-m", "mine") },
+    }
+    let k = 0
+    for (const [what, during] of Object.entries(moved)) {
+      r = await go(`moved${k++}`, "make add.js add", [{ files: { "add.js": RIGHT }, during }])
+      const mine = fs.existsSync(path.join(r.P, "add.js")) ? fs.readFileSync(path.join(r.P, "add.js"), "utf8") : ""
+      ok(`${what} while the attempt ran: held for review, not applied, not verified`, r.s.applied.held === true && r.s.applied.applied === false && r.s.verified === false && mine !== RIGHT && fs.existsSync(r.s.attempts[0].change.patchPath) && /checkout changed/.test(r.s.applied.reason), JSON.stringify(r.s.applied))
+    }
+    for (const exitCode of [139, 1]) {
+      r = await go(`exit${exitCode}`, "make add.js add", [{ files: { "add.js": RIGHT }, exitCode }])
+      ok(`COMPLETED written, then exit ${exitCode}: not applied`, r.clean && r.s.applied.held === true && r.s.verified === false && r.s.applied.reason.includes(`exit ${exitCode}`), JSON.stringify(r.s.applied))
+    }
+    r = await go("noresult", "make add.js add", [{ files: { "add.js": RIGHT }, noResult: true }])
+    ok("exit 0 without a result is not a completed task", r.clean && r.s.attempts[0].agent.status === "NO_RESULT" && r.s.applied.held === true, JSON.stringify(r.s.applied))
+    {
+      // an attempt that ignores SIGTERM, with a child of its own
+      const stub = path.join(TMP, "stubborn.mjs"), pids = path.join(TMP, "stubborn.pid")
+      fs.writeFileSync(stub, `import { spawn } from "node:child_process"; import fs from "node:fs"\nprocess.on("SIGTERM", () => {}); const c = spawn("sleep", ["300"]); fs.writeFileSync(${JSON.stringify(pids)}, String(c.pid)); setInterval(() => {}, 1000)\n`)
+      const t1 = Date.now(), s = await T.spawnAttempt({ forgeEntry: stub, task: "x", cwd: TMP, resultFile: path.join(TMP, "none.json"), logFile: path.join(TMP, "stub.log"), timeoutMs: 700 })
+      const { pidAlive } = await import("../procid.js")
+      ok("an attempt that ignores SIGTERM ends anyway, with what it started", s.timedOut && s.exitCode === null && Date.now() - t1 < 9000 && !pidAlive(Number(fs.readFileSync(pids, "utf8"))), JSON.stringify(s))
+    }
     const h = Date.now(), c = await T.runCheck("sleep 40 & sleep 40", { cwd: TMP, timeoutMs: 500 })
     ok("a check that hangs with a child holding its output still times out", c.timedOut && !c.ok && Date.now() - h < 5000, `${Date.now() - h}ms`)
   }

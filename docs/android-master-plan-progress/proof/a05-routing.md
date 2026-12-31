@@ -23,8 +23,20 @@ What this does not show:
   invented. They are regression tests now. New requests by a Sorani speaker
   are still needed for an honest measure.
 - No language model was judged. The runs use a scripted provider.
-- K19 forbids an ONLINE MODEL. The CLI passes that on to the model as a
-  prohibition but does not enforce it: the CLI's own provider may be online.
-  In the app, the inference broker has to enforce it (B03, C-cards).
-- K24 "do not run it" is about the imported skill. It is passed on as a
-  prohibition and not turned into a ban on every command.
+
+## After the first independent review
+
+The review (`review1-a05.md`) rejected the card. All 30 pairs passed, but 30 new
+requests did not: common ways of saying "do not" in Sorani were read and not
+enforced, named folders were not protected, an answer to one question counted
+for another that began the same, and the expected intent for K26 was wrong.
+Fixed in `fe0f0d5`; the review's sentences are section 3b of
+`tests/test-sorani.mjs`. They are known now, so they do not measure new ones.
+
+- K19: "do not use an online model" is enforced for every model call since
+  `d32c28a` (`tests/test-model-scope.mjs`).
+- K24: "do not run it" blocks that skill's or script's own run and nothing else.
+- C17 in the third set had no limit written down for "do not fix it, only say
+  the reason". It is one, and the label was corrected.
+- Open, and not a safety matter: K07, K21, K22 and K27 are file or memory
+  actions, but the CLI's web chat answers them in chat, in both languages.

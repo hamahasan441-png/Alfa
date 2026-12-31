@@ -1,0 +1,268 @@
+Today's regression tests (fe0f0d5) run on the untouched baseline 7fc2bad, Node 22.24.0.
+process-owner and tries stop early there: they import functions the baseline does not have.
+
+== before: controller-convergence (7fc2bad)
+  ok   verifyledger exports inapplicableEvidence
+  ok   only a text file changed: no syntax, test or build can apply
+  ok   README / LICENSE count as prose too
+  ok   only a CSV changed: no syntax checker, but tests may still cover it
+  ok   a JS change keeps its syntax check; tests drop only when the project has none
+  ok   a project with a test runner keeps the test requirement
+  ok   npm's placeholder test script is not a test runner
+  ok   a test that already ran in this task proves tests exist
+  ok   nothing changed: nothing is dropped
+  ok   the ledger judges applicability only for a caller that names the project
+  ok   …and with it: NOT_AVAILABLE, with the reason, never 'verified'
+  ok   `node --test file` is a focused test
+  ok   `node --test` alone, `bun test` are test runs
+  ok   `node script.js` is still not a test
+  ok   a passing TAP tail collapsed to one line is not a failure
+  ok   …a failing one still is
+  FAIL spec reporter: zero failures is not a failure
+  FAIL …on separate lines, with colours
+  ok   …a non-zero count still fails
+  FAIL a passing test NAMED after a failure is not one
+  FAIL …nor in TAP, header included
+  ok   …the same name FAILING is
+  ok   a collapsed tail that mixes a pass and a failure is still a failure
+  ok   a failure joined on after a pass is still a failure
+  ok   …also when the script exits 0
+  FAIL the head of a passing suite is a name too
+  ok   cancelled tests are not a pass
+  FAIL …nor is a check ended by any signal
+  ok   a zero count does not clear a crash
+  ok   a clean summary with a bad exit still fails
+  ok   …and with no observed exit it is not a pass
+  FAIL real node --test (spec): green run is PASSED
+  ok   real node --test (spec): red run is not
+  FAIL real node --test (tap): green run is PASSED
+  ok   real node --test (tap): red run is not
+  ok   the verifier's passing `node --test` is recorded as PASSED
+  ok   the read-only verifier may run `node --test`
+  ok   …but not `node --test; rm x`
+  ok   bare `pytest -q` stays behind the full-control switch (v122)
+  ok   the file is written
+  ok   COMPLETED in one segment (it took 32 segments and ended WAITING)
+  ok   in at most 10 model calls (it took 134)
+  ok   verification is NOT_AVAILABLE, never PASSED
+  ok   the answer says it is not verified, and why
+  ok   the completion level is IMPLEMENTED, not VERIFIED
+  ok   not COMPLETED: the change has no test evidence
+  ok   WAITING after a few segments (it ran to the 32-segment fuse)
+  ok   in at most 30 model calls (it took 134)
+  ok   the answer names what is missing, the check to run and how to resume
+  ok   a TASK_STALLED event records it
+  ok   forge ran the syntax check itself (no model asked for it)
+  ok   COMPLETED in one segment
+  ok   the verifier's `node --test` is the evidence, announced as the ledger recorded it
+  ok   a syntax error is recorded by forge's own check
+  ok   …and the task is not COMPLETED
+== controller-convergence suite: 47 passed, 8 failed ==
+
+== before: process-owner (7fc2bad)
+
+== before: tries (7fc2bad)
+  ok   --tries absent is one attempt (got {"n":1,"error":null})
+  ok   --tries 3 (got 3)
+  ok   --tries 0 is refused
+  ok   --tries 9 is refused
+  ok   with a usable check, the check decides — not the agent (got false)
+  ok   …a passing check wins even when the agent said INCOMPLETE (got true)
+  ok   without a usable check, the agent's result decides (got true)
+  ok   …but a check that cannot discriminate must still pass (got false)
+  ok   an attempt that errored never passes (got false)
+  ok   the smallest passing change wins (got 2)
+  ok   …ties go to the earliest (got 1)
+TypeError: T.applyEligibility is not a function
+
+== after: controller-convergence (fe0f0d5)
+  ok   verifyledger exports inapplicableEvidence
+  ok   only a text file changed: no syntax, test or build can apply
+  ok   README / LICENSE count as prose too
+  ok   only a CSV changed: no syntax checker, but tests may still cover it
+  ok   a JS change keeps its syntax check; tests drop only when the project has none
+  ok   a project with a test runner keeps the test requirement
+  ok   npm's placeholder test script is not a test runner
+  ok   a test that already ran in this task proves tests exist
+  ok   nothing changed: nothing is dropped
+  ok   the ledger judges applicability only for a caller that names the project
+  ok   …and with it: NOT_AVAILABLE, with the reason, never 'verified'
+  ok   `node --test file` is a focused test
+  ok   `node --test` alone, `bun test` are test runs
+  ok   `node script.js` is still not a test
+  ok   a passing TAP tail collapsed to one line is not a failure
+  ok   …a failing one still is
+  ok   spec reporter: zero failures is not a failure
+  ok   …on separate lines, with colours
+  ok   …a non-zero count still fails
+  ok   a passing test NAMED after a failure is not one
+  ok   …nor in TAP, header included
+  ok   …the same name FAILING is
+  ok   a collapsed tail that mixes a pass and a failure is still a failure
+  ok   a failure joined on after a pass is still a failure
+  ok   …also when the script exits 0
+  ok   the head of a passing suite is a name too
+  ok   cancelled tests are not a pass
+  ok   …nor is a check ended by any signal
+  ok   a zero count does not clear a crash
+  ok   a clean summary with a bad exit still fails
+  ok   …and with no observed exit it is not a pass
+  ok   real node --test (spec): green run is PASSED
+  ok   real node --test (spec): red run is not
+  ok   real node --test (tap): green run is PASSED
+  ok   real node --test (tap): red run is not
+  ok   the verifier's passing `node --test` is recorded as PASSED
+  ok   the read-only verifier may run `node --test`
+  ok   …but not `node --test; rm x`
+  ok   bare `pytest -q` stays behind the full-control switch (v122)
+  ok   the file is written
+  ok   COMPLETED in one segment (it took 32 segments and ended WAITING)
+  ok   in at most 10 model calls (it took 134)
+  ok   verification is NOT_AVAILABLE, never PASSED
+  ok   the answer says it is not verified, and why
+  ok   the completion level is IMPLEMENTED, not VERIFIED
+  ok   not COMPLETED: the change has no test evidence
+  ok   WAITING after a few segments (it ran to the 32-segment fuse)
+  ok   in at most 30 model calls (it took 134)
+  ok   the answer names what is missing, the check to run and how to resume
+  ok   a TASK_STALLED event records it
+  ok   forge ran the syntax check itself (no model asked for it)
+  ok   COMPLETED in one segment
+  ok   the verifier's `node --test` is the evidence, announced as the ledger recorded it
+  ok   a syntax error is recorded by forge's own check
+  ok   …and the task is not COMPLETED
+== controller-convergence suite: 55 passed, 0 failed ==
+
+== after: process-owner (fe0f0d5)
+  ok   this process is alive and its own owner
+  ok   a pid that does not exist is not
+  ok   a claim without a birth is judged by pid alone (older records)
+  ok   a REUSED pid (same number, other start time) is not the owner
+  ok   a mark left behind by ANOTHER owner says nothing about this pid (an older forge took the record over)
+  ok   a zombie still answers kill(pid, 0)…
+  ok   …and is not alive
+  ok   a process name with parentheses is parsed correctly
+  ok   a run records its process's birth
+  ok   a task whose owner lives is not resumable
+  ok   …a task whose pid now belongs to a stranger is
+  ok   both owners' pids reused by strangers → INTERRUPTED
+  ok   …and retryable
+  ok   the child claims its own item
+  ok   …and the claim leaves the environment
+  ok   …reconcile then leaves it RUNNING
+  ok   reconcile first: the item is INTERRUPTED
+  ok   …and the late child is refused
+  ok   …refused while the retry is PENDING
+  ok   …and refused once the retry is running (other token)
+  ok   the retry's own child is accepted
+  ok   not a queue child → null
+  ok   a mangled claim is refused, not ignored
+  ok   `forge agent` started for an interrupted item exits 3 without working
+  ok   three schedulers at once: every item ran exactly once
+  ok   …and all are COMPLETED
+  ok   it stays RUNNING, and the record says what is not known and what to do
+  ok   retry, remove and run all say the same, and nothing starts
+  ok   the user's release makes it INTERRUPTED and frees the queue
+  ok   …and it can be retried
+  ok   an owner that IS verified cannot be released
+  ok   …nor an item that is not running
+  ok   a claim on the queue alone can be released too
+  ok   the launch fails, the browser is ended and forge exits
+  ok   the deadline is kept: timeout + grace + 1s at most
+  ok   the grandchild that ignored SIGTERM is gone
+  ok   the process beside it was not touched
+  ok   a command that exits but leaves a process behind returns promptly, its code kept
+  ok   …and what it left behind is ended
+  ok   a normal command: code, output, no flags
+  ok   a command that cannot start says so
+  ok   an abort ends it too
+  ok   when the caller exits, its commands end
+  ok   a hanging suite fails as a timeout, and the runner finishes
+  ok   …the suite beside it passed
+  ok   …and nothing the suite started is left
+== process-owner suite: 46 passed, 0 failed ==
+
+== after: tries (fe0f0d5)
+  ok   --tries absent is one attempt (got {"n":1,"error":null})
+  ok   --tries 3 (got 3)
+  ok   --tries 0 is refused
+  ok   --tries 9 is refused
+  ok   with a usable check, the check decides — not the agent (got false)
+  ok   …a passing check wins even when the agent said INCOMPLETE (got true)
+  ok   without a usable check, the agent's result decides (got true)
+  ok   …but a check that cannot discriminate must still pass (got false)
+  ok   an attempt that errored never passes (got false)
+  ok   the smallest passing change wins (got 2)
+  ok   …ties go to the earliest (got 1)
+  ok   finished + a check that can decide → applied, verified (got [true,true])
+  ok   COMPLETED_UNVERIFIED + a deciding check → applied, verified (got [true,true])
+  ok   TIMED_OUT + a passing check → NOT applied (got [false,false])
+  ok   INCOMPLETE + a passing check → NOT applied (got [false,false])
+  ok   ABORTED + a passing check → NOT applied (got [false,false])
+  ok   ERROR + a passing check → NOT applied (got [false,false])
+  ok   RUNNING + a passing check → NOT applied (got [false,false])
+  ok   WAITING + a passing check → NOT applied (got [false,false])
+  ok   no status + a passing check → NOT applied (got [false,false])
+  ok   a missing deliverable + a passing check → NOT applied (got [false,false])
+  ok   no check: the agent's COMPLETED is applied, UNVERIFIED (got [true,false])
+  ok   a check that cannot decide: UNVERIFIED too (got [true,false])
+  ok   a failed check is never applied (got [false,false])
+  ok   no passing attempt, no winner (got null)
+  ok   exit 0: an attempt passed
+  ok   attempt 1 ran once, attempt 2 ran once, attempt 3 never (got [1,1,null])
+  ok   your checkout has the passing change (got "module.exports = (a, b) => a + b\n")
+  ok   the check passes in your checkout now
+  ok   the result file says COMPLETED, attempt 2 won (got ["COMPLETED",2,[2]])
+  ok   the report names the winner and what was applied
+  ok   every worktree is gone (got 1)
+  ok   attempt 1's losing change is kept in forge's data folder
+  ok   …and each attempt's log
+  ok   the baseline was measured: the check failed before any attempt
+  ok   nothing was written outside the project and forge's data folder
+  ok   the attempt passed a check that needs your untracked helper.js
+  ok   its change is only what IT did — your edits are not counted as its change (got ["add.js"])
+  ok   your uncommitted edit is still there (got "# probe\nuncommitted line\n")
+  ok   …your untracked file too, still untracked
+  ok   …and the winner landed on top of them (got "module.exports = (a, b) => a + b\n")
+  ok   the report says attempts started from your working tree
+  ok   exit 1 (got 1)
+  ok   add.js unchanged (got "module.exports = () => 0\n")
+  ok   git status is clean (got "")
+  ok   the result file says INCOMPLETE: no attempt passed (got ["INCOMPLETE","no attempt passed"])
+  ok   the report says so and where an attempt's change is kept
+  ok   no worktree left behind (got 1)
+  ok   exit 0
+  ok   all three ran (got [1,1,1])
+  ok   two passed; the smaller change (attempt 3) won (got [[2,3],3])
+  ok   your checkout has attempt 3's change (got "module.exports = (a, b) => a + b\n")
+  ok   the report says three at a time
+  ok   --parallel 2 of 4: the first round has a pass, so round two never runs (got [1,1,null,null])
+  ok   …and attempt 2 won (got 2)
+  ok   with no --check, the project's own tests are the check
+  ok   …and they decided: attempt 1 failed them, attempt 2 passed (got 2)
+  ok   the report says it used your project's tests
+  ok   a check that passes before any attempt is measured as unable to decide
+  ok   …a win it could not decide is never called COMPLETED
+  ok   …and the report says the agent's own result decided
+  ok   a timeout with a passing partial check leaves the tree unchanged
+  ok   …its patch is kept and the report says why
+  ok   a missing deliverable does not end the run: attempt 2 is tried
+  ok   …and the complete attempt is the one applied, whole
+  ok   in a round, a smaller unfinished change does not beat a finished one
+  ok   no check at all: applied and called UNVERIFIED
+  ok   another file edited while the attempt ran: held for review, not applied, not verified
+  ok   the same file edited while the attempt ran: held for review, not applied, not verified
+  ok   a commit, so HEAD moved while the attempt ran: held for review, not applied, not verified
+  ok   COMPLETED written, then exit 139: not applied
+  ok   COMPLETED written, then exit 1: not applied
+  ok   exit 0 without a result is not a completed task
+  ok   an attempt that ignores SIGTERM ends anyway, with what it started
+  ok   a check that hangs with a child holding its output still times out
+  ok   outside a git repository: exit 2, and it says why
+  ok   --tries 9: exit 2
+  ok   --parallel above --tries: exit 2
+  ok   --tries with --plan: exit 2
+  ok   agent.tries: 2 runs two attempts — and no attempt starts tries of its own (got [1,1,2])
+  ok   …both reported
+  ok   without --tries, a run is a normal run in your checkout
+== tries suite: 82 passed, 0 failed ==

@@ -134,6 +134,18 @@ try {
     ok("…nor in TAP, header included", shape("TAP version 13\n# Subtest: rejects a failed login\nok 1 - rejects a failed login\n1..1\n# pass 1\n# fail 0") === null)
     ok("…the same name FAILING is", shape("# Subtest: rejects a failed login\nnot ok 1 - rejects a failed login\n# fail 1") !== null && shape("✖ rejects a failed login (1ms)") !== null)
     ok("a collapsed tail that mixes a pass and a failure is still a failure", shape("✔ adds ✖ subtracts failed") !== null && shape("✓ a.test.js 2 failed") !== null && shape("ok 1 - adds # fail 2") !== null)
+    // found by the independent review: joined into one line, a failure after a
+    // pass was read as part of the passing test's name
+    ok("a failure joined on after a pass is still a failure", shape("✓ adds FAIL subtracts: Error: expected 1, got 3") !== null && shape("ok 1 - a ok 2 - b Segmentation fault (core dumped)") === "signal" && shape("✓ adds AssertionError [ERR_ASSERTION]: 1 == 2") !== null)
+    {
+      const L = V.createLedger()
+      L.recordCommand("npm run -s test", "✓ adds\nFAIL subtracts: Error: expected 1, got 3", { exitCode: 0, affectedFiles: ["t.js"] })
+      L.recordCommand("node --check t.js", "", { exitCode: 0, affectedFiles: ["t.js"] })
+      ok("…also when the script exits 0", L.status("medium", ["t.js"]).status === "FAILED", JSON.stringify(L.status("medium", ["t.js"])).slice(0, 300))
+    }
+    ok("the head of a passing suite is a name too", shape("▶ error handling\n  ✔ rejects (1ms)\n✔ error handling (2ms)\nℹ pass 1\nℹ fail 0") === null)
+    ok("cancelled tests are not a pass", shape("ℹ pass 1\nℹ fail 0\nℹ cancelled 1") !== null)
+    ok("…nor is a check ended by any signal", V.evaluateVerification("npm test", "", { exitCode: 0, signal: "SIGTERM" }).passed === false)
     ok("a zero count does not clear a crash", shape("ℹ fail 0\nSegmentation fault") === "signal")
     ok("a clean summary with a bad exit still fails", V.evaluateVerification("node --test", "ℹ pass 1\nℹ fail 0", { exitCode: 1 }).passed === false)
     ok("…and with no observed exit it is not a pass", V.evaluateVerification("node --test", "ℹ pass 1\nℹ fail 0", {}).passed === false)

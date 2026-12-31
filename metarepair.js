@@ -233,7 +233,7 @@ export async function repairSegment({ agent, config, provider, signal, emit, sta
     // from the evidence (a PASS of the same check supersedes its failure)
     const changedForScope = (state.files_changed ?? []).map((f) => path.relative(process.cwd(), f))
     for (const chk of r.commandChecks ?? []) {
-      const rec = ledger.recordCommand(chk.command, chk.tail, {
+      const rec = ledger.recordCommand(chk.command, chk.tailLines ?? chk.tail, {
         exitCode: chk.exitCode, affectedFiles: changedForScope, taskId, nodeId, segmentId, verificationEpoch: state.verification_epoch ?? 0,
         cwd: chk.cwd, env: chk.env, repoState: chk.repoState, stdoutTail: chk.stdoutTail, timestamp: chk.at,
         filesWrittenAfter: (chk.filesWrittenAfter ?? []).map((f) => f === "(shell write)" ? f : path.relative(process.cwd(), f)),
@@ -359,7 +359,7 @@ export async function requestVerification({ agent, config, provider, signal, emi
     for (const chk of r.commandChecks ?? []) {
       const rec = ledger.recordCommand(
         chk.command,
-        chk.tail + (chk.exitCode === 0 || chk.exitCode == null ? "" : ` [exit code: ${chk.exitCode}]`),
+        (chk.tailLines ?? chk.tail) + (chk.exitCode === 0 || chk.exitCode == null ? "" : ` [exit code: ${chk.exitCode}]`),
         {
           exitCode: chk.exitCode,
           taskId, nodeId, segmentId,

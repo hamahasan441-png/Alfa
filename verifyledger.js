@@ -231,7 +231,7 @@ export const FAILURE_SHAPES = [
   { kind: "not_found", test: /command not found|not found:|\bnot found\b|ENOENT|No such file or directory|module not found|can'?t (find|open)/i },
   { kind: "no_tests", test: /no tests? (found|ran|executed|matched)|no test files|0 tests? (found|ran|executed)|No test suite/i },
   { kind: "build_failure", test: /BUILD FAILED|build failed|compile error|compilation failed|error TS\d+|error\[E\d+\]|SyntaxError:|tsc.*error/i },
-  { kind: "test_failure", test: /tests? failed|failures:|AssertionError|FAILED\s|\bFAIL\b|✗|✘|Expected .*Received|1\)\s/i },
+  { kind: "test_failure", test: /[#ℹ][ \t]*cancelled[ \t]+[1-9]|tests? failed|failures:|AssertionError|FAILED\s|\bFAIL\b|✗|✘|Expected .*Received|1\)\s/i },
   { kind: "generic_failure", test: /\b(failed|failure|fatal|error|exception|traceback)\b/i },
 ]
 
@@ -265,8 +265,16 @@ function withoutPassedNames(s) {
   const seen = new Set()
   const passed = /^\s*(?:[✔✓]\s|ok\s+\d+\b)/
   const mixed = /[✗✘✖ℹ#]|\bnot ok\b|[✔✓].*[✔✓]|\b[1-9]\d*\s+(?:tests?\s+|specs?\s+)?(?:failed|failures?|failing|errors?)\b/
-  const lines = s.split("\n").filter((l) => {
-    if (!passed.test(l) || mixed.test(l)) return true
+  // One line of text may be a whole tail joined together: "✓ adds FAIL
+  // subtracts: Error: expected 1, got 3". There, anything that reports a result
+  // of its own keeps the line. Among separate lines each name is only a name.
+  const second = /\bok\s+\d+\b.*\bok\s+\d+\b|\bFAIL(?:ED)?\b|\b\w*Error:|AssertionError|segmentation fault|core dumped|\bpanic|Traceback|\bKilled\b|\btimed out\b|\[(?:exit code|signal|killed)/i
+  const all = s.split("\n")
+  const alone = all.filter((l) => l.trim()).length <= 1
+  const lines = all.filter((l) => {
+    // node's reporter heads a suite with its name: "▶ error handling"
+    if (!alone && /^\s*▶\s/.test(l)) return false
+    if (!passed.test(l) || mixed.test(l) || (alone && second.test(l))) return true
     const tap = /^\s*ok\s+\d+\s+-?\s*(.*)$/.exec(l)
     if (tap) seen.add(tap[1].trim())
     return false
@@ -309,7 +317,7 @@ export function evaluateVerification(command, result, opts = {}) {
   const exitCode = resolved
   const timedOut = exitCode === 124 || /timed out after|TimeoutError/i.test(out)
   const truncated = opts.truncated === true
-  const killed = opts.killed === true || opts.signal === "SIGKILL"
+  const killed = opts.killed === true || Boolean(opts.signal)
   const type = opts.type || classifyCheckCommand(command)
 
   const observed = exitCode !== UNKNOWN_EXIT_CODE
@@ -468,7 +476,7 @@ function extractEvidence(out, type) {
   return String(pick).slice(0, 300)
 }
 
-export function createLedger({ dockerInspect = null } = {}) {
+export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
   const records = []
   let epoch = 0
 
@@ -620,6 +628,15 @@ export function createLedger({ dockerInspect = null } = {}) {
       byType.set(r.type, r)
     }
 
+    // A06: a passing FULL run is focused evidence too when a test in it is
+    // shown to load the changed code (suitecover.js); otherwise it says why not
+    let suite = null
+    if (suiteCover && cwd && changed.length && required.includes(VTYPE.FOCUSED_TEST) && !byType.has(VTYPE.FOCUSED_TEST) && byType.has(VTYPE.REGRESSION_TEST)) {
+      const run = byType.get(VTYPE.REGRESSION_TEST)
+      suite = suiteCover({ cwd, command: run.command, output: `${run.output ?? ""}\n${run.stdoutTail ?? ""}`, files: changed })
+      if (suite?.covers) byType.set(VTYPE.FOCUSED_TEST, run)
+    }
+
     const satisfied = []
     const missing = []
     for (const t of required) (byType.has(t) ? satisfied : missing).push(t)
@@ -677,7 +694,7 @@ export function createLedger({ dockerInspect = null } = {}) {
           ? (scopedFailures.every((f) => f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)
             ? `a verification command did not finish inside its time budget (${scopedFailures.map(f => f.type).join(", ")}) — narrow the check or raise its timeout; it did not fail`
             : `a verification command FAILED in scope: ${scopedFailures.filter(f => !(f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)).map(f => f.type).join(", ") || scopedFailures.map(f => f.type).join(", ")} — repair before completing`)
-          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}`,
+          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}${suite && !suite.covers ? ` — ${suite.why}` : ""}`,
     }
   }
 

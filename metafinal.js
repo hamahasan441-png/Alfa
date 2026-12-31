@@ -150,7 +150,7 @@ export async function finalizePhase(ctx) {
   // cognitive mirror and never overrides FINAL.COMPLETED/FAILED/WAITING.
   try {
     const cognitiveFinalRisk = recomputeFinalRisk()
-    const finalVerification = ledger.status(cognitiveFinalRisk.risk, [...changedFiles].map((f) => path.relative(process.cwd(), f)))
+    const finalVerification = ledger.status(cognitiveFinalRisk.risk, [...changedFiles].map((f) => path.relative(process.cwd(), f)), { cwd: process.cwd() })
     const cognitiveClose = cognition.close({
       wrote: changedFiles.size > 0,
       unverified: finalVerification.ok ? [] : (finalVerification.missing ?? []),
@@ -255,7 +255,7 @@ export async function finalizePhase(ctx) {
     riskEscalated: finalRisk.escalated,
     riskSignals: finalRisk.signals,
     completionGate: lastGate ? { ok: lastGate.ok, status: lastGate.status, checks: lastGate.checks, blockers: lastGate.blockers } : null,
-    verification: ledger.status(finalRisk.risk, [...changedFiles].map((f) => path.relative(process.cwd(), f))),
+    verification: ledger.status(finalRisk.risk, [...changedFiles].map((f) => path.relative(process.cwd(), f)), { cwd: process.cwd() }),
     task: state,
     // Audit 2026-10 (E2): why a run that did not complete ended — the last
     // segment error (a FAILED run without one: its final text). Additive.

@@ -428,6 +428,7 @@ const suites = [
   ["joint", "node", ["test-joint.mjs"]],
   ["critic", "node", ["test-critic.mjs"]],
   ["independent-critic", "node", ["test-independent-critic.mjs"]],
+  ["model-scope", "node", ["test-model-scope.mjs"]],
   ["sorani", "node", ["test-sorani.mjs"]],
   ["github", "node", ["test-github.mjs"]],
   ["github-cli", "node", ["test-github-cli.mjs"]],

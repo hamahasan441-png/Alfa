@@ -71,12 +71,12 @@ const table = (rows) => lazyMap(() => rows.flatMap(([en, ku]) => ku.split(" ").m
 const WORD_ROWS = [
   ["and", "و"], ["or", "یان یا"], ["but", "بەڵام بەس"], ["if", "ئەگەر"], ["then", "پاشان دواتر ئینجا"], ["in", "لە"], ["for", "بۆ"], ["to", "بە"], ["with", "لەگەڵ"],
   ["this", "ئەم ئەمە"], ["that", "ئەو ئەوە"], ["it", "ئەوەی"], ["all", "هەموو گشت سەرجەم هەمووی هەموویان"], ["every", "هەر"], ["any", "هیچ"], ["other", "تر دیکە دیکەی"], ["only", "تەنها تەنیا"],
-  ["without", "بەبێ بێ"], ["until", "تا هەتا تاوەکو تاکو"], ["before", "پێش"], ["after", "دوای"], ["now", "ئێستا"], ["always", "هەمیشە"], ["from now on", "لەمەودوا لەمەودواوە"],
-  ["how", "چۆن"], ["what", "چی چییە چیە"], ["why", "بۆچی"], ["where", "کوێ کوێیە"], ["when", "کەی"], ["who", "کێ"], ["which", "کام کامە"], ["how many", "چەند"], ["is it", "ئایا"],
+  ["without", "بەبێ بێ"], ["until", "تا هەتا تاوەکو تاکو"], ["before", "پێش"], ["after", "دوای"], ["now", "ئێستا"], ["always", "هەمیشە"], ["for now", "جارێ"], ["yet", "هێشتا"], ["enough", "بەسە"], ["let", "با"], ["defined", "پێناسە"], ["either", "هیچیان"], ["from now on", "لەمەودوا لەمەودواوە"],
+  ["how", "چۆن"], ["what", "چی چییە چیە"], ["why", "بۆچی"], ["where", "کوێ کوێیە کوێدا کوێدایە"], ["when", "کەی"], ["who", "کێ"], ["which", "کام کامە"], ["how many", "چەند"], ["is it", "ئایا"],
   ["please", "تکایە"], ["yes", "بەڵێ ئا"], ["no", "نا نەخێر"], ["ok", "باشە"], ["must", "دەبێت دەبێ ئەبێت ئەبێ پێویستە"], ["must not", "نابێت نابێ"],
   ["i want to", "دەمەوێت دەمەوێ ئەمەوێت ئەمەوێ"], ["can you", "دەتوانیت دەتوانی ئەتوانیت ئەتوانی"], ["me", "پێم بۆم"], ["last", "دوایین کۆتایی کۆتاییت"], ["same", "هەمان"], ["already", "پێشتر"],
-  ["first", "سەرەتا یەکەم یەکەمجار"], ["quickly", "زوو خێرا"], ["here", "ئێرە"], ["out", "دەرەوە"], ["offline", "ئۆفلاین"], ["online", "ئۆنلاین"],
-  ["project's", "هی"], ["is not", "نییە نیە"], ["is", "ە یە هەیە هەن"], ["two", "دوو"], ["three", "سێ"], ["one of them", "یەکێکیان"], ["one", "یەک"], ["very", "زۆر"], ["as is", "وەک"],
+  ["first", "سەرەتا یەکەم یەکەمجار"], ["quickly", "زوو خێرا"], ["here", "ئێرە"], ["out", "دەرەوە"], ["offline", "ئۆفلاین"], ["online", "ئۆنلاین سەرهێڵ"], ["local", "ناوخۆیی لۆکاڵ لۆکاڵی خۆماڵی"], ["cloud", "کلاود هەوری"],
+  ["review", "پێداچوونەوە"], ["project's", "هی"], ["is not", "نییە نیە"], ["is", "ە یە هەیە هەن"], ["two", "دوو"], ["three", "سێ"], ["one of them", "یەکێکیان"], ["one", "یەک"], ["very", "زۆر"], ["as is", "وەک"],
   ["not permitted", "نادەم نادەین"], ["given", "داوم داوتە داومە"], ["failed", "شکستخواردو شکستخواردوو شکستخواردووەکان شکستخواردووەکانی"], ["used", "بەکارهاتوو بەکارهاتووە بەکارهاتووەکان بەکارهاتووەکانی بەکاردێت"],
   ["approved", "پەسەندم"], ["remember", "لەبیرت لەبیربێت لەبیر"], ["not working", "کارناکات کارناکا"], ["is not", "نەبوو نەبێت"], ["be", "بێت ببێت"], ["", "بوو دەکات دەکا دەکەیت دەکەن دەبین دەبێت"], ["found", "دۆزراوەتەوە"],
   ["i mean", "مەبەستم مەبەست مەبەستی"], ["you", "تۆ"], ["i", "من"], ["terminal", "تیرمیناڵ تێرمیناڵ"], ["contact", "پەیوەندی"], ["difference", "جیاوازی"], ["between", "نێوان"], ["data", "زانیاری زانیارییەکان زانیارییەکانم"], ["now", "ئیتر"], ["unused", "بەکارنایەن بەکارنایەت"], ["slow", "هێواش هێواشە خاو خاوە"], ["registration", "تۆمارکردن تۆمارکردنی تۆمارکردندا"], ["your", "خۆت"],
@@ -103,7 +103,7 @@ const NOUNS = table([
   ["file", "فایل پەڕگە پەڕگانە"], ["folder", "بوخچە فۆڵدەر"], ["repository", "ڕیپۆ ڕیپۆزیتۆری کۆگا"], ["project", "پڕۆژە"], ["code", "کۆد"], ["report", "ڕاپۆرت"], ["test", "تاقیکردنەوە تێست"],
   ["error", "هەڵە ئێرۆر"], ["bug", "بەگ"], ["problem", "کێشە گرفت"], ["plan", "پلان"], ["website", "ماڵپەڕ وێبسایت سایت"], ["page", "لاپەڕە پەیج تاکلاپەڕە"], ["image", "وێنە"], ["model", "مۆدێل"],
   ["permission", "مۆڵەت"], ["task", "ئەرک"], ["change", "گۆڕانکاری دەستکاری"], ["approval", "پەسەند"], ["database", "داتابەیس بنکەدراوە بنکەیدراوە"], ["data", "داتا"], ["server", "سێرڤەر ڕاژە"], ["app", "ئەپ بەرنامە ئەپلیکەیشن"],
-  ["phone", "مۆبایل تەلەفۆن"], ["internet", "ئینتەرنێت"], ["version", "وەشان ڤێرژن"], ["button", "دوگمە"], ["color", "ڕەنگ"], ["heading", "سەردێڕ"], ["security", "ئاسایش پاراستن سکیوریتی"],
+  ["phone", "مۆبایل تەلەفۆن"], ["device", "ئامێر"], ["computer", "کۆمپیوتەر کۆمپیتەر"], ["laptop", "لاپتۆپ"], ["original", "ئەسڵی"], ["Android", "ئەندرۆید"], ["script", "سکریپت"], ["style", "ڕووکار"], ["game", "یاری"], ["internet", "ئینتەرنێت"], ["version", "وەشان ڤێرژن"], ["button", "دوگمە"], ["color", "ڕەنگ"], ["heading", "سەردێڕ"], ["security", "ئاسایش پاراستن سکیوریتی"],
   ["performance", "خێرایی"], ["password", "پاسوۆرد"], ["user", "بەکارهێنەر"], ["login", "چوونەژوورەوە لۆگین"], ["command", "فەرمان فرمان"], ["contents", "ناوەڕۆک"], ["name", "ناو"], ["log", "تۆمار لۆگ"],
   ["article", "وتار"], ["message", "نامە پەیام"], ["book", "کتێب"], ["bookshop", "کتێبفرۆشی"], ["library", "کتێبخانە"], ["summary", "پوختە کورتە"], ["tool", "ئامراز"], ["memory", "یادگە بیرگە میمۆری"], ["document", "بەڵگە بەڵگەنامە"],
   ["package", "پاکێج"], ["dependency", "دیپێندێنسی پشتبەستن"], ["branch", "لق"], ["language", "زمان"], ["function", "فەنکشن"], ["system", "سیستەم"], ["part", "بەش"], ["reason", "هۆکار"], ["result", "ئەنجام"],
@@ -125,17 +125,16 @@ const LIGHT = table([
 // simple verbs: [english, preverb, present stems, needs the -ەوە ending]
 const VERBS = [
   ["write", "", "نووس", null], ["read", "", "خوێن", null], ["delete", "", "سڕ", null], ["change", "", "گۆڕ", null], ["undo", "", "گەڕێن گێڕ", true], ["search", "", "گەڕ گەڕێ", false],
-  ["check", "", "پشکن", null], ["tell", "", "ڵێ", false], ["send", "", "نێر", null], ["put", "دا", "نێ", null], ["remove", "لا", "بە بەر بر", null], ["save", "هەڵ", "گر", null], ["pause", "ڕا", "گر", null],
+  ["check", "", "پشکن", null], ["tell", "", "ڵێ", false], ["send", "", "نێر", null], ["put", "دا", "نێ", null], ["remove", "لا", "بە بەر بر", null], ["save", "هەڵ", "گر", null], ["pause", "ڕا", "گر", null], ["stop", "ڕا", "وەستێن وەست", null],
   ["cancel", "هەڵ", "وەشێن وەشێنەر", null], ["stop", "", "وەستێن وەست", null], ["preserve", "", "پارێز", null], ["keep", "", "هێڵ", null], ["download", "دا", "بەزێن", null], ["install", "دا", "مەزرێن", null], ["use", "بەکار", "هێن", null],
-  ["translate", "وەر", "گێڕ", null], ["count", "", "ژمێر", null], ["move", "", "گواز گوێز", null], ["check", "", "زان", false], ["include", "", "خە", null], ["compile", "", "پێچ", null], ["connect", "", "بەست", null], ["choose", "هەڵ", "بژێر", null],
+  ["translate", "وەر", "گێڕ", null], ["count", "", "ژمێر", null], ["move", "", "گواز گوێز", null], ["check", "", "زان", false], ["include", "", "خە خەر", null], ["compile", "", "پێچ", null], ["connect", "", "بەست", null], ["choose", "هەڵ", "بژێر", null],
   ["stay", "", "مێن", null], ["make", "", "ساز", null], ["find", "", "دۆز", true], ["give", "", "دە دەر", null], ["do", "", "کە کا کر کەر", null],
 ].map(([en, pre, stems, re]) => ({ en, pre: foldSorani(pre), stems: stems.split(" ").map(foldSorani).sort((a, b) => b.length - a.length), re }))
 
-const CLITIC = "(?:یان|مان|تان|ی|م|ت)?"
 const AGAIN = "(?:ەوە|رەوە|ەرەوە|وە|نەوە|تەوە|ێرەوە|یرەوە)"
-const PERSON = "(?:ە|ەن|ن|یت|ی|م|ین|ات|ێت|یتن|رێت|ریت|رێ|ری|رێن|رین|ت|ێن)?"
+const PERSON = "(?:دریت|دری|درین|ە|ەن|ن|یت|ی|م|ین|ات|ێت|یتن|رێت|ریت|رێ|ری|رێن|رین|ت|ێن)?"
 const finite = once(() => VERBS.flatMap((v) => v.stems.map((st) => ({
-  v, re: new RegExp(`^${v.pre}(ب|مە|نە${v.pre ? "|" : ""})${CLITIC}${st}${PERSON}(${AGAIN})?$`.replace(/ێ/g, "ی").replace(/ڕ/g, "ر")),
+  v, re: new RegExp(`^${v.pre}${v.pre ? "(یان|ی)?" : "()"}(ب|مە|نە${v.pre ? "|" : ""})(یان|مان|تان|ی|م|ت)?${st}${PERSON}(${AGAIN})?$`.replace(/ێ/g, "ی").replace(/ڕ/g, "ر")),
 }))))
 const NOUN_END = "(?:یەکانی|یەکانت|یەکان|یەکەی|یەکە|ەکانی|ەکانم|ەکانت|ەکان|ەکەی|ەکەم|ەکەت|ەکە|کانی|کان|کەی|کەم|کەت|کە|یەکی|یەک|ەک|ەکی|یکی|یک|انی|انە|ان|یان|یە|ی|م|ت|مان|تان|ە|دا|ەوە|انەی|ن|ەکەدا|ەکەدایە|یەدا|ەدا){0,3}"
 const NOUN_RE = new RegExp(`^${NOUN_END}$`)
@@ -145,12 +144,14 @@ function readVerb(w) {
   for (const { v, re } of finite()) {
     const m = re.exec(w)
     if (!m) continue
-    const again = Boolean(m[2])
+    const mood = m[2], again = Boolean(m[4])
+    // the object written into the verb: مەیسڕەوە "do not delete it"
+    const it = m[1] || m[3], obj = it === "یان" ? "them" : it === "ی" ? "it" : null
     // "دابەزێنە": with a preverb the ب may be dropped, but only in the imperative
-    if (m[1] === "" && !/(?:ە|ی)$/.test(w)) continue
+    if (mood === "" && !/(?:ە|ی)$/.test(w)) continue
     if (v.re === true && !again) continue
     if (v.re === false && again) continue
-    return { en: v.en, neg: m[1] === "مە" || m[1] === "نە", first: m[1] === "نە" && /م$/.test(w), again, third: /(?:ات|یت|ی)$/.test(w) && m[1] !== "مە" && /(?:بکات|بکا)$/.test(w) }
+    return { en: v.en, obj, neg: mood === "مە" || mood === "نە", first: mood === "نە" && /م$/.test(w), again, third: /(?:ات|یت|ی)$/.test(w) && mood !== "مە" && /(?:بکات|بکا)$/.test(w) }
   }
   return null
 }
@@ -173,9 +174,17 @@ const readNoun = (w) => { for (let n = w.length; n >= 3; n--) if (NOUNS.has(w.sl
 
 // ---- the gloss -------------------------------------------------------------------
 
-const TOKEN = /`[^`]*`|«[^»]*»|“[^”]*”|"[^"\n]*"|https?:\/\/\S+|[A-Za-z0-9_#@~$][A-Za-z0-9_#@~$+-]*(?:[./\\:][A-Za-z0-9_#@~$+-]+)*|[\u0620-\u06FF\u200C]+|[،,;؛:()]|\S/g
+const TOKEN = /[\u0620-\u06FF\u200C][\u0620-\u06FF\u200C\w-]*\.(?:txt|md|html?|css|m?js|json|csv|pdf|docx?|xlsx?|png|jpe?g|zip|py|xml|ya?ml)\b|`[^`]*`|«[^»]*»|“[^”]*”|"[^"\n]*"|https?:\/\/\S+|[A-Za-z0-9_#@~$][A-Za-z0-9_#@~$+-]*(?:[./\\:][A-Za-z0-9_#@~$+-]+)*|[\u0620-\u06FF\u200C]+|[،,;؛:()]|\S/g
 const words = (s) => normalizeSorani(s).match(TOKEN) ?? []
-const isWord = (t) => /^[\u0620-\u06FF]/.test(t) && !/^[،؛؟۔]$/.test(t)
+const isWord = (t) => /^[\u0620-\u06FF]/.test(t) && !/\.\w/.test(t) && !/^[،؛؟۔]$/.test(t)
+
+/** "also" is a suffix (ئینتەرنێتیش "the internet too"); without it the word is known. */
+function withoutAlso(t) {
+  if (!isWord(t) || !/ش$/.test(t)) return t
+  const known = (w) => { const f = foldSorani(w); return readWord(f, w) != null || readVerb(f) != null }
+  if (known(t)) return t
+  return [t.replace(/[یێ]ش$/, ""), t.slice(0, -1)].find((w) => w.length > 1 && w !== t && known(w)) ?? t
+}
 
 /** Known phrases become one already-English token: { en }. */
 function joinPhrases(toks) {
@@ -193,7 +202,7 @@ const lastFold = (cur) => { const t = cur[cur.length - 1]; return typeof t === "
 
 /** One clause: its tokens and the verb that closes it → English, verb first. */
 function renderClause(tokens, verb) {
-  let en = verb?.en ?? null, neg = Boolean(verb?.neg)
+  let en = verb?.en ?? null, neg = Boolean(verb?.neg), obj = verb?.obj ?? null
   const toks = tokens.map((t) => (typeof t === "object" ? { raw: t.en, f: null } : { raw: t, f: isWord(t) ? foldSorani(t) : null }))
   const some = (re) => tokens.some((t) => typeof t === "string" && re.test(t))
   const last = () => { for (let i = toks.length - 1; i >= 0; i--) if (toks[i].f) return i; return -1 }
@@ -204,6 +213,10 @@ function renderClause(tokens, verb) {
     // the word before a light verb: "دروست بکە", and with an object clitic
     // ("ڕوونی بکەرەوە", "پوشیان مەکە")
     const bare = LIGHT.get(f) ?? LIGHT.get(f.replace(/(?:یان|ی|م|ت)$/, ""))
+    if (bare && !LIGHT.has(f) && !obj) obj = /یان$/.test(f) ? "them" : /ی$/.test(f) ? "it" : null
+    // "دەستکاریی هیچ فایلێک مەکە", "گۆڕانکاری لە کۆدەکەدا مەکە": the noun half
+    // of "to change" comes first and what is changed stands in between
+    const changing = toks.findIndex((t) => /^(?:دەستکاری|گورانکاری)$/.test(t.f ?? ""))
     if (en === "do") {
       // "in a new folder, open it" (لە بوخچەیەکی نوێ بکەرەوە) is not "update"
       const adjective = f === "نوی" && /(?:یکی|یەکی|ەکی)$/.test(toks[i - 1]?.f ?? "")
@@ -212,6 +225,10 @@ function renderClause(tokens, verb) {
       else if (verb.into) en = verb.into
       // "سەیری ئەم هەڵەیە بکە": the object stands between the two halves
       else if (has(/^(?:سەیر|تەماشا)ی$/)) { en = "look at"; drop(toks.findIndex((t) => /^(?:سەیر|تەماشا)ی$/.test(t.f ?? ""))) }
+      else if (changing >= 0) {
+        en = "modify"; drop(changing)
+        if (toks[changing]?.f === "لە") drop(changing)
+      }
       else if (has(/^رەنگ(?!ە$)/) || some(/^#/)) en = "change"
       else if (has(/^دەست$/) && has(/^بە$/)) en = "start"
       else if (verb.again) en = has(/^هیچ$/) && neg ? "do" : "open"
@@ -220,6 +237,8 @@ function renderClause(tokens, verb) {
       if (en === "test" && !verb.again) en = "test"
     } else if (en === "give") {
       if (bare && ["show", "allow", "answer"].includes(bare)) { en = bare; drop(i) }
+      // "فەرمان لێ دان" is running a command, "لێ گەڕان" aside
+      else if (has(/^(?:فەرمان|فرمان)/) && has(/^لی$/)) { en = "run"; drop(toks.findIndex((t) => t.f === "لی")) }
       else if (has(/^دەست(?:ی|یان)?$/)) { en = "touch"; for (let k = toks.length - 1; k >= 0; k--) if (toks[k].f && /^(?:دەست(?:ی|یان)?|لی|لە|لیی)$/.test(toks[k].f)) drop(k) }
     } else if (en === "include") {
       if (bare === "refactor") { en = "refactor"; drop(i) } else if (/^وە?گەر$/.test(f)) { en = "run"; drop(i) }
@@ -240,6 +259,8 @@ function renderClause(tokens, verb) {
     take(re, w)
   }
   if (take(/^(?:نابیت|نابی|ناهیلم|ناهیلین)$/, "must not")) neg = null
+  // "نامەوێت هیچ شتێک بگۆڕدرێت": what I do not want done is not to be done
+  else if (verb && !neg && has(/^(?:نامەویت|نامەوی)$/)) { neg = true; drop(toks.findIndex((t) => /^(?:نامەویت|نامەوی)$/.test(t.f ?? ""))) }
   // "تاکو من نەڵێم", "تا پەسەندم نەکردووە": Sorani negates what it waits for
   if (neg && toks.some((t) => /^(?:تا|هەتا|تاکو|تاوەکو)$/.test(t.f ?? "")) && verb.first) return `until i ${en === "tell" ? "say so" : en}`
   if (en === "rename") for (const t of toks) if (t.raw === "بۆ") { t.raw = "to"; t.f = null }
@@ -251,18 +272,25 @@ function renderClause(tokens, verb) {
   if (without) { lead.pop(); lead.push("without") }
   // "do not X anything / any file"
   const any = has(/^هیچ$/) && neg !== false
+  if (verb) { const k = toks.findIndex((t) => t.raw === "remember" && t.f === null); if (k >= 0) { drop(k); lead.push("remember to") } }
+  // when, said between the object and the verb: English says it last
+  let when = ""
+  if (neg) { const k = toks.findIndex((t) => /^(?:ئیستا|جاری|هیشتا|ئیتر)$/.test(t.f ?? "")); if (k >= 0) { when = WORDS.get(toks[k].f); drop(k) } }
   const body = []
   for (const t of toks) {
     if (!t.f) { if (!/^[،,;؛:()؟?.!۔]$/.test(t.raw)) body.push(t.raw.replace(/^«(.*)»$/, '"$1"').replace(/^“(.*)”$/, '"$1"')); continue }
     if (until && /^نە/.test(t.f)) continue
+    // ناو before a noun is "inside", not "name"
+    if (t.f === "ناو") { const n = toks[toks.indexOf(t) + 1]; if (n?.f && n.f !== "و" && readNoun(n.f)) { if (body.at(-1) !== "in") body.push("in"); continue } }
     body.push(readWord(t.f, t.raw) ?? t.raw)
   }
-  let rest = body.filter(Boolean).join(" ").replace(/\bany something\b/g, "anything").replace(/\bany other\b/g, "anything else").replace(/\bany (\w+)s\b/g, "any $1").replace(/^\s*any\s*$/, "anything")
+  let rest = body.filter(Boolean).join(" ").replace(/\bany something\b/g, "anything").replace(/\bany other$/g, "anything else").replace(/\bany (\w+?)s? other\b/g, "any other $1").replace(/\bany (\w+)s\b/g, "any $1").replace(/^\s*any\s*$/, "anything")
   if (any && /\bany$/.test(rest)) rest = rest.replace(/\bany$/, "anything")
   if (without && verb) neg = false
   const phrase = verb ? `${neg ? "do not " : ""}${en}` : ""
   if (en === "do" && neg && any) rest = rest.replace(/^$/, "anything")
-  return [...lead, phrase, rest].filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
+  if (verb && obj && !rest) rest = obj
+  return [...lead, phrase, rest, when].filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
 }
 
 const LEADS = /^(?:بەلام|بەس|تەنها|تەنیا)$/
@@ -270,7 +298,7 @@ const lastlessFold = (t) => (typeof t === "string" ? foldSorani(t) : "")
 const GERUNDS = table([["using", "بەکارهێنان"], ["changing", "گۆڕین دەستکاریکردن"], ["deleting", "سڕینەوە"], ["running", "جێبەجێکردن ڕەنکردن"], ["installing", "دامەزراندن"], ["sending", "ناردن"], ["publishing", "بڵاوکردنەوە"], ["exporting", "هەناردەکردن"], ["reading", "خوێندنەوە"], ["pushing", "پوشکردن"], ["committing", "کۆمیتکردن"]])
 
 function glossSentence(src) {
-  const toks = joinPhrases(words(src))
+  const toks = joinPhrases(words(src).map(withoutAlso))
   const clauses = []
   let cur = []
   for (let i = 0; i < toks.length; i++) {
@@ -305,6 +333,8 @@ function glossSentence(src) {
     if (/^ب?وەستە$/.test(f)) v = { en: "stop", neg: false }
     if (/^(?:بە|بن)$/.test(f) && lastFold(cur) === "بەردەوام") { cur.pop(); v = { en: "continue", neg: false } }
     if (!v) { cur.push(t); continue }
+    // "مەیخەرە کار", "بیخە گەڕ": put to work, the noun after the verb
+    if (v.en === "include" && /^(?:کار|گەر|ئیش)$/.test(foldSorani(String(toks[i + 1])))) { v = { ...v, en: "run" }; i++ }
     // "ئەمە بکە بە ZIP": what it is to become follows the verb
     if (v.en === "do" && !LIGHT.has(lastFold(cur)) && foldSorani(String(toks[i + 1])) === "بە" && typeof toks[i + 2] === "string") {
       v.into = /^(?:zip|tar|pdf|7z)$/i.test(toks[i + 2]) ? "export" : "change"
@@ -400,8 +430,12 @@ export function forbidsSomething(text) {
   })
 }
 
-/** What the gloss left in Sorani, and how many forbidding sentences gave no limit. */
-export function readingGaps(text) {
+/**
+ * What the gloss left in Sorani, and how many forbidding sentences gave no
+ * limit. `enforced(sentence)` says whether a rule took something from it: a
+ * "do not" that glossed well but matched no rule is still an unread limit.
+ */
+export function readingGaps(text, enforced = null) {
   const unknown = []
   let total = 0, unreadLimits = 0
   for (const { source, gloss } of glossSentences(text)) {
@@ -409,7 +443,7 @@ export function readingGaps(text) {
     total += words(plain).filter(isWord).length
     const left = gloss.replace(/`[^`]*`|"[^"]*"/g, " ").match(/[\u0620-\u06FF\u200C]{2,}/g) ?? []
     unknown.push(...left)
-    if (forbidsSomething(plain) && (left.some((w) => forbidsSomething(w)) || !/\b(?:do not|must not|without|only|until|no need to)\b/.test(gloss))) unreadLimits++
+    if (forbidsSomething(plain) && (left.some((w) => forbidsSomething(w)) || (enforced && /\b(?:do not|must not|without)\b/.test(gloss) ? !enforced(source) : !/\b(?:do not|must not|without|only|until|no need to)\b/.test(gloss)))) unreadLimits++
   }
   return { unknown, words: total, unreadLimits }
 }

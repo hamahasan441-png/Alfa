@@ -497,6 +497,15 @@ async function createCdpDriver(binary) {
   if (process.env.PREFIX || process.env.TERMUX_VERSION) args.splice(1, 0, "--no-sandbox")
 
   const child = spawn(binary, args, { stdio: ["ignore", "ignore", "pipe"] })
+  // no session comes out of a failed launch, so nothing else could end the
+  // browser it started, and forge would wait for that browser to exit
+  const abandon = () => {
+    try { child.stderr.destroy() } catch { /* gone */ }
+    try { child.kill("SIGTERM") } catch { /* gone */ }
+    const t = setTimeout(() => { try { child.kill("SIGKILL") } catch { /* gone */ } }, 1500)
+    child.once("exit", () => { clearTimeout(t); try { fs.rmSync(profile, { recursive: true, force: true }) } catch { /* best effort */ } })
+  }
+  try {
   let stderr = ""
   const wsUrl = await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("chromium did not print DevTools URL")), 12000)
@@ -634,6 +643,7 @@ async function createCdpDriver(binary) {
       return { closed: true }
     },
   }
+  } catch (e) { abandon(); throw e }
 }
 
 async function launchDriver(det) {

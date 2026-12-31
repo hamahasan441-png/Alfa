@@ -64,6 +64,13 @@ export function ownerAlive(pid, mark = null) {
   return now == null || now === Number(m[2])
 }
 
+/** Can that answer be trusted? false = judged by the pid alone, which after a
+ *  reboot or a pid that was used again may belong to a stranger. */
+export function ownerKnown(pid, mark = null) {
+  const m = /^(\d+):(\d+)$/.exec(String(mark ?? ""))
+  return Boolean(m) && Number(m[1]) === Number(pid) && processBirth(pid) != null
+}
+
 const liveGroups = new Set()
 let groupExitHook = false
 const signalOwned = (child, sig) => {

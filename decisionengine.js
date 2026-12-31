@@ -180,16 +180,16 @@ export function createDecisionEngine({ cwd = process.cwd(), taskId = null, onWai
   /**
    * Should we ask at all? Autonomous default: NO when this exact key was
    * asked recently, or when it was already answered in this project.
-   * Returns { ask: boolean, why }.
+   * Returns { ask: boolean, why, prior } — `prior` is the record that decided it.
    */
   function shouldAsk(key) {
     const k = decisionKeyOf(key)
     const prior = items.filter((d) => d.key === k)
     const answered = prior.find((d) => d.status === DECISION_STATUS.ANSWERED)
-    if (answered) return { ask: false, why: `already answered in this project (${answered.answer})` }
+    if (answered) return { ask: false, why: `already answered in this project (${answered.answer})`, prior: answered }
     const last = prior[prior.length - 1]
     if (last && now() - last.created_at < ASK_COOLDOWN_MS) {
-      return { ask: false, why: "asked recently — do not nag the user" }
+      return { ask: false, why: "asked recently — do not nag the user", prior: last }
     }
     return { ask: true, why: "no prior answer for this decision" }
   }
@@ -202,7 +202,7 @@ export function createDecisionEngine({ cwd = process.cwd(), taskId = null, onWai
    */
   function ask(spec = {}) {
     const gate = shouldAsk(spec.key ?? spec.title ?? spec.question)
-    if (!gate.ask) return { skipped: true, why: gate.why }
+    if (!gate.ask) return { skipped: true, why: gate.why, prior: gate.prior ?? null }
     const d = buildDecision({ ...spec, taskId: spec.taskId ?? taskId })
     items.push(d)
     persist()
