@@ -5,11 +5,9 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 
     python3 docs/android-master-plan/check.py docs/android-master-plan-progress/progress.json
 
-- The first independent review (2026-12-31) rejected A01 to A05. Its findings
-  are fixed in `fe0f0d5`. A second review, by reviewers who have not seen the
-  code before, decides.
-- Nothing is PASSED until such a reviewer accepts it.
-- No phone was involved in any result here.
+- A01 to A03 passed the host review. A04 and A05 await independent review of the revised implementation. A06 awaits those decisions and a fresh integrated matrix.
+- B01 has a private debug APK. Device testing and independent review are pending. See the [pilot build and device instructions](../../android/README.md).
+- No phone or live model was involved in this follow-up.
 
 | Card | Evidence |
 |---|---|
@@ -18,3 +16,12 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 | A02, A03, A04 | [before and after](proof/a02-a04-before-after.txt), [matrix](proof/a06-matrix.md) |
 | A06 | [matrix](proof/a06-matrix.md) |
 | Reviews | [A01 to A04](proof/review1-a01-a04.md), [A05](proof/review1-a05.md) |
+
+
+## Follow-up evidence after PR 161
+
+- [A01 baseline reconciliation](proof/review2-baseline.md)
+- [A02 and A03 independent host checks](proof/review2-host.md)
+- [A04 and A05 changes and controls](proof/a04-a05-host.md)
+- [A06 suite failures, reruns and open K09 benchmark](proof/a06-integration.md)
+- [B01 build, hashes and outstanding device gate](proof/b01-host.md)
