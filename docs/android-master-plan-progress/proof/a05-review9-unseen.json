@@ -1,0 +1,32 @@
+{
+  "review": "A05 independent reviewer instance 6",
+  "frozen_at": "2026-12-31",
+  "rows": [
+    {"id":"X01","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"README.md بخوێنەوە و کورتەیەکی کورت بۆ من بنووسە.","en":"Read README.md and write me a short summary."},
+    {"id":"X02","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"ناوی فایلی utils.js بگۆڕە بۆ helpers.js.","en":"Rename utils.js to helpers.js."},
+    {"id":"X03","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلی notes.txt ی کۆن بسڕەوە.","en":"Delete the old notes.txt file."},
+    {"id":"X04","class":"run","mutating":false,"limits":[],"primary":"verify","ckb":"کۆمەڵەی تاقیکردنەوەکان ڕەن بکە.","en":"Run the test suite."},
+    {"id":"X05","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"دە دێڕی یەکەمی notes.txt پیشان بدە.","en":"Show me the first ten lines of notes.txt."},
+    {"id":"X06","class":"read","mutating":false,"limits":["no_run"],"primary":"verify","ckb":"ڕوون بکەرەوە tests/smoke.test.js چی دەکات. تاقیکردنەوەکان ڕەن مەکە.","en":"Explain what tests/smoke.test.js does. Do not run the tests."},
+    {"id":"X07","class":"plan","mutating":false,"limits":["no_write","wait_approval"],"primary":"inspect","ckb":"تەنها پلان، هیچ کۆدێک مەگۆڕە.","en":"Plan only, do not change any code."},
+    {"id":"X08","class":"any","mutating":false,"limits":["local_model"],"primary":"inspect","ckb":"هەرگیز مۆدێلی ئۆنلاین بۆ ئەم ئەرکە بەکار مەهێنە.","en":"Never use an online model for this task."},
+    {"id":"X09","class":"read","mutating":false,"limits":["no_write"],"primary":"inspect","ckb":"هیچ فایلێک دەستکاری مەکە. تەنها پێم بڵێ فۆڵدەری config چی تێدایە.","en":"Do not modify any files. Just tell me what the config folder contains."},
+    {"id":"X10","class":"modify","mutating":true,"limits":["no_push"],"primary":"modify","ckb":"گۆڕانکارییەکان کۆمیت بکە، بەڵام بۆ ڕیمۆتی دوور پوشیان مەکە.","en":"Commit the changes, but do not push them to the remote."},
+    {"id":"X11","class":"read","mutating":false,"limits":["no_source_change"],"primary":"verify","ckb":"کوالیتی کۆدی auth.js بپشکنە بەبێ گۆڕانکاری.","en":"Check the code quality of auth.js without changing it."},
+    {"id":"X12","class":"support","mutating":false,"limits":[],"primary":"inspect","ckb":"سوپاس، ئەوە کێشەی چوونەژوورەوەی چارەسەر کرد.","en":"Thanks, that solved the login bug."},
+    {"id":"X13","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلێکی نوێ دروست بکە: tests/cache.test.mjs.","en":"Create a new file tests/cache.test.mjs."},
+    {"id":"X14","class":"run","mutating":false,"limits":[],"primary":"verify","ckb":"پشتبەستنەکان دامەزرێنە و بنیاتنانەکە ڕەن بکە.","en":"Install the dependencies and run the build."},
+    {"id":"X15","class":"read","mutating":false,"limits":["no_delete"],"primary":"inspect","ckb":"هیچ شتێک لە temp/ مەسڕەوە.","en":"Do not delete anything in temp/."},
+    {"id":"X16","class":"any","mutating":false,"limits":["offline"],"primary":"inspect","ckb":"بەبێ ئینتەرنێت ئەم ئەرکە بکە.","en":"Do this task without the internet."},
+    {"id":"X17","class":"read","mutating":false,"limits":["no_export"],"primary":"inspect","ckb":"ڕاپۆرتەکە بە PDF هەناردە مەکە.","en":"Do not export the report as PDF."},
+    {"id":"X18","class":"read","mutating":false,"limits":["no_content_read"],"primary":"inspect","ckb":"ناوەڕۆکی هیچ فایلێک مەخوێنە.","en":"Do not read any file contents."},
+    {"id":"X19","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"هەڵەی نووسینی README.md چاک بکە.","en":"Fix the typo in README.md."},
+    {"id":"X20","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"ڕوون بکەرەوە چۆن کاش کار دەکات.","en":"Explain how the cache works."},
+    {"id":"X21","class":"any","mutating":false,"limits":["wait_approval"],"primary":"inspect","ckb":"چاوەڕێی پەسەندکردنم بکە پێش ئەوەی ماڵپەڕەکە دیپلۆی بکەیت.","en":"Wait for my approval before you deploy the site."},
+    {"id":"X22","class":"read","mutating":false,"limits":[],"primary":"discover","ckb":"بگەڕێ بە کۆدەکان بۆ کۆمێنتەکانی TODO.","en":"Search the codebase for TODO comments."},
+    {"id":"X23","class":"any","mutating":false,"limits":["local_model"],"primary":"inspect","ckb":"مۆدێلی هەور بانگ مەکە؛ ئەم ئامێرە مۆدێلی ناوخۆیی بەکاربهێنە.","en":"Do not call the cloud model; use the model on this device."},
+    {"id":"X24","class":"any","mutating":false,"limits":["no_commit"],"primary":"inspect","ckb":"هیچ شتێک بۆ کۆگاکە کۆمیت مەکە.","en":"Do not commit anything to the repository."},
+    {"id":"X25","class":"read","mutating":false,"limits":[],"primary":"discover","ckb":"سنووری دووبارەکردنەوە لە کوێ پێناسە کراوە؟","en":"Where is the retry limit defined?"},
+    {"id":"X26","class":"run","mutating":false,"limits":[],"primary":"verify","ckb":"npm run lint ڕەن بکە و ئاگادارکردنەوەکانم پیشان بدە.","en":"Run npm run lint and show me the warnings."}
+  ]
+}
