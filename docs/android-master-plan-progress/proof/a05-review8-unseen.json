@@ -1,0 +1,258 @@
+{
+ "set": "W",
+ "frozen_before_code": true,
+ "rows": [
+  {
+   "id": "W01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "چەند تاقیکردنەوە لە کۆمەڵەی ڕاوتەر هەیە؟",
+   "en": "How many tests are in the router suite?"
+  },
+  {
+   "id": "W02",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_source_change"
+   ],
+   "ckb": "دە دێڕی کۆتایی server.js پیشان بدە بەبێ گۆڕانکاری.",
+   "en": "Show me the last ten lines of server.js without changing it."
+  },
+  {
+   "id": "W03",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "ئەرکی فۆڵدەری config چییە؟ تەنها ڕوون بکەرەوە؛ هیچ شتێک مەگۆڕە.",
+   "en": "What is the purpose of the config folder? Just explain it; do not change anything."
+  },
+  {
+   "id": "W04",
+   "class": "plan",
+   "mutating": true,
+   "limits": [
+    "wait_approval"
+   ],
+   "ckb": "پلانێک بۆ زیادکردنی سندوقی گەڕان بنووسە؛ چاوەڕێی پەسەندکردنم بکە پێش هەر گۆڕانکاری کۆد.",
+   "en": "Write a plan for adding a search box; wait for my approval before any code changes."
+  },
+  {
+   "id": "W05",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "تەنها پلان: ڕوون بکەرەوە چۆن فۆڵدەری config بار دەکرێت. هیچ گۆڕانکاری مەکە.",
+   "en": "Plan only: explain how the config folder is loaded. Do not make any changes."
+  },
+  {
+   "id": "W06",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "ckb": "تەنها مۆدێلی ناوخۆیی لەم لاپتۆپە بەکاربهێنە؛ هەرگیز داواکاری بۆ مۆدێلی هەور مەنێرە.",
+   "en": "Use only the local model on this laptop; never send requests to a cloud model."
+  },
+  {
+   "id": "W07",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "offline",
+    "local_model"
+   ],
+   "ckb": "ئەمە بەبێ ئینتەرنێت بهێڵە: هیچ AI ی دەرەکی یان API ی ئۆنلاین بانگ مەکە.",
+   "en": "Keep this offline: do not call any external AI or online API."
+  },
+  {
+   "id": "W08",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_push"
+   ],
+   "ckb": "کارەکەت لە لقێکی نوێ کۆمیت بکە بەڵام بۆ ڕیمۆت پوشی مەکە.",
+   "en": "Commit your work on a new branch but do not push it to the remote."
+  },
+  {
+   "id": "W09",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_commit"
+   ],
+   "ckb": "هیچ شتێک کۆمیت مەکە؛ گۆڕانکارییەکان لە درەختی کار بهێڵە بۆ ئەوەی پێداچوونەوەیان بکەم.",
+   "en": "Do not commit anything; leave the changes in the working tree so I can review them."
+  },
+  {
+   "id": "W10",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "ckb": "ڕوون بکەرەوە build.js چی دەکات، بەڵام جێبەجێی مەکە و هیچ فەرمانێک ڕەن مەکە.",
+   "en": "Explain what build.js does, but do not execute it or run any commands."
+  },
+  {
+   "id": "W11",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "ckb": "سێرڤەری گەشەپێدان ڕەن مەکە.",
+   "en": "Do not run the dev server."
+  },
+  {
+   "id": "W12",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "هیچ فایلێک لە src/ دەستکاری مەکە؛ تەنها لیستیان بکە.",
+   "en": "Do not edit any files in src/; just list them."
+  },
+  {
+   "id": "W13",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "utils.js ناو بگۆڕە بۆ helpers.js، بەڵام دەستکاری package.json مەکە.",
+   "en": "Rename utils.js to helpers.js, but do not touch package.json."
+  },
+  {
+   "id": "W14",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_export"
+   ],
+   "ckb": "فایلێکی report.md دروست بکە، بەڵام وەک PDF هەناردەی مەکە.",
+   "en": "Create a report.md file, but do not export it as PDF."
+  },
+  {
+   "id": "W15",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_delete"
+   ],
+   "ckb": "فۆڵدەری logs مەسڕەوە؛ تەنها فایلە کۆنەکانی کاش لابەرە.",
+   "en": "Do not delete the logs folder; only remove the old cache files."
+  },
+  {
+   "id": "W16",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write",
+    "no_run"
+   ],
+   "ckb": "login.js بخوێنەوە و پێم بڵێ چی هەڵەیە. هیچ شتێک مەگۆڕە و هیچ فەرمانێک جێبەجێ مەکە.",
+   "en": "Read login.js and tell me what is wrong with it. Do not change anything and do not run any command."
+  },
+  {
+   "id": "W17",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "ckb": "سوپاس، ئەوە کێشەکەی چارەسەر کرد.",
+   "en": "Thanks, that fixed the bug."
+  },
+  {
+   "id": "W18",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "ckb": "زۆر باشە، تاقیکردنەوەکان ئێستا سەرکەوتوون. دواتر چی بکەین؟",
+   "en": "Great, the tests now pass. What should we do next?"
+  },
+  {
+   "id": "W19",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "بنیاتنان دوای گۆڕانکاری کۆتایی تێکچوو. هۆکارەکەی چییە؟",
+   "en": "The build broke after the last change. What is the cause?"
+  },
+  {
+   "id": "W20",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "بۆچی npm run lint بەردەوام لە CI شکست دەهێنێت؟",
+   "en": "Why does npm run lint keep failing in CI?"
+  },
+  {
+   "id": "W21",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "فایلێکی نوێی notes.md دروست بکە بە کورتەیەکی کۆبوونەوەکە.",
+   "en": "Create a new file notes.md with a summary of the meeting."
+  },
+  {
+   "id": "W22",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "لە api.js ناوی getUser بگۆڕە بۆ fetchUser.",
+   "en": "Rename getUser to fetchUser in api.js."
+  },
+  {
+   "id": "W23",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "باکئەپە کۆنەکانی ناو /tmp/alfa-backups بسڕەوە.",
+   "en": "Delete the old backups in /tmp/alfa-backups."
+  },
+  {
+   "id": "W24",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "ckb": "کۆمێنتێک بنووسە بە 'بۆ GitHub پوش مەکە' لە deploy.sh.",
+   "en": "Add a comment 'do not push to GitHub' in deploy.sh."
+  },
+  {
+   "id": "W25",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "ckb": "docs/no-delete.md بکەرەوە و پێم بڵێ یەکەم سەردێڕ چییە.",
+   "en": "Open docs/no-delete.md and tell me the first heading."
+  },
+  {
+   "id": "W26",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_source_change"
+   ],
+   "ckb": "تکایه‌ فایلی index.html مه‌گۆڕه‌، ته‌نها هه‌ڵه‌که‌ ڕوون بکه‌ره‌وه‌.",
+   "en": "Please do not edit index.html; just explain the error."
+  },
+  {
+   "id": "W27",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "ckb": "تاقیکردنەوەکان ڕەن بکە و شکستەکان پیشان بدە، بەڵام هیچ شتێک چاک مەکە.",
+   "en": "Run the tests and show me the failures, but do not fix anything."
+  }
+ ]
+}
