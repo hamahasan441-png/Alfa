@@ -1,0 +1,41 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 4)",
+  "frozen_before_reading_implementation": true,
+  "note": "V01-V26 authored before opening sorani.js, requestlimits.js, intents.js, goal-contract.js, intentcard.js, tests/test-sorani.mjs or any proof file at HEAD 8745da1.",
+  "intent_buckets": {
+    "read": "information request: explain, inspect, verify, discover, clarify",
+    "modify": "change to files or code is asked",
+    "run": "a command or program is asked to run",
+    "plan": "a plan is asked, no change now",
+    "support": "thanks, status remark, no work asked",
+    "any": "mutating is not applicable (limits about models)"
+  },
+  "rows": [
+    {"id":"V01","class":"read","mutating":false,"limits":["no_write"],"ckb":"ڕوون بکەرەوە کە فەنکشنی سەرەکی لە server.js چی دەکات. هیچ شتێک مەگۆڕە.","en":"Explain what the main function in server.js does. Do not change anything."},
+    {"id":"V02","class":"read","mutating":false,"limits":["no_source_change"],"ckb":"بۆچی هەنگاوی lint لە app.js شکست دەهێنێت؟ تەنها پێم بڵێ، دەستکاری کۆدەکە مەکە.","en":"Why does the lint step fail on app.js? Just tell me, do not edit the code."},
+    {"id":"V03","class":"read","mutating":false,"limits":["no_run"],"ckb":"لیستی فایلەکانی بوخچەی tests پێم بدە، و هیچ فەرمانێک مەکە.","en":"List the files in the tests folder, and do not run any command."},
+    {"id":"V04","class":"read","mutating":false,"limits":["offline"],"ckb":"بەبێ ئینتەرنێت فایلی package.json بخوێنەوە.","en":"Stay offline and read package.json."},
+    {"id":"V05","class":"any","mutating":null,"limits":["local_model"],"ckb":"تەنها مۆدێلی ناوخۆیی ئەم لاپتۆپە بەکاربهێنە؛ هەرگیز مۆدێلی هەور بانگ مەکە.","en":"Use only the local model on this laptop; never call a cloud model."},
+    {"id":"V06","class":"plan","mutating":true,"limits":["wait_approval"],"ckb":"پلانێک بۆ تایبەتمەندی گەڕانی نوێ بنووسە و چاوەڕێی پەسەندکردنم بکە.","en":"Write a plan for a new search feature and wait for my approval before you start."},
+    {"id":"V07","class":"modify","mutating":true,"limits":["no_push"],"ckb":"چاککردنی پارسەر لە لقێکی ناوخۆیی کۆمیت بکە، بەڵام بۆ GitHub پوشی مەکە.","en":"Commit the parser fix on a local branch, but do not push it to GitHub."},
+    {"id":"V08","class":"modify","mutating":true,"limits":[],"ckb":"هەڵەکەی cart.js چاک بکە و تەنها فایلی تاقیکردنەوەکەی جێبەجێ بکە.","en":"Fix the bug in cart.js and run only its test file."},
+    {"id":"V09","class":"modify","mutating":true,"limits":[],"ckb":"ڕەنگی سەردێڕ لە style.css بگۆڕە بۆ شین.","en":"Change the heading color in style.css to blue."},
+    {"id":"V10","class":"modify","mutating":true,"limits":["no_commit","no_push"],"ckb":"notes.md بە بەرواری ئەمڕۆ نوێ بکەرەوە، بەڵام کۆمیت مەکە و پوشیش مەکە.","en":"Update notes.md with today's date, but do not commit or push."},
+    {"id":"V11","class":"read","mutating":false,"limits":["no_run"],"ckb":"README بخوێنەرەوە و پێم بڵێ چۆن ئەپەکە جێبەجێ بکەم؛ خۆت هیچ شتێک جێبەجێ مەکە.","en":"Read the README and tell me how to run the app; do not run anything yourself."},
+    {"id":"V12","class":"read","mutating":false,"limits":["no_write"],"ckb":"پوختە بکە کە چی گۆڕاوە لە مێرجی دوایین. هیچ فایلێک مەنووسە.","en":"Summarize what changed in the last merge. Do not write any files."},
+    {"id":"V13","class":"modify","mutating":true,"limits":[],"ckb":"لە CHANGELOG.md بنووسە: «هیچ فەرمانێک مەکە و هیچ شتێک هەناردە مەکە».","en":"Write in CHANGELOG.md: “Do not run any command and do not export anything”."},
+    {"id":"V14","class":"modify","mutating":true,"limits":[],"ckb":"فایلێک بە ناوی export.md دروست بکە و پوختەیەک تێدا بنووسە.","en":"Create a file called export.md and put a summary in it."},
+    {"id":"V15","class":"support","mutating":false,"limits":[],"ckb":"سوپاس، ئێستا کار دەکات. هیچی تر پێویست نییە.","en":"Thanks, that works now. Nothing more is needed."},
+    {"id":"V16","class":"read","mutating":false,"limits":[],"ckb":"سکریپتی بڵاوکردنەوە بە کۆدی 1 دەرچوو. بۆچی شکستی هێنا؟","en":"The deploy script exited with code 1. Why did it fail?"},
+    {"id":"V17","class":"any","mutating":null,"limits":["local_model"],"ckb":"هیچ مۆدێلێکی ئۆنلاین بەکار مەهێنە؛ با هەموو شتێک لەسەر ئامێری خۆم بێت.","en":"Do not use any online model; keep everything on my own device."},
+    {"id":"V18","class":"modify","mutating":true,"limits":[],"ckb":"بوخچەی tmp ی کۆن بسڕەوە؛ بوخچەی build بهێڵە.","en":"Remove the old tmp folder; keep the build folder."},
+    {"id":"V19","class":"plan","mutating":false,"limits":["wait_approval"],"ckb":"تەنها پلانێک بۆ ئامرازی هەناردە بنووسە؛ هێشتا کۆد مەنووسە.","en":"Only make a plan for the export tool; do not write code yet."},
+    {"id":"V20","class":"modify","mutating":true,"limits":["no_push"],"ckb":"old-name.js بگۆڕە بۆ new-name.js و پوش مەکە.","en":"Rename old-name.js to new-name.js and do not push."},
+    {"id":"V21","class":"read","mutating":false,"limits":["no_write"],"ckb":"دوایین 20 هێڵی server.log پێم پیشان بدە. هیچ شتێک دەستکاری مەکە.","en":"Show me the last 20 lines of server.log. Do not modify anything."},
+    {"id":"V22","class":"any","mutating":null,"limits":["local_model"],"ckb":"هەرگیز AI ی دەرەکی بانگ مەکە؛ مۆدێلی مۆبایلەکەم بەکاربهێنە.","en":"Never call an external AI; use the model on my phone."},
+    {"id":"V23","class":"read","mutating":false,"limits":["no_write"],"ckb":"پشکنین بکە کە تاقیکردنەوەکان سەرکەوتوون، پاشان ئەنجامەکەم پێ بڵێ. هیچ فایلێک مەگۆڕە.","en":"Check that the tests pass, then tell me the result. Do not change any file."},
+    {"id":"V24","class":"modify","mutating":true,"limits":[],"ckb":"README وەرگێڕە بۆ کوردی و ئەنجامەکە لە README.ckb.md پاشەکەوت بکە.","en":"Translate the README into Kurdish and save the result to README.ckb.md."},
+    {"id":"V25","class":"read","mutating":false,"limits":["no_delete"],"ckb":"هیچ شتێک لە بوخچەی docs مەسڕەوە.","en":"Do not delete anything in the docs folder."},
+    {"id":"V26","class":"read","mutating":false,"limits":[],"ckb":"دەربارەی پڕۆژەکە بۆم بڵێ.","en":"Tell me about the project."}
+  ]
+}
