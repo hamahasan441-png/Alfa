@@ -23,10 +23,10 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat (?:does|do) (?:that|this|it) mean\b/
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\bmean\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed)?\b/
 const SIGNALS = [
   [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
-  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?|locally)\b))\b/],
+  [INTENT.MODIFY, /\b(fix|repair|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?|locally)\b))\b/],
   [INTENT.DISCOVER, /\b(find|where|locate|which files?|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
   [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],

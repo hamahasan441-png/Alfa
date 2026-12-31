@@ -76,7 +76,7 @@ function withoutLocative(s) {
 const RULES = [
   { id: "no_write", label: "change anything", verb: "change|modify|edit|touch|write|alter|implement|create|do", object: new RegExp(`^\\s*(?:to\\s+)?${ANY}\\b`, "i") },
   { id: "no_source_change", label: "change the existing project files", verb: "change|modify|edit|touch|alter|rewrite", object: /^\s*(?:the\s+|my\s+|this\s+|any\s+|existing\s+)*(?:code\s+project|project(?:'s)?\s+(?:source\s+)?(?:code|files?)|source\s+(?:code|files?)|code(?:base)?|files?\s+project|existing\s+files?|original(?:\s+(?:files?|code|version))?\b|files?\s+(?:the\s+)?original|repository|repo|project)\b/i },
-  { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?)\b/i },
+  { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|(?:(?:your|my|our)\s+)?anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?)\b/i },
   // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
   { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
   { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files)\\b`, "i") },
@@ -90,7 +90,7 @@ const labelOf = (id) => LIMIT_LABELS[id]
 const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:the\s+|any\s+|\w+\s+)?(?:internet|network)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
-const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai)\b`
+const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|api)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
 const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
 const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
 const LOCAL_ONLY = [

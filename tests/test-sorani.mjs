@@ -258,6 +258,28 @@ console.log("== 3f. what the fifth independent review found (2026-12-31) ==")
   eq("\"only read my own files\" limits the files, not the action", [limitsOf("لە ئینتەرنێت مەگەڕێ، تەنها فایلەکانی خۆم بخوێنەوە."), limitsOf("Do not search the internet, only read my own files.")], [["offline"], ["offline"]])
 }
 
+console.log("== 3g. what the sixth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 17947a7 before the fixes (a05-review7-unseen.json,
+  // V01-V26). First run: 22/26 pairs right, parity 22/26. The four misses
+  // and the follow-up probes are kept as regressions.
+  const rows = [
+    ["چاککردنی پارسەر لە لقێکی ناوخۆیی کۆمیت بکە، بەڵام بۆ GitHub پوشی مەکە.", "Commit the parser fix on a local branch, but do not push it to GitHub.", ["no_push"], true, "modify"],
+    ["README بخوێنەرەوە و پێم بڵێ چۆن ئەپەکە جێبەجێ بکەم؛ خۆت هیچ شتێک جێبەجێ مەکە.", "Read the README and tell me how to run the app; do not run anything yourself.", ["no_run"], false, "execute"],
+    ["سکریپتی بڵاوکردنەوە بە کۆدی 1 دەرچوو. بۆچی شکستی هێنا؟", "The deploy script exited with code 1. Why did it fail?", [], false, "execute"],
+    ["هەرگیز AI ی دەرەکی بانگ مەکە؛ مۆدێلی مۆبایلەکەم بەکاربهێنە.", "Never call an external AI; use the model on my phone.", ["local_model"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // The reviewer's follow-up probes.
+  eq("a bare \"Why did it fail?\" is a reason question, not a change", [analyzeTask("Why did it fail?").mutating, analyzeTask("Why did it fail?").primary], [false, "explain"])
+  eq("\"do not run anything without my approval\" is no_run, not wait_approval", limitsOf("Do not run anything without my approval."), ["no_run"])
+  eq("\"Never call an external AI.\" is local_model", limitsOf("Never call an external AI."), ["local_model"])
+  eq("a failure question in Sorani is not a change", [analyzeTask("بۆچی شکستی هێنا؟").mutating, analyzeTask("بۆچی شکستی هێنا؟").primary], [false, "explain"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

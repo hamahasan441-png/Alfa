@@ -84,6 +84,13 @@ the same size class as the English text and 14 of 30 the same intent.
   `تکایە دەستکاری مەکە` after a named file is `no_source_change` like "do not
   edit it"; and `why … fail`, `what …?`, `پشکنین بکە` and `commit locally`
   read like their twins.
+- **Found by the sixth independent review** (26 reviewer-authored pairs at
+  `17947a7`, 22/26 first run, parity 22/26, now `tests/test-sorani.mjs` §3g):
+  `repair` and "commit repair …" are change requests; "do not run anything
+  yourself" keeps `no_run`; `جێبەجێ بکەم` for "run the app" reads `run` (not
+  "implement"); "Why did it fail?" and `بۆچی شکستی هێنا؟` are reason questions,
+  not recover/mutating; `AI ی external` and `بانگ مەکە` give `local_model`, and
+  `مانایەک دێت` reads "mean".
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
