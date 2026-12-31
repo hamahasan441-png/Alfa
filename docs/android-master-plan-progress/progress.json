@@ -4,9 +4,9 @@
   "features": [],
   "records": {
     "A01": {
-      "status": "REVIEW",
+      "status": "PASSED",
       "owner": "Claude Code",
-      "next": "Second independent review of the amended record",
+      "next": "Recheck A02 through A05 independently and start B01.",
       "reason": "",
       "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
       "proof": [
@@ -33,13 +33,15 @@
         {
           "path": "proof/review1-a01-a04.md",
           "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+        },
+        {
+          "path": "proof/review2-baseline.md",
+          "sha256": "9bcbb85b23ff7c3a4bd8c547bd241de761d5edb8a1543e05ff9a0c5d5a2397d6"
         }
       ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "Second independent review"
-      ]
+      "reviewer": "Codex",
+      "decision": "ACCEPT",
+      "unmet": []
     },
     "A02": {
       "status": "BLOCKED",
