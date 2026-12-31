@@ -32,6 +32,17 @@ class TransferTest {
         }
     }
 
+    @Test fun projectPickerIsLocalOnly() {
+        val open = projectIntent(false)
+        val create = projectIntent(true)
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, open.action)
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, create.action)
+        assertTrue(open.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+        assertTrue(create.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+        assertEquals("application/zip", create.type)
+        assertEquals("Alfa.zip", create.getStringExtra(Intent.EXTRA_TITLE))
+    }
+
     @Test fun localProviderReadWriteAndRenamedDestination() {
         val file = folder.newFile()
         val provider = object : ContentProvider() {
@@ -62,5 +73,14 @@ class TransferTest {
             assertEquals(Problem.TYPE, e.problem)
         }
         assertArrayEquals(doc.text.toByteArray(), file.readBytes())
+        provider.name = "کتێب.zip"
+        val files = listOf(ProjectFile("داتا/ناو.json", doc.text))
+        val zip = encodeProject(files)
+        resolver.writeProject(uri, zip)
+        assertArrayEquals(zip, file.readBytes())
+        assertEquals(files, resolver.importProject(uri))
+        provider.name = "wrong.txt"
+        assertThrows(IllegalArgumentException::class.java) { resolver.writeProject(uri, byteArrayOf()) }
+        assertArrayEquals(zip, file.readBytes())
     }
 }

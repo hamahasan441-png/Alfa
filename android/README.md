@@ -52,8 +52,44 @@ Open notes.txt to see matching paths or ./notes.txt for the root copy.
 An unanswered selection survives relaunch. Cancelling leaves the draft
 alone. Deleting a draft does not delete copies or exports.
 
-No model is installed or invoked. No agent, project access or
-provider configuration runs inside this APK. Existing CLI providers are separate.
+## Private projects and ZIP
+
+Open the files panel and use the project menu to create or switch projects.
+The original library stays in place. The active project survives relaunch.
+Each of up to 12 named projects has a separate set of up to 32 copies.
+The single editor draft is shared and remains unchanged on project switch,
+import or deletion. Save a named copy to include an edit in a project.
+Project names have an 80-byte UTF-8 limit. Deletion requires confirmation
+and is unavailable for the original library.
+
+Use **هاوردەی ZIP** to inspect file paths and tap a path for a text preview.
+Give the project an unused name and confirm to save. The app builds a
+private staging directory and publishes the whole set with one atomic
+rename. Cancellation before confirmation writes nothing. Recreating the
+activity before approval dismisses the preview. Orphan staging directories
+are discarded on the next load. Imported paths are labels only. The app
+never extracts to user-supplied filesystem paths.
+
+Use **هەناردەی ZIP** to review all saved copies of the active project.
+The editor draft, metadata and empty directories are excluded. Changing
+project, file versions or ZIP bytes invalidates the approval. Keep the .zip
+suffix in the Android picker. Success requires exact provider read-back.
+An interrupted write may leave an incomplete external file.
+
+This pilot handles classic stored or deflated ZIPs up to 1 MiB and 64
+records including directories. It accepts 1–32 files in the seven formats
+above with up to 8 path components, 150 UTF-8 path bytes and 8,000 UTF-16
+units per file. The reader probes at most 24,001 bytes per file and limits
+the combined file data to 768,000 bytes. It rejects the whole archive for
+unsupported data, malformed structures, CRC errors, links, special files,
+unsafe paths or collisions after NFC normalization and uppercasing. It
+requires matching local and central record order. No nested archives,
+ZIP64, encrypted entries or archive comments. Only timestamp and numeric
+ownership extra fields are accepted and neither is applied. Paths and
+contents round-trip, while ZIP compression and metadata may change.
+
+No model is installed or invoked. No agent or provider configuration
+runs inside this APK. Existing CLI providers are separate.
 Do not enter keys or sensitive material in the draft.
 
 ## Build and inspect
@@ -80,7 +116,11 @@ The app is at `app/build/outputs/apk/offline/debug/app-offline-debug.apk`.
 The checker verifies the signature, permissions, SDK, launcher, native inventory,
 ELF and ZIP alignment. The format check uses the compiled Kotlin classes,
 two digest-checked Gradle cache JARs and Python's CSV and JSON writers to
-verify 1,000 in-memory round trips on the host. A debug signing identity can differ across hosts.
+verify 1,000 in-memory round trips on the host. Python also writes stored
+and deflated archives, checks returned paths and CRCs and compares each
+file against the original. Use `python3 check-formats.py --sample /tmp/Alfa.zip`
+to create the eight-file Sorani sample at an unused path.
+A debug signing identity can differ across hosts.
 An initial checksum snapshot records the resolved downloads from the configured
 repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.
@@ -113,6 +153,10 @@ that denies read-back, a changed suffix and a CSV formula-like field. Check inva
 oversize input and picker cancellation preserve the draft. Save two copies
 with matching basenames, request that name and force-stop during the prompt.
 Reopen, select the second path and verify the preview before replacing.
+Import the sample ZIP, inspect the paths and cancel. Confirm no new project.
+Import again under a fresh name, search for README.md, rotate and resolve
+the prompt. Export, independently compare the eight files, switch away and
+back, and test both cancellation and confirmation of project deletion.
 Separately install the exact candidate from above on a dedicated test device.
 Start offline, type Sorani and a mixed-script filename, rotate before saving,
 save, force-stop and relaunch. Check the exact text. Confirm cancellation

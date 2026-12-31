@@ -11,9 +11,17 @@ internal data class Entry(val id: String, val path: String)
 internal data class Question(val id: String, val choices: List<Entry>)
 internal data class LibraryState(val entries: List<Entry>, val pending: Question?)
 
+internal fun replace(file: File, value: String) {
+    val tmp = File.createTempFile("staging", ".tmp", file.parentFile)
+    try {
+        tmp.outputStream().use { it.write(value.toByteArray()); it.fd.sync() }
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    } finally { tmp.delete() }
+}
+
 // A private library with immutable versions. User paths are display names only.
 // Directory listing never opens the documents themselves.
-internal class Library(private val dir: File) {
+internal class Library(private val dir: File, private val project: Boolean = false) {
     private val pending = File(dir, "pending")
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private fun filename(entry: Entry) =
@@ -26,18 +34,10 @@ internal class Library(private val dir: File) {
         }.sortedBy { it.path }
     }
 
-    private fun replace(file: File, value: String) {
-        val tmp = File.createTempFile("staging", ".tmp", dir)
-        try {
-            tmp.outputStream().use { it.write(value.toByteArray()); it.fd.sync() }
-            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } finally { tmp.delete() }
-    }
-
     private fun clear() { Files.deleteIfExists(pending.toPath()) }
 
     fun state(): LibraryState = synchronized(mutex) {
-        check(dir.isDirectory || dir.mkdirs())
+        check(dir.isDirectory || (!project && dir.mkdirs()))
         val all = entries()
         if (!pending.exists()) return LibraryState(all, null)
         val lines = pending.readLines()
@@ -58,7 +58,14 @@ internal class Library(private val dir: File) {
         })
         require(Charsets.UTF_8.newEncoder().canEncode(text) && text.isNotBlank() && text.length <= LIMIT && '\u0000' !in text)
         val current = state()
-        check(current.pending == null && current.entries.size < 32)
+        check(current.pending == null && current.entries.size < MAX_FILES)
+        if (project) {
+            val paths = Paths()
+            current.entries.forEach { paths.add(it.path) }
+            paths.add(path)
+            val format = DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)
+            Document(text, format).validate(export = false)
+        }
         val key = canonical(path)
         require(current.entries.none { canonical(it.path) == key })
         replace(filename(Entry(UUID.randomUUID().toString(), path)), text)
@@ -100,5 +107,5 @@ internal class Library(private val dir: File) {
         filename(entry).inputStream().use { readTextFile(it) }
     }
 
-    private companion object { val mutex = Any() }
+    companion object { val mutex = Any() }
 }
