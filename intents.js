@@ -23,10 +23,12 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\bmean\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed)?\b/
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat\b[^.!?]{0,20}\b(?:mean|cause[ds]?|reason)\b|\bwhy\b[^.!?]{0,30}\bfail(?:s|ed|ing)?\b/
+// "Thanks, that fixed the bug." is a remark about the last run, not a request
+const ACK = /^\s*(?:thanks|thank you|thankyou|thx|cheers)\b[^.!?]{0,80}\b(?:fixed|solved|resolved|works?|working|helped|done)\b[^.!?]*[.!]?\s*$/i
 const SIGNALS = [
-  [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
-  [INTENT.MODIFY, /\b(fix|repair|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?|locally)\b))\b/],
+  [INTENT.RECOVER, /\b(failing|fails?|failed|broken|broke|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
+  [INTENT.MODIFY, /\b(fix|repair|add|implement|create|write|refactor|rename|update|(?<!\b(?:the|last|latest|recent|this|that|any|no|every|each|one|of)\s)change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?|locally)\b))\b/],
   [INTENT.DISCOVER, /\b(find|where|locate|which files?|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
   [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
@@ -150,8 +152,12 @@ export function readIntent(task) {
   // and "change no files" as "do not change any files"
   const t = plainNegation(matchingCopy(text)).toLowerCase()
   // "delete the message “do not change any file”": quoted words are material,
-  // not orders. Blanked, not cut, so that positions stay comparable.
-  const own = t.replace(/"[^"\n]*"|“[^”\n]*”/g, (q) => " ".repeat(q.length))
+  // not orders; file paths are names too ("docs/no-delete.md" asks for no
+  // delete and no docs). Blanked, not cut, so that positions stay comparable.
+  const own = t.replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g, (q) => " ".repeat(q.length))
+    .replace(/(^|[\s([{=])'[^'\n]*'(?=[\s.,;:!?)\]}]|$)/g, (m, pre) => pre + " ".repeat(m.length - pre.length))
+    .replace(FILE_RE, (m) => " ".repeat(m.length))
+    .replace(/(?<![:\w/.])(?:\.{0,2}\/)?[\p{L}\p{N}_.@-]+(?:\/[\p{L}\p{N}_.@-]+)+/gu, (m) => " ".repeat(m.length))
   const spans = negatedSpans(own)
   // "remember to write reports in Kurdish" is a note for later: what follows
   // the word is not to be done now
@@ -165,7 +171,7 @@ export function readIntent(task) {
     // online. Other intents are unaffected — negating
     // "explain" does not make a task less of an inspection.
     const negatable = intent === INTENT.MODIFY || intent === INTENT.EXECUTE || intent === INTENT.RECOVER || intent === INTENT.RESEARCH || intent === INTENT.BROWSE
-    if (negatable ? matchesUnnegated(re, t, spans) : re.test(t)) intents.push(intent)
+    if (negatable ? matchesUnnegated(re, own, spans) : re.test(own)) intents.push(intent)
   }
   // A GLOBAL prohibition is an instruction about the whole run, so it outranks
   // change-vocabulary that merely appears elsewhere in the text. An analysis
@@ -175,14 +181,26 @@ export function readIntent(task) {
   // "Why does this error appear? Do not fix it": naming an error is not asking
   // for the repair the same request rules out
   // nor is it when the request says to leave the code as it is
-  if (/\b(?:do not|don'?t|never|without)\s+(?:try to\s+)?(?:(?:fix|repair|solve|resolv)\w*|(?:chang|modify|edit|touch)\w*\s+(?:(?:the|my|any|this)\s+)*(?:code|project|files?|it|anything)\b(?!\s+(?:in|of|under|inside)\b))/.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
+  if (/\b(?:do not|don'?t|never|without)\s+(?:try to\s+)?(?:(?:fix|repair|solve|resolv)\w*|(?:chang|modify|edit|touch)\w*\s+(?:(?:the|my|any|this)\s+)*(?:code|project|files?|it|anything)\b(?!\s+(?:in|of|under|inside)\b))/.test(own) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
     intents.splice(intents.indexOf(INTENT.RECOVER), 1)
     if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
   }
   // "If the build fails, tell me why" asks for the reason, not for the repair
-  if (TELL_ME_WHY.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
+  if (TELL_ME_WHY.test(own) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
     intents.splice(intents.indexOf(INTENT.RECOVER), 1)
     if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
+  }
+  // "explain the error" asks what happened, not for a repair
+  if (intents.includes(INTENT.RECOVER) && !intents.includes(INTENT.MODIFY) && /\bexplain(?:s|ing)?\b[^.!?]{0,30}\b(?:errors?|bugs?|exceptions?|issues?|problems?|warnings?|failures?)\b/.test(own)) {
+    intents.splice(intents.indexOf(INTENT.RECOVER), 1)
+    if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
+  }
+  if (ACK.test(own)) {
+    for (const gone of [INTENT.MODIFY, INTENT.RECOVER, INTENT.EXECUTE]) {
+      const i = intents.indexOf(gone)
+      if (i >= 0) intents.splice(i, 1)
+    }
+    if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
   }
   if (readOnlyRequest) {
     for (const gone of [INTENT.MODIFY, INTENT.RECOVER, INTENT.EXECUTE]) {

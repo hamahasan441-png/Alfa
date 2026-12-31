@@ -74,12 +74,12 @@ function withoutLocative(s) {
 }
 
 const RULES = [
-  { id: "no_write", label: "change anything", verb: "change|modify|edit|touch|write|alter|implement|create|do", object: new RegExp(`^\\s*(?:to\\s+)?${ANY}\\b`, "i") },
+  { id: "no_write", label: "change anything", verb: "change|modify|edit|touch|write|alter|implement|create|do|fix|repair", object: new RegExp(`^\\s*(?:to\\s+)?${ANY}\\b`, "i") },
   { id: "no_source_change", label: "change the existing project files", verb: "change|modify|edit|touch|alter|rewrite", object: /^\s*(?:the\s+|my\s+|this\s+|any\s+|existing\s+)*(?:code\s+project|project(?:'s)?\s+(?:source\s+)?(?:code|files?)|source\s+(?:code|files?)|code(?:base)?|files?\s+project|existing\s+files?|original(?:\s+(?:files?|code|version))?\b|files?\s+(?:the\s+)?original|repository|repo|project)\b/i },
-  { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|(?:(?:your|my|our)\s+)?anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?)\b/i },
+  { id: "no_run", label: "run any command", verb: "run|execute|use", object: /^\s*(?:(?:the\s+|any\s+|a\s+)?(?:terminal|shell|bash|command line)\b|(?:(?:your|my|our)\s+)?anything|(?:any|the)\s+(?:\w+\s+)?(?:commands?|scripts?|code|programs?|tools?)|commands?|scripts?|(?:(?:the|any|a|my|your)\s+)?(?:\w+\s+)?(?:server|app|application|site|website|daemon|watcher|process|service|preview|backend|frontend|build))\b/i },
   // "هیچ فەرمانێک مەکە" reads "do not do any command": only a command object, never "anything"
   { id: "no_run", label: "run any command", verb: "do", object: /^\s*(?:any\s+|the\s+)?(?:commands?|scripts?|programs?|tools?)\b/i },
-  { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files)\\b`, "i") },
+  { id: "no_delete", label: "delete anything", verb: "delete|remove|erase", object: new RegExp(`^\\s*(?:${ANY}|(?:my|the|our|your)\\s+files|(?:(?:the|my|our|any|your)\\s+)?(?:\\w+\\s+)?(?:folders?|director(?:y|ies)|dirs?))\\b`, "i") },
   { id: "offline", label: "use the internet", verb: "search|browse|use|access|connect(?:\\s+to)?|go|touch|create|build|need", object: /^\s*(?:(?:to|in|on)\s+)?(?:the\s+|any\s+)?(?:internet|network|web\b|online\b(?!\s+(?:model|service)))/i },
   { id: "no_export", label: "export or send files out", verb: "export|send|upload|share|zip|archive", object: /^(?!\s*(?:an?\s+)?(?:emails?|messages?|notifications?|requests?|headers?)\b)/i },
   { id: "no_content_read", label: "read file contents", verb: "read|open", object: /^\s*(?:the\s+|any\s+|their\s+)*(?:(?:file'?s?\s+)?contents?)\b/i },
@@ -87,11 +87,12 @@ const RULES = [
 /** id → "must not <label>", for the intent card. */
 export const LIMIT_LABELS = Object.freeze({ ...Object.fromEntries(RULES.map((r) => [r.id, r.label])), no_run_it: "run it", local_model: "use an online model", wait_approval: "start before you approve" })
 const labelOf = (id) => LIMIT_LABELS[id]
-const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:the\s+|any\s+|\w+\s+)?(?:internet|network)\b/i
+const OFFLINE = /\b(?:stay|work|remain|keep|be|do (?:it|this|that)|build|run)\s+(?:(?:this|it|that|everything|all)\s+)?(?:in\s+(?:mode\s+)?)?(?:fully\s+|completely\s+)?offline\b|^\s*offline\s*,|\bwithout\s+(?:(?:the|any|my|our|a|an|this|that)\s+)?(?:\w+\s+){0,3}(?:internet|network|net\b|connection|web)\b/i
 // about the models doing THIS work; "the app must not use an online model" is a
 // requirement on the app, so a sentence with its own subject is left alone
 const ONLINE_MODEL = String.raw`(?:(?:online|cloud|remote|hosted|external)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:online|cloud|remote|hosted|external)|(?:online|cloud|external)\s+ai|(?:ai|api)\s+(?:ی\s+)?(?:online|cloud|remote|hosted|external))\b`
 const LOCAL_MODEL = String.raw`(?:(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?|models?\s+(?:local|offline|on-device)|models?\s+(?:that(?:'s|\s+is)\s+)?(?:on|in|inside)\s+(?:(?:my|the|this)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)|(?:(?:my|the|this|our|your)\s+)?(?:own\s+)?(?:phone|device|computer|laptop|pc|machine)(?:'s|s')?\s+(?:own\s+)?(?:local|offline|on-device)\s+(?:ai\s+|language\s+)?models?)\b`
+const HAS_ONLINE_MODEL = new RegExp(ONLINE_MODEL, "i")
 const ABOUT_PRODUCT = /\b(?:apps?|applications?|sites?|websites?|programs?|projects?|code|function|class|it|users?|readme|docs?)\b/i
 const LOCAL_ONLY = [
   new RegExp(String.raw`\b(?:do not|don'?t|dont|never|avoid|refrain from)\s+(?:to\s+)?(?:(?:please|ever)\s+)?(?:us(?:e|ing)|call(?:ing)?|contact(?:ing)?|send(?:ing)?|switch(?:ing)?|fall(?:ing)?|connect(?:ing)?|rely(?:ing)?|go(?:ing)?)\b[^.!?]{0,60}?\b${ONLINE_MODEL}`, "i"),
@@ -108,6 +109,9 @@ const BUILDS_PRODUCT = /\b(?:create|build|make|add|implement|design|develop)\b[^
 // a cloud model for this work" is about this work
 const PRODUCT_AFTER = /^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\s+(?:\w+\s+){0,2}(?:apps?|applications?|sites?|websites?|pages?|programs?|projects?|games?|features?|buttons?|functions?|services?|forms?|tools?|product|plugin|extension|bot)\b/i
 const localOnly = (g) => LOCAL_ONLY.some((re) => { const m = re.exec(g); return m && !OPEN_ENDED.test(m[0]) && !ABOUT_PRODUCT.test(g.slice(0, m.index).split(/[,;]/).at(-1)) && !PRODUCT_AFTER.test(g.slice(m.index + m[0].length)) })
+// words inside quotes are material to write or repeat, not orders; backticks and
+// double quotes as before, plus single/curly quotes (an apostrophe in don't is not an opener)
+export const maskQuoted = (s) => String(s ?? "").replace(/`[^`]*`|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g, " _ ").replace(/(^|[\s([{=])'[^'\n]*'(?=[\s.,;:!?)\]}]|$)/g, "$1 _ ")
 const NOT_IT = /\b(?:do not|don'?t|dont|never|without)\s+(?:run|execute|running|executing|launch|start)(?:\s+(?:it|them|(?:the|this|that|any)\s+(?:skill|script|file|program)))?(?:\s+(?:yet|now|at all|please))?\s*(?:[.!,;]|$)/i
 const SCRIPT_NAME = /[\w./-]*\w\.(?:sh|bash|py|m?js|cjs|ts|rb|pl|ps1|bat|cmd|exe|jar|bin|run|php|lua)\b/gi
 const LIFTS_LOCAL = new RegExp(String.raw`\b(?:use|switch to|go back to|allow|fine|ok(?:ay)?)\b[^.!?]{0,40}?\b${ONLINE_MODEL}`, "i")
@@ -132,7 +136,7 @@ export function conversationModelLimit(texts) {
 const WAIT = /\bwait for (?:my|the user'?s?) (?:approval|permission|ok|go-ahead)\b|\b(?:do not|don'?t|never)\s+(?:start|begin|implement|execute|apply|do)\b[^.!?]{0,60}\b(?:until|before|unless)\b[^.!?]{0,40}\b(?:approv|confirm|agree|say (?:so|yes|go)|permission|tell you|ok\b)|\b(?:ask|check with) me (?:first|before)\b|\bbefore\b[^.!?]{0,60}\bask me\b/i
 const UNTIL = /\buntil i (?:say|tell|approve|confirm|agree)\b/i
 const SPECIFIC = /\b(?:publish|push|deploy|commit|delete|remove|send|export|upload|merge|release)\b/i
-const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?)?plans?\b|\bplan only\b/i
+const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?)?plans?\b|\bplan only\b|\bonly\s+(?:explain|tell|describe|show|give|outline|write|make|draft|prepare)\b[^.!?]{0,20}\bplans?\b/i
 const CREATES = /\b(?:create|write|build|generate|export|add|make|save|produce|draft)\b/i
 
 const MUTATES = /\b(?:fix|repair|solve|resolve|change|modify|edit|add|create|write|rewrite|refactor|rename|update|improve|delete|remove|build|make|implement|convert|translate|move|replace|install|clean up|put|insert|undo|export|zip|tidy|port|migrate)\b/i
@@ -166,7 +170,10 @@ export function requestLimits(text) {
   const namedFile = /\b[\w@.-]+\.[A-Za-z]\w{0,7}\b/.test(t)
   let readOnlySource
   for (const { source, gloss: raw } of rows) {
-    const g = raw.replace(/`[^`]*`|"[^"]*"|“[^”]*”/g, " _ ")
+    const g = maskQuoted(raw)
+    // a sentence that rules out online models is about the model, not a zip
+    const localSentence = localOnly(g)
+    const cloudSentence = TO_CLOUD.test(g) && !rows.some((r) => BUILDS_PRODUCT.test(r.gloss))
     // "Only read" includes new files too. Don't infer this from quoted
     // instructions, a product description or an explicit request to write.
     // "only read X and explain Y" lists one action; "only read my own files" limits the files
@@ -181,18 +188,26 @@ export function requestLimits(text) {
       // "only explain it, do not fix it": with nothing else to change, "it" is
       // whatever is there. When the request changes something, the model decides.
       if (!readOnly && /^(?:fix|repair|solve|chang|modify|edit|touch|alter)(?:e|ing)?\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), MUTATES)) add("no_source_change", labelOf("no_source_change"), source)
+      // "without change" (no object after the gloss): the existing files stay
+      if (!readOnly && /^(?:chang|modify|edit|touch|alter)(?:e|es|ing|ed)?\s*$/i.test(clause.trim()) && !asksFor(rows.map((r) => r.gloss), MUTATES)) add("no_source_change", labelOf("no_source_change"), source)
       if (/^(?:delet|remov|eras)(?:e|ing)\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), DELETES)) add("no_delete", labelOf("no_delete"), source)
       for (const r of RULES) {
         // "nothing until I say so" is a wait, not a ban
         if ((r.id === "no_write" || r.id === "no_run") && UNTIL.test(g)) continue
         // "run npm test and no other command", "fix a.js and touch no other file"
         if (/\bother\b/i.test(clause) && asksFor(rows.map((x) => x.gloss), r.id === "no_run" ? RUNS : MUTATES)) continue
-        // "do not change or delete anything": every verb shares the object
-        const v = new RegExp(`^((?:\\w+(?:\\s*,\\s*|\\s+(?:or|and)\\s+))*)(${r.verb})(?:ing)?\\b((?:\\s+(?:or|and)\\s+\\w+)*)([\\s\\S]*)$`, "i").exec(clause.replace(/\b(\w+?)(?:ing)\b/i, (w, s) => (/^(?:chang|writ|creat|us|delet|remov)$/i.test(s) ? `${s}e` : /^runn$/i.test(s) ? "run" : /^(?:modify|edit|touch|alter|implement|execut|export|send|upload|shar|zipp|read|open|install)$/i.test(s) ? s : w)))
-        if (v) {
+        // a sentence that rules out online models is about the model, not a zip
+        // "do not send requests to a cloud model" is about the model, not a zip
+        if (r.id === "no_export" && (HAS_ONLINE_MODEL.test(clause) || (localSentence && HAS_ONLINE_MODEL.test(g)))) continue
+        // "do not change or delete anything": every verb shares the object;
+        // "do not execute it or run any commands": each verb phrase is read
+        const matchRule = (cl) => {
+          const v = new RegExp(`^((?:\\w+(?:\\s*,\\s*|\\s+(?:or|and)\\s+))*)(${r.verb})(?:ing)?\\b((?:\\s+(?:or|and)\\s+\\w+)*)([\\s\\S]*)$`, "i").exec(cl.replace(/\b(\w+?)(?:ing)\b/i, (w, s) => (/^(?:chang|writ|creat|us|delet|remov)$/i.test(s) ? `${s}e` : /^runn$/i.test(s) ? "run" : /^(?:modify|edit|touch|alter|implement|execut|export|send|upload|shar|zipp|read|open|install)$/i.test(s) ? s : w)))
+          if (!v) return false
           const where = r.object.test(v[4]) ? null : withoutLocative(v[4])
-          if (r.object.test(v[4]) || (where != null && r.object.test(where))) add(r.id, r.label, source)
+          return r.object.test(v[4]) || (where != null && r.object.test(where))
         }
+        if (matchRule(clause) || clause.split(/\s+(?:or|and)\s+/i).some((part) => part !== clause && matchRule(part))) add(r.id, r.label, source)
       }
     }
     // A bare "do not modify" (no word for "anything" in the user's sentence)
@@ -202,12 +217,7 @@ export function requestLimits(text) {
       const nw = out.get("no_write")
       if (nw && nw.phrase === source.replace(/\s+/g, " ").trim().slice(0, 200)) { out.delete("no_write"); add("no_source_change", labelOf("no_source_change"), source) }
     }
-    const cloud = TO_CLOUD.test(g) && !rows.some((r) => BUILDS_PRODUCT.test(r.gloss))
-    if (localOnly(g) || cloud) {
-      add("local_model", LIMIT_LABELS.local_model, source)
-      // "do not send my text to an online model" is about the model, not a zip
-      if (!cloud && out.get("no_export")?.phrase === out.get("local_model").phrase) out.delete("no_export")
-    }
+    if (localSentence || cloudSentence) add("local_model", LIMIT_LABELS.local_model, source)
     if (NOT_IT.test(g)) {
       const scripts = [...new Set(t.match(SCRIPT_NAME) ?? [])].map((f) => path.basename(f))
       const skill = rows.some((r) => /\bskills?\b/i.test(r.gloss))

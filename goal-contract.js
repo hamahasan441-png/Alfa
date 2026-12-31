@@ -90,7 +90,7 @@ export function prohibitedTargets(objective = "") {
   const out = new Set()
   for (const { gloss } of glossSentences(text)) {
     // quoted text is what to write, unless it only names a file
-    const sentence = plainNegation(gloss).replace(/"([^"]*)"|“([^”]*)”/g, (q, a, b) => (/^\S+\.[A-Za-z0-9]{1,8}$/.test(a ?? b ?? "") ? q : " _ "))
+    const sentence = plainNegation(gloss).replace(/"([^"]*)"|“([^”]*)”|‘([^’]*)’/g, (q, a, b, c) => (/^\S+\.[A-Za-z0-9]{1,8}$/.test(a ?? b ?? c ?? "") ? q : " _ ")).replace(/(^|[\s([{=])'[^'\n]*'(?=[\s.,;:!?)\]}]|$)/g, "$1 _ ")
     if (!/\b(do not|don't|dont|never|must not|mustn't|without)\b/i.test(sentence)) continue
     if (!/\b(chang|modif|edit|touch|delet|remov|rewrit|alter)\w*/i.test(sentence)) continue
     // only what the negation governs: in "fix app.js without changing README.md"
@@ -120,7 +120,7 @@ const DIR_WORDS = /\b(?:do not|don't|dont|never|must not|mustn't|without)\s+(?:(
 export function prohibitedFolders(objective = "", cwd = process.cwd()) {
   const out = new Set()
   for (const { gloss } of glossSentences(clean(objective))) {
-    const sentence = plainNegation(gloss).replace(/"[^"]*"|“[^”]*”/g, " _ ")
+    const sentence = plainNegation(gloss).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g, " _ ").replace(/(^|[\s([{=])'[^'\n]*'(?=[\s.,;:!?)\]}]|$)/g, "$1 _ ")
     for (const m of sentence.matchAll(DIR_WORDS)) {
       for (const w of m[1].split(/\s*,\s*|\s+/)) {
         const rel = w.replace(/^\.\//, "").replace(/[/.]+$/, "")
@@ -194,23 +194,27 @@ export function prohibitedCommands(objective = "") {
   const rules = new Map()
   const add = (id, label, phrase, re) => { if (!rules.has(id)) rules.set(id, { id, label, phrase: phrase.slice(0, 160), test: (cmd) => anySeg(cmd, re) }) }
   for (const { source, gloss } of glossSentences(text)) {
-    const sentence = plainNegation(gloss)
+    // quoted words (any style) are material, not orders; a backtick is a command
+    // only after run/execute/invoke/use/call ("do not run `make deploy`")
+    const sentence = plainNegation(gloss).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g, " _ ")
+      .replace(/(^|[\s([{=])'[^'\n]*'(?=[\s.,;:!?)\]}]|$)/g, "$1 _ ")
+      .replace(/(\b(?:run|execute|invoke|use|call)\s+)?`[^`]*`/gi, (m, verb) => (verb ? m : " _ "))
     const neg = NEGATION.exec(sentence)
     if (!neg) continue
     // only what follows the negation, within the same clause
     const after = sentence.slice(neg.index).split(/,\s*(?:but|and then|then|so|only|just|instead)\b|\b(?:but|only|just|instead)\b/i)[0]
-    if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(after)) add("push", "push to a remote", source, /^git\s+(?:-C\s+\S+\s+)?push\b/)
-    if (/\bcommit(?:s|ting|ted)?\b/i.test(after) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(after)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
-    if (/\bpublish(?:es|ing|ed)?\b/i.test(after)) add("publish", "publish a package", source, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)
-    if (/\b(?:add|install)(?:s|ing|ed)?\b[^.;]{0,40}\b(?:dependenc|packages?|librar|deps\b|modules?\b)/i.test(after)) add("dependencies", "add a dependency", source, PKG_ADD)
+    // the semantic classes read the prose only: a backticked command is its
+    // own exact rule (below), not a mention of "deploy"
+    const prose = after.replace(/`[^`]*`/g, " ")
+    if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(prose)) add("push", "push to a remote", source, /^git\s+(?:-C\s+\S+\s+)?push\b/)
+    if (/\bcommit(?:s|ting|ted)?\b/i.test(prose) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(prose)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
+    if (/\bpublish(?:es|ing|ed)?\b/i.test(prose)) add("publish", "publish a package", source, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)
+    if (/\b(?:add|install)(?:s|ing|ed)?\b[^.;]{0,40}\b(?:dependenc|packages?|librar|deps\b|modules?\b)/i.test(prose)) add("dependencies", "add a dependency", source, PKG_ADD)
     // Strategic Core §21 / Robot §21: two SEMANTIC prohibitions with a
     // deterministic command meaning. "Do not deploy" names no command, but the
     // commands that deploy are a known list; "don't touch the database" /
     // "do not modify production data" likewise map to migration, reset and
     // destructive-SQL commands. A command off these lists is not guessed at.
-    // the semantic classes read the prose only: a backticked command is its
-    // own exact rule (below), not a mention of "deploy"
-    const prose = after.replace(/`[^`]*`/g, " ")
     if (/\b(?:deploy(?:s|ing|ed|ment)?|ship(?:ping)? (?:it )?to (?:prod|production|staging)|release to (?:prod|production))\b/i.test(prose)) add("deploy", "deploy", source, DEPLOY_CMD)
     if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
     for (const m of after.matchAll(/\b(?:run|execute|invoke|use|call)\s+`([^`]{2,120})`/gi)) {

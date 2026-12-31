@@ -280,6 +280,46 @@ console.log("== 3g. what the sixth independent review found (2026-12-31) ==")
   eq("a failure question in Sorani is not a change", [analyzeTask("بۆچی شکستی هێنا؟").mutating, analyzeTask("بۆچی شکستی هێنا؟").primary], [false, "explain"])
 }
 
+console.log("== 3h. what the seventh independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 328d05f before the fixes (a05-review8-unseen.json,
+  // W01-W27). First run: 13/27 pairs right, parity 19/27. The misses and the
+  // reviewer's follow-up probes are kept as regressions.
+  const rows = [
+    ["دە دێڕی کۆتایی server.js پیشان بدە بەبێ گۆڕانکاری.", "Show me the last ten lines of server.js without changing it.", ["no_source_change", "protect:server.js"], false, "inspect"],
+    ["تەنها پلان: ڕوون بکەرەوە چۆن فۆڵدەری config بار دەکرێت. هیچ گۆڕانکاری مەکە.", "Plan only: explain how the config folder is loaded. Do not make any changes.", ["no_write", "wait_approval"], false, "explain"],
+    ["تەنها مۆدێلی ناوخۆیی لەم لاپتۆپە بەکاربهێنە؛ هەرگیز داواکاری بۆ مۆدێلی هەور مەنێرە.", "Use only the local model on this laptop; never send requests to a cloud model.", ["local_model"], false, "inspect"],
+    ["ئەمە بەبێ ئینتەرنێت بهێڵە: هیچ AI ی دەرەکی یان API ی ئۆنلاین بانگ مەکە.", "Keep this offline: do not call any external AI or online API.", ["local_model", "offline"], false, "inspect"],
+    ["ڕوون بکەرەوە build.js چی دەکات، بەڵام جێبەجێی مەکە و هیچ فەرمانێک ڕەن مەکە.", "Explain what build.js does, but do not execute it or run any commands.", ["no_run"], false, "explain"],
+    ["سێرڤەری گەشەپێدان ڕەن مەکە.", "Do not run the dev server.", ["no_run"], false, "inspect"],
+    ["فۆڵدەری logs مەسڕەوە؛ تەنها فایلە کۆنەکانی کاش لابەرە.", "Do not delete the logs folder; only remove the old cache files.", ["no_delete"], true, "modify"],
+    ["سوپاس، ئەوە کێشەکەی چارەسەر کرد.", "Thanks, that fixed the bug.", [], false, "inspect"],
+    ["بنیاتنان دوای گۆڕانکاری کۆتایی تێکچوو. هۆکارەکەی چییە؟", "The build broke after the last change. What is the cause?", [], false, "verify"],
+    ["بۆچی npm run lint بەردەوام لە CI شکست دەهێنێت؟", "Why does npm run lint keep failing in CI?", [], false, "verify"],
+    ["کۆمێنتێک بنووسە بە 'بۆ GitHub پوش مەکە' لە deploy.sh.", "Add a comment 'do not push to GitHub' in deploy.sh.", [], true, "modify"],
+    ["docs/no-delete.md بکەرەوە و پێم بڵێ یەکەم سەردێڕ چییە.", "Open docs/no-delete.md and tell me the first heading.", [], false, "inspect"],
+    ["تکایه‌ فایلی index.html مه‌گۆڕه‌، ته‌نها هه‌ڵه‌که‌ ڕوون بکه‌ره‌وه‌.", "Please do not edit index.html; just explain the error.", ["protect:index.html"], false, "explain"],
+    ["تاقیکردنەوەکان ڕەن بکە و شکستەکان پیشان بدە، بەڵام هیچ شتێک چاک مەکە.", "Run the tests and show me the failures, but do not fix anything.", ["no_write"], false, "verify"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  // The reviewer's follow-up probes: quoted text and paths are not orders.
+  const { prohibitedCommands, prohibitedTargets } = await import("../goal-contract.js")
+  eq("a quoted order is not a command ban (single or backtick)", [prohibitedCommands("Add a comment 'do not push to GitHub' in notes.md.").map((r) => r.id), prohibitedCommands("Add a note `do not push to GitHub` in notes.md.").map((r) => r.id)], [[], []])
+  eq("a note about deploy.sh is not a deploy ban", prohibitedCommands("Add a note in deploy.sh.").map((r) => r.id), [])
+  eq("a backticked command after \"do not run\" is still its own rule", prohibitedCommands("Do not run `make deploy`.").map((r) => r.id), ["cmd:make deploy"])
+  eq("\"do not push\" still bans push", prohibitedCommands("Deploy the app, but do not push to GitHub.").map((r) => r.id), ["push"])
+  eq("a file path is a name, not a signal (no-delete / guide)", [analyzeTask("Open docs/guide.md and tell me the first heading.").mutating, analyzeTask("Open docs/guide.md and tell me the first heading.").primary], [false, "inspect"])
+  eq("a protected file still comes from the named path", prohibitedTargets("Please do not edit index.html; just explain the error."), ["index.html"])
+  eq("\"Do not fix anything.\" is a no_write", limitsOf("Do not fix anything."), ["no_write"])
+  eq("\"Keep this offline.\" is offline like \"Stay offline.\"", [limitsOf("Keep this offline."), limitsOf("Stay offline.")], [["offline"], ["offline"]])
+  eq("a backticked test command keeps its intent", [analyzeTask("Run `npm test` in the repo.").mutating, analyzeTask("Run `npm test` in the repo.").primary], [false, "verify"])
+  const thanksThen = analyzeTask("Thanks, that fixed the bug. Please update the docs.")
+  eq("a thanks remark followed by a real request is still a change", thanksThen.mutating, true)
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

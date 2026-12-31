@@ -91,6 +91,22 @@ the same size class as the English text and 14 of 30 the same intent.
   "implement"); "Why did it fail?" and `بۆچی شکستی هێنا؟` are reason questions,
   not recover/mutating; `AI ی external` and `بانگ مەکە` give `local_model`, and
   `مانایەک دێت` reads "mean".
+- **Found by the seventh independent review** (27 reviewer-authored pairs at
+  `328d05f`, 13/27 first run, parity 19/27, now `tests/test-sorani.mjs` §3h):
+  quoted text (`'…'`, `"…"`, `“…”`, `` `…` ``) is material, not an order, in
+  command bans and limits; a backticked command after "do not run" stays a
+  rule; file paths are names, not intents (`docs/no-delete.md` is no longer a
+  delete); "do not fix anything" is `no_write`; "do not run the dev server" is
+  `no_run`; "do not delete the logs folder" is `no_delete`; "without change"
+  and "without changing it" both keep `no_source_change`; "keep this offline"
+  and `بەبێ … ئینتەرنێت` are offline; "only explain plan" is plan-only like
+  "Plan only"; "do not send … to a cloud model" no longer invents `no_export`;
+  "do not execute it or run any commands" is `no_run`; "Why did it fail?" and
+  `بۆچی شکستی هێنا؟` and "What is the cause?" are reason questions, not
+  recover; `why … failing` is too; "Thanks, that fixed the bug." and `سوپاس،
+  … چارەسەر کرد` are remarks, not changes; "the last change" is not a change
+  request; "explain the error" is not a recovery; and `repair` in a commit
+  request is a change.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
