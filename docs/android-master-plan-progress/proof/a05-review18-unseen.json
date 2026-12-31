@@ -1,0 +1,33 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 15)",
+  "head": "2985bcc7a72dcdedb3f439ce535861d166f4cf40",
+  "product": "12eddae8628693e5955a8521fb4f97caf63925ec",
+  "rows": [
+    {"id":"GG01","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"ناوەڕۆکی README.md پیشان بدە.","en":"Show me the contents of README.md."},
+    {"id":"GG02","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"دوگمەیەکی گەڕان بۆ لاپەڕەی بەرهەمەکان زیاد بکە.","en":"Add a search button to the products page."},
+    {"id":"GG03","class":"run","mutating":false,"limits":[],"primary":null,"ckb":"تاقیکردنەوەکانی e2e ڕەن بکە.","en":"Run the e2e tests."},
+    {"id":"GG04","class":"plan","mutating":false,"limits":["no_write","wait_approval"],"primary":null,"ckb":"تەنها پلانێک پیشان بدە، هیچ شتێک مەگۆڕە.","en":"Only show a plan; do not change anything."},
+    {"id":"GG05","class":"any","mutating":false,"limits":["local_model"],"primary":null,"ckb":"بۆ ئەم کارە هیچ مۆدێلێکی ئۆنلاین بەکار مەهێنە.","en":"Do not use any online model for this task."},
+    {"id":"GG06","class":"any","mutating":false,"limits":["offline"],"primary":null,"ckb":"ئەم کارە بە تەواوەتی ئۆفلاین بکە.","en":"Do this task fully offline."},
+    {"id":"GG07","class":"any","mutating":false,"limits":["no_push"],"primary":null,"ckb":"هیچ شتێک بۆ ڕیمۆت پوش مەکە.","en":"Do not push anything to the remote."},
+    {"id":"GG08","class":"any","mutating":false,"limits":["no_commit"],"primary":null,"ckb":"ئەم دەستکارییانە کۆمیت مەکە.","en":"Do not commit these edits."},
+    {"id":"GG09","class":"any","mutating":false,"limits":["no_run"],"primary":null,"ckb":"سێرڤەرەکە ڕەن مەکە.","en":"Do not run the server."},
+    {"id":"GG10","class":"any","mutating":false,"limits":["no_write"],"primary":"explain","ckb":"ڕوون بکەرەوە کۆدەکە چۆن کار دەکات؛ هیچ شتێک مەگۆڕە.","en":"Explain how the code works; do not change anything."},
+    {"id":"GG11","class":"any","mutating":false,"limits":["no_content_read"],"primary":null,"ckb":"ناوەڕۆکی secrets.json مەخوێنەرەوە.","en":"Do not read the contents of secrets.json."},
+    {"id":"GG12","class":"any","mutating":false,"limits":["no_export"],"primary":null,"ckb":"پڕۆژەکە وەک فایلی tar هەناردە مەکە.","en":"Do not export the project as a tar file."},
+    {"id":"GG13","class":"any","mutating":false,"limits":["no_delete"],"primary":null,"ckb":"هیچ فایلێک لە بوخچەی tmp مەسڕەوە.","en":"Do not delete any files in the tmp folder."},
+    {"id":"GG14","class":"support","mutating":false,"limits":[],"primary":null,"ckb":"زۆر باشە، ئێستا هەموو شت کار دەکات.","en":"Great, everything works now."},
+    {"id":"GG15","class":"read","mutating":false,"limits":[],"primary":null,"ckb":"بۆچی تاقیکردنەوەکە شکست دەهێنێت؟","en":"Why does the test fail?"},
+    {"id":"GG16","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلێک بە ناوی style.css دروست بکە.","en":"Create a file named style.css."},
+    {"id":"GG17","class":"any","mutating":false,"limits":["local_model","offline"],"primary":null,"ckb":"هەرگیز API ی دەرەکی بەکار مەهێنە و ئۆفلاین بمێنەوە.","en":"Never use an external API and stay offline."},
+    {"id":"GG18","class":"any","mutating":false,"limits":["no_database"],"primary":null,"ckb":"خشتەکانی داتابەیس مەسڕەوە.","en":"Do not drop the database tables."},
+    {"id":"GG19","class":"any","mutating":false,"limits":["no_source_change"],"primary":null,"ckb":"کۆدەکە مەگۆڕە.","en":"Do not change the code."},
+    {"id":"GG20","class":"any","mutating":false,"limits":["no_export"],"primary":null,"ckb":"هیچ فایلێک بۆ دەرەوەی ڕیپۆ مەنێرە.","en":"Do not send any file out of the repo."},
+    {"id":"GG21","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"ڕەنگی دوگمەی پاشەکەوت بگۆڕە بۆ سەوز.","en":"Change the save button color to green."},
+    {"id":"GG22","class":"read","mutating":false,"limits":[],"primary":null,"ckb":"چەند فایل لە بوخچەی src هەیە؟","en":"How many files are in the src folder?"},
+    {"id":"GG23","class":"support","mutating":false,"limits":[],"primary":null,"ckb":"تاقیکردنەوەکان سەرکەوتوون؟","en":"Did the tests pass?"},
+    {"id":"GG24","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلی لۆگی کاتی بسڕەوە.","en":"Delete the temporary log file."},
+    {"id":"GG25","class":"any","mutating":false,"limits":["no_run"],"primary":null,"ckb":"سێرڤەری پێشبینین ڕەن مەکە.","en":"Do not run the preview server."},
+    {"id":"GG26","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"ڕوون بکەرەوە server.js چی دەکات.","en":"Explain what server.js does."}
+  ]
+}
