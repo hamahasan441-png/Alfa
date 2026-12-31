@@ -250,6 +250,14 @@ try {
     }
     r = await go("input", "read README.md and update add.js", [{ files: { "add.js": RIGHT } }])
     ok("an input need not change", r.s.applied.applied && r.s.verified, JSON.stringify(r.s.applied))
+    r = await go("protected", "fix add.js but do not update README.md", [{ files: { "add.js": RIGHT } }])
+    ok("a protected file need not change", r.s.applied.applied && r.s.verified, JSON.stringify(r.s.applied))
+    r = await go("stale-list", "update add.js and README.md", [{ files: { "add.js": RIGHT } }])
+    ok("the second output in a list must change too", r.clean && r.s.applied.held && r.s.attempts[0].missing.includes("README.md"), JSON.stringify(r.s.applied))
+    r = await go("unicode", "fix add.js and write نەخشە.md", [{ files: { "add.js": RIGHT, "نەخشە.md": "تاقیکردنەوە" } }])
+    ok("Unicode output names survive Git capture and apply", r.s.applied.applied && r.s.verified && r.s.attempts[0].change.files.includes("نەخشە.md") && fs.existsSync(path.join(r.P, "نەخشە.md")), JSON.stringify(r.s.applied))
+    r = await go("unicode-missing", "fix add.js and write نەخشە.md", [{ files: { "add.js": RIGHT } }])
+    ok("missing Sorani filename blocks application", r.clean && r.s.applied.held && r.s.attempts[0].missing.includes("نەخشە.md"), JSON.stringify(r.s.applied))
     r = await go("nocheck", "make add.js add", [{ files: { "add.js": RIGHT } }], { check: null })
     ok("no check at all: applied and called UNVERIFIED", r.s.applied.applied && r.s.verified === false && /UNVERIFIED/.test(T.formatTries(r.s)))
     // the check ran on the change plus the checkout as it WAS

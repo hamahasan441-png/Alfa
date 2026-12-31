@@ -101,7 +101,36 @@ function matchesUnnegated(re, text, spans) {
   return false
 }
 
-const FILE_RE = /(?:^|[\s"'`(=])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.[A-Za-z][\w]{0,7})\b/g
+const FILE_RE = /(?:^|[\s"'`(=«“])((?:\.{0,2}\/)?[\p{L}\p{M}\p{N}_.@-]+(?:\/[\p{L}\p{M}\p{N}_.@-]+)*\.[A-Za-z]\w{0,7})(?![\p{L}\p{M}\p{N}_])/gu
+
+/** Strong evidence only for explicit outputs. Keep the same filename and
+ * negation rules as routing. 'Read a.md and write b.md, c.md' owes b and c. */
+export function explicitOutputs(task) {
+  // Substitute opaque filenames before glossing. A keyboard-normalized
+  // spelling must never be used to address a file on disk.
+  const originals = new Map()
+  const masked = String(task).replace(FILE_RE, (whole, path) => {
+    const marker = `target${originals.size}.txt`
+    originals.set(marker, path)
+    return whole.slice(0, -path.length) + marker
+  })
+  const text = matchingCopy(masked)
+  const spans = negatedSpans(text)
+  const write = /\b(?:write|create|generate|update|edit|modify|change|rewrite|fix|make|add)\s+(?:(?:the|a|new|files?|called|named|in project|to name)\s+)*[`'"]?$/i
+  const outputs = new Set()
+  let previous = 0, inList = false
+  FILE_RE.lastIndex = 0
+  for (const hit of text.matchAll(FILE_RE)) {
+    const end = hit.index + hit[0].length
+    const before = text.slice(0, end - hit[1].length)
+    const continuation = inList && /^[`'"]?\s*(?:,\s*(?:and\s+)?|and\s+)[`'"]?$/i.test(before.slice(previous))
+    inList = continuation || matchesUnnegated(write, before, spans)
+    if (inList && originals.has(hit[1])) outputs.add(originals.get(hit[1]))
+    previous = end
+  }
+  return outputs
+}
+
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i
 export function isImagePath(p) { return IMAGE_EXT.test(String(p ?? "")) }
 // a "symbol" is a token that could not be an ordinary English word: PascalCase

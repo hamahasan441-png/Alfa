@@ -44,7 +44,7 @@ import path from "node:path"
 import crypto from "node:crypto"
 import { runBounded } from "./procid.js"
 import { missingNamedArtifacts, artifactCandidates } from "./completion.js"
-import { matchingCopy } from "./sorani.js"
+import { explicitOutputs } from "./intents.js"
 import { analyzeTask } from "./router.js"
 import { runGit, probeGit, createWorktree, removeWorktree, mergeBack } from "./worktree.js"
 
@@ -207,15 +207,6 @@ export function pickWinner(attempts, opts) {
   return passing[0] ?? null
 }
 
-function isExplicitOutput(gloss, name) {
-  const instruction = /\b(?:write|create|generate|update|edit|modify|rewrite|fix|make|add)\s+(?:(?:the|a|new|file|called|named)\s+)*[`'"]?(?:\.\/)?$/i
-  for (let i = gloss.indexOf(name); i !== -1; i = gloss.indexOf(name, i + name.length)) {
-    if (/^(?:[\p{L}\p{N}_/-]|\.[\p{L}\p{N}])/u.test(gloss.slice(i + name.length))) continue
-    if (instruction.test(gloss.slice(0, i))) return true
-  }
-  return false
-}
-
 // Inputs need only exist. For a direct instruction like "write README.md",
 // require a nonempty regular file in this attempt's patch as well. Ambiguous
 // references keep the existing completion rules, including moves and deletes.
@@ -224,11 +215,10 @@ function missingDeliverables(task, { cwd, dir }, changed) {
   if (!a.mutating) return []
   const names = artifactCandidates(task, a.files ?? [])
   const missing = new Set(missingNamedArtifacts(names, { cwd }))
-  const gloss = matchingCopy(task)
+  const outputs = explicitOutputs(task)
   const paths = new Set(changed)
   for (const name of names) {
-    const direct = isExplicitOutput(gloss, name)
-    if (!direct) continue
+    if (!outputs.has(name)) continue
     const file = path.resolve(cwd, name)
     const relative = path.relative(dir, file).split(path.sep).join("/")
     const stat = paths.has(relative) && fs.lstatSync(file, { throwIfNoEntry: false })
