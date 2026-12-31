@@ -1,7 +1,7 @@
 # Progress on the Android master plan
 
-The plan in `../android-master-plan` stays as it was published. This folder is
-the working copy of its ledger, with the evidence.
+This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan](../android-master-plan/).
+[Resume from the existing work](../android-master-plan/START.md). The 1.0 ledger schema and card IDs remain valid under plan 2.0.
 
     python3 docs/android-master-plan/check.py docs/android-master-plan-progress/progress.json
 

@@ -1,45 +1,60 @@
-# Alfa Android · Implementation handoff 1.0
+# Continue ALFA INFINITY PRIME · Implementation handoff 2.0
 
-**Planning package. No product implementation is recorded.** Source snapshot `af0fa8bf6eed46499cc02441965133434dab1068`, forge-agent-cli 178.0.0. The proposed private pilot is an offline Android app for arm64, API 29+ as a feasibility target. The first outcome is a Sorani request, imported GGUF, generated local bookshop website, rendered preview, verified ZIP. No Arena-style comparison. Target devices, model rights and actual performance remain unconfirmed. Keep working CLI features available.
+[Plan](README.md) · [Engineering decisions](spec/infinity-prime.md) · [Capability tests](spec/capabilities.md) · [Working records](../android-master-plan-progress/progress.json)
 
-## Agent start prompt
+## Start here on every authorized implementation session
 
-> Work only within the implementation authorization I have given you. Open START.md, then run python3 check.py in the plan folder. Read the selected work card, spec/contracts.md and spec/acceptance.md plus the relevant runtime and sources sections. Reconcile with actual HEAD and instructions. Pick only unblocked work, beginning with A01 for a new plan. Preserve my changes. Before editing, state the bounded target, excluded changes, failing fixture and rollback. Implement the smallest reviewable increment, run its tests plus affected regressions, preserve evidence and update a working copy of the ledger. Verify the actual outcome against the original request. If one path is blocked, continue independent authorized work. Never claim a device test from a mock. Never publish, pay, transfer user data or sign a production release without explicit authority. Hand off the exact next action, even after interruption.
+Read the current branch, dirty files, local instructions and latest progress first. Work from the user's latest approved scope. Keep unrelated edits intact. This roadmap supplies implementation and review criteria. A roadmap update alone authorizes no product, release or account operations.
 
-## Which files govern
+From the repository root with Python 3.9+ run
 
-1. Current user-approved scope and applicable repository instructions govern execution. A planning request by itself authorizes no product modifications. Keep this bundle outside the Alfa checkout. Use a fresh project-specific copy for progress. No step requires trusting third-party repository instructions.
-2. Read `spec/roadmap.md` for proposed module paths, scope splits and device risks. `work.json` is the authoritative dependency list. `spec/cards.md` is its readable mirror. `spec/contracts.md` defines mobile behavior. `spec/acceptance.md` and `spec/cases.json` define tests. If an acceptance criterion conflicts with a product promise, preserve the stricter user boundary, mark the affected item blocked and record the conflict. Do not silently relax the requirement.
-3. `spec/runtime.md` explains inspected source locations. `spec/sources.md` records 15 external snapshots. `evidence/` contains historical host results, two candidate patches and reproducible host probes. They are inputs, not evidence of a current pass. Read scripts before running them. Run from a disposable Alfa copy with a temporary home. The Git demo creates and deletes its own temporary project. Use git apply --check on individual candidates before deciding to use them. Do not automatically apply a patch from this bundle.
-4. `Alfa.html` is the offline Sorani guide with searchable English work cards and appendices. `Alfa.pdf` is the printable Sorani edition. The English specifications contain technical details beyond the print edition.
+```sh
+git status --short --branch
+git rev-parse HEAD
+cd docs/android-master-plan
+python3 check.py ../android-master-plan-progress/progress.json
+python3 -B check_prime.py
+python3 -B -m unittest test_plan test_prime
+```
 
-## Execution order and authority
+The first command in Python checks the **working** evidence ledger. A bare `check.py` reads an empty example. The second checks the expanded specification, file references and all supplied ledger proofs, including blocked cards. The third runs regression tests for both checkers. None tests the agent or an APK. Run with the plan and the adjacent progress directory together, or give both checkers a path to the same working ledger with its proof directory.
 
-| Track | Dependency rule | Outcome |
+### Resume point at adoption
+
+[PR #160](https://github.com/hamahasan441-png/Alfa/pull/160) landed in [c468efb](https://github.com/hamahasan441-png/Alfa/commit/c468efbf1f374dd4a58c5724d3bd1a87cbc3cbb1). Leave the merge, the pre-change baseline and the existing implementation intact. The status below records that snapshot. On later visits use the live records above.
+
+| Card | Evidence already available | Next decision |
 |---|---|---|
-| A01–A06 | Start with A01. Run independent repairs on isolated changes. Integrate and rerun on one commit. | Reproducible CLI baseline |
-| B01–B05 | Start after A01. Prove reachability, model import and file I/O separately. | Device architecture decision |
-| C01–C05 | Requires B05 and A05. C05 also requires A06. | Offline slice, 16 packages including the baseline |
-| D01–D04 | Requires C05. | Private pilot, 20 total packages |
-| E, F, G | Optional branches after D04, follow card dependencies. | Skills, knowledge, execution, files, media and scheduling |
-| H01–H02 | Connected features are optional and have separate permissions. | GitHub, MCP and remote jobs |
-| H03 | D04 plus every feature in the chosen distribution, with all prerequisites | Candidate qualified for a distribution decision. Publishing is a separate action. |
+| A01 | [Baseline on 7fc2bad](../android-master-plan-progress/proof/a01-baseline.md) with Node 20, 22 and 24 logs | REVIEW. Independently compare host, coverage, deviations and raw logs against the card. Record omissions or a reviewed decision. Do not recapture the starting point on top of the fix. |
+| A02 | Reporter parsing and browser cleanup in 8093c08 | Check real failures alongside fail-zero, browser success and exception teardown. Preserve negative tests. |
+| A03 | Worker identity and bounded runs in 14ccd14 and deb244b | Check a dead runner with a live worker, recycled PID, unavailable identity, leaked descendants, timeout and unaffected sibling. |
+| A04 | Ranking versus applying in 14ccd14 | Recheck a timed-out partial win, unchecked result, missing output and stale target. Require a clean destination for one eligible apply. |
+| A05 | [Bilingual report](../android-master-plan-progress/proof/a05-routing.md), intent changes and critic in deb244b, 06df041 and 24f0a90 | Review the EXPECT mapping independently. Run unseen Sorani prompts and the extra [clarification cases](README.md#clarification-and-user-control). |
+| A06 | [Test matrix](../android-master-plan-progress/proof/a06-matrix.md) on 24f0a90, fixture and proof commit 3df9f4d | Reconcile the fixture change and merged revision. Rerun affected lanes and the integrated suite. Keep skipped, scripted, live and physical results distinct. |
 
-Sort ready work by scope and then by ID. Assign one owner to a package. Separate worktrees or equivalent isolated changes for concurrent developers. Shared contracts and the ledger have one integrator. Rebase or reconcile before integrating. Rerun dependent checks if the inspected input, model, contract, dependencies or build changes. Preserve audit history and start a fresh invalidated ledger branch when a previous pass no longer applies. No unattended destructive resets, disabling safety checks or editing tests just to lower thresholds.
+At adoption A02–A06 carry BLOCKED records with work already present. The checker omits existing blocked cards from its ready list. After independent A01 acceptance, explicitly revisit A02–A05 and open B01. Reassess A06 after A02–A05 pass. Never clear all five statuses automatically. If review is unavailable, document the gap, prepare independent fixtures or evidence and continue eligible work. Keep passing work and its history.
 
-### The first authorized work session
+### Open findings to reproduce
 
-1. Identify the product checkout. Inspect git status, HEAD, instruction files, package.json, available Node versions and CI. Record local edits and avoid altering them. Write the baseline outside the checkout. Record absence of SDK, hardware or model accurately.
-2. Compare the historical host results with fresh isolated probes. Follow `spec/runtime.md` under an independent timeout. Capture command, return status and diagnostic tail. Investigate changed behavior at current HEAD before assigning a bug. For A01 the deliverable is the baseline, so a recorded failing suite may be valid. A skipped mandatory baseline run stays open.
-3. For each later fix create a failing test, apply the narrow change, preserve negative tests, then run full regression checks at integration. Avoid mixing CLI repairs with the Android port. For B01–B05 require on-device evidence exactly where specified. If hardware is unavailable deliver the host work with a device blocker.
-4. The first demo uses an explicitly selected user-owned compatible GGUF. Use the same digest, quantization and template for comparisons within a profile. No permission to download or redistribute weights follows from open-source runtime licensing. Start CPU-only and single job. Profile before enabling accelerators.
-5. The product owner must choose release channel, public identity, budget, commercial rights and optional network features before the corresponding release action. Offline private experiments can use a temporary application ID and development signing. A public release cannot inherit those credentials.
+- A05 recorded 30/30 known intent pairs and 24/30 matching effort classes. The three extra sets are now regression data. Reserve reviewer-authored prompts before tuning. Recheck the missed H18 restriction `وەستە، هیچی تر مەکە.` in the fixture history. Include mixed keyboard spellings, filenames, negative and ambiguous requests.
+- K19 must exclude every online model call, including intent extraction, critic, embedding and fallback. The CLI evidence only shows that the prohibition was passed along. Verify zero attempts at B03/C01 and again on connected builds in offline mode. Keep K24 scoped to the imported skill.
+- A06 reports that `--auto` can stay WAITING after a bare `npm test`. Use a failing fixture with a relevant passing suite and a control where unrelated tests pass. Accept only demonstrably relevant checks. Explain remaining evidence in the UI.
+- Keep the open `docker-unknown-option-check` benchmark case distinct from parser fixes. Confirm the fixture for Ubuntu, measure startup separately and record which jobs ran. The earlier live provider benchmark was skipped. No device performance or model quality follows from those logs.
 
-## Handoff discipline
+## Work selection and handoff
 
-Run `python3 check.py` from this folder. Run `python3 test_plan.py` to exercise the checker with disposable synthetic records. It only reads local files. To keep the plan immutable, copy progress.json to a new run directory and pass its path as the single argument. Store proofs under that directory. Use Python 3.9+ standard library. The checker verifies structure, prerequisite ordering of recorded statuses, presence of proof files and their SHA-256, independent reviewer labels and profile closure. It does not run tests, validate the semantic quality of evidence, enforce device policy, authenticate people or authorize shipment.
+1. Pick one eligible [card](spec/cards.md) from [work.json](work.json). Respect its prerequisites, scope and original rejection criteria. Read the corresponding engineering row, [mobile contract](spec/contracts.md), [acceptance tests](spec/acceptance.md), [runtime notes](spec/runtime.md) and [dependency review](spec/sources.md). Match existing code and tests against the requested behavior first. Preserve verified behavior and implement the smallest missing part.
+2. Before editing identify the failing fixture, exclusions and recovery path. Pin the code and environment in the evidence. Keep host and device jobs distinct. Use private temporary projects and clean test homes. Read historical probes before use and check candidate patches against the current tree. Never auto-apply the bundle's old patches.
+3. Exercise the real call path, the failure or denial case and interruption. Rerun affected regressions. Use independent checks on the actual files and effects. Record exact commands, exit, duration, exclusions and evidence. Keep model-output claims separate from observations. A successful build alone leaves runtime behavior open.
+4. Save the [handoff](templates/handoff.md) and reference immutable proof files from the same ledger. Include capability IDs and profile where relevant. One integrator owns shared records. If work overlaps use isolated changes, reconcile before integration and repeat affected checks. Preserve the previous record when sources, devices, models, builds or constraints change. End with the exact next action and remaining blockers.
+5. For B01 inspect actual SDK and wrapper tasks. See the [integration map](spec/roadmap.md) for proposed module paths and build commands. For B03 use an explicitly selected compatible user model. Record digest, quantization and template. Begin with CPU and one job. Keep device gates open until measured.
+6. For later features read the [research protocol](spec/research.md). Compare against the same budget and hardware. Keep the desktop CLI working and use the same mobile ports for every mode. A source change goes through normal review. Publishing, production signing, payment or private data transfer requires separate user authority.
 
-- Set profile to `slice`, `offline-pilot`, `extended` or `release`. For extended and release, list all selected feature IDs under features. Examples are E03 and F02. Prerequisites are included automatically. Every advertised capability must have an explicit card. Unlisted functionality must be disabled and absent from support claims. For H03 copy the exact selected features array into the release record. Never include H03 itself in features.
-- Missing record means planned. Add an ACTIVE record with owner and next. BLOCKED also needs reason. REVIEW requires a revision and proof array with local path and lowercase sha256 for each entry. PASSED additionally requires reviewer different from owner, decision ACCEPT and an empty unmet array. Use the full tested Git revision. For non-code deliverables pin the product revision and hash the deliverable as proof. Use a separate review pass by another qualified reviewer. Keep unreviewed work in REVIEW and continue independent eligible cards.
-- Start from `templates/handoff.md` and `templates/record.json`. Replace all sample values. Keep raw user data, tokens, private keys, personal paths and raw model weights out of the handoff. A failed gate requires a reason, last safe checkpoint and exact next test. Write progress atomically and retain prior copies.
-- A zero checker exit means a consistent record only. Read open and completed counts. A successful pilot cannot authorize optional capabilities. If a capability cannot be tested, show it as unavailable and leave the affected gate open.
+## Ledger compatibility
+
+Retain `plan: "1.0"` for this schema. Keep the current ledger and its proof directory together. For a new evaluation series copy both into a separate run folder and record the reason. Do not rewrite prior proof bytes or use the blank [template](progress.json) over existing work.
+
+- **slice** targets C05 and its 16-card closure. **offline-pilot** targets D04 and its 20-card closure. **extended** selects the additional feature IDs under `features`. **release** adds H03 to D04 and the closure of the exact selected features. Copy the ordered selection to H03's record and omit H03 from that list. Offline distribution may omit connected components. Keep all unselected capabilities in the roadmap.
+- Missing means planned. ACTIVE needs owner and next step. BLOCKED also needs a reason. REVIEW adds exact tested revision and at least one relative local proof path with a SHA-256 digest. PASSED needs a different qualified reviewer, ACCEPT, an empty unmet list and prerequisite passes. Follow the [record shape](templates/record.json). Review the proof content as well as its digest.
+- The [capability register](spec/capabilities.md) adds acceptance details within existing cards. Link scoped evidence by ID in the handoff. No new parent IDs or shadow progress counters. A narrow pilot pass never qualifies untested extensions. Changed scope requires fresh review. Label unsupported and experimental operations honestly.
+- Keep credentials, raw weights, user content and personal paths out of shared proofs. Write records atomically. Record failed trials, last safe checkpoint and restoration. Only a separate release decision authorizes distribution.

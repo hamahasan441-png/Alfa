@@ -1,12 +1,52 @@
-# Alfa Android · Master plan 1.0
+# ALFA INFINITY PRIME
 
-**پلانی ئەلفا بۆ ئەندرۆید** لە [وەشانی سۆرانیی PDF](Alfa.pdf) دەست پێ بکە. بۆ گەڕان لە پاکێجەکانی کار و تاقیکردنەوەکان، [وەشانی HTML](Alfa.html) دابەزێنە و لە وێبگەڕ بیکەرەوە.
+**Android · Open Research Edition · Master plan 2.0 · 2026-12-31**
 
-This directory contains a planning snapshot based on `af0fa8b`. The Android app and device acceptance results are still pending. The prototype goal is to import a local GGUF, use a Sorani prompt to create a static bookshop site, preview it offline and verify an exported ZIP.
+[Start the next work session](START.md) · [Engineering plan](spec/infinity-prime.md) · [120 capability tests](spec/capabilities.md) · [Research and learning](spec/research.md) · [Live progress](../android-master-plan-progress/progress.json)
 
-- [Implementation handoff](START.md) and [38 work packages](spec/cards.md)
-- [Mobile contract](spec/contracts.md), [integration map](spec/roadmap.md) and [CLI migration notes](spec/runtime.md)
-- [Acceptance gates](spec/acceptance.md), [30 bilingual cases](spec/cases.json) and [dependency review](spec/sources.md)
+## ماستەر پلانی یەکگرتووی ئەلفا
+
+ئامانج ئەوەیە بە سۆرانی ئەرکێک بە ئەلفا بدەیت، لە مۆبایلەکەتدا هەنگاوەکان و ئەنجامەکان ببینیت، بتوانیت کارەکە ڕابگریت و دواتر لە هەمان شوێنەوە بەردەوام بیت. مۆدێلی ناوخۆیی خۆت هەڵدەبژێریت. پەیوەندی بە مۆدێلی هەوری و خزمەتگوزارییە دەرەکییەکان هەڵبژاردەییە. بۆ بەکارهێنانی بنەڕەتی پێویستت بە کۆمپیوتەر، ڕووت، Termux یان سێرڤەری تایبەت نابێت.
+
+**لە کوێوە بەردەوام دەبین؟** [PR #160](https://github.com/hamahasan441-png/Alfa/pull/160) لە لقە سەرەکییەکەدا یەکخراوەتەوە. کارەکانی سۆرانی، جێبەجێکردنی مەرجەکانی بەکارهێنەر، پشکنینی ئەنجام و گەڕانەوە دوای وەستان لە کۆدی Forge هەن. لە کاتی دانانی ئەم پلانەدا A01 چاوەڕێی پێداچوونەوەی سەربەخۆیە و A02–A06 بەڵگەیان هەیە، بەڵام هێشتا پەسەند نەکراون. یەکەم کار هەڵسەنگاندنی ئەو بەڵگانەیە. کۆدی سەرکەوتوو بپارێزە و تەنها کەموکوڕییە سەلمێنراوەکان چاک بکە.
+
+**یەکەم تاقیکردنەوە لە مۆبایل** بەبێ ئینتەرنێت مۆدێلێکی GGUF هاوردە بکە، بە سۆرانی داوای وێبسایتێکی کتێبفرۆشی بکە، سێ کتێبی جیاواز لە پێش‌نمایشی ڕاست‌بۆچەپدا ببینە و ZIP هەناردە بکە. فایلەکە دووبارە بکەرەوە و لەگەڵ ئەوەی پیشان دراوە بەراوردی بکە. هەر بەشێک کە بە مۆبایل و مۆدێلی ڕاستەقینە تاقی نەکرابێتەوە، بە ڕوونی دیاری دەکرێت.
+
+| قۆناغ | ئەنجامی چاوەڕوانکراو |
+|---|---|
+| A | پاراستنی تواناکانی Forge و پشکنینی بەڵگەکانی کڵۆد |
+| B | ئەپی ئەندرۆید، کارکردنی مۆدێل، فایل و ڕێگای جێبەجێکردنی JavaScript لەسەر یەک مۆبایل |
+| C | ئەرکێکی تەواو بە سۆرانی لە داواکاری تا پشکنینی ZIP، لەگەڵ ڕاگرتن و بەردەوامبوون |
+| D | چوار شاشە، دەستڕاگەیشتن، پاشەکەوت و تاقیکردنەوەی RAM و گەرمی |
+| E | بیرگە، شارەزایی و تووڵی نوێ، توێژینەوە و تاقیکردنەوەی باشترکردنی ئەنجام |
+| F | پڕۆژە، کۆد، Git، بەڵگەنامە، تێرمیناڵ، Node.js و Python بە پێی پشتگیریی سەلمێنراو |
+| G | مۆدێلی زیاتر، وێنە، دەنگ، شاشە و کاتی جێبەجێکردنی ئەرک |
+| H | خزمەتگوزارییە هەڵبژاردەییەکان، GitHub و MCP و پشکنینی وەشانی بڵاوکردنەوە |
+
+**چۆن ڕێگری لە دووبارەکاری دەکەین؟** هەر یەکێک لە ١٢٠ تواناکە کۆدێکی ناساندن، یەک پاکێجی بەرپرس و تاقیکردنەوەی دیاریکراوی هەیە. ژمارەی ماژوولەکان پێوانەی زیرەکی نییە. بەڵگەی سەرکەوتن ئەو کارەیە کە لە ژینگەی دیاریکراودا بەڕاستی ئەنجام دراوە. هەموو ٣٨ پاکێجەکە و ٣٠ جووتە داواکاریی سۆرانی و ئینگلیزییەکەی پێشوو دەمێننەوە.
+
+### نموونەی یەک ئەرک
+
+ئەگەر داوا بکەیت «هەڵەی کۆکردنەوە لە `util.js` چاک بکە، تێستەکان جێبەجێ بکە و `README` نوێ بکەرەوە»، ئەلفا هەر سێ بەشەکەی داواکارییەکەت تۆمار دەکات. ئەگەر تێستەکان سەرکەوتوو بن و `README` هەر وەک خۆی مابێتەوە، ئەو بەشە بە ناتەواوی دەمێنێتەوە. ئەگەر لە کاتی کارکردندا خۆت فایلەکە بگۆڕیت، ئەلفا پێش نووسینەوە جیاوازییەکەت پیشان دەدات و گۆڕانکارییەکانت دەپارێزێت.
+
+لە **Intelligence** ئەرک دەدەیت و دەتوانیت ڕایبگریت. لە **Workspace** فایل و گۆڕانکارییەکان دەبینیت. لە **Laboratory** ئەنجامی تاقیکردنەوە و هۆکاری شکستەکان بەراورد دەکەیت. لە **Settings** مۆدێل، مۆڵەت، بیرگە و بودجە دیاری دەکەیت. هەموویان بە هەمان ئەرک و هەمان پڕۆژەوە بەستراون.
+
+## One plan, one backlog
+
+The product design and execution handoff are version 2.0. The stable **1.0 ledger format** still reads the same [38 packages](work.json), [human-readable cards](spec/cards.md) and [30 case pairs](spec/cases.json). The [working ledger](../android-master-plan-progress/) holds actual progress. The empty file beside the checker is a template for a new run. Never reset a working ledger from that template.
+
+| For this decision | Use this source |
+|---|---|
+| What to do next, what changed in Phase A | [Implementation handoff](START.md) |
+| What each package adds to the final product | [Architecture and delivery map](spec/infinity-prime.md) |
+| Which behavior belongs where, how to test it | [Capability register](spec/capabilities.md) |
+| Memory, discovery, tools and controlled improvement | [Research protocol](spec/research.md) |
+| Exact dependencies, original gates and reversals | [Work graph](work.json) and [acceptance protocol](spec/acceptance.md) |
+| IPC, job lifecycle, user grants, export receipts | [Mobile contract](spec/contracts.md) |
+| Module paths, format matrix, implementation risks | [Integration map](spec/roadmap.md) |
+| Historical probes and dependencies to recheck | [Runtime notes](spec/runtime.md) and [source review](spec/sources.md) |
+
+The original [Sorani PDF](Alfa.pdf) and [offline HTML guide](Alfa.html) remain the **1.0 editions**. The [original snapshot](https://github.com/hamahasan441-png/Alfa/tree/c468efbf1f374dd4a58c5724d3bd1a87cbc3cbb1/docs/android-master-plan) preserves the previous instructions. Historical probes and patches under `evidence/` describe earlier revisions. Check the current tree before using them.
 
 ## Clarification and user control
 
@@ -19,16 +59,5 @@ For example, [K09](spec/cases.json) supplies two files with the same name. Ask w
 The following checks cover gaps observed at `af0fa8b`. Keep them separate from the 30 paired evaluation cases.
 
 - **Route the same request consistently.** In web Auto, `لە پڕۆژەکەدا فایلێک بە ناوی hello.txt دروست بکە.` selected chat while its English equivalent selected agent. Verify both select a file task, preserve the literal name, and still enforce the same authorization. Test a read-only question as a negative control.
-- **Preserve separate decisions.** The current ASCII-only key normalization can reduce unrelated Sorani prompts to the same `governor-intent-` key. In an isolated fixture, answer the first question negatively and issue a different one. The second must remain unanswered. Bind replies to the project, task, goal revision and unique decision ID. Keep Unicode in any secondary lookup. Reject old replies, ambiguous matches and cancelled approvals. A skipped prompt never grants consent.
+- **Preserve separate decisions.** The old ASCII-only key normalization could reduce unrelated Sorani prompts to the same `governor-intent-` key. In an isolated fixture, answer the first question negatively and issue a different one. The second must remain unanswered. Bind replies to the project, task, goal revision and unique decision ID. Keep Unicode in any secondary lookup. Reject old replies, ambiguous matches and cancelled approvals. A skipped prompt never grants consent.
 - **Carry the answer through replanning.** Run each case on the interactive CLI and each supported UI. Show the original question after restart, persist the exact answer, revalidate the target and apply it once. A response to an unrelated chat turn must leave the pending action untouched.
-
-## Using the snapshot
-
-Copy this directory outside the product checkout for a working ledger. From that copy run the following with Python 3.9 or newer.
-
-```sh
-python3 check.py
-python3 test_plan.py
-```
-
-The initial eligible package is A01. The checker validates progress records and proof references. It does not execute product tests or certify an APK. Files under `evidence/` are historical probes and candidate patches. Review them before use. The repository copy of `SHA256SUMS` covers the plan assets including this index.

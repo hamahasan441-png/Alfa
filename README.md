@@ -1,6 +1,6 @@
 # forge
 
-[Alfa Android master plan](docs/android-master-plan/) · [ماستەرپلانی ئەلفا بە کوردی](docs/android-master-plan/Alfa.pdf)
+[ALFA INFINITY PRIME · Android master plan 2.0](docs/android-master-plan/) · [Implementation handoff](docs/android-master-plan/START.md) · [ماستەر پلانی ئەلفا بە سۆرانی](docs/android-master-plan/README.md) · [PDF 1.0](docs/android-master-plan/Alfa.pdf)
 
 ## Development security mode (122.1.1)
 
