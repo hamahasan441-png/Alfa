@@ -212,7 +212,9 @@ function renderClause(tokens, verb) {
     const i = last(), f = i >= 0 ? toks[i].f : ""
     // the word before a light verb: "دروست بکە", and with an object clitic
     // ("ڕوونی بکەرەوە", "پوشیان مەکە")
-    const bare = LIGHT.get(f) ?? LIGHT.get(f.replace(/(?:یان|ی|م|ت)$/, ""))
+    // Folding دەستکارییان collapses the adjacent ی letters. Keep the
+    // stem's final ی when the longer stem is in the verb dictionary.
+    const bare = LIGHT.get(f) ?? LIGHT.get(f.replace(/(?<=ی)ان$/, "")) ?? LIGHT.get(f.replace(/(?:یان|ی|م|ت)$/, ""))
     if (bare && !LIGHT.has(f) && !obj) obj = /یان$/.test(f) ? "them" : /ی$/.test(f) ? "it" : null
     // "دەستکاریی هیچ فایلێک مەکە", "گۆڕانکاری لە کۆدەکەدا مەکە": the noun half
     // of "to change" comes first and what is changed stands in between
@@ -279,6 +281,7 @@ function renderClause(tokens, verb) {
   const body = []
   for (const t of toks) {
     if (!t.f) { if (!/^[،,;؛:()؟?.!۔]$/.test(t.raw)) body.push(t.raw.replace(/^«(.*)»$/, '"$1"').replace(/^“(.*)”$/, '"$1"')); continue }
+    if (neg && t.f === "هیچی" && /^(change|modify|edit)$/.test(en)) { body.push("anything"); continue }
     if (until && /^نە/.test(t.f)) continue
     // ناو before a noun is "inside", not "name"
     if (t.f === "ناو") { const n = toks[toks.indexOf(t) + 1]; if (n?.f && n.f !== "و" && readNoun(n.f)) { if (body.at(-1) !== "in") body.push("in"); continue } }
@@ -290,6 +293,7 @@ function renderClause(tokens, verb) {
   const phrase = verb ? `${neg ? "do not " : ""}${en}` : ""
   if (en === "do" && neg && any) rest = rest.replace(/^$/, "anything")
   if (verb && obj && !rest) rest = obj
+  if (neg && !rest && /^(change|modify|edit)$/.test(en)) rest = "anything"
   return [...lead, phrase, rest, when].filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
 }
 

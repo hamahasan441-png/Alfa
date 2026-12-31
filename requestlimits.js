@@ -145,8 +145,13 @@ export function requestLimits(text) {
   const out = new Map()
   const add = (id, label, phrase) => { if (!out.has(id)) out.set(id, { id, label, phrase: phrase.replace(/\s+/g, " ").trim().slice(0, 200), allowNew: false }) }
   const rows = glossSentences(t).map((x) => ({ source: x.source, gloss: plainNegation(x.gloss) }))
+  let readOnlySource
   for (const { source, gloss: raw } of rows) {
     const g = raw.replace(/`[^`]*`|"[^"]*"|“[^”]*”/g, " _ ")
+    // "Only read" includes new files too. Don't infer this from quoted
+    // instructions, a product description or an explicit request to write.
+    const readOnly = /^(?:please\s+)?only read\b/i.test(g.trim()) && !asksFor(rows.map((r) => r.gloss), MUTATES)
+    if (readOnly) readOnlySource ??= source
     for (const m of g.matchAll(new RegExp(`\\b${NEG}\\s+(?:to\\s+)?(?:(?:please|even|ever|start|try to)\\s+)?`, "gi"))) {
       let clause = clauseAfter(g, m.index + m[0].length)[0]
       // after "stop", "nothing else" leaves nothing
@@ -154,7 +159,7 @@ export function requestLimits(text) {
       if (OPEN_ENDED.test(clause)) continue
       // "only explain it, do not fix it": with nothing else to change, "it" is
       // whatever is there. When the request changes something, the model decides.
-      if (/^(?:fix|repair|solve|chang|modify|edit|touch|alter)(?:e|ing)?\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), MUTATES)) add("no_source_change", labelOf("no_source_change"), source)
+      if (!readOnly && /^(?:fix|repair|solve|chang|modify|edit|touch|alter)(?:e|ing)?\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), MUTATES)) add("no_source_change", labelOf("no_source_change"), source)
       if (/^(?:delet|remov|eras)(?:e|ing)\s+(?:it|them|that|this|those)\b/i.test(clause) && !asksFor(rows.map((r) => r.gloss), DELETES)) add("no_delete", labelOf("no_delete"), source)
       for (const r of RULES) {
         // "nothing until I say so" is a wait, not a ban
@@ -181,6 +186,8 @@ export function requestLimits(text) {
     if (saysOffline(g)) add("offline", "use the internet", source)
     if (!approved && (WAIT.test(g) || PLAN_ONLY.test(g) || (UNTIL.test(g) && !SPECIFIC.test(g)))) add("wait_approval", "start before you approve", source)
   }
+  // Cite an explicit prohibition first when the user gave both.
+  if (readOnlySource) add("no_write", labelOf("no_write"), readOnlySource)
   const nw = out.get("no_write"); if (nw) nw.allowNew = asksForNewFile(rows.map((r) => r.gloss))
   if (out.has("no_source_change")) out.get("no_source_change").allowNew = true
   return [...out.values()]
