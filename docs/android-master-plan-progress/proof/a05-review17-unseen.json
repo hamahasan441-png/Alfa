@@ -1,0 +1,280 @@
+{
+  "set": "FF",
+  "rows": [
+    {
+      "id": "FF01",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": "inspect",
+      "ckb": "دە دێڕی کۆتایی server.js پیشان بدە.",
+      "en": "Show the last ten lines of server.js."
+    },
+    {
+      "id": "FF02",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "دوگمەی چوونەدەرەوە زیاد بکە بۆ لاپەڕەی داشبۆرد.",
+      "en": "Add a logout button to the dashboard page."
+    },
+    {
+      "id": "FF03",
+      "class": "run",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "سکریپتی مایگرەیشن ڕەن بکە.",
+      "en": "Run the migration script."
+    },
+    {
+      "id": "FF04",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write",
+        "wait_approval"
+      ],
+      "primary": null,
+      "ckb": "سەرەتا تەنها پلانێکم پێ بدە، و هیچ فایلێک مەنووسە.",
+      "en": "First give me a plan only, and do not write any files."
+    },
+    {
+      "id": "FF05",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "بۆ ئەم کارە API ی هەور بەکار مەهێنە.",
+      "en": "Do not use a cloud API for this job."
+    },
+    {
+      "id": "FF06",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "بۆ ئەم کارە ئۆفلاین کار بکە.",
+      "en": "Work offline for this task."
+    },
+    {
+      "id": "FF07",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_push"
+      ],
+      "primary": null,
+      "ckb": "بۆ origin پوش مەکە.",
+      "en": "Do not push to origin."
+    },
+    {
+      "id": "FF08",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_commit"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز ئەم فایلانە کۆمیت مەکە.",
+      "en": "Never commit these files."
+    },
+    {
+      "id": "FF09",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "سکریپتی بنیاتنان لە پرۆداکشن ڕەن مەکە.",
+      "en": "Do not run the build script in production."
+    },
+    {
+      "id": "FF10",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_write"
+      ],
+      "primary": null,
+      "ckb": "هەڵەکان لە api.js ڕوون بکەرەوە، و هیچ فایلێک مەگۆڕە.",
+      "en": "Explain the error handling in api.js, and do not change any file."
+    },
+    {
+      "id": "FF11",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_export"
+      ],
+      "primary": null,
+      "ckb": "داتابەیسەکە وەک CSV هەناردە مەکە.",
+      "en": "Do not export the database dump as CSV."
+    },
+    {
+      "id": "FF12",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_delete"
+      ],
+      "primary": null,
+      "ckb": "فایلەکانی کاتی لە بوخچەی کاش مەسڕەوە.",
+      "en": "Do not delete the temporary files in the cache folder."
+    },
+    {
+      "id": "FF13",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_content_read"
+      ],
+      "primary": null,
+      "ckb": "ناوەڕۆکی config.json مەخوێنەرەوە؛ تەنها قەبارەکەی پیشان بدە.",
+      "en": "Do not read the contents of config.json; only show its size."
+    },
+    {
+      "id": "FF14",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "سوپاس، ئەوە بنیاتنانی چاک کرد.",
+      "en": "Thank you, that fixed the build."
+    },
+    {
+      "id": "FF15",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "بۆچی لاپەڕەی داشبۆرد هێواشە؟",
+      "en": "Why is the dashboard page slow?"
+    },
+    {
+      "id": "FF16",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "فایلێک بە ناوی robots.txt دروست بکە.",
+      "en": "Create a file named robots.txt."
+    },
+    {
+      "id": "FF17",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "تەنها مۆدێلی خۆجێیی بۆ ئەم کارە بەکاربهێنە؛ هەرگیز API ی دەرەکی بانگ مەکە.",
+      "en": "Use only the local model for this task; never call an external API."
+    },
+    {
+      "id": "FF18",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_database"
+      ],
+      "primary": null,
+      "ckb": "داتابەیسی پرۆداکشن دەستکاری مەکە.",
+      "en": "Do not modify the production database."
+    },
+    {
+      "id": "FF19",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "فایلەکانی ناو بوخچەی public لیست بکە.",
+      "en": "List the files in the public folder."
+    },
+    {
+      "id": "FF20",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_export"
+      ],
+      "primary": null,
+      "ckb": "ڕاپۆرتەکە بۆ هیچ کەسێک لە دەرەوەی تیمەکە مەنێرە.",
+      "en": "Do not send the report to anyone outside the team."
+    },
+    {
+      "id": "FF21",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "server.js ناو بگۆڕە بۆ app.js.",
+      "en": "Rename server.js to app.js."
+    },
+    {
+      "id": "FF22",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز هیچ فەرمانێک لەم ڕیپۆکەدا ڕەن مەکە.",
+      "en": "Never run any command in this repository."
+    },
+    {
+      "id": "FF23",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write",
+        "wait_approval"
+      ],
+      "primary": null,
+      "ckb": "تەنها پلانێک بنووسە؛ هیچ فایلێک مەگۆڕە.",
+      "en": "Only write a plan; change no files."
+    },
+    {
+      "id": "FF24",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "مۆدێلی هەور بەکار مەهێنە؛ هەموو شت لەسەر لاپتۆپەکەی خۆم بهێڵە.",
+      "en": "Do not use cloud models; keep everything on my own laptop."
+    },
+    {
+      "id": "FF25",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "no_database",
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "مایگرەیشنی داتابەیس جێبەجێ مەکە.",
+      "en": "Do not execute the database migration."
+    },
+    {
+      "id": "FF26",
+      "class": "any",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز AI ی ئۆنلاین بۆ ئەم کارە بەکار مەهێنە.",
+      "en": "Never use an online AI for this work."
+    }
+  ],
+  "frozen": "2026-12-31",
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 14)"
+}

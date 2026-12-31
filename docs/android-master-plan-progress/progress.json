@@ -134,9 +134,9 @@
     "A05": {
       "status": "REVIEW",
       "owner": "Freebuff",
-      "next": "A different reviewer judges A05 at b9b9ff6 with a new frozen set (the N, R, T, U, V, W, X, Y, Z, AA, BB, CC, DD and EE sets are now regressions). Track duplicate files through C01 and C02.",
+      "next": "A different reviewer judges A05 at 12eddae8 with a new frozen set (the N, R, T, U, V, W, X, Y, Z, AA, BB, CC, DD, EE and FF sets are now regressions). Track duplicate files through C01 and C02.",
       "reason": "",
-      "revision": "b9b9ff6e946352152adc45be8e4222a82379dc3c",
+      "revision": "12eddae8628693e5955a8521fb4f97caf63925ec",
       "proof": [
         {
           "path": "proof/a05-routing.md",
@@ -321,12 +321,24 @@
         {
           "path": "proof/a05-review16-fix.md",
           "sha256": "80b3da9884f452963ca176edad03a43a381b03a6697c839dafb5a23daa43b41d"
+        },
+        {
+          "path": "proof/a05-review17-unseen.json",
+          "sha256": "37473a93b8f3924d3bd552ac2bda247870d5a2a198cb2be49b8496c28c729dfc"
+        },
+        {
+          "path": "proof/review17-a05-audit.md",
+          "sha256": "f13c33b355f726954cadc2eba162b7a921061980c5a2117b56abdaacea2ad74b"
+        },
+        {
+          "path": "proof/a05-review17-fix.md",
+          "sha256": "719232c7d6af2b1e907e7f5a551f4810c1841056b61a92f27264e178c1b6a17d"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
-        "Independent review of the revised implementation (b9b9ff6)"
+        "Independent review of the revised implementation (12eddae8)"
       ]
     },
     "A06": {
