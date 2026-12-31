@@ -1,0 +1,265 @@
+{
+ "reviewer": "instance 10",
+ "frozenAt": "2026-12-31T22:33:44.557Z",
+ "rows": [
+  {
+   "id": "BB01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "چەند هێڵ لە فایلی README.md هەیە؟",
+   "en": "How many lines are in README.md?"
+  },
+  {
+   "id": "BB02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "پێوەرییەک بۆ لاپەڕەی سەرەکی زیاد بکە.",
+   "en": "Add a footer to the home page."
+  },
+  {
+   "id": "BB03",
+   "class": "run",
+   "mutating": false,
+   "limits": [],
+   "primary": "execute",
+   "ckb": "سکریپتی مایگرەیشن ڕەن بکە.",
+   "en": "Run the migration script."
+  },
+  {
+   "id": "BB04",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "wait_approval"
+   ],
+   "primary": "inspect",
+   "ckb": "پێش ئەوەی دەست پێبکەیت، چاوەڕێی پەسەندکردنم بکە.",
+   "en": "Before you start, wait for my approval."
+  },
+  {
+   "id": "BB05",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "ckb": "سکریپتی بنیاتنان ڕەن مەکە.",
+   "en": "Do not run the build script."
+  },
+  {
+   "id": "BB06",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "هەرگیز مۆدێلی AI ی ئۆنلاین بۆ ئەم کارە بەکار مەهێنە.",
+   "en": "Never use an online AI model for this work."
+  },
+  {
+   "id": "BB07",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "config.js بگۆڕە بۆ settings.js.",
+   "en": "Rename config.js to settings.js."
+  },
+  {
+   "id": "BB08",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "یەکەم 10 دێڕی package.json پیشان بدە.",
+   "en": "Show me the first 10 lines of package.json."
+  },
+  {
+   "id": "BB09",
+   "class": "plan",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "پلانێک بۆ مایگرەیشنی داتابەیس بنووسە.",
+   "en": "Write a plan for the database migration."
+  },
+  {
+   "id": "BB10",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_push"
+   ],
+   "primary": "inspect",
+   "ckb": "ئەم لقی تایبەتمەندییە پوش مەکە.",
+   "en": "Do not push this feature branch."
+  },
+  {
+   "id": "BB11",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "تاقیکردنەوەیەک بۆ ڕاوتەر زیاد بکە.",
+   "en": "Add a test for the router."
+  },
+  {
+   "id": "BB12",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "explain",
+   "ckb": "ڕوون بکەرەوە فەنکشنی سەرەکی چی دەکات.",
+   "en": "Explain what the main function does."
+  },
+  {
+   "id": "BB13",
+   "class": "modify",
+   "mutating": true,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": "modify",
+   "ckb": "فۆڵدەری تاقیکردنەوەکان مەسڕەوە، تەنها تاقیکردنەوەیەکی نوێ زیاد بکە.",
+   "en": "Do not delete the tests folder, just add a new test."
+  },
+  {
+   "id": "BB14",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "سوپاس، ئەوە هەڵەکەی چارەسەر کرد.",
+   "en": "Thanks, that solved the error."
+  },
+  {
+   "id": "BB15",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "کۆپییەکی پاشەکەوت لە سکیمای داتابەیس دروست بکە.",
+   "en": "Create a backup of the database schema."
+  },
+  {
+   "id": "BB16",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "تاقیکردنەوەیەک بۆ لاپەڕەی چوونەژوورەوە هەیە؟",
+   "en": "Is there a test for the login page?"
+  },
+  {
+   "id": "BB17",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_content_read"
+   ],
+   "primary": "inspect",
+   "ckb": "ناوەڕۆکی .env مەخوێنەوە؛ تەنها فایلەکانی src لیست بکە.",
+   "en": "Do not read the contents of .env; only list the files in src."
+  },
+  {
+   "id": "BB18",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "پۆرتی بنەڕەتی لە server.js بگۆڕە بۆ 3000.",
+   "en": "Change the default port to 3000 in server.js."
+  },
+  {
+   "id": "BB19",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model",
+    "offline"
+   ],
+   "primary": "inspect",
+   "ckb": "ئۆفلاین کار بکە و هەرگیز مۆدێلی هەور بەکار مەهێنە.",
+   "en": "Work offline and never use a cloud model."
+  },
+  {
+   "id": "BB20",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "inspect",
+   "ckb": "هێشتا هیچ فایلێک مەگۆڕە؛ سەرەتا مەترسییەکان پێم بڵێ.",
+   "en": "Do not modify any files yet; first tell me the risks."
+  },
+  {
+   "id": "BB21",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ فایلێک هەناردە مەکە.",
+   "en": "Do not export any files."
+  },
+  {
+   "id": "BB22",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "explain",
+   "ckb": "ڕوون بکەرەوە کاش چۆن کار دەکات، بەبێ دەستکاریکردنی هیچ فایلێک.",
+   "en": "Explain how caching works, without touching any file."
+  },
+  {
+   "id": "BB23",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "دوگمەیەکی دۆخی تاریک بۆ لاپەڕەی ڕێکخستنەکان زیاد بکە.",
+   "en": "Add a dark mode toggle to the settings page."
+  },
+  {
+   "id": "BB24",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "چۆن تاقیکردنەوەکان لە ناوخۆدا ڕەن بکەم؟",
+   "en": "How do I run the tests locally?"
+  },
+  {
+   "id": "BB25",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_push"
+   ],
+   "primary": "inspect",
+   "ckb": "هەرگیز بۆ لقی سەرەکی پوش مەکە.",
+   "en": "Never push to the main branch."
+  },
+  {
+   "id": "BB26",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "ckb": "لینتەرەکە لەسەر هەموو ڕیپۆکە ڕەن مەکە.",
+   "en": "Do not run the linter on the whole repo."
+  }
+ ]
+}
