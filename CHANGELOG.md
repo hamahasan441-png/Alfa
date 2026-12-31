@@ -74,6 +74,16 @@ the same size class as the English text and 14 of 30 the same intent.
   starts a new clause); `Delete old.log, but do not commit anything.` no longer
   protects the file the sentence asks to delete; `overview`, `how … work` and
   `بنیاتنان` (build) read like their twins.
+- **Found by the fifth independent review** (26 reviewer-authored pairs at
+  `446f157`, 20/26 first run, parity 20/26, now `tests/test-sorani.mjs` §3f):
+  `do not use a cloud model for this work` keeps `local_model` (only a product
+  named after the ban, "in the app", is excluded); Sorani `چاوەڕێی` /
+  `پەسەندکردنم` wait for approval; `push …, only commit locally` no longer reads
+  a false `no_commit`; `هەناردەی ZIP … مەکە` exports; `do not run any command,
+  only read the code and explain` is read-only in both languages; a bare
+  `تکایە دەستکاری مەکە` after a named file is `no_source_change` like "do not
+  edit it"; and `why … fail`, `what …?`, `پشکنین بکە` and `commit locally`
+  read like their twins.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

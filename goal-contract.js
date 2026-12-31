@@ -198,7 +198,7 @@ export function prohibitedCommands(objective = "") {
     const neg = NEGATION.exec(sentence)
     if (!neg) continue
     // only what follows the negation, within the same clause
-    const after = sentence.slice(neg.index).split(/,\s*(?:but|and then|then|so)\b|\bbut\b/i)[0]
+    const after = sentence.slice(neg.index).split(/,\s*(?:but|and then|then|so|only|just|instead)\b|\b(?:but|only|just|instead)\b/i)[0]
     if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(after)) add("push", "push to a remote", source, /^git\s+(?:-C\s+\S+\s+)?push\b/)
     if (/\bcommit(?:s|ting|ted)?\b/i.test(after) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(after)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
     if (/\bpublish(?:es|ing|ed)?\b/i.test(after)) add("publish", "publish a package", source, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)

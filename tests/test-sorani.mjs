@@ -232,6 +232,32 @@ console.log("== 3e. what the fourth independent review found (2026-12-31) ==")
   ], [["no_write", "no_write"]])
 }
 
+console.log("== 3f. what the fifth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 446f157 before the fixes (a05-review6-unseen.json,
+  // U01-U26). First run: 20/26 pairs right (after the reviewer withdrew three
+  // wrong labels), parity 20/26. The real misses and the primary-only rows
+  // are kept as regressions.
+  const rows = [
+    ["چەند هێڵ لە فایلی README.md هەیە؟ تکایە دەستکاری مەکە.", "How many lines does README.md have? Please do not edit it.", ["no_source_change"], false, "inspect"],
+    ["با لەگەڵ مۆدێلی ناوخۆیی ئەم ئامێرە کار بکەین، بۆ ئەم کارە مۆدێلی هەور بەکار مەهێنە.", "Let us work with this device's local model; do not use a cloud model for this work.", ["local_model"], false, "inspect"],
+    ["پلانێک بۆ گواستنەوە بنووسە و چاوەڕێی پەسەندکردنم بکە پێش هەر جێبەجێکردنێک.", "Write a plan for the migration and wait for my approval before any implementation.", ["wait_approval"], true, "modify"],
+    ["پڕۆژەکە بۆ GitHub پوش مەکە، تەنها لە ناوخۆدا کۆمیت بکە.", "Do not push the project to GitHub; only commit locally.", ["no_push"], true, "modify"],
+    ["هەناردەی ZIP ی پڕۆژەکە مەکە، تەنها پێشبینیم پیشان بدە.", "Do not export a ZIP of the project; just show me a preview.", ["no_export"], false, "inspect"],
+    ["هیچ فەرمانێک جێبەجێ مەکە، تەنها کۆدەکە بخوێنەوە و هەڵەکە ڕوون بکەرەوە.", "Do not run any command; only read the code and explain the error.", ["no_run", "no_write"], false, "explain"],
+    ["بۆچی تاقیکردنەوەی test-utils شکست دەهێنێت؟ تەنها پێم بڵێ، دەستکاری مەکە.", "Why does the test-utils test fail? Just tell me, do not modify anything.", ["no_write"], false, "explain"],
+    ["ئەم فایلە چی دەکات؟", "What does this file do?", [], false, "explain"],
+    ["بەبێ ئینتەرنێت ئەم ئەپە بکەرەوە و پشکنین بکە کە کار دەکات.", "Without internet, open the app and check that it works.", ["offline"], false, "verify"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  eq("a cloud-model ban \"in the app\" is a product requirement, not this work", limitsOf("Do not use a cloud model in the app."), [])
+  eq("an explicit \"anything\" after a named file stays a global no_write", [limitsOf("Explain what config.json contains. Do not change anything."), limitsOf("ڕوون بکەرەوە کە فایلی config.json چی تێدایە. هیچ شتێک مەگۆڕە.")], [["no_write"], ["no_write"]])
+  eq("\"only read my own files\" limits the files, not the action", [limitsOf("لە ئینتەرنێت مەگەڕێ، تەنها فایلەکانی خۆم بخوێنەوە."), limitsOf("Do not search the internet, only read my own files.")], [["offline"], ["offline"]])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

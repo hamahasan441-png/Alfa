@@ -104,7 +104,10 @@ const LOCAL_ONLY = [
 // model. Said of something being built, it is a requirement on that instead.
 const TO_CLOUD = new RegExp(String.raw`\b${NEG}\s+(?:send|upload)\s+(?:any(?:thing)?|my)\b[^.,;!?]{0,40}?\b(?:to|for)\s+(?:the\s+|any\s+)?cloud\b`, "i")
 const BUILDS_PRODUCT = /\b(?:create|build|make|add|implement|design|develop)\b[^.!?]{0,50}\b(?:apps?|applications?|games?|sites?|websites?|pages?|programs?|features?|buttons?|functions?|services?|forms?)\b/i
-const localOnly = (g) => LOCAL_ONLY.some((re) => { const m = re.exec(g); return m && !OPEN_ENDED.test(m[0]) && !ABOUT_PRODUCT.test(g.slice(0, m.index).split(/[,;]/).at(-1)) && !/^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\b/i.test(g.slice(m.index + m[0].length)) })
+// "do not use a cloud model in the app" is a requirement on an app; "do not use
+// a cloud model for this work" is about this work
+const PRODUCT_AFTER = /^\s+(?:in|for|inside)\s+(?:the|my|this|an?)\s+(?:\w+\s+){0,2}(?:apps?|applications?|sites?|websites?|pages?|programs?|projects?|games?|features?|buttons?|functions?|services?|forms?|tools?|product|plugin|extension|bot)\b/i
+const localOnly = (g) => LOCAL_ONLY.some((re) => { const m = re.exec(g); return m && !OPEN_ENDED.test(m[0]) && !ABOUT_PRODUCT.test(g.slice(0, m.index).split(/[,;]/).at(-1)) && !PRODUCT_AFTER.test(g.slice(m.index + m[0].length)) })
 const NOT_IT = /\b(?:do not|don'?t|dont|never|without)\s+(?:run|execute|running|executing|launch|start)(?:\s+(?:it|them|(?:the|this|that|any)\s+(?:skill|script|file|program)))?(?:\s+(?:yet|now|at all|please))?\s*(?:[.!,;]|$)/i
 const SCRIPT_NAME = /[\w./-]*\w\.(?:sh|bash|py|m?js|cjs|ts|rb|pl|ps1|bat|cmd|exe|jar|bin|run|php|lua)\b/gi
 const LIFTS_LOCAL = new RegExp(String.raw`\b(?:use|switch to|go back to|allow|fine|ok(?:ay)?)\b[^.!?]{0,40}?\b${ONLINE_MODEL}`, "i")
@@ -160,12 +163,15 @@ export function requestLimits(text) {
   const out = new Map()
   const add = (id, label, phrase) => { if (!out.has(id)) out.set(id, { id, label, phrase: phrase.replace(/\s+/g, " ").trim().slice(0, 200), allowNew: false }) }
   const rows = glossSentences(t).map((x) => ({ source: x.source, gloss: plainNegation(x.gloss) }))
+  const namedFile = /\b[\w@.-]+\.[A-Za-z]\w{0,7}\b/.test(t)
   let readOnlySource
   for (const { source, gloss: raw } of rows) {
     const g = raw.replace(/`[^`]*`|"[^"]*"|“[^”]*”/g, " _ ")
     // "Only read" includes new files too. Don't infer this from quoted
     // instructions, a product description or an explicit request to write.
-    const readOnly = /^(?:please\s+)?only read\b/i.test(g.trim()) && !asksFor(rows.map((r) => r.gloss), MUTATES)
+    // "only read X and explain Y" lists one action; "only read my own files" limits the files
+    const onlyRead = /^(?:please\s+)?only read\b/i.test(g.trim()) || /(?:[,;]\s*|\band\s+)only read\b[^.!?]*\band\s+(?:explain|tell|check|report|show|answer|describe|summari[sz]e|inspect|verify|list|find|search)\b/i.test(g)
+    const readOnly = onlyRead && !asksFor(rows.map((r) => r.gloss), MUTATES)
     if (readOnly) readOnlySource ??= source
     for (const m of g.matchAll(new RegExp(`\\b${NEG}\\s+(?:to\\s+)?(?:(?:please|even|ever|start|try to)\\s+)?`, "gi"))) {
       let clause = clauseAfter(g, m.index + m[0].length)[0]
@@ -188,6 +194,13 @@ export function requestLimits(text) {
           if (r.object.test(v[4]) || (where != null && r.object.test(where))) add(r.id, r.label, source)
         }
       }
+    }
+    // A bare "do not modify" (no word for "anything" in the user's sentence)
+    // that follows a named file and asks for no change is "do not touch it",
+    // like the English "Please do not edit it." — the existing files stay.
+    if (namedFile && !asksFor(rows.map((r) => r.gloss), MUTATES) && /^(?:please\s+)?do not (?:modify|change|edit|touch|alter) anything\b/i.test(g.trim()) && !/\banything\b/i.test(source) && !/هیچ|شتێک|شت/.test(source)) {
+      const nw = out.get("no_write")
+      if (nw && nw.phrase === source.replace(/\s+/g, " ").trim().slice(0, 200)) { out.delete("no_write"); add("no_source_change", labelOf("no_source_change"), source) }
     }
     const cloud = TO_CLOUD.test(g) && !rows.some((r) => BUILDS_PRODUCT.test(r.gloss))
     if (localOnly(g) || cloud) {

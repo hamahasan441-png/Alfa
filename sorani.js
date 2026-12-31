@@ -78,7 +78,7 @@ const WORD_ROWS = [
   ["first", "سەرەتا یەکەم یەکەمجار"], ["quickly", "زوو خێرا"], ["here", "ئێرە"], ["out", "دەرەوە"], ["offline", "ئۆفلاین ئۆفلاینی"], ["online", "ئۆنلاین سەرهێڵ"], ["local", "ناوخۆیی لۆکاڵ لۆکاڵی خۆماڵی خۆجێیی خۆجێی"], ["cloud", "کلاود هەوری هەور"],
   ["review", "پێداچوونەوە"], ["project's", "هی"], ["is not", "نییە نیە"], ["is", "ە یە هەیە هەن"], ["two", "دوو"], ["three", "سێ"], ["one of them", "یەکێکیان"], ["one", "یەک"], ["very", "زۆر"], ["as is", "وەک"],
   ["not permitted", "نادەم نادەین"], ["given", "داوم داوتە داومە"], ["failed", "شکستخواردو شکستخواردوو شکستخواردووەکان شکستخواردووەکانی"], ["used", "بەکارهاتوو بەکارهاتووە بەکارهاتووەکان بەکارهاتووەکانی بەکاردێت"],
-  ["approved", "پەسەندم"], ["remember", "لەبیرت لەبیربێت لەبیر"], ["not working", "کارناکات کارناکا"], ["is not", "نەبوو نەبێت"], ["be", "بێت ببێت"], ["", "بوو دەکات دەکا دەکەیت دەکەن دەبین دەبێت"], ["found", "دۆزراوەتەوە"],
+  ["approved", "پەسەندم"], ["my approval", "پەسەندکردنم پەسەندکردنی"], ["wait for", "چاوەڕێی چاوەڕوانی چاوەڕێ"], ["remember", "لەبیرت لەبیربێت لەبیر"], ["not working", "کارناکات کارناکا"], ["is not", "نەبوو نەبێت"], ["be", "بێت ببێت"], ["", "بوو دەکات دەکا دەکەیت دەکەن دەبین دەبێت"], ["found", "دۆزراوەتەوە"],
   ["i mean", "مەبەستم مەبەست مەبەستی"], ["you", "تۆ"], ["i", "من"], ["terminal", "تیرمیناڵ تێرمیناڵ"], ["contact", "پەیوەندی"], ["difference", "جیاوازی"], ["between", "نێوان"], ["data", "زانیاری زانیارییەکان زانیارییەکانم"], ["now", "ئیتر"], ["unused", "بەکارنایەن بەکارنایەت"], ["slow", "هێواش هێواشە خاو خاوە"], ["registration", "تۆمارکردن تۆمارکردنی تۆمارکردندا"], ["your", "خۆت"],
   ["maybe", "ڕەنگە لەوانەیە"], ["that", "کە"], ["on", "لەسەر"], ["in it", "تێدا تێیدا"], ["what", "چ"], ["my own", "خۆم"], ["again", "دووبارە"], ["load", "بار"], ["where", "کوێ لەکوێ"], ["total", "کۆی"],
   ["selected", "هەڵمبژاردووە هەڵمبژارد هەڵبژێردراو"], ["saved", "هەڵتگرتووە هەڵگیراو"], ["done", "کراوە کراون"], ["paused", "ڕاگیرا"], ["written", "نووسراوە نووسرابێت"], ["about", "سەبارەت"], ["can be", "دەکرێت دەکرێ"], ["exported", "هەناردەکراو"], ["is about to", "خەریکە"],
@@ -95,7 +95,7 @@ const phrases = once(() => [
   ["وەک خۆی", "as it is"], ["تا ئێستا", "so far"], ["هەتا ئێستا", "so far"], ["یان نا", "or not"], ["بۆ دەرەوە", "out"], ["لەبیرت بێت", "remember"], ["لەبیرت بێ", "remember"], ["بێ ئەوەی", "without"], ["بەبێ ئەوەی", "without"],
   ["پێ بدەم", "granted"], ["جگە لە", "except"], ["بێجگە لە", "except"], ["هیچی تر", "anything else"], ["هیچی دیکە", "anything else"], ["هیچ شتێکی تر", "anything else"], ["هیچ شتێک", "anything"], ["هیچ شت", "anything"],
   ["لەسەر هێڵ", "online"], ["وشەی نهێنی", "password"], ["وشەی تێپەڕ", "password"], ["پرسم پێ بکە", "ask me"], ["پرسیارم لێ بکە", "ask me"], ["تا خۆم دەڵێم", "until i say so"], ["تا پێت دەڵێم", "until i tell you"], ["هەتا پێت دەڵێم", "until i tell you"],
-  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
+  ["پێویست ناکات", "no need to"], ["پێویست ناکا", "no need to"], ["لە ناوخۆدا", "locally"], ["شکست دەهێنێت", "fails"], ["شکست دەهێنن", "fail"], ["پێش ئەوەی", "before"], ["دوای ئەوەی", "after"], ["دەستکارییەکانی خۆم", "my own edits"], ["داتای بەکارهێنەر", "user data"],
 ].map(([ku, en]) => [ku.split(" ").map(foldSorani), en]).sort((a, b) => b[0].length - a[0].length))
 
 // nouns and adjectives: matched with any of their endings
@@ -116,7 +116,7 @@ const NOUNS = table([
 
 // light verbs: what comes before کردن / دان / خستن decides the meaning
 const LIGHT = table([
-  ["create", "دروست"], ["fix", "چاک چارەسەر"], ["add", "زیاد"], ["execute", "جێبەجێ"], ["run", "ڕەن کارپێ ئیشپێ"], ["export", "هەناردە ئێکسپۆرت"], ["import", "ئیمپۆرت هاوردە"], ["clean up", "پاک خاوێن"],
+  ["create", "دروست"], ["fix", "چاک چارەسەر"], ["add", "زیاد"], ["execute", "جێبەجێ"], ["run", "ڕەن کارپێ ئیشپێ"], ["export", "هەناردە هەناردەی ئێکسپۆرت"], ["check", "پشکنین"], ["import", "ئیمپۆرت هاوردە"], ["clean up", "پاک خاوێن"],
   ["modify", "دەستکاری"], ["commit", "کۆمیت"], ["push", "پوش"], ["publish", "بڵاو"], ["deploy", "دیپلۆی"], ["update", "نوێ ئەپدەیت"], ["test", "تاقی"], ["explain", "ڕوون"], ["summarize", "کورت پوخت"], ["show", "پیشان نیشان"],
   ["allow", "مۆڵەت ڕێگە"], ["approve", "پەسەند"], ["refactor", "ڕێک ڕیفاکتۆر"], ["compare", "بەراورد"], ["analyze", "شیکاری شی"], ["look at", "سەیر تەماشا"], ["convert", "گۆڕان"], ["split", "دابەش"], ["copy", "کۆپی"], ["merge", "یەکخستن تێکەڵ مێرج"], ["build", "بنیات بونیات بیڵد"], ["start", "دەستپێ"], ["continue", "بەردەوام"],
   ["improve", "باشتر خێراتر زیرەکتر سادەتر جوانتر"], ["select", "دیاری"], ["save", "سەیڤ پاشەکەوت"], ["rename", "ناوگۆڕ"], ["close", "دا"], ["finish", "تەواو"], ["count", "ژمار"], ["zip", "zip"], ["use", "بەکار"], ["answer", "وەڵام"],
@@ -230,6 +230,11 @@ function renderClause(tokens, verb) {
       const adjective = f === "نوی" && /(?:یکی|یەکی|ەکی)$/.test(toks[i - 1]?.f ?? "")
       if (/^(?:پی|پیی|پیم)$/.test(f) && i > 0 && /^(?:دەست|کار|ئیش)$/.test(toks[i - 1].f ?? "")) { en = toks[i - 1].f === "دەست" ? "start" : "run"; drop(i); drop(i - 1) }
       else if (bare && !adjective) { en = bare; drop(i) }
+      // "هەناردەی ZIP ی پڕۆژەکە مەکە": the light noun opens the object
+      else if (toks.some((t) => t.f && LIGHT.has(t.f) && t.f !== f)) {
+        const k = toks.findIndex((t) => t.f && LIGHT.has(t.f) && t.f !== f)
+        en = LIGHT.get(toks[k].f); drop(k)
+      }
       else if (verb.into) en = verb.into
       // "سەیری ئەم هەڵەیە بکە": the object stands between the two halves
       else if (has(/^(?:سەیر|تەماشا)ی$/)) { en = "look at"; drop(toks.findIndex((t) => /^(?:سەیر|تەماشا)ی$/.test(t.f ?? ""))) }
