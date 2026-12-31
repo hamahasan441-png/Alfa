@@ -1,31 +1,15 @@
 package org.alfa.mobile
 
 import java.io.File
-import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.text.Normalizer
 import java.util.Base64
 import java.util.UUID
 
 internal data class Entry(val id: String, val path: String)
 internal data class Question(val id: String, val choices: List<Entry>)
 internal data class LibraryState(val entries: List<Entry>, val pending: Question?)
-
-internal fun readTextFile(input: InputStream, stripBom: Boolean = true): String {
-    val bytes = ByteArray(LIMIT * 3 + 4)
-    var n = 0
-    while (n < bytes.size) {
-        val count = input.read(bytes, n, bytes.size - n)
-        if (count < 0) break
-        require(count > 0)
-        n += count
-    }
-    require(n < bytes.size)
-    val decoded = bytes.decodeToString(0, n, throwOnInvalidSequence = true)
-    val text = if (stripBom) decoded.removePrefix("\uFEFF") else decoded
-    require(text.length <= LIMIT && '\u0000' !in text)
-    return text
-}
 
 // A private library with immutable versions. User paths are display names only.
 // Directory listing never opens the documents themselves.
@@ -65,15 +49,18 @@ internal class Library(private val dir: File) {
         LibraryState(all, Question(lines.first(), choices))
     }
 
+    private fun canonical(path: String) = Normalizer.normalize(path, Normalizer.Form.NFC)
+
     fun save(path: String, text: String) = synchronized(mutex) {
-        require(path.toByteArray().size <= 150 && path.split('/').all { part ->
+        require(Charsets.UTF_8.newEncoder().canEncode(path) && path.toByteArray().size <= 150 && path.split('/').all { part ->
             part.isNotBlank() && part == part.trim() && part != "." && part != ".." &&
                 part.none { it.isISOControl() || it == '\\' || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069' }
         })
-        require(text.isNotBlank() && text.length <= LIMIT && '\u0000' !in text)
+        require(Charsets.UTF_8.newEncoder().canEncode(text) && text.isNotBlank() && text.length <= LIMIT && '\u0000' !in text)
         val current = state()
         check(current.pending == null && current.entries.size < 32)
-        require(current.entries.none { it.path == path })
+        val key = canonical(path)
+        require(current.entries.none { canonical(it.path) == key })
         replace(filename(Entry(UUID.randomUUID().toString(), path)), text)
     }
 
@@ -88,8 +75,9 @@ internal class Library(private val dir: File) {
     fun find(name: String): Entry? = synchronized(mutex) {
         val current = state()
         check(current.pending == null)
+        val key = canonical(name.removePrefix("./"))
         val matches = current.entries.filter {
-            if ('/' in name) it.path == name.removePrefix("./") else it.path.substringAfterLast('/') == name
+            canonical(if ('/' in name) it.path else it.path.substringAfterLast('/')) == key
         }
         require(matches.isNotEmpty())
         if (matches.size == 1) return matches.single()
@@ -109,7 +97,7 @@ internal class Library(private val dir: File) {
             check(question.id == answer && entry in question.choices)
             clear()
         } else check(current.pending == null && entry in current.entries)
-        filename(entry).inputStream().use { readTextFile(it, stripBom = false) }
+        filename(entry).inputStream().use { readTextFile(it) }
     }
 
     private companion object { val mutex = Any() }

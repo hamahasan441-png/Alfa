@@ -30,3 +30,4 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 
 - [CI queue/MCP race corrections and Android build workflow](proof/ci-races-and-android-workflow.md)
 - [B01 private documents and unresolved device checks](proof/b01-documents.md)
+- [B01 format matrix and byte-for-byte export checks](proof/b01-text-formats.md)

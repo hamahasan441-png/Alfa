@@ -69,4 +69,23 @@ class NotebookTest {
             lib.state().entries.forEach { lib.remove(it) }
         }
     }
+
+    @Test fun invalidExportSurvivesRecreationAndCancelPreservesDraft() {
+        assumeTrue(!ui.activity.getSharedPreferences("private_draft", Context.MODE_PRIVATE).contains("text"))
+        assumeTrue(Library(java.io.File(ui.activity.noBackupFilesDir, "library")).state().pending == null)
+        awaitText("هیچ ڕەشنووسێک هەڵنەگیراوە.")
+        val note = "{bad json}"
+        ui.onNode(hasSetTextAction()).performTextInput(note)
+        tap("فایلەکان • هاوردە و هەناردە")
+        tap("هەناردەکردن…")
+        ui.onNodeWithText("فۆرمات • TXT ▾").performClick()
+        ui.onNodeWithText("JSON (.json)").performScrollTo().performClick()
+        awaitText(Problem.JSON.message())
+        ui.activityRule.scenario.recreate()
+        awaitText(Problem.JSON.message())
+        ui.onNodeWithText("هەڵبژاردنی شوێن").assertIsNotEnabled()
+        ui.onNodeWithText("پاشگەزبوونەوە").performClick()
+        tap("داخستنی فایلەکان")
+        ui.onNode(hasSetTextAction()).assertTextContains(note)
+    }
 }

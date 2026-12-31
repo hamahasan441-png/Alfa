@@ -9,14 +9,45 @@ when the process stops. Preferences are sandboxed, without app-level encryption.
 
 The files panel requests local documents through Android's system picker.
 Import previews UTF-8 text up to the editor limit. Confirm to replace the
-editor contents, then save separately to persist the draft. Export writes
-a TXT snapshot to the selected destination outside the sandbox. A provider
-may handle files differently, so use a trusted local location. The app
-requests local-only selection and retains no persistent URI grants.
+editor contents, then save separately to persist the draft. Export opens a
+format menu and a read-only preview. Choose a trusted local destination
+outside the sandbox. Rename in the picker while keeping the extension.
+The app requests local-only selection and retains no persistent URI grants.
+Providers decide what is offered and how it is stored.
+
+## Text formats
+
+| Choice | Extension | Import and export policy |
+|---|---|---|
+| Plain text | .txt | UTF-8. Unrecognized text/* inputs open as plain text. |
+| Markdown | .md | Raw source. No HTML rendering, media requests or link following. |
+| JSON | .json | One strict value, unique decoded keys per object, up to 32 containers deep. No numeric reformatting. |
+| CSV | .csv | Comma-separated, rectangular, LF or CRLF, doubled quotes and multiline quoted cells. |
+| Kotlin, Python, JavaScript | .kt, .py, .js | Inert source text. No compilation, execution or syntax check. |
+
+Choosing a format saves the current source, without conversion. A recognized
+name supplies a hint when a provider reports generic text or octet-stream.
+Conflicting recognized types are rejected. The editor keeps the UTF-8 BOM
+and original line endings in the text, counted toward the editor limit.
+Empty or whitespace-only files, invalid UTF-8 and NUL are rejected.
+CSV formula-like fields can be viewed. Export as CSV blocks leading =, +,
+- and @ including full-width variants after whitespace or formatting marks,
+except simple signed numbers. Use TXT to preserve such content as plain
+text. Other spreadsheet dialects can interpret data differently.
+
+Export validates the approved snapshot again before opening the output.
+A missing or mismatched destination extension stops the write. Successful
+export requires a byte-for-byte read-back. If a provider denies reading,
+interrupts a write or changes the result, inspect the destination manually.
+The picker may already have created a file. The app never retries or
+deletes a provider file on failure. Existing private copies remain editable
+as text even if their label suggests a structured format. The format is
+suggested from the label and validated for export. The saved draft retains
+text only.
 
 Save up to 32 named copies in private no-backup storage. Relative names
-(up to 150 UTF-8 bytes) are labels such as work/notes.txt. Existing labels
-cannot be overwritten. Delete a copy explicitly to reuse its name.
+(up to 150 UTF-8 bytes) are labels such as work/notes.txt. NFC-equivalent labels
+cannot be saved twice. Delete a copy explicitly to reuse its name.
 Open notes.txt to see matching paths or ./notes.txt for the root copy.
 An unanswered selection survives relaunch. Cancelling leaves the draft
 alone. Deleting a draft does not delete copies or exports.
@@ -42,11 +73,14 @@ Once cached, repeat with `--offline` before the task names.
   :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
 cmp pilot-runtime.sha256 app/build/reports/pilot-runtime.sha256
 python3 check-apk.py
+python3 check-formats.py
 ```
 
 The app is at `app/build/outputs/apk/offline/debug/app-offline-debug.apk`.
 The checker verifies the signature, permissions, SDK, launcher, native inventory,
-ELF and ZIP alignment. A debug signing identity can differ across hosts.
+ELF and ZIP alignment. The format check uses the compiled Kotlin classes,
+two digest-checked Gradle cache JARs and Python's CSV and JSON writers to
+verify 1,000 in-memory round trips on the host. A debug signing identity can differ across hosts.
 An initial checksum snapshot records the resolved downloads from the configured
 repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.
@@ -71,8 +105,11 @@ adb shell getconf PAGE_SIZE
 Check the connected test report for skips. The Compose test covers recreation,
 explicit save, fresh activity, cancelled deletion and confirmed deletion.
 The library test needs an empty library and exercises a restored choice
-and preview. Manually import a Sorani TXT file, cancel and repeat with
-confirmation. Export and verify exact UTF-8 content. Check invalid UTF-8,
+and preview. Additional tests cover a local content provider, picker
+intents and cancellation of an invalid export across rotation.
+Manually import one Sorani sample per format, cancel and repeat with
+confirmation. Export and verify exact UTF-8 content. Check a provider
+that denies read-back, a changed suffix and a CSV formula-like field. Check invalid UTF-8,
 oversize input and picker cancellation preserve the draft. Save two copies
 with matching basenames, request that name and force-stop during the prompt.
 Reopen, select the second path and verify the preview before replacing.
