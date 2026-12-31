@@ -74,8 +74,8 @@ const WORD_ROWS = [
   ["without", "بەبێ بێ"], ["until", "تا هەتا تاوەکو تاکو"], ["before", "پێش"], ["after", "دوای"], ["now", "ئێستا"], ["always", "هەمیشە"], ["for now", "جارێ"], ["yet", "هێشتا"], ["enough", "بەسە"], ["let", "با"], ["defined", "پێناسە"], ["either", "هیچیان"], ["from now on", "لەمەودوا لەمەودواوە"],
   ["how", "چۆن"], ["what", "چی چییە چیە"], ["why", "بۆچی"], ["where", "کوێ کوێیە کوێدا کوێدایە"], ["when", "کەی"], ["who", "کێ"], ["which", "کام کامە"], ["how many", "چەند"], ["is it", "ئایا"],
   ["please", "تکایە"], ["yes", "بەڵێ ئا"], ["no", "نا نەخێر"], ["ok", "باشە"], ["must", "دەبێت دەبێ ئەبێت ئەبێ پێویستە"], ["must not", "نابێت نابێ"],
-  ["i want to", "دەمەوێت دەمەوێ ئەمەوێت ئەمەوێ"], ["can you", "دەتوانیت دەتوانی ئەتوانیت ئەتوانی"], ["me", "پێم بۆم"], ["last", "دوایین کۆتایی کۆتاییت"], ["same", "هەمان"], ["already", "پێشتر"],
-  ["first", "سەرەتا یەکەم یەکەمجار"], ["quickly", "زوو خێرا"], ["here", "ئێرە"], ["out", "دەرەوە"], ["offline", "ئۆفلاین"], ["online", "ئۆنلاین سەرهێڵ"], ["local", "ناوخۆیی لۆکاڵ لۆکاڵی خۆماڵی"], ["cloud", "کلاود هەوری"],
+  ["i want to", "دەمەوێت دەمەوێ ئەمەوێت ئەمەوێ"], ["do not want", "نەمەوێت نەمەوێ"], ["understand", "تێبگەم تێبگە تێبگەیت تێبگەن"], ["can you", "دەتوانیت دەتوانی ئەتوانیت ئەتوانی"], ["me", "پێم بۆم"], ["last", "دوایین کۆتایی کۆتاییت"], ["same", "هەمان"], ["already", "پێشتر"],
+  ["first", "سەرەتا یەکەم یەکەمجار"], ["quickly", "زوو خێرا"], ["here", "ئێرە"], ["out", "دەرەوە"], ["offline", "ئۆفلاین ئۆفلاینی"], ["online", "ئۆنلاین سەرهێڵ"], ["local", "ناوخۆیی لۆکاڵ لۆکاڵی خۆماڵی خۆجێیی خۆجێی"], ["cloud", "کلاود هەوری هەور"],
   ["review", "پێداچوونەوە"], ["project's", "هی"], ["is not", "نییە نیە"], ["is", "ە یە هەیە هەن"], ["two", "دوو"], ["three", "سێ"], ["one of them", "یەکێکیان"], ["one", "یەک"], ["very", "زۆر"], ["as is", "وەک"],
   ["not permitted", "نادەم نادەین"], ["given", "داوم داوتە داومە"], ["failed", "شکستخواردو شکستخواردوو شکستخواردووەکان شکستخواردووەکانی"], ["used", "بەکارهاتوو بەکارهاتووە بەکارهاتووەکان بەکارهاتووەکانی بەکاردێت"],
   ["approved", "پەسەندم"], ["remember", "لەبیرت لەبیربێت لەبیر"], ["not working", "کارناکات کارناکا"], ["is not", "نەبوو نەبێت"], ["be", "بێت ببێت"], ["", "بوو دەکات دەکا دەکەیت دەکەن دەبین دەبێت"], ["found", "دۆزراوەتەوە"],
@@ -101,7 +101,7 @@ const phrases = once(() => [
 // nouns and adjectives: matched with any of their endings
 const NOUNS = table([
   ["file", "فایل پەڕگە پەڕگانە"], ["folder", "بوخچە فۆڵدەر"], ["repository", "ڕیپۆ ڕیپۆزیتۆری کۆگا"], ["project", "پڕۆژە"], ["code", "کۆد"], ["report", "ڕاپۆرت"], ["test", "تاقیکردنەوە تێست"],
-  ["error", "هەڵە ئێرۆر"], ["bug", "بەگ"], ["problem", "کێشە گرفت"], ["plan", "پلان"], ["website", "ماڵپەڕ وێبسایت سایت"], ["page", "لاپەڕە پەیج تاکلاپەڕە"], ["image", "وێنە"], ["model", "مۆدێل"],
+  ["error", "هەڵە ئێرۆر"], ["bug", "بەگ"], ["problem", "کێشە گرفت"], ["solution", "چارەسەر"], ["plan", "پلان"], ["website", "ماڵپەڕ وێبسایت سایت"], ["page", "لاپەڕە پەیج تاکلاپەڕە"], ["image", "وێنە"], ["model", "مۆدێل"],
   ["permission", "مۆڵەت"], ["task", "ئەرک"], ["change", "گۆڕانکاری دەستکاری"], ["approval", "پەسەند"], ["database", "داتابەیس بنکەدراوە بنکەیدراوە"], ["data", "داتا"], ["server", "سێرڤەر ڕاژە"], ["app", "ئەپ بەرنامە ئەپلیکەیشن"],
   ["phone", "مۆبایل تەلەفۆن"], ["device", "ئامێر"], ["computer", "کۆمپیوتەر کۆمپیتەر"], ["laptop", "لاپتۆپ"], ["original", "ئەسڵی"], ["Android", "ئەندرۆید"], ["script", "سکریپت"], ["style", "ڕووکار"], ["game", "یاری"], ["internet", "ئینتەرنێت"], ["version", "وەشان ڤێرژن"], ["button", "دوگمە"], ["color", "ڕەنگ"], ["heading", "سەردێڕ"], ["security", "ئاسایش پاراستن سکیوریتی"],
   ["performance", "خێرایی"], ["password", "پاسوۆرد"], ["user", "بەکارهێنەر"], ["login", "چوونەژوورەوە لۆگین"], ["command", "فەرمان فرمان"], ["contents", "ناوەڕۆک"], ["name", "ناو"], ["log", "تۆمار لۆگ"],
@@ -236,6 +236,9 @@ function renderClause(tokens, verb) {
       else if (changing >= 0) {
         en = "modify"; drop(changing)
         if (toks[changing]?.f === "لە") drop(changing)
+        // "دەست بە گۆڕانکاری مەکە": the idiom adds no object of its own
+        const di = toks.findIndex((t, k) => t.f === "دەست" && toks[k + 1]?.f === "بە")
+        if (di >= 0) { drop(di + 1); drop(di) }
       }
       else if (has(/^رەنگ(?!ە$)/) || some(/^#/)) en = "change"
       else if (has(/^دەست$/) && has(/^بە$/)) en = "start"
@@ -255,7 +258,7 @@ function renderClause(tokens, verb) {
     else if (en === "write" && has(/^(?:پوختە|کورتە)/)) { en = "summarize"; drop(toks.findIndex((t) => /^(?:پوختە|کورتە)/.test(t.f ?? ""))) }
     else if (en === "write" && has(/^ناو(?:ی|ەکان|ەکانی)?$/) && has(/^فایل/)) en = "list"
     else if (en === "check" && has(/^(?:ریپو|پروژە|کود|کوگا)/) && has(/^(?:همو|هەمو|گشت|سەرجەم|تەواو)/)) en = "audit"
-    else if (en === "change" && has(/^ناو(?:ی|ەکەی|ەکان|یان)?$/)) en = "rename"
+    else if (en === "change" && (has(/^ناو(?:ی|ەکەی|ەکان|یان)?$/) || toks.some((t) => t.raw === "بۆ"))) en = "rename"
   }
   // words that lead the clause in English
   const lead = []
@@ -275,6 +278,7 @@ function renderClause(tokens, verb) {
   const until = has(/^(?:تا|هەتا|تاوەکو)$/) && toks.some((t) => t.f && /^نە(?!خیر)/.test(t.f))
   if (take(/^(?:دەبیت|دەبی|ئەبیت|ئەبی|پیویستە)$/, neg ? "must not" : "must") && neg) neg = null
   take(/^(?:دەمەویت|دەمەوی|ئەمەویت|ئەمەوی)$/, "i want to")
+  take(/^(?:نەمەویت|نەمەوی)$/, "do not want")
   if (take(/^(?:دەتوانیت|دەتوانی|ئەتوانیت|ئەتوانی)$/, "can you")) neg = neg || false
   const without = take(/^(?:بەبی|بی)$/, null)
   if (without) { lead.pop(); lead.push("without") }
@@ -354,6 +358,13 @@ function glossSentence(src) {
     if (toks[i + 1]?.en === "out") cur.push(toks[++i])
     // someone else's action, reported ("… داوات لێ بکات"): not a command to forge
     if (v.third) { cur.push({ en: "does" }); continue }
+    // "util.js بگۆڕە بۆ tools.js": the verb closes the clause, the new name follows it
+    if ((v.en === "change" || v.en === "rename") && typeof toks[i + 1] === "string" && foldSorani(toks[i + 1]) === "بو" && typeof toks[i + 2] === "string" && !/^[،,;؛]$/.test(toks[i + 2])) {
+      const dest = toks[i + 2]
+      const named = renderClause(cur, v).replace(/\bchange\b/, "rename")
+      clauses.push(`${named} to ${isWord(dest) ? readWord(foldSorani(dest), dest) ?? dest : dest}`)
+      cur = []; i += 2; continue
+    }
     clauses.push(renderClause(cur, v)); cur = []
   }
   if (cur.some((t) => typeof t === "object" || isWord(t) || /\w/.test(t))) clauses.push(renderClause(cur, null))

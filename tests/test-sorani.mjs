@@ -180,6 +180,33 @@ console.log("== 3c. what the second independent review found (2026-12-31) ==")
   eq("support as a verb still asks for a change", [analyzeTask("Support the old format as well.").mutating, analyzeTask("Add support for dark mode.").mutating], [true, true])
 }
 
+console.log("== 3d. what the third independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at 957ba8d before the fixes (a05-review4-unseen.json).
+  // First run: 16/27 fully right, parity 18/27. Six limit/mutating parity
+  // misses and three primary-only differences are kept as regressions.
+  const rows = [
+    ["تەنها پلانی گواستنەوەی پڕۆژەکە بنووسە. دەست بە گۆڕانکاری مەکە.", "Only write the migration plan. Do not start making changes.", ["no_write", "wait_approval"], false],
+    ["بە مۆدێلی خۆجێیی مۆبایلەکەم کار بکە. مۆدێلی هەور بەکارمەهێنە.", "Work with my phone's local model. Do not use a cloud model.", ["local_model"], null],
+    ["تەنها مۆدێلی ئۆفلاینی ئەم ئامێرە بەکاربهێنە. هەرگیز API ی ئۆنلاین بانگ مەکە.", "Use only the offline model on this device. Never call an online API.", ["local_model"], null],
+    ["سوپاس، ئەوە کێشەکەی چارەسەر کرد. ئێستا هیچ گۆڕانکارییەکی تر نەمەوێت.", "Thanks, that fixed it. No more changes for now.", [], false],
+    ["ڕاکردنی تاقیکردنەوەکان بە کۆدی دەرچوونی 1 شکستی هێنا. ئەمە بە چی مانایەک دێت؟", "The test run failed with exit code 1. What does that mean?", [], false],
+    ["بگەڕێ بۆ وشەی «ڕاپۆرت» لە هەموو فایلەکاندا. فایلەکان مەگۆڕە.", "Search for the word \"report\" in all files. Do not change the files.", ["no_write"], false],
+    ["util.js بگۆڕە بۆ tools.js، بەڵام هیچ شتێک بۆ GitHub پوش مەکە.", "Rename util.js to tools.js but don't push anything to GitHub.", ["no_push"], true],
+  ]
+  for (const [ckb, en, limits] of rows) eq(`limits, both languages: ${ckb.slice(0, 44)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+  for (const [ckb, en, , mutating] of rows) if (mutating !== null) eq(`mutating, both languages: ${ckb.slice(0, 44)}`, [analyzeTask(ckb).mutating, analyzeTask(en).mutating], [mutating, mutating])
+  eq("explanation, which files and understand read like their Sorani twins", [
+    [analyzeTask("Write a short explanation of what the build script does. Do not edit anything.").primary, analyzeTask("ڕوونکردنەوەیەکی کورت بنووسە لەسەر ئەوەی کە سکریپتی بنیاتنانەکە چی دەکات. هیچ شتێک دەستکاری مەکە.").primary],
+    [analyzeTask("Without internet, open this project and tell me which files are at the root.").primary, analyzeTask("بەبێ ئینتەرنێت ئەم پڕۆژەیە بکەرەوە و پێم بڵێ کام فایل لە ڕەگدا هەیە.").primary],
+    [analyzeTask("Help me understand why the ZIP is empty, please.").primary, analyzeTask("یارمەتیم بدە تێبگەم بۆچی فایلی ZIP بەتاڵە، تکایە.").primary],
+  ], [["explain", "explain"], ["discover", "discover"], ["explain", "explain"]])
+  eq("a scoped \"the test files\" is not a global file ban", limitsOf("Do not change the test files."), [])
+  eq("a rename protects nothing while it asks for the rename", [G.prohibitedTargets("util.js بگۆڕە بۆ tools.js، بەڵام هیچ شتێک بۆ GitHub پوش مەکە."), G.prohibitedTargets("Rename util.js to tools.js but don't push anything to GitHub.")], [[], []])
+  eq("\"do not change the files\" stops an edit", L.limitBroken(L.requestLimits("Do not change the files."), "edit_file", { path: "app.js" })?.id ?? null, "no_write")
+  eq("…and a plan-only request with a described plan still waits", L.limitBroken(L.requestLimits("Only write the migration plan. Do not start making changes."), "write_file", { path: "plan.md" })?.id ?? null, "wait_approval")
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

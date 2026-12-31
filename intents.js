@@ -23,16 +23,16 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b/
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b|\bwhat (?:does|do) (?:that|this|it) mean\b/
 const SIGNALS = [
   [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
   [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|(?:^|(?<=[.!?;:,]\s)|(?<=\b(?:and|also|then|please|to|should|must|will|can|could|would|may|might)\s))support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?)\b))\b/],
-  [INTENT.DISCOVER, /\b(find|where|locate|which file|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
+  [INTENT.DISCOVER, /\b(find|where|locate|which files?|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
   [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
   [INTENT.RESEARCH, /\b(docs?|documentation|api reference|changelog|release notes|upstream|internet|online|google|latest version|download [^.]*(?:last|newest) version)\b/],
   [INTENT.BROWSE, /\b(in the browser|headless|web\s?ui|click the|fill the (form|input)|type into|snapshot the (page|dom|ui)|screenshot the (page|ui)|navigate to|playwright|chrom(e|ium)|agent-browser)\b|https?:\/\/\S+/i],
-  [INTENT.EXPLAIN, /\b(explain|describe|summari[sz]e|summary|what does|how does|why does|walk me through|understand)\b/],
+  [INTENT.EXPLAIN, /\b(explain|explanation|describe|summari[sz]e|summary|what does|how does|why does|walk me through|understand)\b/],
   [INTENT.INSPECT, /\b(read|show|open|inspect|print|cat|look at|review|view)\b/],
   [INTENT.REMEMBER, /\b(remember|note that|from now on|convention|preference)\b/],
 ]

@@ -51,11 +51,11 @@ export function plainNegation(s) {
     .replace(/\b(?:leave|keep)\s+((?:the|my|all|that|this|every)?\s*[^.,;!?]{0,60}?)\s+(?:unchanged|untouched|alone|as (?:it )?is|intact|as they are)\b/gi, "do not change $1")
     .replace(/\bexclude\b/gi, "do not include")
     .replace(/(^|[.,;!]\s*|\b(?:then|please|just)\s+)do nothing(?=(?:\s+(?:else|more|yet|now|for now|at all))?\s*(?:[.,;!]|$))/gi, "$1do not do anything")
-    .replace(new RegExp(`\\b(${NEG})\\s+(?:to\\s+)?mak(?:e|ing)\\s+(?:any\\s+)?(?:changes?|edits?|modifications?)(\\s+(?:to|in)\\b)?`, "gi"), (_, n, to) => `${n} change${to ? "" : " anything"}`)
+    .replace(new RegExp(`\\b(${NEG})\\s+(?:to\\s+)?(?:(?:start|begin)\\s+)?mak(?:e|ing)\\s+(?:any\\s+)?(?:changes?|edits?|modifications?)(\\s+(?:to|in)\\b)?`, "gi"), (_, n, to) => `${n} change${to ? "" : " anything"}`)
     .replace(/\bi (?:do not|don't|dont) want (any\w*(?:\s+(?!to\b)\w+){0,6}?)\s+(?:to be\s+|to get\s+|being\s+)?(changed|modified|edited|touched|deleted|removed|run|installed|sent)\b/gi, (_, what, v) => `do not ${{ changed: "change", modified: "modify", edited: "edit", touched: "touch", deleted: "delete", removed: "remove", run: "run", installed: "install", sent: "send" }[v.toLowerCase()]} ${what}`)
     .replace(/\bno\s+(?:code|file)\s+changes\b/gi, "do not change any file")
     // "only write the plan for me" asks for a plan, not for the change itself
-    .replace(/\bonly\s+(?:write|make|draft|prepare)\s+(?:(?:me|us|for\s+me|to\s+me)\s+)?(?:a\s+|the\s+)?(?:short\s+|detailed\s+)?plans?\b/gi, "only plan")
+    .replace(/\bonly\s+(?:write|make|draft|prepare)\s+(?:(?:me|us|for\s+me|to\s+me)\s+)?(?:a\s+|the\s+)?(?:(?!and\b|or\b|to\b|for\b|of\b|with\b|in\b|on\b|then\b)[\w-]+\s+){0,3}?plans?\b/gi, "only plan")
     // "write me a short summary" is delivered in the answer, not on disk
     .replace(/\bwrite\s+(?:(?:me|us)\s+)?(?:a\s+|an\s+)(?:(?:short|brief|quick|concise|small|detailed|full|one-page)\s+)?summary\b(?!\.[A-Za-z0-9])(?:\s+(?:of|about|for|on)\b)?/gi, "summarize ")
     .replace(/\bwrite\s+(?:me|us)\s+(?:a\s+|an\s+)(?:(?:short|brief|quick|concise|small|detailed|full)\s+)?(answer|explanation|description|overview|response)\b(?!\.[A-Za-z0-9])(?:\s+(?:of|about|for|on)\b)?/gi, "answer ")
@@ -63,7 +63,7 @@ export function plainNegation(s) {
 }
 
 const clauseAfter = (g, i) => g.slice(i).split(/[,;.!?]|\b(?:but|then)\b|\band\s+(?=(?:do not|don'?t|only|please|show|write|tell|explain|create|fix|add|run|build|make)\b)/i)
-const ANY = String.raw`(?:anything|any\s+(?:\w+\s+)?(?:files?|code|thing|changes?)|(?:the\s+)?files?\s+or\s+\w+)`
+const ANY = String.raw`(?:anything|any\s+(?:\w+\s+)?(?:files?|code|thing|changes?)|(?:the\s+)?files?\s+or\s+\w+|(?:(?:the|these|those|all|my|our|your)\s+)?files\b)`
 const OPEN_ENDED = /\b(?:else|other than|except|besides|outside|apart from|only in|unless|unrelated)\b/i
 // "do not run IN THIS PROJECT any command": where it happens can stand between the verb and its object
 const LOC_FIRST = /^\s*(?:on|in|inside|within|from|for|to|at|across|throughout|under|over)\s+(?:(?:the|this|that|these|those|my|our|your|any|a|an)\s+)?[\p{L}'’.-]+\s+/iu
