@@ -6,7 +6,7 @@
     "A01": {
       "status": "PASSED",
       "owner": "Claude Code",
-      "next": "Recheck A02 through A05 independently and start B01.",
+      "next": "Retain historical baseline. Recheck changes against the last integrated revision.",
       "reason": "",
       "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
       "proof": [
@@ -44,10 +44,10 @@
       "unmet": []
     },
     "A02": {
-      "status": "BLOCKED",
+      "status": "PASSED",
       "owner": "Claude Code",
-      "next": "Second independent review of fe0f0d5",
-      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "next": "Monitor in the integrated A06 regression run.",
+      "reason": "",
       "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
@@ -61,20 +61,21 @@
         {
           "path": "proof/review1-a01-a04.md",
           "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+        },
+        {
+          "path": "proof/review2-host.md",
+          "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
         }
       ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "A01 accepted",
-        "Second independent review"
-      ]
+      "reviewer": "Codex",
+      "decision": "ACCEPT",
+      "unmet": []
     },
     "A03": {
-      "status": "BLOCKED",
+      "status": "PASSED",
       "owner": "Claude Code",
-      "next": "Second independent review of fe0f0d5",
-      "reason": "Rejected by the first independent review. The findings are fixed in fe0f0d5; the ledger opens this card once A01 is accepted.",
+      "next": "Monitor in the integrated A06 regression run.",
+      "reason": "",
       "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
       "proof": [
         {
@@ -88,14 +89,15 @@
         {
           "path": "proof/review1-a01-a04.md",
           "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+        },
+        {
+          "path": "proof/review2-host.md",
+          "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
         }
       ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "A01 accepted",
-        "Second independent review"
-      ]
+      "reviewer": "Codex",
+      "decision": "ACCEPT",
+      "unmet": []
     },
     "A04": {
       "status": "BLOCKED",
