@@ -2587,6 +2587,12 @@ export async function runSuite({
     throw new Error(`no lane ran: lane=${l} with discipline=${d} select nothing — a discipline slice covers only the ${LANE.DISCIPLINE} and ${LANE.PROGRAMME} lanes`)
   }
 
+  return summarizeSuite(lanes, { discipline, ms: Date.now() - t0 })
+}
+
+/** Combine observed lane results. Completed programme cases remain checks
+ * to rerun, while unresolved cases are reported separately from guard failures. */
+export function summarizeSuite(lanes, { discipline = null, ms = 0 } = {}) {
   const results = []
   const laneStats = {}
   for (const [name, lane] of Object.entries(lanes)) {
@@ -2632,7 +2638,7 @@ export async function runSuite({
     notYet: notYet.length,
     lanes: laneStats,
     results,
-    ms: Date.now() - t0,
+    ms,
   }
 }
 

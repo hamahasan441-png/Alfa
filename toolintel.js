@@ -36,6 +36,7 @@ import { lazyBuiltin, loadBuiltin } from "./lazybuiltin.js"
 const crypto = lazyBuiltin("crypto") // loaded on first use (lazybuiltin.js)
 const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuiltin.js)
 import path from "node:path"
+import { detectRequestLanguage } from "./sorani.js"
 import { createRegistry, registerPlugins, operationRisk, classifyCall, RISK, STATUS, riskRank, maxRisk } from "./capabilities.js"
 import { planExecution, cheaperAlternative, nextAction, targetsOf, repeatedFailures, route, classifySearch, SEARCH_INTENT } from "./router.js"
 import { classifyFailure, recoveryPlan, formatDiagnosis, shouldEscalate, FAILURE } from "./diagnose.js"
@@ -258,6 +259,16 @@ export function createToolIntel({
   /** Policy gate — runs BEFORE the existing security controls, never instead
    *  of them. Returns null when the call may proceed. */
   function gate(name, args, meta, risk) {
+    if ((name === "read_file" || name === "read_image") && typeof args.path === "string" &&
+        !args.path.includes("/") && !args.path.includes("\\")) {
+      const selection = route({ task: `Read ${args.path}`, state: derivedState(), registry: reg, context: { cwd } })
+      if (selection.clarification) {
+        if (detectRequestLanguage(task).lang === "ckb") {
+          return `BLOCKED: کام فایلی ${args.path} مەبەستتە؟ ${JSON.stringify(selection.clarification.candidates)}. پێش دووبارە هەوڵدانەوە لە بەکارهێنەر بپرسە.`
+        }
+        return `BLOCKED: clarification required. ${selection.clarification.question} Choices ${JSON.stringify(selection.clarification.candidates)}. Ask the user to select a path before retrying.`
+      }
+    }
     if (meta.status === STATUS.DISABLED) {
       return `BLOCKED: tool "${name}" is disabled by policy (tools.disabled) — use another tool for ${meta.capabilities[0] ?? "this capability"}.`
     }
