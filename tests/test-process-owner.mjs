@@ -52,13 +52,15 @@ try {
     try { process.kill(z, 0); answers = true } catch {}
     ok("a zombie still answers kill(pid, 0)…", answers && P.procStat(z)?.state === "Z", `pid ${z} ${JSON.stringify(P.procStat(z))}`)
     ok("…and is not alive", P.pidAlive(z) === false)
-    // a name with spaces and ")" must not shift the fields
+    // a name with spaces and ")" must not shift the fields. A script, whose
+    // process is named after its file: a renamed copy of sleep does not run
+    // where coreutils is one multi-call program
     const odd = path.join(TMP, "a) Z 1 (b")
-    fs.copyFileSync(fs.realpathSync("/bin/sleep"), odd); fs.chmodSync(odd, 0o755)
-    const o = spawn(odd, ["60"], { stdio: "ignore", argv0: "sleep" })
+    fs.writeFileSync(odd, "#!/bin/sh\nread wait_here\n", { mode: 0o755 })
+    const o = spawn(odd, [], { stdio: ["pipe", "ignore", "ignore"] })
     cleanup.push(() => o.kill("SIGKILL"))
-    await sleep(100)
-    ok("a process name with parentheses is parsed correctly", ["S", "R"].includes(P.procStat(o.pid)?.state) && P.procStat(o.pid)?.starttime > 0, JSON.stringify(P.procStat(o.pid)))
+    const named = await waitFor(() => fs.readFileSync(`/proc/${o.pid}/stat`, "utf8").includes("(a) Z 1 (b)"))
+    ok("a process name with parentheses is parsed correctly", named && ["S", "R"].includes(P.procStat(o.pid)?.state) && P.procStat(o.pid)?.starttime > 0, JSON.stringify(P.procStat(o.pid)))
   }
 
   console.log("== 1b. runs and tasks record and check the birth ==")

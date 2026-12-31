@@ -1,0 +1,144 @@
+{
+  "plan": "1.0",
+  "profile": "offline-pilot",
+  "features": [],
+  "records": {
+    "A01": {
+      "status": "REVIEW",
+      "owner": "Claude Code",
+      "next": "An independent reviewer reads proof/a01-baseline.md and decides",
+      "reason": "",
+      "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
+      "proof": [
+        {
+          "path": "proof/a01-baseline.md",
+          "sha256": "73859606c33b1aa0d0500241651d03f22792ef30e238f190e18fb1ed005f3af3"
+        },
+        {
+          "path": "proof/a01-baseline-node20.txt",
+          "sha256": "cbeb951d54e9cbbedd6a26a96bd7b9f3aa997f3655de2dd190b28a8be50fe086"
+        },
+        {
+          "path": "proof/a01-baseline-node22.txt",
+          "sha256": "f451bff7f3eb41596fe91f65469976f291c10d0d2c1ffb178a333428e7b143a0"
+        },
+        {
+          "path": "proof/a01-baseline-node24.txt",
+          "sha256": "aa20285a71613de9e5a786e63c14d3d654652e12751d7a9e10ed1da06372b7d7"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "Independent review"
+      ]
+    },
+    "A02": {
+      "status": "BLOCKED",
+      "owner": "Claude Code",
+      "next": "Review commit 8093c08",
+      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
+      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "proof": [
+        {
+          "path": "proof/a06-matrix.md",
+          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "A01 accepted",
+        "Independent review"
+      ]
+    },
+    "A03": {
+      "status": "BLOCKED",
+      "owner": "Claude Code",
+      "next": "Review commits 14ccd14 and deb244b",
+      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
+      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "proof": [
+        {
+          "path": "proof/a06-matrix.md",
+          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "A01 accepted",
+        "Independent review"
+      ]
+    },
+    "A04": {
+      "status": "BLOCKED",
+      "owner": "Claude Code",
+      "next": "Review commit 14ccd14",
+      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
+      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "proof": [
+        {
+          "path": "proof/a06-matrix.md",
+          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "A01 accepted",
+        "Independent review"
+      ]
+    },
+    "A05": {
+      "status": "BLOCKED",
+      "owner": "Claude Code",
+      "next": "Review the EXPECT table in tests/test-sorani.mjs and supply unseen Sorani requests",
+      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
+      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "proof": [
+        {
+          "path": "proof/a05-routing.md",
+          "sha256": "5a9c6dd90a026d6ba0554bd4144ec9f0199dd2aa31ca121f6a87144402cb27da"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "A01 accepted",
+        "Independent review"
+      ]
+    },
+    "A06": {
+      "status": "BLOCKED",
+      "owner": "Claude Code",
+      "next": "Review the matrix, then decide on the open points",
+      "reason": "The work is done and its evidence is here, but the ledger only opens this card after A01 has been accepted by an independent reviewer.",
+      "revision": "24f0a9020fe89fdf1cf408445cd213681458d789",
+      "proof": [
+        {
+          "path": "proof/a06-matrix.md",
+          "sha256": "992d668ef7537c5a2e0524289a2e2a8e40105e334806c9dc306274754b939d74"
+        },
+        {
+          "path": "proof/a06-node20.txt",
+          "sha256": "57cdee5585c361e24f345e86ab30d698c1d6146f636315a14663e44e67f6d937"
+        },
+        {
+          "path": "proof/a06-node22.txt",
+          "sha256": "310624be8d044654d2299a790cf50a97513edbef02f953664f0f69f3fd3758cd"
+        },
+        {
+          "path": "proof/a06-node24.txt",
+          "sha256": "562537024cb4ca5095e0a5171970075cd9a70bb25979c09ed563e4b992cddffa"
+        }
+      ],
+      "reviewer": "",
+      "decision": "",
+      "unmet": [
+        "A01 accepted",
+        "Independent review"
+      ]
+    }
+  }
+}
