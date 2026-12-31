@@ -21,12 +21,13 @@
 import { askForJson, quotedIn } from "./oneshot.js"
 import { detectRequestLanguage, forbidsSomething, readingGaps } from "./sorani.js"
 import { requestLimits, LIMIT_LABELS } from "./requestlimits.js"
+import { prohibitedCommands, prohibitedTargets } from "./goal-contract.js"
 
 /** Does this request need the card? Everything read → no model call. */
 export function needsIntentCard(text) {
   const { lang } = detectRequestLanguage(text)
   if (lang !== "ckb" && lang !== "arabic-script") return false
-  const g = readingGaps(text)
+  const g = readingGaps(text, (source) => requestLimits(source).length > 0 || prohibitedCommands(source).length > 0 || prohibitedTargets(source).length > 0)
   // a sentence that forbids something and gave no limit, or a request whose
   // words are largely unknown
   return g.unreadLimits > 0 || (g.words >= 4 && g.unknown.length / g.words > 0.3)

@@ -29,6 +29,10 @@ the same size class as the English text and 14 of 30 the same intent.
 - `--auto` accepts a full `npm test` for a medium-risk change when a test in it
   is shown to load the changed code. Otherwise it stays WAITING and says which
   file no test loads.
+- `forge queue release <item | runner>`: an item left RUNNING by a process that
+  cannot be identified (an older record, or no `/proc`) was stuck for as long as
+  a stranger used that process id. It is still never started twice on a guess;
+  now the list says what is not known, and the user can release it.
 - The import graph sees `export … from`, `import()` and multi-line imports.
 - **The independent critic** (`critic.js`): before a run that changed files may
   finish, code looks for what was asked for and not done (a README, a test run),

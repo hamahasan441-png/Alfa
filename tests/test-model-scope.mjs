@@ -126,12 +126,15 @@ console.log("== 5. does the full run cover the change? ==")
 {
   const proj = (files) => { const d = fs.mkdtempSync(path.join(TMP, "s-")); for (const [f, c] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), c) } return d }
   const pkg = (test, extra = {}) => JSON.stringify({ type: "module", scripts: { test }, ...extra })
-  const T = 'import { add } from "../util.js"\nadd()\n', U = "export const add = () => 1\n"
+  // the specifier apart from "from", so that test-path-hygiene does not take a
+  // fixture's import for one of this suite's own
+  const spec = JSON.stringify
+  const T = 'import { add } from ' + spec("../util.js") + '\nadd()\n', U = "export const add = () => 1\n"
   const c = (files, o = {}) => suiteCoversChange({ cwd: proj(files), command: "npm test", files: ["util.js"], output: "# pass 1", ...o })
   const base = { "util.js": U, "test/util.test.js": T }
   ok("node --test finds the test that loads the file", c({ ...base, "package.json": pkg("node --test") }).covers)
-  ok("…through another module", c({ "util.js": U, "mid.js": 'export * from "./util.js"\n', "test/m.test.js": 'import "../mid.js"\n', "package.json": pkg("node --test") }).covers)
-  ok("…through a dynamic import, and names over several lines", c({ "util.js": U, "mid.js": 'export const get = () => import("./util.js")\n', "test/m.test.js": 'import {\n  get,\n} from "../mid.js"\n', "package.json": pkg("node --test") }).covers)
+  ok("…through another module", c({ "util.js": U, "mid.js": 'export * from ' + spec("./util.js") + '\n', "test/m.test.js": 'import "../mid.js"\n', "package.json": pkg("node --test") }).covers)
+  ok("…through a dynamic import, and names over several lines", c({ "util.js": U, "mid.js": 'export const get = () => import("./util.js")\n', "test/m.test.js": 'import {\n  get,\n} from ' + spec("../mid.js") + '\n', "package.json": pkg("node --test") }).covers)
   ok("a named test file", c({ ...base, "package.json": pkg("node test/util.test.js") }).covers)
   ok("a README next to it does not get in the way", c({ ...base, "package.json": pkg("node --test") }, { files: ["util.js", "README.md"] }).covers)
   const unrelated = c({ "util.js": U, "o.js": "export const o = 1\n", "o.test.js": 'import "./o.js"\n', "package.json": pkg("node --test") })

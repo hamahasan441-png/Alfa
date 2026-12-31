@@ -138,6 +138,42 @@ const r = await Q.runQueue({ file: ${JSON.stringify(file)}, runItem: (i, o) => Q
   }
 
   if (process.platform !== "win32") {
+    console.log("== 2b. an owner nobody can identify: never started twice, and not stuck ==")
+    {
+      // no birth mark (an older forge, or no /proc), and the pid is in use
+      const file = path.join(TMP, "unknown.json"), other = process.ppid
+      Q.addItem("old work", { file }); Q.addItem("next", { file })
+      const edit = (fn) => { const q = JSON.parse(fs.readFileSync(file, "utf8")); fn(q); fs.writeFileSync(file, JSON.stringify(q)) }
+      edit((q) => { Object.assign(q.items[0], { status: "RUNNING", runner_pid: other }); q.runner = { pid: other, started_at: 1 } })
+      let starts = 0
+      const runItem = async () => { starts++; return { exitCode: 0 } }
+      Q.reconcileQueue({ file })
+      const it = () => Q.readQueue({ file }).items[0]
+      ok("it stays RUNNING, and the record says what is not known and what to do", it().status === "RUNNING" && it().unverified.includes(`process ${other} is running, but forge cannot tell`) && it().unverified.includes(`forge queue release ${it().id}`), JSON.stringify(it()))
+      const said = [Q.retryItem("1", { file }).why, Q.removeItem("1", { file }).why, (await Q.runQueue({ file, runItem })).refused]
+      ok("retry, remove and run all say the same, and nothing starts", starts === 0 && said.every((w) => /queue release/.test(w)), JSON.stringify(said))
+      const rel = Q.releaseItem("1", { file })
+      ok("the user's release makes it INTERRUPTED and frees the queue", rel.ok && it().status === "INTERRUPTED" && Q.readQueue({ file }).runner === null && it().unverified === undefined, JSON.stringify(rel))
+      ok("…and it can be retried", Q.retryItem("1", { file }).ok)
+      edit((q) => { q.items[0].status = "RUNNING"; q.items[0].runner_pid = other; q.items[0].runner_birth = P.birthMark(other) })
+      ok("an owner that IS verified cannot be released", Q.releaseItem("1", { file }).ok === false && it().status === "RUNNING")
+      ok("…nor an item that is not running", Q.releaseItem("2", { file }).ok === false)
+      edit((q) => { q.items[0].status = "PENDING"; q.runner = { pid: other, started_at: 1 } })
+      const held = (await Q.runQueue({ file, runItem })).refused
+      ok("a claim on the queue alone can be released too", /release runner/.test(held) && Q.releaseItem("runner", { file }).ok && Q.readQueue({ file }).runner === null, held)
+    }
+
+    console.log("== 2c. a browser that never answers is not left running ==")
+    {
+      const bin = path.join(TMP, "chromium"), pf = path.join(TMP, "browser.pid")
+      fs.writeFileSync(bin, `#!/bin/sh\necho $$ > ${pf}\nexec sleep 300\n`, { mode: 0o755 })
+      const t = Date.now()
+      const r = spawnSync(process.execPath, ["--input-type=module", "-e", `const { runBrowser } = await import(${JSON.stringify(pathToFileURL(path.join(ROOT, "browser.js")).href)}); const ctx = { cwd: process.cwd() }; console.log(String(await runBrowser(ctx, { action: "open", url: "about:blank" })).slice(0, 200))`], { env: { ...process.env, FORGE_BROWSER: bin }, encoding: "utf8", timeout: 30000 })
+      const pid = Number(fs.existsSync(pf) ? fs.readFileSync(pf, "utf8") : 0)
+      if (pid) cleanup.push(() => process.kill(pid, "SIGKILL"))
+      ok("the launch fails, the browser is ended and forge exits", pid > 0 && r.status === 0 && !P.pidAlive(pid) && Date.now() - t < 20000, `${Date.now() - t}ms status ${r.status} pid ${pid} ${r.stdout} ${r.stderr.slice(-200)}`)
+    }
+
     console.log("== 3. a timeout ends the whole command, and only it ==")
     const sibling = spawn("sleep", ["60"], { stdio: "ignore" })
     cleanup.push(() => sibling.kill("SIGKILL"))

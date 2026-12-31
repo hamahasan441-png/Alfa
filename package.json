@@ -183,6 +183,7 @@
     "retrieval.js",
     "review.js",
     "router.js",
+    "intents.js",
     "runlog.js",
     "runmode.js",
     "runtask.js",

@@ -94,7 +94,7 @@ export function rsSymbols(src) {
 
 function jsImports(src) {
   const out = []
-  // also: names spread over lines, `export … from`, and import("./x.js") —
+  // also: names spread over lines, `export … from`, and a dynamic import() of a path —
   // a file reached only that way had no importers, so no test covered it
   const re = /^\s*(?:import|export)\s+(?:[\w$*{}\s,]{1,2000}?\bfrom\s+)?["']([^"']+)["']|\b(?:require|import)\(\s*["']([^"']+)["']\s*\)/gm
   let m

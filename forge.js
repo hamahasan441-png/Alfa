@@ -1420,7 +1420,8 @@ async function main() {
         console.log(bold("queue") + dim(`  ${q.items.length} item(s) • ${pending} pending${q.runner ? ` • runner pid ${q.runner.pid}` : ""}`))
         q.items.forEach((it, i) => {
           console.log(fmtItem(it, i))
-          if (it.result?.reason || it.result?.error || it.note) console.log(dim(`      ${String(it.result?.reason || it.result?.error || it.note).slice(0, 100)}`))
+          if (it.unverified) console.log(yellow(`      ${it.unverified}`))
+          else if (it.result?.reason || it.result?.error || it.note) console.log(dim(`      ${String(it.result?.reason || it.result?.error || it.note).slice(0, 100)}`))
         })
         return
       }
@@ -1428,6 +1429,13 @@ async function main() {
         const r = Q.removeItem(rest)
         if (!r.ok) { err(r.why); process.exit(1); return }
         ok(`removed: ${r.item.task.slice(0, 70)}`)
+        return
+      }
+      if (sub === "release") {
+        const r = Q.releaseItem(rest)
+        if (!r.ok) { err(r.why); process.exit(1); return }
+        if (r.runner) { ok(`the queue is free again (it was held by process ${r.runner})`); return }
+        ok(`released: ${r.item.task.slice(0, 70)} — run it again with: ${cyan(`forge queue retry ${r.item.id}`)}`)
         return
       }
       if (sub === "retry") {
@@ -1483,7 +1491,7 @@ async function main() {
         console.log(dim(`  details: ${cyan("forge queue")} • one task's record: ${cyan("forge tasks")}`))
         return
       }
-      err(`unknown queue command "${sub}" — use: add, list, run, remove, retry, clear`)
+      err(`unknown queue command "${sub}" — use: add, list, run, remove, retry, release, clear`)
       process.exit(1)
       return
     }
@@ -3709,7 +3717,7 @@ ${bold("usage")}
   ${cyan("forge web")}                    the browser app: chat + agent in one conversation, attach any file, export, settings ${dim("(127.0.0.1 only; --port N, --open; workspace + queue at /workspace)")}
   ${cyan('forge route "task"')}           which model each part of a run would use, and why ${dim("(nothing runs; --json)")}
   ${cyan("forge chain")}                  the model chain: planner / worker / coder / reviewer + fallbacks ${dim("(set, unset, clear, test)")}
-  ${cyan('forge queue add "task"')}      line tasks up; ${cyan("forge queue run")} runs them one after another ${dim("(list, remove, retry, clear; --stop-on-fail, --max N, --parallel N = worktrees)")}
+  ${cyan('forge queue add "task"')}      line tasks up; ${cyan("forge queue run")} runs them one after another ${dim("(list, remove, retry, release, clear; --stop-on-fail, --max N, --parallel N = worktrees)")}
   ${cyan("forge tasks")}                  list autonomous tasks (state/DAG/segments) ${dim("(--resume <id> continue an interrupted one, --json)")}
   ${cyan("forge onboard")}                setup wizard (provider → model → API key → verify, saved at every step)
   ${cyan("forge config")}                 interactive config menu (add provider / model / key / test)

@@ -38,188 +38,20 @@ import { isInspectionCommand } from "./shellguard.js"
 import { discoverToolchain } from "./lang.js"
 import { languagesIn, verifyFor } from "./langreason.js"
 import { repositoryAuditDeliverable } from "./classify.js"
-import { matchingCopy } from "./sorani.js"
-import { plainNegation } from "./requestlimits.js"
+import { INTENT, isImagePath, readIntent } from "./intents.js"
 
 // ---------------------------------------------------------------------------
 // 1. task analysis (§3)
 // ---------------------------------------------------------------------------
 
-export const INTENT = {
-  DISCOVER: "discover",
-  INSPECT: "inspect",
-  MODIFY: "modify",
-  EXECUTE: "execute",
-  VERIFY: "verify",
-  RESEARCH: "research",
-  BROWSE: "browse",
-  RECOVER: "recover",
-  EXPLAIN: "explain",
-  REMEMBER: "remember",
-}
+export { INTENT }
 
-const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b/
-const SIGNALS = [
-  [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
-  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?)\b))\b/],
-  [INTENT.DISCOVER, /\b(find|where|locate|which file|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
-  [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
-  [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
-  [INTENT.RESEARCH, /\b(docs?|documentation|api reference|changelog|release notes|upstream|internet|online|google|latest version|download [^.]*(?:last|newest) version)\b/],
-  [INTENT.BROWSE, /\b(in the browser|headless|web\s?ui|click the|fill the (form|input)|type into|snapshot the (page|dom|ui)|screenshot the (page|ui)|navigate to|playwright|chrom(e|ium)|agent-browser)\b|https?:\/\/\S+/i],
-  [INTENT.EXPLAIN, /\b(explain|describe|summari[sz]e|summary|what does|how does|why does|walk me through|understand)\b/],
-  [INTENT.INSPECT, /\b(read|show|open|inspect|print|cat|look at|review|view)\b/],
-  [INTENT.REMEMBER, /\b(remember|note that|from now on|convention|preference)\b/],
-]
-
-/**
- * v120 — NEGATION, AND TASKS THAT SAY THEY WANT NOTHING WRITTEN.
- *
- * SIGNALS matches verbs anywhere in the text with no notion of negation, so
- * "Do not implement anything" scored exactly like "implement the retry":
- * intent=modify, mutating=true, LARGE. A real run of a read-only analysis
- * request was therefore planned as `grep_files → read_file → edit_file → bash`
- * on the deep path, and took six and a half minutes.
- *
- * It compounds, because an analysis task ABOUT a change is full of change
- * vocabulary — "smallest code change", "minimal change required", "what will
- * change" — and one such verb outvoted every analysis word in the request.
- *
- * Two narrow additions, both deliberately conservative: a verb preceded by a
- * negation does not count, and a task that says outright that it wants no
- * changes is read-only unless some OTHER un-negated mutation verb survives.
- */
-const NEGATION = /\b(?:do\s+not|don'?t|never|without|no\s+need\s+to|avoid|refrain\s+from|must\s+not|should\s+not|cannot|can'?t)\b/gi
-/** How far after a negation a verb is still considered negated. */
-const NEGATION_WINDOW = 40
-/**
- * A GLOBAL prohibition — the task telling the agent to change nothing at all.
- * Deliberately narrow: "do not change THE TESTS" is a scoped caveat inside a
- * real mutation task and must NOT match, while "Do not implement anything" is
- * an instruction about the whole run and must. The difference is the object:
- * a global one (anything / any file / nothing), or a bare standalone sentence.
- */
-const READ_ONLY_REQUEST = new RegExp([
-  "\\b(?:do\\s+not|don'?t|never)\\s+(?:implement|change|modify|write|edit|create|touch)\\s+(?:anything|any\\s+\\w+|nothing)\\b",
-  "\\b(?:do\\s+not|don'?t)\\s+(?:implement|code)\\s*[.!\\n]",
-  "\\banalysis\\s+only\\b",
-  "\\bread[-\\s]only\\b",
-  "\\bno\\s+code\\s+changes?\\b",
-  "\\bwithout\\s+(?:implementing|changing|modifying|writing)\\s+(?:anything|any\\s+\\w+)\\b",
-].join("|"), "i")
-
-/** Spans of text covered by a negation, so a verb inside one can be ignored. */
-function negatedSpans(text) {
-  const spans = []
-  NEGATION.lastIndex = 0
-  let m
-  while ((m = NEGATION.exec(text))) {
-    // a negation ends with its sentence: in "Do not push. Fix the bug." the fix is asked for
-    const from = m.index + m[0].length
-    const stop = (/^without/i.test(m[0]) ? /[!?;,\n]|\.(?=\s|$)/ : /[!?;\n]|\.(?=\s|$)|,\s*(?:but|only|just)\b|\bbut\b/).exec(text.slice(from, from + NEGATION_WINDOW))
-    spans.push([m.index, stop ? from + stop.index : from + NEGATION_WINDOW])
-  }
-  return spans
-}
-
-/** Does this signal match OUTSIDE every negated span? */
-function matchesUnnegated(re, text, spans) {
-  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`)
-  let m
-  while ((m = g.exec(text))) {
-    if (!spans.some(([a, b]) => m.index >= a && m.index < b)) return true
-  }
-  return false
-}
-
-const FILE_RE = /(?:^|[\s"'`(=])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.[A-Za-z][\w]{0,7})\b/g
-const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i
-function isImagePath(p) { return IMAGE_EXT.test(String(p ?? "")) }
-// a "symbol" is a token that could not be an ordinary English word: PascalCase
-// with an internal capital, snake_case, or camelCase.
-const SYMBOL_RE = /\b([A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:_[a-z0-9]+)+|[a-z]+[A-Z][A-Za-z0-9]*)\b/g
-const QUOTED_RE = /[`"']([^`"']{2,60})[`"']/g
-const STOP_SYMBOLS = new Set(["README", "TODO", "JSON", "HTTP", "HTTPS", "API", "CLI", "URL"])
-
-/**
- * Cheap, deterministic task analysis. No model call: the router must be able to
- * reason about intent before (and without) spending a token.
- */
+/** readIntent (intents.js) plus the tool capabilities the intent calls for. */
 export function analyzeTask(task, context = {}) {
-  const text = String(task ?? "")
-  // the signals below are English; a Sorani request is read through its gloss,
-  // and "change no files" as "do not change any files"
-  const t = plainNegation(matchingCopy(text)).toLowerCase()
-  const spans = negatedSpans(t)
-  const intents = []
-  for (const [intent, re] of SIGNALS) {
-    // v120: a mutation/execution verb inside a negation ("do not implement")
-    // is not a request to do it, nor is "do not use an online model" one to go
-    // online. Other intents are unaffected — negating
-    // "explain" does not make a task less of an inspection.
-    const negatable = intent === INTENT.MODIFY || intent === INTENT.EXECUTE || intent === INTENT.RECOVER || intent === INTENT.RESEARCH || intent === INTENT.BROWSE
-    if (negatable ? matchesUnnegated(re, t, spans) : re.test(t)) intents.push(intent)
-  }
-  // A GLOBAL prohibition is an instruction about the whole run, so it outranks
-  // change-vocabulary that merely appears elsewhere in the text. An analysis
-  // request about a change is full of the word "change" — that is a subject,
-  // not an instruction, and it must not buy the mutation pipeline.
-  const readOnlyRequest = READ_ONLY_REQUEST.test(t)
-  // "Why does this error appear? Do not fix it": naming an error is not asking
-  // for the repair the same request rules out
-  if (/\b(?:do not|don'?t|never|without)\s+(?:try to\s+)?(?:fix|repair|solve|resolv)\w*/.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
-    intents.splice(intents.indexOf(INTENT.RECOVER), 1)
-    if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
-  }
-  // "If the build fails, tell me why" asks for the reason, not for the repair
-  if (TELL_ME_WHY.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
-    intents.splice(intents.indexOf(INTENT.RECOVER), 1)
-    if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
-  }
-  if (readOnlyRequest) {
-    for (const gone of [INTENT.MODIFY, INTENT.RECOVER, INTENT.EXECUTE]) {
-      const i = intents.indexOf(gone)
-      if (i >= 0) intents.splice(i, 1)
-    }
-    if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
-  }
-  // "start full audit … pdf" is a request to begin the audit, not to launch a
-  // process. "start" is an EXECUTE signal; without a process to run it must
-  // not win the chain.
-  if (repositoryAuditDeliverable(text) && intents.includes(INTENT.EXECUTE) && !/\b(?:run|execute|install|npm\b|yarn\b|pnpm\b|make\b|script|server)\b/.test(t)) {
-    intents.splice(intents.indexOf(INTENT.EXECUTE), 1)
-    if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
-  }
-
-  const files = []
-  let m
-  FILE_RE.lastIndex = 0
-  while ((m = FILE_RE.exec(text))) files.push(m[1])
-  const symbols = []
-  QUOTED_RE.lastIndex = 0
-  while ((m = QUOTED_RE.exec(text))) symbols.push(m[1])
-  SYMBOL_RE.lastIndex = 0
-  while ((m = SYMBOL_RE.exec(text))) if (!STOP_SYMBOLS.has(m[1]) && !files.some((f) => f.includes(m[1]))) symbols.push(m[1])
-
-  // primary intent: recovery beats modification beats discovery beats reading
-  const order = [INTENT.RECOVER, INTENT.MODIFY, INTENT.DISCOVER, INTENT.RESEARCH, INTENT.BROWSE, INTENT.VERIFY, INTENT.EXECUTE, INTENT.EXPLAIN, INTENT.INSPECT, INTENT.REMEMBER]
-  const primary = readOnlyRequest
-    ? (intents.find((i) => i === INTENT.EXPLAIN || i === INTENT.DISCOVER) ?? INTENT.INSPECT)
-    : (order.find((i) => intents.includes(i)) ?? INTENT.INSPECT)
-
-  const words = t.split(/\s+/).filter(Boolean).length
-  const complexity = intents.includes(INTENT.RECOVER) || (intents.includes(INTENT.MODIFY) && words > 12) ? "complex" : words <= 6 && files.length <= 1 ? "simple" : "moderate"
-
+  const a = readIntent(task)
   return {
-    task: text,
-    intents: [...new Set([primary, ...intents])],
-    primary,
-    files: [...new Set(files)].slice(0, 8),
-    symbols: [...new Set(symbols)].slice(0, 8),
-    complexity,
-    needsNetwork: intents.includes(INTENT.RESEARCH) || intents.includes(INTENT.BROWSE),
-    mutating: intents.includes(INTENT.MODIFY) || intents.includes(INTENT.RECOVER),
-    capabilities: capabilitiesFor(primary, intents),
+    ...a,
+    capabilities: capabilitiesFor(a.primary, a.intents),
     context: { knownFiles: context.knownFiles ?? [], readFiles: context.readFiles ?? [] },
   }
 }

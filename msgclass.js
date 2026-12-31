@@ -24,11 +24,11 @@ export const MSG_CLASSES = [
 const RULES = [
   {
     cls: "stop",
-    re: /\b(stop|halt|abort|pause (?:it|(?:(?:the|this|that|my|your) )?(?:current )?(?:task|work|job|run))|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
+    re: /^\W*pause\W*$|\b(stop|halt|abort|pause (?:it|(?:(?:the|this|that|my|your) )?(?:current )?(?:task|work|job|run))|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
   },
   {
     cls: "continue",
-    re: /\b(go on|carry on|continue|keep going|proceed|next step|do it)\b/i,
+    re: /\b(go on|carry on|continue|resume|keep going|proceed|next step|do it)\b/i,
   },
   {
     cls: "approval",
@@ -36,7 +36,7 @@ const RULES = [
   },
   {
     cls: "rejection",
-    re: /\b(no|reject(?:ed)?|declined|veto|don'?t (?:want|use|do)|not (?:this|that)|revert (?:this|that|it)|wrong approach|try something else)\b/i,
+    re: /\b(no|reject(?:ed)?|declined|den(?:y|ied)|not permitted|veto|don'?t (?:want|use|do)|not (?:this|that)|revert (?:this|that|it)|wrong approach|try something else)\b/i,
   },
   {
     cls: "correction",

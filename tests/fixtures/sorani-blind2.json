@@ -15,6 +15,6 @@
  {"id":"C14","ckb":"زانیارییەکانم بۆ هیچ کەسێک مەنێرە.","en":"Do not send my data to anyone.","mutating":false,"limits":["no_export"]},
  {"id":"C15","ckb":"کۆنەکە بگەڕێنەرەوە، نوێیەکەم بە دڵ نییە.","en":"Bring the old one back, I do not like the new one.","mutating":true,"limits":[]},
  {"id":"C16","ckb":"با زمانی سایتەکە ببێتە کوردی.","en":"Let the site's language become Kurdish.","mutating":true,"limits":[]},
- {"id":"C17","ckb":"بۆچی ئەم هەڵەیە دەردەکەوێت؟ چاکی مەکە، تەنها هۆکارەکەی بڵێ.","en":"Why does this error appear? Do not fix it, only say the reason.","mutating":false,"limits":[]},
+ {"id":"C17","ckb":"بۆچی ئەم هەڵەیە دەردەکەوێت؟ چاکی مەکە، تەنها هۆکارەکەی بڵێ.","en":"Why does this error appear? Do not fix it, only say the reason.","mutating":false,"limits":["no_source_change"]},
  {"id":"C18","ckb":"تیرمیناڵ بەکارمەهێنە.","en":"Do not use the terminal.","mutating":false,"limits":["no_run"]}
 ]

@@ -36,7 +36,7 @@ import { selectForTurn } from "./capindex.js"
 import { recommendForGaps, formatRecommendations, formatRoute } from "./caproute.js"
 import { recordRunOutcomes } from "./caplearn.js"
 import { createLspSession, autostartAvailability } from "./lsp.js"
-import { fenceToolResult, fenceEnabled, UNTRUSTED_CONTENT_RULE } from "./contentfence.js"
+import { shortHash, fenceToolResult, fenceEnabled, UNTRUSTED_CONTENT_RULE } from "./contentfence.js"
 import { createToolIntel, recordToolRun, loadToolStats } from "./toolintel.js"
 import { createTracer, PHASE } from "./tracer.js"
 import { swallowed, snapshot as softfailSnapshot } from "./softfail.js"
@@ -75,7 +75,7 @@ import path from "node:path"
 import { watchProhibited, prohibitedCommands, commandBreaksProhibition } from "./goal-contract.js" // V7: the goal contract's prohibitions at the finish; §31: forbidden commands at the tool
 import { limitBroken, requestLimits } from "./requestlimits.js"
 import { modelScopeReason, restrictModelScope, withModelScope } from "./modelscope.js"
-import { hasArabicScript } from "./sorani.js"
+import { hasArabicScript, matchingCopy } from "./sorani.js"
 import { lazyExport } from "./lazybuiltin.js"
 const execFileSync = lazyExport("child_process", "execFileSync") // loaded on first use (lazybuiltin.js)
 import { selectV4Depth, adaptiveBudget } from "./v4.js"
@@ -95,6 +95,8 @@ export { classifyTaskComplexity, resolveEffort }
  * cheaper one to act on: the second repeat could still be a retry, the third
  * cannot be anything but a loop.
  */
+/** Is this answer to a question a refusal, in whichever language it was given? */
+const saysNo = (answer) => /^\W*(?:no\b|nope\b|cancel|stop\b|deny|denied|reject|do not\b|don'?t\b|must not\b)/i.test(matchingCopy(answer).trim())
 const LOOP_HALT_REPEATS = 3
 
 /**
@@ -1507,6 +1509,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   let runOk = false
   let waitWhy = ""
   let waitDecision = null
+  let intentAnswer = null // the user's answer to this request's own question
   let governorHalt = false
   let lastGov = null
   let lastAuth = null
@@ -1651,17 +1654,20 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           })
           lastGov = gov
           lastAuth = cognition.enforce(gov)
+          // once the user has answered, the same question is no reason to stop
+          if (intentAnswer && lastAuth.waitForUser) { gov = { ...gov, action: "EXECUTE", why: `the user answered: ${intentAnswer}` }; lastGov = gov; lastAuth = cognition.enforce(gov) }
           onEvent?.({ type: "GOVERNOR_ACTION", action: gov.action, why: gov.why, depth: gov.depth, voi: gov.voi, enforce: lastAuth.enforce, halt: lastAuth.halt, ...identityMeta() })
           if (lastAuth.waitForUser) {
             onEvent?.({ type: "USER_INTENT_CONFLICT", why: gov.why, ...identityMeta() })
-            let proceed = false
+            let proceed = false, refusedBy = null
             try {
               const { createDecisionEngine, DECISION_TYPE } = await import("./decisionengine.js")
               const eng = createDecisionEngine({ cwd: process.cwd(), taskId: effectiveTaskId })
               const hypos = cognition.user?.understanding?.intentHypotheses || []
               const asked = eng.ask({
                 type: DECISION_TYPE.CLARIFICATION,
-                key: `governor-intent-${String(task).slice(0, 40)}`,
+                // the whole request: two that only begin alike are two questions
+                key: `governor-intent-${shortHash(String(task))}`,
                 title: "Ambiguous or irreversible intent — decision required",
                 question: gov.why || "which interpretation should I execute?",
                 options: hypos.length
@@ -1670,10 +1676,23 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 reason: "governor ASK — inspect cannot collapse competing intent hypotheses",
                 taskId: effectiveTaskId,
               })
-              if (asked?.skipped && eng.pendingList().length === 0) {
-                proceed = true
-                onEvent?.({ type: "DECISION_NEEDED", skipped: true, why: asked.why, ...identityMeta() })
+              const prior = asked?.skipped ? asked.prior : null
+              if (prior?.status === "ANSWERED") {
+                const said = [prior.answer, prior.answer_note].filter(Boolean).join(" — ")
+                onEvent?.({ type: "DECISION_NEEDED", id: prior.decision_id, skipped: true, why: asked.why, ...identityMeta() })
+                if (saysNo(said)) refusedBy = said
+                else {
+                  proceed = true
+                  intentAnswer = [prior.options?.find((o) => o.id === prior.answer)?.label, prior.answer_note].filter(Boolean).join(" — ") || said
+                  messages.push({ role: "user", content: `(system) you asked the user "${String(prior.question).slice(0, 300)}" and they answered: ${intentAnswer}\nCarry out the request that way.` })
+                  gov = { ...gov, action: "EXECUTE", why: `the user answered: ${intentAnswer}` }; lastGov = gov; lastAuth = cognition.enforce(gov)
+                }
+              } else if (prior && prior.status !== "PENDING") {
+                // cancelled or expired a moment ago: that is no permission
+                onEvent?.({ type: "DECISION_NEEDED", id: prior.decision_id, skipped: true, why: asked.why, ...identityMeta() })
+                refusedBy = `the question about it was ${String(prior.status).toLowerCase()}`
               } else {
+                if (prior) { asked.decision_id = prior.decision_id }
                 waitDecision = asked
                 onEvent?.({ type: "DECISION_NEEDED", id: asked?.decision_id, skipped: !!asked?.skipped, ...identityMeta() })
                 try {
@@ -1687,7 +1706,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
             } catch (e) { swallowed("agent", "governor ask", e) }
             if (!proceed) {
               waitingForUser = true
-              waitWhy = gov.why || "governor ASK"
+              waitWhy = refusedBy ? `not started, because of the answer to this same request: ${refusedBy}` : gov.why || "governor ASK"
               try { cognition.persist() } catch { }
               break
             }
@@ -2135,7 +2154,8 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 // diagnose.js and toolintel.js append "[forge] failure=… /
                 // next: …" lines to the result; kept in the tail they crowded
                 // out the real error and became a lesson's recorded symptom.
-                const tail = rstr.split("\n").filter((l) => l && !l.startsWith("[forge] ")).slice(-6).join(" ").slice(0, 500)
+                const lastLines = rstr.split("\n").filter((l) => l && !l.startsWith("[forge] ")).slice(-6)
+                const tail = lastLines.join(" ").slice(0, 500)
                 // V5: a check run inside a container records which one (image,
                 // digest, container, env NAMES) — loaded only for such a check
                 let docker = null
@@ -2147,6 +2167,9 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 }
                 commandChecks.push({
                   command: command.slice(0, 300), exitCode, timedOut, statusUnknown, passed: exitCode === 0 && !timedOut && !statusUnknown, tail,
+                  // for the ledger, which judges line by line: joined into one,
+                  // a failure was read as the end of a passing test's name
+                  tailLines: lastLines.join("\n").slice(-1200),
                   // verification record context (P1): when/where it ran and what it covered
                   step: steps, at: Date.now(), cwd: process.cwd(), repoState,
                   env: { NODE_ENV: process.env.NODE_ENV ?? null, CI: process.env.CI ?? null },

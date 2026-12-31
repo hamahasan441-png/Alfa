@@ -89,7 +89,8 @@ export function prohibitedTargets(objective = "") {
   const text = clean(objective)
   const out = new Set()
   for (const { gloss } of glossSentences(text)) {
-    const sentence = plainNegation(gloss)
+    // quoted text is what to write, unless it only names a file
+    const sentence = plainNegation(gloss).replace(/"([^"]*)"|“([^”]*)”/g, (q, a, b) => (/^\S+\.[A-Za-z0-9]{1,8}$/.test(a ?? b ?? "") ? q : " _ "))
     if (!/\b(do not|don't|dont|never|must not|mustn't|without)\b/i.test(sentence)) continue
     if (!/\b(chang|modif|edit|touch|delet|remov|rewrit|alter)\w*/i.test(sentence)) continue
     // only what the negation governs: in "fix app.js without changing README.md"
@@ -104,6 +105,46 @@ export function prohibitedTargets(objective = "") {
     }
   }
   return [...out].slice(0, 20)
+}
+
+const DIR_WORDS = /\b(?:do not|don't|dont|never|must not|mustn't|without)\s+(?:(?:please|ever|to)\s+)*(?:chang|modif|edit|touch|delet|remov|rewrit|alter)\w*\s+(?:any(?:thing|\s+files?)\s+(?:in|inside|under|of)\s+)?((?:(?:the|my|our|folder|directory|and|or|,)\s+)*[\w@./-]+(?:\s*(?:,|\band\b|\bor\b)\s*(?:the\s+)?[\w@./-]+)*)(?:\s+(?:folder|directory|dir)\b)?\s*(?=[.,;!?)]|$|\b(?:but|and|then|or)\b)/gi
+
+/**
+ * "do not touch src": the FOLDERS the objective forbids changing. A bare word
+ * could be anything, so it counts only when it is all the verb governs and a
+ * folder of that name is really there.
+ */
+export function prohibitedFolders(objective = "", cwd = process.cwd()) {
+  const out = new Set()
+  for (const { gloss } of glossSentences(clean(objective))) {
+    const sentence = plainNegation(gloss).replace(/"[^"]*"|“[^”]*”/g, " _ ")
+    for (const m of sentence.matchAll(DIR_WORDS)) {
+      for (const w of m[1].split(/\s*,\s*|\s+/)) {
+        const rel = w.replace(/^\.\//, "").replace(/[/.]+$/, "")
+        if (!rel || /^(?:the|my|our|folder|directory|and|or)$/i.test(rel) || path.isAbsolute(rel) || rel.split("/").includes("..")) continue
+        try { if (fs.statSync(path.resolve(cwd, rel)).isDirectory()) out.add(rel) } catch { /* no such folder */ }
+      }
+    }
+  }
+  return [...out].slice(0, 10)
+}
+
+/** One fingerprint for everything in a folder; build output and caches aside. */
+function folderFingerprint(dir) {
+  const h = crypto.createHash("sha256")
+  let files = 0
+  const walk = (d, rel) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (/^(?:node_modules|__pycache__|\.git|\.pytest_cache|\.cache)$/.test(e.name)) continue
+      const abs = path.join(d, e.name), at = `${rel}/${e.name}`
+      if (e.isDirectory()) { walk(abs, at); continue }
+      const st = fs.lstatSync(abs)
+      h.update(`${at}\0${st.size}\0`)
+      // reading a very large tree twice would cost more than the check is worth
+      h.update(e.isFile() && ++files <= 5000 && st.size < 16e6 ? crypto.createHash("sha256").update(fs.readFileSync(abs)).digest() : String(st.mtimeMs))
+    }
+  }
+  try { walk(dir, ""); return h.digest("hex") } catch { return null }
 }
 
 /**
@@ -193,14 +234,19 @@ export function watchProhibited(objective = "", cwd = process.cwd(), { baseline 
   // `baseline` ({ rel: sha256|null }) is a fingerprint taken earlier — when a
   // task resumes, the state the TASK started from, not what a crashed run left
   const known = baseline && typeof baseline === "object" ? baseline : null
-  const targets = prohibitedTargets(objective).map((rel) => {
+  const watch = (rel, print) => {
     const abs = path.resolve(cwd, rel)
-    const before = known && Object.prototype.hasOwnProperty.call(known, rel) ? known[rel] : hash(abs)
-    return { rel, abs, before }
-  })
+    const before = known && Object.prototype.hasOwnProperty.call(known, rel) ? known[rel] : print(abs)
+    return { rel, abs, before, print }
+  }
+  const files = prohibitedTargets(objective)
+  const folders = new Set(prohibitedFolders(objective, cwd))
+  // a folder the run deleted is still the folder the task started with
+  for (const k of Object.keys(known ?? {})) if (!files.includes(k)) folders.add(k)
+  const targets = [...files.filter((f) => !folders.has(f)).map((f) => watch(f, hash)), ...[...folders].map((d) => watch(d, folderFingerprint))]
   return {
     targets: targets.map((t) => t.rel),
-    changed: () => targets.filter((t) => hash(t.abs) !== t.before).map((t) => t.rel),
+    changed: () => targets.filter((t) => t.print(t.abs) !== t.before).map((t) => t.rel),
     /** the fingerprints, to store with the task */
     baseline: () => Object.fromEntries(targets.map((t) => [t.rel, t.before])),
   }

@@ -1948,7 +1948,7 @@ async function metaRun({ config, provider, task, onEvent = null, signal = null, 
       if (n) emit({ type: "VERIFICATION_INVALIDATED", taskId, runId: taskRunId, segmentId, nodeId: currentNodeId, count: n, reason: "files changed after evidence", files: [...segChanged].map((f) => path.relative(process.cwd(), f)).slice(0, 20) })
     }
     for (const chk of res.commandChecks ?? []) {
-      const rec = ledger.recordCommand(chk.command, chk.tail + (chk.passed ? "" : ` [exit code: ${chk.exitCode}]`), {
+      const rec = ledger.recordCommand(chk.command, (chk.tailLines ?? chk.tail) + (chk.passed ? "" : ` [exit code: ${chk.exitCode}]`), {
         exitCode: chk.exitCode,
         duration: null,
         affectedFiles: [...changedFiles].map((f) => path.relative(process.cwd(), f)),
