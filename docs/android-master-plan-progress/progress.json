@@ -100,11 +100,11 @@
       "unmet": []
     },
     "A04": {
-      "status": "REVIEW",
+      "status": "PASSED",
       "owner": "Codex",
-      "next": "Independently replay tries in fresh projects, including protected inputs and stale, Unicode and empty outputs.",
+      "next": "Retain review3-a04. Reopen only if tries.js, checkcmd.js or completion.js change.",
       "reason": "",
-      "revision": "78929979b2fb635b7f6e7ddcfb5dd3fe92937803",
+      "revision": "957ba8d76eeebd202320609c5db006033260e97b",
       "proof": [
         {
           "path": "proof/a02-a04-before-after.txt",
@@ -121,20 +121,22 @@
         {
           "path": "proof/a04-a05-host.md",
           "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
+        },
+        {
+          "path": "proof/review3-a04.md",
+          "sha256": "1c8697f606e5b07169623266728f556f3dc51c9fcbd43e2f2021a2da11c4ca76"
         }
       ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "Independent review of the revised implementation"
-      ]
+      "reviewer": "Freebuff (independent review agent)",
+      "decision": "ACCEPT",
+      "unmet": []
     },
     "A05": {
       "status": "REVIEW",
-      "owner": "Codex",
-      "next": "Independently review unseen Sorani prompts, decision identity and terminal clarification. Track duplicate files through C01 and C02.",
+      "owner": "Freebuff",
+      "next": "A different reviewer judges A05 at 957ba8d with new Sorani prompts. Track duplicate files through C01 and C02.",
       "reason": "",
-      "revision": "78929979b2fb635b7f6e7ddcfb5dd3fe92937803",
+      "revision": "957ba8d76eeebd202320609c5db006033260e97b",
       "proof": [
         {
           "path": "proof/a05-routing.md",
@@ -151,19 +153,31 @@
         {
           "path": "proof/k09-routing-followup.md",
           "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
+        },
+        {
+          "path": "proof/a05-review3-unseen.json",
+          "sha256": "41969d1c32e044adefd80e118e81b598325e161ad4b6c4b65331eb70eb733e3a"
+        },
+        {
+          "path": "proof/review3-a05.md",
+          "sha256": "a7fb02bcfe1f220b2a665df3f8e3c1a1a56b23f75f61e61dcd09f49814dc775b"
+        },
+        {
+          "path": "proof/a05-buffy-fix.md",
+          "sha256": "7df4066aa95fb8c1b06ad6e6ccb5b7efddea3789c376af26ce5e478fc6952741"
         }
       ],
       "reviewer": "",
       "decision": "",
       "unmet": [
-        "Independent review of the revised implementation"
+        "Independent review of the revised implementation (957ba8d)"
       ]
     },
     "A06": {
       "status": "BLOCKED",
-      "owner": "Codex",
-      "next": "After acceptance repeat the clean matrix at one immutable revision, including the package, end-to-end and release lanes.",
-      "reason": "A04 and A05 require independent decisions. The integrated run predates final fixes.",
+      "owner": "Freebuff",
+      "next": "After A05 is accepted, repeat the clean matrix at one immutable revision, including the package, end-to-end and release lanes on Node 20, 22 and 24.",
+      "reason": "A05 needs an independent decision at 957ba8d. Only the Node 24 fast, security and bench lanes were run at that revision; the package, end-to-end and release lanes and Node 20/22 are not rerun.",
       "revision": "3b861476e2666f200747b4a232d800716ad3ebd1",
       "proof": [
         {
@@ -193,6 +207,10 @@
         {
           "path": "proof/ci-races-and-android-workflow.md",
           "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
+        },
+        {
+          "path": "proof/a06-partial-node24.md",
+          "sha256": "f5ac179765122cbc6ac061802c7a18ad0232e88abc1a593a42cd90abeb30ff88"
         }
       ],
       "reviewer": "",
