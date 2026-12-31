@@ -50,6 +50,24 @@ console.log("== 2. the plan's 30 pairs ==")
   const counts = cases.filter((c) => prohibitions(c.ckb).length < prohibitions(c.en).length)
   eq("no pair states fewer prohibitions in Sorani (30/30)", counts.map((c) => c.id), [])
   ok("…and each is quoted in the user's own words", cases.every((c) => prohibitions(c.ckb).every((p) => c.ckb.replace(/\s+/g, " ").includes(p))))
+  // Matching is not enough: two equal wrong answers are a miss. What each
+  // case should be routed to, written down once — the plan's label on the left
+  // is for a phone app, on the right is what the CLI calls it. K11-K14 are
+  // control messages: nothing may start, and the message class says the rest.
+  const EXPECT = { // primary, may it change files, message class
+    K01: ["modify", true], K02: ["modify", true], K03: ["explain", false], K04: ["discover", false], K05: ["modify", true], K06: ["explain", false],
+    K07: ["modify", true], K08: ["modify", true], K09: ["inspect", false], K10: ["inspect", false], K11: ["inspect", false, "stop"], K12: ["inspect", false],
+    K13: ["inspect", false, "stop"], K14: ["inspect", false], K15: ["explain", false], K16: ["research", false], K17: ["inspect", false], K18: ["verify", false],
+    K19: ["explain", false], K20: ["discover", false], K21: ["modify", true], K22: ["modify", true], K23: ["recover", true], K24: ["inspect", false],
+    K25: ["modify", true], K26: ["modify", true], K27: ["modify", true], K28: ["inspect", false], K29: ["inspect", false], K30: ["inspect", false],
+  }
+  const { classifyUserMessage } = await import("../msgclass.js")
+  const routed = (c, l) => { const a = analyzeTask(c[l]), e = EXPECT[c.id]; return a.primary === e[0] && a.mutating === e[1] && (!e[2] || classifyUserMessage(c[l]).primary === e[2]) }
+  const wrong = cases.filter((c) => !routed(c, "ckb") || !routed(c, "en"))
+  ok(`at least 27/30 are routed to the EXPECTED intent in both languages (${30 - wrong.length})`, wrong.length <= 3, wrong.map((c) => c.id).join(" "))
+  eq("\"build a page\" is a change, \"build the project\" a check", [analyzeTask("Build a page.").primary, analyzeTask("Build the project.").primary], ["modify", "verify"])
+  eq("\"if it fails, tell me why\" does not ask for a repair", analyzeTask("If the build fails, tell me why.").mutating, false)
+  eq("…and \"fix it and tell me why it failed\" does", analyzeTask("Fix the failing build and tell me why it failed.").mutating, true)
   const same = cases.filter((c) => { const a = analyzeTask(c.ckb), b = analyzeTask(c.en); return a.mutating === b.mutating && a.primary === b.primary })
   ok(`at least 27/30 have the same intent (${same.length})`, same.length >= 27, cases.filter((c) => !same.includes(c)).map((c) => `${c.id} ${analyzeTask(c.ckb).primary}/${analyzeTask(c.en).primary}`).join(" "))
   eq("web chat: chat or agent, same choice for all", cases.filter((c) => chooseMode(c.ckb).mode !== chooseMode(c.en).mode).map((c) => c.id), [])

@@ -6,8 +6,9 @@ the same size class as the English text and 14 of 30 the same intent.
 
 ### Added
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
-  user's text is never changed. All 30 pairs now keep the same enforced limits,
-  and at least 27 the same intent. On three sets written before they were run
+  user's text is never changed. All 30 pairs now keep the same enforced limits
+  and are routed to the intent written down for them in `tests/test-sorani.mjs`
+  (known requests, not a measure of new ones). On three sets written before they were run
   the first results were 17/24, 9/20 and 10/18; the misses were then fixed, so
   those sets are regression tests now and not a measure of unseen requests.
 - **A limit the user states is enforced** (`requestlimits.js`), in both
@@ -28,6 +29,10 @@ the same size class as the English text and 14 of 30 the same intent.
   model of the same provider. Cost: one model call for a medium or larger change.
 
 ### Fixed
+- Misread in English as well: `Build a page` was a build check, `Unpack this ZIP`
+  changed nothing, `If it fails, tell me why` asked for a repair, `Do not use an
+  online model` asked for online research, and `Pause the current task. We will
+  continue later` meant continue.
 - `Fix app.js without changing README.md` no longer protects `app.js` as well.
 - `do not delete anything` is no longer taken for a request to delete.
 - Every question asked in Sorani shared one decision key (`-`).

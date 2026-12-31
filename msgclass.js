@@ -24,7 +24,7 @@ export const MSG_CLASSES = [
 const RULES = [
   {
     cls: "stop",
-    re: /\b(stop|halt|abort|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
+    re: /\b(stop|halt|abort|pause (?:it|(?:(?:the|this|that|my|your) )?(?:current )?(?:task|work|job|run))|cancel (?:this|the|it)|don'?t (?:do|run) (?:this|that|it)|leave it(?: alone)?|enough)\b/i,
   },
   {
     cls: "continue",

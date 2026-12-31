@@ -330,7 +330,8 @@ export function glossSentences(text) {
   const out = t.split(/(?<=[.!?؟؛۔;])\s+|(?<=[؟؛۔])|\n+/).map((s) => s.trim()).filter(Boolean).map((source) => {
     if (!hasArabicScript(source.replace(/`[^`]*`|«[^»]*»|“[^”]*”|"[^"]*"/g, ""))) return { source, gloss: source }
     const end = /[؟?]\s*$/.test(source) ? "?" : "."
-    return { source, gloss: glossSentence(source) + end }
+    // کردنەوە is "open" and "unpack"; an archive opened INTO a folder is unpacked
+    return { source, gloss: glossSentence(source).replace(/\bopen (?=[^.]*\bzip\b[^.]*\bin\b[^.]*\bfolder\b)/i, "unpack ") + end }
   })
   if (cache.size > 200) cache.clear()
   cache.set(t, out)

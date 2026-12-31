@@ -58,15 +58,16 @@ export const INTENT = {
   REMEMBER: "remember",
 }
 
+const TELL_ME_WHY = /\b(?:tell|show) (?:me|us) (?:why|the (?:reason|cause))\b|\btell the (?:reason|cause)\b/
 const SIGNALS = [
   [INTENT.RECOVER, /\b(failing|fails?|failed|broken|crash(es|ing)?|error|exception|stack ?trace|regression|bug|not working|doesn'?t work|red test)\b/],
-  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?)\b))\b/],
-  [INTENT.DISCOVER, /\b(find|where|locate|which file|search|look for|discover|list all|who calls|references?|usages?)\b/],
+  [INTENT.MODIFY, /\b(fix|add|implement|create|write|refactor|rename|update|change|modify|remove|delete|migrate|port|introduce|extract|replace|support|wire up|hook up|improve|make (?:the|this|these|that|my|it|its)|solve|resolve|undo|revert|clean ?up|build (?=(?:a|an|me|us|my)\b)|unpack|unzip|zip (?=(?:up|the|this|these|my)\b)|(?<!how to )export (?=(?:the|this|these|it|them|my)\b)|translate (?=[^.]*\b(?:save|into a? ?file))|save (?:it|this|them) (?:in|to|as)|commit(?=\s+(?:the|my|your|these|all|it|them|changes?)\b))\b/],
+  [INTENT.DISCOVER, /\b(find|where|locate|which file|search|look for|discover|list all|list (?:the |every )?(?:file ?)?names?|who calls|references?|usages?)\b/],
   [INTENT.VERIFY, /\b(test|tests|verify|check|typecheck|lint|build|compile|ci|coverage)\b/],
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
-  [INTENT.RESEARCH, /\b(docs?|documentation|api reference|changelog|release notes|upstream|internet|online|google|latest version)\b/],
+  [INTENT.RESEARCH, /\b(docs?|documentation|api reference|changelog|release notes|upstream|internet|online|google|latest version|download [^.]*(?:last|newest) version)\b/],
   [INTENT.BROWSE, /\b(in the browser|headless|web\s?ui|click the|fill the (form|input)|type into|snapshot the (page|dom|ui)|screenshot the (page|ui)|navigate to|playwright|chrom(e|ium)|agent-browser)\b|https?:\/\/\S+/i],
-  [INTENT.EXPLAIN, /\b(explain|describe|summar|what does|how does|why does|walk me through|understand)\b/],
+  [INTENT.EXPLAIN, /\b(explain|describe|summari[sz]e|summary|what does|how does|why does|walk me through|understand)\b/],
   [INTENT.INSPECT, /\b(read|show|open|inspect|print|cat|look at|review|view)\b/],
   [INTENT.REMEMBER, /\b(remember|note that|from now on|convention|preference)\b/],
 ]
@@ -153,9 +154,10 @@ export function analyzeTask(task, context = {}) {
   const intents = []
   for (const [intent, re] of SIGNALS) {
     // v120: a mutation/execution verb inside a negation ("do not implement")
-    // is not a request to do it. Other intents are unaffected — negating
+    // is not a request to do it, nor is "do not use an online model" one to go
+    // online. Other intents are unaffected — negating
     // "explain" does not make a task less of an inspection.
-    const negatable = intent === INTENT.MODIFY || intent === INTENT.EXECUTE || intent === INTENT.RECOVER
+    const negatable = intent === INTENT.MODIFY || intent === INTENT.EXECUTE || intent === INTENT.RECOVER || intent === INTENT.RESEARCH || intent === INTENT.BROWSE
     if (negatable ? matchesUnnegated(re, t, spans) : re.test(t)) intents.push(intent)
   }
   // A GLOBAL prohibition is an instruction about the whole run, so it outranks
@@ -168,6 +170,11 @@ export function analyzeTask(task, context = {}) {
   if (/\b(?:do not|don'?t|never|without)\s+(?:try to\s+)?(?:fix|repair|solve|resolv)\w*/.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
     intents.splice(intents.indexOf(INTENT.RECOVER), 1)
     if (!intents.includes(INTENT.INSPECT)) intents.push(INTENT.INSPECT)
+  }
+  // "If the build fails, tell me why" asks for the reason, not for the repair
+  if (TELL_ME_WHY.test(t) && !intents.includes(INTENT.MODIFY) && intents.includes(INTENT.RECOVER)) {
+    intents.splice(intents.indexOf(INTENT.RECOVER), 1)
+    if (!intents.includes(INTENT.EXPLAIN)) intents.push(INTENT.EXPLAIN)
   }
   if (readOnlyRequest) {
     for (const gone of [INTENT.MODIFY, INTENT.RECOVER, INTENT.EXECUTE]) {
