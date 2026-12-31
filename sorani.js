@@ -111,7 +111,7 @@ const NOUNS = table([
   ["Kurdish", "کوردی"], ["Sorani", "سۆرانی"], ["English", "ئینگلیزی"], ["Arabic", "عەرەبی"], ["static", "ستاتیک"], ["old", "کۆن"], ["new", "نوێ تازە"], ["main", "سەرەکی"], ["current", "ئێستا"], ["broken", "شکاو تێکچوو"],
   ["better", "باشتر"], ["faster", "خێراتر"], ["smarter", "زیرەکتر"], ["simpler", "سادەتر"], ["private", "تایبەت"], ["external", "دەرەکی دەرەوەی"], ["full", "تەواو"], ["something", "شت"], ["architecture", "تەلارسازی ئەرشیتێکچەر"], ["production", "پرۆداکشن"],
   ["form", "فۆرم"], ["screen", "سکرین شاشە"], ["service", "خزمەتگوزاری"], ["feature", "تایبەتمەندی"], ["comment", "کۆمێنت سەرنج"], ["key", "کلیل"], ["secret", "نهێنی"], ["idea", "بیرۆکە"], ["question", "پرسیار"], ["answer", "وەڵام"],
-  ["work", "کار"], ["way", "ڕێگا ڕێگە"], ["place", "شوێن"], ["row", "ڕیز"], ["header", "هێدەر"], ["menu", "مێنیو"], ["list", "لیست پێڕست"], ["migration", "مایگرەیشن"], ["field", "خانە"], ["green", "سەوز"], ["red", "سوور"], ["blue", "شین"], ["black", "ڕەش"], ["white", "سپی"], ["yellow", "زەرد"], ["fast", "خێرا"], ["small", "بچووک"], ["big", "گەورە"], ["mode", "دۆخ"], ["several", "چەند"], ["restaurant", "چێشتخانە"], ["words", "قسە"], ["addition", "کۆکردنەوە"], ["schema", "سکیما"],
+  ["work", "کار"], ["build", "بنیاتنان بونیاتنان"], ["way", "ڕێگا ڕێگە"], ["place", "شوێن"], ["row", "ڕیز"], ["header", "هێدەر"], ["menu", "مێنیو"], ["list", "لیست پێڕست"], ["migration", "مایگرەیشن"], ["field", "خانە"], ["green", "سەوز"], ["red", "سوور"], ["blue", "شین"], ["black", "ڕەش"], ["white", "سپی"], ["yellow", "زەرد"], ["fast", "خێرا"], ["small", "بچووک"], ["big", "گەورە"], ["mode", "دۆخ"], ["several", "چەند"], ["restaurant", "چێشتخانە"], ["words", "قسە"], ["addition", "کۆکردنەوە"], ["schema", "سکیما"],
 ])
 
 // light verbs: what comes before کردن / دان / خستن decides the meaning
@@ -321,7 +321,7 @@ function glossSentence(src) {
     // clause that has no command. Other commas list objects: "a.js، b.js مەگۆڕە"
     const opens = (x) => typeof x === "string" ? /^(?:ئەگەر|بەبی|بی|بوچی|چون|کام|کوی|لەکوی)$/.test(foldSorani(x)) : /^(?:before|after)$/.test(x.en)
     const ends = /^[،,;؛]$/.test(t)
-    if (typeof t === "string" && cur.length && ((ends && (cur.some(opens) || LEADS.test(lastlessFold(toks[i + 1])))) || (!ends && cur.length > 1 && foldSorani(t) === "بەلام"))) { clauses.push(renderClause(cur, null)); cur = ends ? [] : [t]; continue }
+    if (typeof t === "string" && cur.length && ((ends && (cur.some(opens) || LEADS.test(lastlessFold(toks[i + 1])) || /^(?:بەبی|بی)$/.test(lastlessFold(toks[i + 1])))) || (!ends && cur.length > 1 && foldSorani(t) === "بەلام"))) { clauses.push(renderClause(cur, null)); cur = ends ? [] : [t]; continue }
     // "بەبێ بەکارهێنانی ئینتەرنێت ئەمە بکە": without + a verb noun + its object
     const gerund = typeof t === "string" && /^(?:بەبی|بی)$/.test(foldSorani(t)) && typeof toks[i + 1] === "string" ? GERUNDS.get(foldSorani(toks[i + 1]).replace(/ی$/, "")) : null
     if (gerund) {

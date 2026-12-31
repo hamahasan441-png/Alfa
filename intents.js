@@ -32,7 +32,7 @@ const SIGNALS = [
   [INTENT.EXECUTE, /\b(run|execute|start|install|npm |yarn |pnpm |make |script)\b/],
   [INTENT.RESEARCH, /\b(docs?|documentation|api reference|changelog|release notes|upstream|internet|online|google|latest version|download [^.]*(?:last|newest) version)\b/],
   [INTENT.BROWSE, /\b(in the browser|headless|web\s?ui|click the|fill the (form|input)|type into|snapshot the (page|dom|ui)|screenshot the (page|ui)|navigate to|playwright|chrom(e|ium)|agent-browser)\b|https?:\/\/\S+/i],
-  [INTENT.EXPLAIN, /\b(explain|explanation|describe|summari[sz]e|summary|what does|how does|why does|walk me through|understand)\b/],
+  [INTENT.EXPLAIN, /\b(explain|explanation|describe|summari[sz]e|summary|overview|what does|how does|why does|how\b[^.!?]{0,30}\bworks?|walk me through|understand)\b/],
   [INTENT.INSPECT, /\b(read|show|open|inspect|print|cat|look at|review|view)\b/],
   [INTENT.REMEMBER, /\b(remember|note that|from now on|convention|preference)\b/],
 ]
@@ -74,7 +74,7 @@ const READ_ONLY_REQUEST = new RegExp([
   "\\banalysis\\s+only\\b",
   "\\bread[-\\s]only\\b",
   "\\bno\\s+code\\s+changes?\\b",
-  "\\bwithout\\s+(?:implementing|changing|modifying|writing)\\s+(?:anything|any\\s+\\w+)\\b",
+  "\\bwithout\\s+(?:implement(?:ing)?|chang(?:ing|e)|modif(?:ying|y)|writ(?:ing|e)|edit(?:ing)?|touch(?:ing)?)\\s+(?:anything|any\\s+\\w+)\\b",
 ].join("|"), "i")
 
 /** Spans of text covered by a negation, so a verb inside one can be ignored. */

@@ -96,8 +96,11 @@ export function prohibitedTargets(objective = "") {
     // only what the negation governs: in "fix app.js without changing README.md"
     // app.js is to be changed. "a.js must not change" names it before.
     const neg = /\b(?:do not|don't|dont|never|must not|mustn't|without)\b/i.exec(sentence)
-    const after = sentence.slice(neg.index).split(/\b(?:but|then|instead)\b|\band\s+(?=(?:fix|change|update|add|edit|create|write|run|then|only)\b)|,\s*(?=(?:only|just|fix|change|update|add|edit|create|write|run)\b)/i)[0]
-    const governed = /[\w)]\.[A-Za-z0-9]{1,8}(?=$|[\s`'",;:)\]!?.])/.test(after) ? after : sentence.slice(0, neg.index)
+    const after = sentence.slice(neg.index).split(/\b(?:but|then|instead)\b|\band\s+(?=(?:fix|change|update|add|edit|create|write|run|delete|remove|then|only)\b)|,\s*(?=(?:only|just|fix|change|update|add|edit|create|write|run|delete|remove)\b)/i)[0]
+    // a negation in a later clause ("Delete old.log, but do not commit
+    // anything") does not govern what an earlier clause asks to do
+    const before = sentence.slice(0, neg.index).split(/\b(?:but|then|instead)\b|;\s*/i).pop()
+    const governed = /[\w)]\.[A-Za-z0-9]{1,8}(?=$|[\s`'",;:)\]!?.])/.test(after) ? after : before
     for (const m of governed.matchAll(/(?:^|[\s`'"(])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]{1,8})(?=$|[\s`'",;:)\]!?]|\.(?:[\s)\]`'"]|$))/g)) {
       const p = m[1].replace(/^\.\//, "")
       if (/^\d+(\.\d+)+$/.test(p)) continue // a version number, not a path

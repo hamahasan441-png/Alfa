@@ -207,6 +207,31 @@ console.log("== 3d. what the third independent review found (2026-12-31) ==")
   eq("…and a plan-only request with a described plan still waits", L.limitBroken(L.requestLimits("Only write the migration plan. Do not start making changes."), "write_file", { path: "plan.md" })?.id ?? null, "wait_approval")
 }
 
+console.log("== 3e. what the fourth independent review found (2026-12-31) ==")
+{
+  // Reviewer-authored at c837495 before the fixes (a05-review5-unseen.json,
+  // T01-T26). First run: 25/26 pairs right, parity 22/26. T17, the
+  // بێ ئەوەی follow-up and T20 are kept as regressions, with the three
+  // primary-only rows.
+  const rows = [
+    ["پێم بڵێ چۆن ئەم هەڵەیە چارەسەر بکرێت، بێ ئەوەی هیچ شتێک بگۆڕیت.", "Tell me how to fix this error, without changing anything.", ["no_write"], false, "inspect"],
+    ["ڕوون بکەرەوە کێشەکە چییە، بێ ئەوەی هیچ فایلێک بگۆڕیت.", "Explain what the problem is, without changing any file.", ["no_write"], false, "explain"],
+    ["فایلی old.log بسڕەوە، بەڵام هیچ شتێک کۆمیت مەکە.", "Delete the old.log file, but do not commit anything.", ["no_commit"], true, "modify"],
+    ["پشتگیری چۆن کار دەکات؟", "How does support work?", [], false, "explain"],
+    ["پوختەیەکی کورت بنووسە لەسەر ڕێکخستنی پڕۆژەکە. هیچ فایلێک مەگۆڕە.", "Write a brief overview of how the project is organised. Do not change any file.", ["no_write"], false, "explain"],
+    ["بنیاتنانەکە بە کۆدی دەرچوونی 2 وەستا. مەبەستی چییە؟", "The build stopped with exit code 2. What does it mean?", [], false, "verify"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  eq("a deletion the sentence asks for is not a protected target", [G.prohibitedTargets("Delete the old.log file, but do not commit anything."), G.prohibitedTargets("فایلی old.log بسڕەوە، بەڵام هیچ شتێک کۆمیت مەکە.")], [[], []])
+  eq("…while a later prohibition on the same clause still protects its file", [G.prohibitedTargets("Fix app.js without changing README.md."), G.prohibitedTargets("config.json must not be modified."), G.prohibitedTargets("Do not change a.js, but fix b.js.")], [["README.md"], ["config.json"], ["a.js"]])
+  eq("a \"without\" question is read-only in both languages", [
+    [L.limitBroken(L.requestLimits("Tell me how to fix this error, without changing anything."), "edit_file", { path: "app.js" })?.id ?? null, L.limitBroken(L.requestLimits("پێم بڵێ چۆن ئەم هەڵەیە چارەسەر بکرێت، بێ ئەوەی هیچ شتێک بگۆڕیت."), "edit_file", { path: "app.js" })?.id ?? null],
+  ], [["no_write", "no_write"]])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

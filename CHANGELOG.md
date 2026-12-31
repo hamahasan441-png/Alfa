@@ -67,6 +67,13 @@ the same size class as the English text and 14 of 30 the same intent.
   request; `What does that mean?` about a failed test run is a question, not a
   repair; `بگۆڕە بۆ` reads as `rename … to` and protects nothing; `Do not change
   the files.` sets `no_write`.
+- **Found by the fourth independent review** (26 reviewer-authored pairs at
+  `c837495`, 25/26 first run, parity 22/26, now `tests/test-sorani.mjs` §3e):
+  `… بێ ئەوەی هیچ شتێک بگۆڕیت` / `… without changing anything` is read-only in
+  both languages (`without change` base form accepted, a comma before `بێ ئەوەی`
+  starts a new clause); `Delete old.log, but do not commit anything.` no longer
+  protects the file the sentence asks to delete; `overview`, `how … work` and
+  `بنیاتنان` (build) read like their twins.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
