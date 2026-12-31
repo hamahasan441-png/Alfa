@@ -27,3 +27,5 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 - [B01 build, hashes and outstanding device gate](proof/b01-host.md)
 
 - [K09 routing, executor gate and benchmark follow-up](proof/k09-routing-followup.md)
+
+- [CI queue/MCP race corrections and Android build workflow](proof/ci-races-and-android-workflow.md)
