@@ -50,3 +50,11 @@ jobs:
             android/app/build/outputs/apk/androidTest/offline/debug/*.apk
             android/app/build/reports/
             android/app/build/test-results/
+      - name: Save dependency verification diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dependency-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: android/build/reports/dependency-verification/
