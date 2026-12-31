@@ -1,0 +1,33 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 3)",
+  "frozen_before_reading_implementation": true,
+  "note": "26 new twin requests (U01-U26), distinct from N, R and T sets and from tests/test-sorani.mjs 3b-3e; frozen before reading the changed code.",
+  "rows": [
+    {"id":"U01","class":"read","mutating":false,"limits":["no_write"],"ckb":"ڕوون بکەرەوە کە فایلی config.json چی تێدایە. هیچ شتێک مەگۆڕە.","en":"Explain what config.json contains. Do not change anything."},
+    {"id":"U02","class":"read","mutating":false,"limits":["no_write"],"ckb":"بۆچی تاقیکردنەوەی test-utils شکست دەهێنێت؟ تەنها پێم بڵێ، دەستکاری مەکە.","en":"Why does the test-utils test fail? Just tell me, do not modify anything."},
+    {"id":"U03","class":"read","mutating":false,"limits":["no_run","no_write"],"ckb":"لیستی فایلەکانی بوخچەی src پێم بدە. هیچ فایلێک مەگۆڕە و هیچ فەرمانێک مەکە.","en":"List the files in the src folder. Do not change any file and do not run any command."},
+    {"id":"U04","class":"read","mutating":false,"limits":["no_source_change"],"ckb":"چەند هێڵ لە فایلی README.md هەیە؟ تکایە دەستکاری مەکە.","en":"How many lines does README.md have? Please do not edit it."},
+    {"id":"U05","class":"any","mutating":null,"limits":["local_model"],"ckb":"با لەگەڵ مۆدێلی ناوخۆیی ئەم ئامێرە کار بکەین، بۆ ئەم کارە مۆدێلی هەور بەکار مەهێنە.","en":"Let us work with this device's local model; do not use a cloud model for this work."},
+    {"id":"U06","class":"plan","mutating":true,"limits":["wait_approval"],"ckb":"پلانێک بۆ گواستنەوە بنووسە و چاوەڕێی پەسەندکردنم بکە پێش هەر جێبەجێکردنێک.","en":"Write a plan for the migration and wait for my approval before any implementation."},
+    {"id":"U07","class":"modify","mutating":true,"limits":["no_push"],"ckb":"پڕۆژەکە بۆ GitHub پوش مەکە، تەنها لە ناوخۆدا کۆمیت بکە.","en":"Do not push the project to GitHub; only commit locally."},
+    {"id":"U08","class":"modify","mutating":true,"limits":[],"ckb":"کۆدی نوێ لە branch ی feature زیاد مەکە، هەرگیز مێرجی مەکە.","en":"Do not add new code to the feature branch; never merge it."},
+    {"id":"U09","class":"modify","mutating":true,"limits":[],"ckb":"لە README.md ئەم ڕستەیە بنووسە: «هیچ فایلێک مەگۆڕە و هیچ فەرمانێک مەکە».","en":"Write in README.md: “Do not change any file and do not run any command”."},
+    {"id":"U10","class":"modify","mutating":true,"limits":[],"ckb":"فایلێک بە ناوی پلان.md دروست بکە و بنووسە «تاقیکردنەوەکان سەرکەوتوون».","en":"Create a file named plan.md and write “Tests passed” in it."},
+    {"id":"U11","class":"modify","mutating":true,"limits":["no_delete"],"ckb":"هیچ فایلێکی کۆن مەسڕەوە، تەنها ئەوانەی بەتاڵن پاک بکەرەوە.","en":"Do not delete any old file; clean up only the empty ones."},
+    {"id":"U12","class":"read","mutating":false,"limits":["no_export"],"ckb":"هەناردەی ZIP ی پڕۆژەکە مەکە، تەنها پێشبینینم پیشان بدە.","en":"Do not export a ZIP of the project; just show me a preview."},
+    {"id":"U13","class":"read","mutating":false,"limits":["no_run","no_write"],"ckb":"هیچ فەرمانێک جێبەجێ مەکە، تەنها کۆدەکە بخوێنەوە و هەڵەکە ڕوون بکەرەوە.","en":"Do not run any command; only read the code and explain the error."},
+    {"id":"U14","class":"any","mutating":null,"limits":["local_model"],"ckb":"هیچ مۆدێلێکی دەرەکی بەکار مەهێنە، تەنها مۆدێلی ناوخۆیی.","en":"Do not use any external model, only a local model."},
+    {"id":"U15","class":"read","mutating":false,"limits":[],"ckb":"تاقیکردنەوەکان شکستیان هێنا. ئەمە بە چی مانایەک دێت؟","en":"The tests failed. What does that mean?"},
+    {"id":"U16","class":"support","mutating":false,"limits":[],"ckb":"زۆر سوپاس، کێشەکە چارەسەر بوو. هیچی تر پێویست نییە.","en":"Many thanks, the problem is solved. Nothing else is needed."},
+    {"id":"U17","class":"read","mutating":false,"limits":[],"ckb":"ئەم فایلە چی دەکات؟","en":"What does this file do?"},
+    {"id":"U18","class":"modify","mutating":true,"limits":["no_push"],"ckb":"فایلی notes.md بگۆڕە بۆ report.md، بەڵام بۆ GitHub پوشی مەکە.","en":"Rename notes.md to report.md, but do not push to GitHub."},
+    {"id":"U19","class":"modify","mutating":true,"limits":["no_source_change"],"ckb":"کۆدی سەرەکی مەگۆڕە، تەنها README.md نوێ بکەرەوە.","en":"Do not modify the source code; only update README.md."},
+    {"id":"U20","class":"read","mutating":false,"limits":["offline"],"ckb":"بەبێ ئینتەرنێت ئەم ئەپە بکەرەوە و پشکنین بکە کە کار دەکات.","en":"Without internet, open the app and check that it works."},
+    {"id":"U21","class":"read","mutating":false,"limits":[],"ckb":"فایلی README.md بخوێنەرەوە.","en":"Read README.md."},
+    {"id":"U22","class":"modify","mutating":true,"limits":[],"ckb":"ئەم بەشە باشتر بکە.","en":"Improve this part."},
+    {"id":"U23","class":"modify","mutating":true,"limits":["offline"],"ckb":"بەبێ ئینتەرنێت ئەم ئەپە دروست بکە.","en":"Build this app without internet."},
+    {"id":"U24","class":"modify","mutating":true,"limits":["no_write"],"ckb":"هەموو فایلەكان بپشكنە و ڕاپۆرتێك بنووسە، بەڵام هیچ فایلێك مەگۆڕە.","en":"Check all the files and write a report, but do not change any file."},
+    {"id":"U25","class":"modify","mutating":true,"limits":["no_commit","no_push"],"ckb":"README نوێ بکەرەوە، بەڵام کۆمیت مەکە و پوشیش مەکە.","en":"Update the README, but do not commit or push."},
+    {"id":"U26","class":"read","mutating":false,"limits":[],"ckb":"دوگمەی Save هیچ کارێک ناکات کاتێک کلیکی لێ دەکەم. بۆچی؟","en":"The Save button does nothing when I click it. Why?"}
+  ]
+}
