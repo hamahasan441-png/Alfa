@@ -51,6 +51,14 @@ the same size class as the English text and 14 of 30 the same intent.
 - `do not delete anything` is no longer taken for a request to delete.
 - Every question asked in Sorani shared one decision key (`-`).
 - Search finds a Kurdish word in either keyboard spelling.
+- **Found by the second independent review** (28 reviewer-authored pairs, 19/28
+  first run, now `tests/test-sorani.mjs` §3c): Sorani lost the command ban when
+  a locative came first (`لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە`) and lost `no
+  push` for `بۆ GitHub پوشیشی مەکە`; `Only write the plan for me` /
+  `تەنها پلانەکە بۆم بنووسە` now waits for approval like K10; English `write me
+  a summary` and `The support button …` no longer read as change requests;
+  `external model` / `مۆدێلی دەرەکی` sets `local_model`. A file named
+  `summary.md` or `answer.md` is still a file to write.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

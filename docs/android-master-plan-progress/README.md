@@ -5,7 +5,9 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 
     python3 docs/android-master-plan/check.py docs/android-master-plan-progress/progress.json
 
-- A01 to A03 passed the host review. A04 and A05 await independent review of the revised implementation. A06 awaits those decisions and a fresh integrated matrix.
+- A01 to A04 passed independent host review (A04: [review3-a04.md](proof/review3-a04.md)).
+- A05 was rejected by a second independent review at `32790c3` ([review3-a05.md](proof/review3-a05.md)); the owner fixes are in `957ba8d` ([a05-buffy-fix.md](proof/a05-buffy-fix.md)) and await a different reviewer.
+- A06 is blocked on A05. A partial Node 24 matrix at `957ba8d` is recorded ([a06-partial-node24.md](proof/a06-partial-node24.md)); the Node 20/22, package, end-to-end and release lanes are not rerun.
 - B01 has a private debug APK. Device testing and independent review are pending. See the [pilot build and device instructions](../../android/README.md).
 - No phone or live model was involved in this follow-up.
 
@@ -16,6 +18,9 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 | A02, A03, A04 | [before and after](proof/a02-a04-before-after.txt), [matrix](proof/a06-matrix.md) |
 | A06 | [matrix](proof/a06-matrix.md) |
 | Reviews | [A01 to A04](proof/review1-a01-a04.md), [A05](proof/review1-a05.md) |
+| A04 review | [third review, A04](proof/review3-a04.md) |
+| A05 review and fix | [second independent review](proof/review3-a05.md), [unseen set](proof/a05-review3-unseen.json), [owner fixes](proof/a05-buffy-fix.md) |
+| A06 partial | [Node 24 fast, security and bench lanes at 957ba8d](proof/a06-partial-node24.md) |
 
 
 ## Follow-up evidence after PR 161
