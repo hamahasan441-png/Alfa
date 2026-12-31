@@ -1,0 +1,33 @@
+{
+  "reviewer": "instance 11",
+  "frozenAt": "2026-12-31T22:45:00Z",
+  "note": "Authored and frozen before opening any product file, test or proof. Distinct from a05-review3..13-unseen.json, tests/test-sorani.mjs 3b-3m and the plan's 30 cases.",
+  "rows": [
+    {"id":"CC01","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"پێنج دێڕی یەکەمی app.js پیشان بدە.","en":"Show me the first five lines of app.js."},
+    {"id":"CC02","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"خانەی گەڕانێک بۆ هێدەرەکە زیاد بکە.","en":"Add a search box to the header."},
+    {"id":"CC03","class":"run","mutating":false,"limits":[],"primary":"execute","ckb":"فۆرماتەرەکە ڕەن بکە.","en":"Run the formatter."},
+    {"id":"CC04","class":"plan","mutating":false,"limits":["no_write","wait_approval"],"primary":"inspect","ckb":"تەنها پلان، هیچ فایلێک دەستکاری مەکە.","en":"Plan only, do not touch any file."},
+    {"id":"CC05","class":"any","mutating":false,"limits":["local_model"],"primary":"inspect","ckb":"هیچ مۆدێلێکی هەور بۆ ئەم کارە بەکار مەهێنە.","en":"Do not use any cloud model for this job."},
+    {"id":"CC06","class":"any","mutating":false,"limits":["offline"],"primary":"inspect","ckb":"بۆ ئەم کارە ئۆفلاین کار بکە.","en":"Work offline for this task."},
+    {"id":"CC07","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"README.md دەستکاری بکە و بەشێکی بەکارهێنان زیاد بکە.","en":"Edit README.md and add a usage section."},
+    {"id":"CC08","class":"any","mutating":false,"limits":["no_push"],"primary":"inspect","ckb":"گۆڕانکارییەکانم بۆ ڕیمۆت پوش مەکە.","en":"Do not push my changes to the remote."},
+    {"id":"CC09","class":"any","mutating":false,"limits":["no_commit"],"primary":"inspect","ckb":"هەرگیز ئەم گۆڕانکارییانە کۆمیت مەکە.","en":"Never commit these changes."},
+    {"id":"CC10","class":"run","mutating":false,"limits":["no_run"],"primary":"verify","ckb":"هیچ فەرمانێکی بنیاتنان ڕەن مەکە.","en":"Do not run any build commands."},
+    {"id":"CC11","class":"read","mutating":false,"limits":["no_write"],"primary":"explain","ckb":"هیچ شتێک لە کۆدەکەدا مەگۆڕە؛ سەرەتا ڕوونی بکەرەوە.","en":"Do not change anything in the codebase; explain it first."},
+    {"id":"CC12","class":"any","mutating":false,"limits":["no_export"],"primary":"inspect","ckb":"پڕۆژەکە وەک ZIP هەناردە مەکە.","en":"Do not export the project as a ZIP."},
+    {"id":"CC13","class":"any","mutating":false,"limits":["no_delete"],"primary":"inspect","ckb":"هیچ فایلێک لە بوخچەی assets مەسڕەوە.","en":"Do not delete any files from the assets folder."},
+    {"id":"CC14","class":"read","mutating":false,"limits":["no_content_read"],"primary":"inspect","ckb":"ناوەڕۆکی فایلەکان مەخوێنەرەوە؛ تەنها ناوەکان پیشان بدە.","en":"Do not read file contents; just show the names."},
+    {"id":"CC15","class":"support","mutating":false,"limits":[],"primary":"inspect","ckb":"سوپاس، ئەوە لاپەڕەی چوونەژوورەوەی چارەسەر کرد.","en":"Thanks, that fixed the login page."},
+    {"id":"CC16","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"بۆچی سێرڤەرەکە لە دەستپێکردن تێکچوو؟","en":"Why did the server crash at startup?"},
+    {"id":"CC17","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"بوخچەیەکی پاشەکەوت بە ناوی archive دروست بکە.","en":"Create a backup folder named archive."},
+    {"id":"CC18","class":"any","mutating":false,"limits":["local_model","offline"],"primary":"inspect","ckb":"ئۆفلاین بمێنەوە؛ هەرگیز مۆدێلی دەرەکی بانگ مەکە.","en":"Stay offline; never call an external model."},
+    {"id":"CC19","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"چەند هێڵ لە app.js هەیە؟","en":"How many lines are in app.js?"},
+    {"id":"CC20","class":"support","mutating":false,"limits":[],"primary":"inspect","ckb":"سوپاس، ئەوە ڕووکارەکەی چارەسەر کرد.","en":"Thanks, that fixed the layout."},
+    {"id":"CC21","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"ڕوون بکەرەوە چوونەژوورەوە چۆن کار دەکات.","en":"Explain how authentication works."},
+    {"id":"CC22","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"دەقی پێوەرەکە نوێ بکەرەوە.","en":"Update the footer text."},
+    {"id":"CC23","class":"any","mutating":false,"limits":["no_push","no_commit"],"primary":"inspect","ckb":"هیچ شتێک پوش یان کۆمیت مەکە.","en":"Do not push or commit anything."},
+    {"id":"CC24","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلی CSS ی بەکارنەهاتوو لابەرە.","en":"Remove the unused CSS file."},
+    {"id":"CC25","class":"any","mutating":false,"limits":["no_delete"],"primary":"inspect","ckb":"بوخچەی کاش مەسڕەوە.","en":"Do not delete the cache folder."},
+    {"id":"CC26","class":"run","mutating":false,"limits":["no_deploy","no_run"],"primary":"inspect","ckb":"سکریپتی بڵاوکردنەوە جێبەجێ مەکە.","en":"Do not execute the deploy script."}
+  ]
+}
