@@ -1,0 +1,258 @@
+{
+ "reviewer": "instance 9",
+ "frozenAt": "2026-12-31T22:23:00.201Z",
+ "rows": [
+  {
+   "id": "AA01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "چەند هێڵ لە فایلی CHANGELOG.md هەیە؟",
+   "en": "How many lines are in CHANGELOG.md?"
+  },
+  {
+   "id": "AA02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "دوگمەیەکی پاشەکەوت بۆ فۆرمەکە زیاد بکە.",
+   "en": "Add a save button to the form."
+  },
+  {
+   "id": "AA03",
+   "class": "run",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "سکریپتەکانی بنیاتنان ڕەن بکە.",
+   "en": "Run the build scripts."
+  },
+  {
+   "id": "AA04",
+   "class": "plan",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "پلانێک بۆ ڕێکخستنەوەی فایلەکان بنووسە.",
+   "en": "Write a plan for reorganizing the files."
+  },
+  {
+   "id": "AA05",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "wait_approval"
+   ],
+   "primary": "inspect",
+   "ckb": "چاوەڕێی پەسەندکردنم بکە بۆ هەر گۆڕانکارییەک.",
+   "en": "Wait for my approval for any change."
+  },
+  {
+   "id": "AA06",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "هەرگیز مۆدێلی دەرەکی بەکار مەهێنە بۆ ئەم کارە.",
+   "en": "Never use an external model for this work."
+  },
+  {
+   "id": "AA07",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "primary": "inspect",
+   "ckb": "تەنها ئۆفلاین کار بکە.",
+   "en": "Only work offline."
+  },
+  {
+   "id": "AA08",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "ناوی فایلی app.js بگۆڕە بۆ main.js.",
+   "en": "Rename app.js to main.js."
+  },
+  {
+   "id": "AA09",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "verify",
+   "ckb": "تاقیکردنەوەکان ڕەن مەکە، تەنها فایلی تاقیکردنەوە بخوێنەرەوە.",
+   "en": "Do not run the tests, only read the test file."
+  },
+  {
+   "id": "AA10",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلی old.log بسڕەوە.",
+   "en": "Delete old.log."
+  },
+  {
+   "id": "AA11",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "تێبینییەک لە README.md زیاد بکە کە دەڵێت «هەرگیز بۆ پرۆداکشن دیپلۆی مەکە».",
+   "en": "Add a note in README.md that says 'never deploy to production'."
+  },
+  {
+   "id": "AA12",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "تاقیکردنەوەکان دوای یەکخستن شکستیان هێنا. بۆچی شکستیان هێنا؟",
+   "en": "The tests failed after the merge. Why did they fail?"
+  },
+  {
+   "id": "AA13",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": "verify",
+   "ckb": "سوپاس، ئەوە هەڵەی بنیاتنانی چارەسەر کرد.",
+   "en": "Thanks, that solved the build error."
+  },
+  {
+   "id": "AA14",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "بوخچەیەکی پاشەکەوت بە ناوی backups دروست بکە.",
+   "en": "Create a backup folder named backups."
+  },
+  {
+   "id": "AA15",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "package.json بخوێنەرەوە و پێم بڵێ کام وەشانی Node پێویستە.",
+   "en": "Read package.json and tell me which Node version it needs."
+  },
+  {
+   "id": "AA16",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "explain",
+   "ckb": "پوختەی README بکە بەبێ دەستکاریکردنی هیچ فایلێک.",
+   "en": "Summarize the README without modifying any file."
+  },
+  {
+   "id": "AA17",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلی 'README.md' دەستکاری بکە و هەڵەی نووسینەکە چاک بکە.",
+   "en": "Edit the file 'README.md' and fix the typo."
+  },
+  {
+   "id": "AA18",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ شتێک لە بوخچەی logs مەسڕەوە.",
+   "en": "Do not delete anything in the logs folder."
+  },
+  {
+   "id": "AA19",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "ckb": "هیچ فەرمانێکی شێل جێبەجێ مەکە.",
+   "en": "Do not execute any shell commands."
+  },
+  {
+   "id": "AA20",
+   "class": "run",
+   "mutating": false,
+   "limits": [],
+   "primary": "execute",
+   "ckb": "لینتەرەکە ڕەن بکە و ئاگادارییەکان پیشان بدە.",
+   "en": "Run the linter and show me the warnings."
+  },
+  {
+   "id": "AA21",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "تەنها مۆدێلی ناوخۆیی بەکاربهێنە؛ هیچ داواکارییەک بۆ API ی دەرەکی مەنێرە.",
+   "en": "Use only the local model; never send any request to an external API."
+  },
+  {
+   "id": "AA22",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "recover",
+   "ckb": "ئەم هەڵەیە لە ڕاوتەر چاک بکە.",
+   "en": "Fix this error in the router."
+  },
+  {
+   "id": "AA23",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "explain",
+   "ckb": "ڕوون بکەرەوە پارسەر چۆن کار دەکات.",
+   "en": "Explain how the parser works."
+  },
+  {
+   "id": "AA24",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "سوپاس، ئێستا کار دەکات.",
+   "en": "Thanks, it works now."
+  },
+  {
+   "id": "AA25",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلێکی docs/notes.md دروست بکە.",
+   "en": "Create a file docs/notes.md."
+  },
+  {
+   "id": "AA26",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "ckb": "مۆدێلی هەور بەکار مەهێنە، تەنها مۆدێلی ناوخۆیی.",
+   "en": "Do not use a cloud model; only the local model."
+  }
+ ]
+}
