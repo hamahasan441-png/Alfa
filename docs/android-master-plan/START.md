@@ -4,6 +4,8 @@
 
 ## Start here on every authorized implementation session
 
+**Current order of work:** [Master Plan 3.1](MASTER-PLAN-3.1.md). Its increments run under the existing cards. The adoption snapshot below is history, so read card status from the live ledger.
+
 Read the current branch, dirty files, local instructions and latest progress first. Work from the user's latest approved scope. Keep unrelated edits intact. This roadmap supplies implementation and review criteria. A roadmap update alone authorizes no product, release or account operations.
 
 From the repository root with Python 3.9+ run

@@ -1,0 +1,178 @@
+# ALFA INFINITY PRIME · Master Plan 3.1
+
+Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PLAN-3.0.md)
+
+## کورتەی پلان
+
+ئەلفا **چاتێکە**. گۆڵێکی پێ دەدەیت، خۆی بیر دەکاتەوە، جێبەجێی دەکات، تاقی دەکاتەوە و چاکی دەکات هەتا بەڵگەی تەواوبوون هەیە یان بودجەکە تەواو دەبێت. لە هەر کاتێکدا تەنها ئەو ڕەنتایمە باردەکرێت کە پێویستە.
+
+| ڕیز | کار | بۆچی |
+|---|---|---|
+| ١ | پێوان و ڕێگری لە گەڕانەوە | بەبێ پێوان نازانین چی باشتر بووە |
+| ٢ | تۆکنی کەمتر | لقی v217 لە تاقیکردنەوەکاندا 37٪ تا 69٪ کەمتر لە `main` دەنێرێت |
+| ٣ | ئاستی بیرکردنەوە | Astra 6.3 ئێستا هیچ ئاستێکی بۆ نانێردرێت |
+| ٤ | چاککردنی WAITING | ئەرکی درێژ لە کۆتاییدا گیر دەبێت |
+| ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
+| ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
+| ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
+
+کاری ١ تا ٦ لەسەر CLI ـە و پێویستی بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
+
+## Authority and scope
+
+This file records the owner's decisions of 2027-01-01 and orders the next work. Plan 2.0, plan 3.0, the 38 cards, the 120 capability IDs, the 30 bilingual pairs, the ledger schema and every stored proof stay as they are. Where 3.0 and 3.1 differ on **order**, 3.1 wins. Where they differ on a **gate or safety rule**, the stricter one wins.
+
+Increments below are work orders under existing cards, not new cards. They do not enter the ledger as IDs and they do not change any card's status. Changes under an accepted card (A01–A06) are regression-guarded maintenance: rerun that card's affected lanes, and reopen the card if one fails.
+
+**Baseline.** `main` at `63d9b63` (PR #169). Ledger: A01–A06 PASSED at host scope, B01 BLOCKED on a physical arm64 device. 6 of 20 offline-pilot passes. Read the live ledger before relying on this line.
+
+## Owner decisions
+
+| ID | Decision | Cards |
+|---|---|---|
+| D-1 | The app opens on a chat. Tasks, workspace, laboratory, runtimes, library and settings are reached from it. The four areas of 3.0 remain as destinations. | D01 |
+| D-2 | No runtime is loaded at start. One heavy runtime at a time, loaded for a request, unloaded after an idle period. The user can pin one manually. | B05, D02 |
+| D-3 | Mode (auto, chat, agent, plan, meta) and thinking level can be changed inside the chat. | C03, D01 |
+| D-4 | Several local models can be installed. Alfa picks one per task from measured fit, and says why. | G01, D02 |
+| D-5 | Cloud providers are optional: never, ask first, or automatic up to a monthly limit. | H01 |
+| D-6 | Alfa creates its own tools and skills, and imports them, including Cursor-style rules. Nothing imported or generated runs before the user approves its permissions. | E02, E03 |
+| D-7 | A goal runs until it is proven done, out of budget, stalled or stopped by the user. | C02, C03, E04 |
+| D-8 | Settings cover models, providers, phone performance and its measurement, sub-agents, and everyday options. | D01, D02 |
+
+The clickable design for D-1 to D-8 is in [design/](design/README.md). Its numbers are samples. It is a reference for layout and behavior, not evidence that anything works.
+
+## Findings to fix first
+
+Reproduced on `63d9b63` with a local scripted model. No live model was used. Token figures are request characters divided by four, before any provider cache discount.
+
+| # | Finding | Evidence |
+|---|---|---|
+| F1 | `main` sends 35 tool schemas (about 6,000 tokens) with every request. Branch `claude/forge-v217-capabilities` sends 15 (about 1,800). | `evidence/agent-probe.mjs` |
+| F2 | Long command output reaches the model almost whole: about 3,300 tokens per command against 900 on v217. | same, scenario `big` |
+| F3 | `applyReasoning` in `providers.js` matches only `o*` and `gpt-5*`. A direct `gpt-6.3-astra` request with `deep: true` carries **no** effort field. Elsewhere the ceiling is a fixed `high`. | captured request body |
+| F4 | `--auto` fixed the file but ended WAITING: "missing focused_test", after three attempts. 146,080 estimated tokens against 64,005 for `--single` on a similar run. The scripted model had run out of replies, so separate that cause from the known A06 finding in [START.md](START.md). | same, scenario `persist` |
+| F5 | `toolcreate.js` generates the same local text search for every tool. Name and description change, behavior does not. | `generatedToolSrc` |
+| F6 | `createForGap` activates a tool without asking, while the module header says activation is never automatic. | `toolcreate.js` |
+| F7 | `toolNameFor` strips non-Latin letters, so every Sorani capability becomes `x_cap` and collides. | `toolcreate.js` |
+| F8 | `edit_file` ignores `old_string`/`new_string` and answers "old string appears multiple times", which misleads the model. v217 accepts both names. | scenario `fix` with those names |
+
+| Scenario | `main` | v217 | Less |
+|---|---:|---:|---:|
+| `fix`: read, test, edit, test | 38,678 | 17,159 | 56% |
+| `big`: ten long command outputs | 262,378 | 81,313 | 69% |
+| `reads`: twenty file reads | 261,878 | 165,388 | 37% |
+
+## Execution order
+
+One increment per branch and pull request. Write the failing test first. Nothing merges without the owner.
+
+### 1. Measure (cards A06, E04 · P21.5, P19.2)
+
+Turn `evidence/agent-probe.mjs` into a regression test with a token ceiling per scenario. Record the 27 tasks of `evalbench.js` with one live model, if the owner supplies a provider: solved, false completions, tokens, time and cost.
+
+**Done when** CI fails on a token regression above 5%, and the live result is stored, or explicitly recorded as not run.
+
+### 2. Send less (cards A06, D02 · P23.3, P15.3, P15.4)
+
+Port from v217, one behavior at a time: deferred tool schemas (`tooldefer.js`), bounded command output, whole-list prompt budgeting, short governor notes, and edit-argument aliases (F8). Do **not** merge the branch: a trial merge on the earlier `06bfd4e` gave 122 conflicts, 36 of them outside tests.
+
+Deferred tools must stay discoverable and keep the same permission checks. Truncated output must say so and keep the failing lines.
+
+**Done when** each scenario is at least 35% below the `main` column above, all existing suites pass, and the live evaluation, if available, is no worse.
+
+### 3. Thinking levels (cards A06, C03 · P03.1, P23.2)
+
+Replace the boolean with a level: `low`, `medium`, `high`, `xhigh`, `max`. Keep a per-model table of supported levels and map the request shape per protocol. Keep `--deep` as an alias for `high`. An unsupported level falls to the nearest supported one and tells the user. Check each provider's current documentation before adding a model.
+
+Default to `high` for hard work. Raise one step only after two failed verifications, and never past the task's budget. Higher is not automatically better: published Codex measurements for this model show small gains from `high` to `max` at roughly three times the cost.
+
+**Done when** a captured request proves the exact field for OpenAI, OpenRouter and Anthropic shapes, and a model without support receives none.
+
+### 4. Finish honestly (cards A04, A06 · P03.3, P12.5)
+
+Reproduce F4 with a model that keeps answering. Test a relevant passing check, an unrelated passing check, and no check at all. A check that really covers the changed file must satisfy `focused_test`. When evidence is missing, Alfa runs the named check itself if policy allows, or asks one exact question.
+
+**Done when** the relevant case completes, the unrelated case does not, and no case loops on the same missing evidence.
+
+### 5. Goal mode (cards C02, C03, E04 · P01.1, P04.3, P04.5, P17.1, P18.5)
+
+`forge goal "<objective>" --done "<proof>" --budget <limits>`, using the existing controller, goal contract, checkpoints, `tries` and `improve`. No second controller.
+
+Cycle: understand, plan, act, test, critique, keep or discard, learn, measure again.
+
+| Stops when | Result |
+|---|---|
+| The stated proof passes and no required check is red | COMPLETED |
+| Time, token, cost or battery budget is spent | checkpoint, resumable |
+| Three cycles bring no measured gain | STALLED, with the reason and best result kept |
+| The user stops, or a decision is the user's | checkpoint and one question |
+
+If the goal has no proof, Alfa proposes one and asks before starting. Extend `forge improve` to re-plan after each kept change and to draw targets from live failures, because the built-in suite is at its ceiling.
+
+**Done when** scripted runs cover every row above, a restart in mid-cycle resumes once, and a worse candidate is discarded.
+
+### 6. Real tools and skills (cards E02, E03 · P13.1–P13.5, P17.3)
+
+Order: gap, design with input/output examples, model-written code **and** tests, isolated run, up to three repairs, permission review by the user, activation, versioned rollback.
+
+- Examples decide. Matching the declared output type is not enough (F5).
+- Activation needs approval on every path (F6). Names keep a readable slug plus a short hash (F7).
+- Imports accept a GitHub link, ZIP or folder and detect skill, MCP server, plugin, `AGENTS.md` or Cursor rules. Imported text is data. It never grants permission.
+- On Android the first version is a declarative recipe of existing tools, as card E03 already requires.
+
+**Done when** a CSV-to-JSON tool converts a held-out file correctly, a wrong implementation stays inactive, a denied permission stays denied, and two Sorani-named tools coexist.
+
+### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
+
+Original prerequisites and device gates stand. Order after B01 is accepted on a real phone:
+
+1. B03: `llama.cpp`, one user-selected GGUF, streamed Sorani reply, cancel, unload.
+2. B02, B04, B05: engine decision, storage, and two load-run-unload cycles on the named phone. `nodejs-mobile` had its last commit in November 2025, so test the Kotlin route early.
+3. C01–C05: request in Sorani, bookstore page with three books, preview, verified ZIP.
+4. D01–D04: the chat, mode and thinking pickers, on-demand runtimes, settings, measured limits.
+
+Work that may proceed now without a device, and without claiming acceptance: Compose chat and settings screens over fake data in the existing pilot, with unit tests and previews. Label every simulated reply.
+
+Three roles are enough on a phone: planner, worker, checker. They run in turn on one loaded model. At 2 tokens per second, five roles writing 500 tokens each take about 21 minutes before prompt reading.
+
+Model routing starts from declared abilities, then uses results measured on that phone. Show the chosen model and the reason. Estimate real load, not file size.
+
+## Components to evaluate
+
+Checked on 2027-01-01 for licence file and latest commit only. None has been built or run in Alfa. Recheck licence, ABI, 16 KB pages and size before use.
+
+| Need | Candidate | Order |
+|---|---|---|
+| Local language model | `ggml-org/llama.cpp` (MIT) | first |
+| MCP | `modelcontextprotocol/kotlin-sdk` (MIT moving to Apache-2.0) | H01 |
+| Speech | `k2-fsa/sherpa-onnx` (Apache-2.0), `ggml-org/whisper.cpp` (MIT) | G02, after a Sorani accuracy test with the owner's voice |
+| Images | `leejet/stable-diffusion.cpp` (MIT) | G03 |
+| Python | `chaquo/chaquopy` (MIT) | F04 |
+| Video | `arthenica/ffmpeg-kit-next` (licence not checked) | G03 |
+| Reference apps | `google-ai-edge/gallery`, `shubham0204/SmolChat-Android` (Apache-2.0) | read only |
+
+`Vali-98/ChatterUI` is AGPL-3.0. Do not copy its code unless the owner accepts that licence for Alfa.
+
+## Fixed limits
+
+- Alfa never merges, publishes, signs, deletes user data, spends beyond a limit or sends files off the device on its own.
+- Self-improvement cannot edit its grader, existing tests, these limits or a running APK. Results are branches or versioned local data that a person can revert.
+- Offline means zero network attempts, including critic, embedding and fallback calls.
+- Keys stay in platform storage and never enter chat, logs, proofs or this repository.
+- A missing device, model or provider is recorded as BLOCKED or not run.
+
+## Prompt for the next coding session
+
+```text
+Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
+then START.md, the live ledger and the source it names.
+
+Start with increment 1, then 2, 3, 4, 5 and 6 in order. Increment 7 needs an
+arm64 phone; without one, do only the labelled no-device work.
+
+For each increment: confirm the finding still reproduces, write the failing test,
+make the smallest complete change in the existing modules, run the affected
+suites, and open one pull request with commands, exit codes, before/after numbers
+and what was not tested. Do not merge. Do not mark a card passed yourself.
+Stop and ask when a decision belongs to the owner.
+```

@@ -2,7 +2,7 @@
 
 **Android · Open Research Edition · Master plan 2.0 · 2026-12-31**
 
-[Start the next work session](START.md) · [Engineering plan](spec/infinity-prime.md) · [120 capability tests](spec/capabilities.md) · [Research and learning](spec/research.md) · [Live progress](../android-master-plan-progress/progress.json)
+**[Current order of work: plan 3.1](MASTER-PLAN-3.1.md)** · [Start the next work session](START.md) · [Engineering plan](spec/infinity-prime.md) · [120 capability tests](spec/capabilities.md) · [Research and learning](spec/research.md) · [Live progress](../android-master-plan-progress/progress.json)
 
 [فراوانکردنی تواناکانی ئەلفا](spec/infinity-prime.md#reusable-tools-and-creative-projects) · لە E03 و E04 و F05 پلانی دروستکردنی ئامراز و ڕووکاری نوێ، هاوبەشکردنی ئامراز لەنێوان پڕۆژەکان، ستۆدیۆی دیزاین و یاری و نوێکردنەوەی ئەپ هەیە. ئەم کارانە دەبێت بەبێ خەرجی لەسەر ئەندرۆید تاقی بکرێنەوە.
 

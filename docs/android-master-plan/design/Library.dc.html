@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>کتێبخانەی توانا</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="rtl" lang="ckb" style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F5F8F7; color: #10211D; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 15px; line-height: 1.5">
+<div style="background: #FFC94A; padding: 12px 16px 18px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 24px; font-weight: 800; line-height: 1.3">کتێبخانەی توانا</h1>
+<a href="Chat.dc.html" style="min-height: 44px; padding: 0 16px; border-radius: 22px; background: #10211D; color: #FFFFFF; font-weight: 700; text-decoration: none; display: flex; align-items: center">گەڕانەوە</a>
+</div>
+<div style="display: flex; margin-top: 12px; padding: 4px; border-radius: 16px; background: #EDB22A">
+<button onClick="{{ goImport }}" aria-pressed="{{ isImport }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: {{ impBg }}; color: #10211D; font: inherit; font-weight: 700; cursor: pointer">هاوردەکردن</button>
+<button onClick="{{ goCreate }}" aria-pressed="{{ isCreate }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: {{ creBg }}; color: #10211D; font: inherit; font-weight: 700; cursor: pointer">دروستکردن</button>
+</div>
+<div style="margin-top: 12px; min-height: 72px; padding: 12px 16px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: center">
+<div style="font-size: 13px; color: #47605A">{{ askLabel }}</div>
+<div dir="{{ askDir }}" style="font-size: 16px; font-weight: 700; line-height: 1.5; text-align: right; min-height: 24px">{{ typed }}</div>
+</div>
+</div>
+
+<div style="position: relative; flex: 1; min-height: 0; padding: 16px; box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; right: 36px; top: 40px; width: 6px; height: 232px; border-radius: 3px; background: #D5E0DD"><div style="width: 6px; border-radius: 3px; background: #006B5C; height: {{ rail }}"></div></div>
+<sc-for list="{{ gates }}" as="g" hint-placeholder-count="4">
+<div style="position: relative; height: 76px; display: flex; gap: 14px">
+<div style="width: 46px; height: 46px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{ g.bg }}; color: {{ g.fg }}; box-shadow: {{ g.glow }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="{{ g.d }}"></path></svg></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 800">{{ g.name }}</div><div style="font-size: 13px; line-height: 1.45; color: #47605A">{{ g.say }}</div></div>
+<div style="font-size: 13px; font-weight: 700; color: {{ g.stColor }}">{{ g.st }}</div>
+</div>
+</sc-for>
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 16px; left: 16px; bottom: 10px; padding: 14px; border-radius: 20px; background: #10211D; color: #FFFFFF">
+<div style="font-size: 17px; font-weight: 800">{{ pkg }} چالاک بکرێت؟</div>
+<div style="display: flex; gap: 8px; margin: 8px 0 12px; font-size: 13px; font-weight: 700"><span style="padding: 5px 10px; border-radius: 10px; background: #006B5C">فایل دەخوێنێتەوە</span><span style="padding: 5px 10px; border-radius: 10px; background: #8C1D18">ئینتەرنێتی نییە</span></div>
+<div style="display: flex; gap: 10px">
+<button onClick="{{ approve }}" style="flex: 2; min-height: 50px; border: 0; border-radius: 14px; background: #FFC94A; color: #10211D; font: inherit; font-weight: 800; cursor: pointer">پەسەندکردن</button>
+<button onClick="{{ reject }}" style="flex: 1; min-height: 50px; border: 2px solid #CDE5DF; border-radius: 14px; background: transparent; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">ڕەتکردنەوە</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showShelf }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; right: 16px; left: 16px; bottom: 10px">
+<div style="font-weight: 800; margin-bottom: 8px">{{ shelfTitle }}</div>
+<div style="display: flex; gap: 8px; align-items: flex-end; border-bottom: 8px solid #7A4A21; height: 124px">
+<sc-for list="{{ books }}" as="b" hint-placeholder-count="6"><div style="flex: 1; min-width: 0; height: {{ b.h }}; border-radius: 6px 6px 0 0; background: {{ b.bg }}; color: {{ b.fg }}; display: flex; align-items: center; justify-content: center; overflow: hidden; transform: {{ b.move }}"><span style="writing-mode: vertical-rl; font-size: 13px; font-weight: 700; white-space: nowrap">{{ b.name }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px; background: #FFFFFF; border-top: 1px solid #D5E0DD"><span style="font-size: 12px; color: #47605A">نموونەی دیزاینە</span><button onClick="{{ replay }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: #D8EEE8; color: #00493F; font: inherit; font-weight: 700; cursor: pointer">دووبارە</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const D = { find: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5', pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', flask: 'M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.4 2h13.2A1.5 1.5 0 0 0 20 19L14 9V3M7 15h10', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21q1-7 8-7t8 7', check: 'M4 12l5 5L20 6', x: 'M6 6l12 12M18 6L6 18' };
+const TYPE = 2200, GATE = 1700, ASK = TYPE + GATE * 3;
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { t: 0, mode: 'import', verdict: '', since: 0 }; }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => { clearInterval(this.timer); if (this.mq.matches) this.setState({ t: ASK }); else this.timer = setInterval(() => this.tick(), 50); };
+    if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onMq();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq); }
+  tick() { this.setState((s) => (s.verdict ? (s.since < 1000 ? { since: s.since + 50 } : null) : s.t < ASK ? { t: Math.min(ASK, s.t + 50) } : null)); }
+  reset(mode) { const still = this.mq && this.mq.matches; this.setState({ t: still ? ASK : 0, mode, verdict: '', since: 0 }); }
+  renderVals() {
+    const s = this.state, imp = s.mode === 'import', still = this.mq && this.mq.matches;
+    const full = imp ? 'github.com/example/pr-review' : 'توانایەک دروست بکە کە وەسڵەکانم بکات بە خشتە';
+    const pkg = imp ? 'پشکنەری PR' : 'وەسڵ بۆ خشتە';
+    const k = Math.floor((s.t - TYPE) / GATE), yes = s.verdict === 'yes', no = s.verdict === 'no', asking = s.t >= ASK && !s.verdict;
+    const u = still ? 1 : 1 - Math.pow(1 - Math.min(1, s.since / 700), 3);
+    const info = imp
+      ? [['find', 'ناسینەوە', 'لە سێ فایلدا skill ـێک دۆزرایەوە'], ['lock', 'مۆڵەتەکان', 'داوای ئینتەرنێتی کردبوو، لێی وەرگیرایەوە'], ['flask', 'تاقیکردنەوە', 'لە شوێنێکی داخراودا، ٣ لە ٣ سەرکەوتوو'], ['user', 'بڕیاری تۆ', 'بەبێ پەسەندی تۆ چالاک نابێت']]
+      : [['pen', 'نووسین', 'ئەلفا ڕێنمایی و نموونەکان دەنووسێت'], ['lock', 'مۆڵەتەکان', 'تەنها فایلی هەڵبژێردراو دەخوێنێتەوە'], ['flask', 'تاقیکردنەوە', 'بە ٣ وەسڵی نموونەیی، هەر ٣ دروستن'], ['user', 'بڕیاری تۆ', 'بەبێ پەسەندی تۆ چالاک نابێت']];
+    const base = [['چاککردنی هەڵە', 104, '#006B5C', '#FFFFFF'], ['تێست', 82, '#B3261E', '#FFFFFF'], ['دیزاین', 96, '#F2A65A', '#10211D'], ['پوختەکردن', 110, '#1D2B57', '#FFFFFF'], ['وەرگێڕان', 88, '#9ED3E0', '#10211D']];
+    return {
+      isImport: imp, isCreate: !imp, impBg: imp ? '#FFFFFF' : 'transparent', creBg: imp ? 'transparent' : '#FFFFFF',
+      goImport: () => this.reset('import'), goCreate: () => this.reset('create'), replay: () => this.reset(s.mode),
+      askLabel: imp ? 'لینکی GitHub، ZIP یان ڕێسای Cursor' : 'بڵێ چیت دەوێت', askDir: imp ? 'ltr' : 'rtl', typed: full.slice(0, Math.ceil(full.length * Math.min(1, s.t / (TYPE - 400)))),
+      rail: (Math.max(0, Math.min(3, (s.t - TYPE) / GATE)) / 3 * 232).toFixed(0) + 'px',
+      gates: info.map(([d, name, say], i) => { const last = i === 3, doneG = last ? yes : k > i, now = last ? asking : k === i, bad = last && no; return { name, say: doneG || now || bad ? say : '', d: D[bad ? 'x' : doneG ? 'check' : d], bg: bad ? '#B3261E' : doneG ? '#006B5C' : now ? '#FFC94A' : '#DDE7E4', fg: doneG || bad ? '#FFFFFF' : '#10211D', glow: now ? '0 0 0 ' + (5 + 3 * Math.sin(s.t / 160)).toFixed(1) + 'px rgba(255,201,74,.4)' : '0 0 0 5px #F5F8F7', st: bad ? 'ڕەتکرایەوە' : doneG ? 'تەواو' : now ? (last ? 'چاوەڕێی تۆیە' : 'کار دەکات') : '', stColor: bad ? '#B3261E' : doneG ? '#006B5C' : '#9A4A00' }; }),
+      asking, showShelf: !asking, pkg, approve: () => this.setState({ verdict: 'yes', since: 0 }), reject: () => this.setState({ verdict: 'no', since: 0 }),
+      shelfTitle: yes ? pkg + ' ئامادەی کارە' : no ? 'هیچ شتێک زیاد نەکرا' : 'تواناکانی خۆت',
+      books: base.map(([name, h, bg, fg]) => ({ name, h: h + 'px', bg, fg, move: 'none' })).concat(yes ? [{ name: pkg, h: '114px', bg: '#FFC94A', fg: '#10211D', move: 'translateY(' + ((u - 1) * 260).toFixed(0) + 'px)' }] : [])
+    };
+  }
+}
+</script>
+</body>
+</html>

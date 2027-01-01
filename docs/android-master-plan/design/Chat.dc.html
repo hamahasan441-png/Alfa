@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>چاتی ئەلفا</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="rtl" lang="ckb" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F5F8F7; color: #10211D; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 16px; line-height: 1.6">
+<div style="background: #006B5C; color: #FFFFFF; padding: 10px 16px 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1.3">ئەلفا</h1>
+<button onClick="{{ openMenu }}" aria-label="بەشەکانی تر" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #00493F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M10 17h10"></path></svg></button>
+</div>
+<div style="margin-top: 8px; display: flex; align-items: center; gap: 10px">
+<div style="font-size: 13px; font-weight: 700; width: 176px">{{ rtText }}</div>
+<div aria-hidden="true" style="flex: 1; display: flex; gap: 2px"><sc-for list="{{ cells }}" as="c" hint-placeholder-count="24"><div style="flex: 1; height: 10px; border-radius: 2px; background: {{ c.bg }}"></div></sc-for></div>
+</div>
+</div>
+
+<div ref="{{ setBox }}" style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: flex-start; max-width: 300px; padding: 10px 14px; border-radius: 20px 6px 20px 20px; background: #CFE9E2">{{ m.ask }}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 700">
+<span style="padding: 4px 10px; border-radius: 10px; background: #10211D; color: #FFFFFF">{{ m.modeName }}</span>
+<span style="padding: 4px 10px; border-radius: 10px; background: {{ m.stBg }}; color: {{ m.stFg }}">{{ m.status }}</span>
+</div>
+<sc-if value="{{ m.meta }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ m.roles }}" as="r" hint-placeholder-count="3"><div style="padding: 10px 6px 8px; border-radius: 14px; background: #FFFFFF; text-align: center; font-size: 14px; font-weight: 700">{{ r.name }}<div style="margin-top: 6px; height: 6px; border-radius: 3px; background: #DDE7E4"><div style="height: 6px; border-radius: 3px; background: {{ r.c }}; width: {{ r.w }}"></div></div></div></sc-for></div>
+</sc-if>
+<sc-if value="{{ m.image }}" hint-placeholder-val="{{ false }}">
+<div style="height: 210px; border-radius: 20px; overflow: hidden; background: #3A1F3D"><svg role="img" aria-label="ئێوارەی چیاکان" width="358" height="210" viewBox="0 0 358 210" preserveAspectRatio="xMidYMid slice" style="display: block; transform: scale(1.12); filter: {{ m.filter }}"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2A66"></stop><stop offset=".55" stop-color="#8C4A86"></stop><stop offset="1" stop-color="#FF9A62"></stop></linearGradient></defs><rect width="358" height="210" fill="url(#sk)"></rect><circle cx="244" cy="82" r="27" fill="#FFF0C4"></circle><path d="M0 138L46 96L84 124L136 74L190 128L232 104L286 138L330 108L358 128V210H0z" fill="#8B4467"></path><path d="M136 74l-20 20 15-5 9 8 12-7z" fill="#FFE3D2"></path><path d="M0 164L60 128L120 160L176 134L240 166L300 138L358 162V210H0z" fill="#4C2450"></path><path d="M0 184q90-14 180 0t178-4v30H0z" fill="#F2A65A"></path><path d="M20 190h70M130 196h110M262 190h60" stroke="#FFE0A1" stroke-width="3" stroke-linecap="round"></path><path d="M0 210v-26l10-22 10 24 9-30 11 32 8-16 9 22v16zM300 210v-20l10-30 11 28 10-38 11 36 8-18 8 22v20z" fill="#1F1226"></path></svg></div>
+</sc-if>
+<sc-if value="{{ m.code }}" hint-placeholder-val="{{ false }}">
+<div dir="ltr" style="border-radius: 18px; background: #10211D; color: #E6F1EE; padding: 12px 16px; font: 14px/25px ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; text-align: left; min-height: 125px"><sc-for list="{{ m.lines }}" as="l" hint-placeholder-count="5"><div style="color: {{ l.c }}">{{ l.t }}</div></sc-for></div>
+</sc-if>
+<sc-if value="{{ m.voice }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="height: 84px; border-radius: 20px; background: #7A2136; padding: 0 16px; display: flex; align-items: center; gap: 3px"><sc-for list="{{ m.waves }}" as="w" hint-placeholder-count="40"><div style="flex: 1; border-radius: 2px; background: {{ w.c }}; height: {{ w.h }}"></div></sc-for></div>
+</sc-if>
+<div style="min-height: 26px">{{ m.answer }}</div>
+<sc-if value="{{ m.canRun }}" hint-placeholder-val="{{ false }}"><button onClick="{{ m.run }}" style="align-self: flex-start; min-height: 48px; padding: 0 20px; border: 0; border-radius: 16px; background: #006B5C; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">پلانەکە جێبەجێ بکە</button></sc-if>
+</div>
+</sc-for>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 26px 26px 0 0; padding: 12px 16px 10px; box-shadow: 0 -6px 24px rgba(16,33,29,.10)">
+<div style="display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none"><sc-for list="{{ ideas }}" as="i" hint-placeholder-count="4"><button onClick="{{ i.send }}" style="flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #EAF2F0; color: #10211D; font: inherit; font-size: 14px; cursor: pointer">{{ i.label }}</button></sc-for></div>
+<div style="display: flex; gap: 8px; margin-top: 10px">
+<label for="ask" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">نامە بۆ ئەلفا</label>
+<input id="ask" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="چیت دەوێت؟" style="flex: 1; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 16px; border: 2px solid #B9CBC6; border-radius: 18px; background: #FFFFFF; color: #10211D; font: inherit">
+<button onClick="{{ sendOrStop }}" aria-label="{{ sendLabel }}" style="width: 52px; height: 52px; flex: none; border: 0; border-radius: 18px; background: #FFC94A; color: #10211D; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{ sendIcon }}"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px"><sc-for list="{{ picks }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.open }}" aria-expanded="{{ p.on }}" style="min-height: 50px; padding: 3px 4px; border: 0; border-radius: 14px; background: {{ p.bg }}; color: {{ p.fg }}; font: inherit; cursor: pointer; line-height: 1.35"><span style="display: block; font-size: 12px">{{ p.label }}</span><span style="display: block; font-size: 14px; font-weight: 700">{{ p.value }}</span></button></sc-for></div>
+<div style="margin-top: 6px; text-align: center; font-size: 12px; color: #47605A">نموونەی دیزاینە، هیچ مۆدێلێک کار ناکات</div>
+</div>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column">
+<button onClick="{{ close }}" aria-label="داخستن" style="flex: 1; border: 0; background: rgba(6,20,17,.55); cursor: pointer"></button>
+<div style="background: rgba(6,20,17,.55)"><div style="background: #10211D; color: #FFFFFF; border-radius: 26px 26px 0 0; padding: 18px 16px 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px"><h2 style="margin: 0; font-size: 21px; font-weight: 800">{{ sheetTitle }}</h2><button onClick="{{ close }}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #2C413C; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">داخستن</button></div>
+<sc-if value="{{ isMenu }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Settings.dc.html" style="padding: 14px 16px; border-radius: 16px; background: #FFC94A; color: #10211D; text-decoration: none; font-weight: 700">سێتینگ: مۆدێل، پرۆڤایدەر و مۆبایل</a>
+<a href="Main.dc.html" style="padding: 14px 16px; border-radius: 16px; background: #006B5C; color: #FFFFFF; text-decoration: none; font-weight: 700">ئەرک، کارگە و تاقیگە</a>
+<a href="Runtime.dc.html" style="padding: 14px 16px; border-radius: 16px; background: #2C413C; color: #FFFFFF; text-decoration: none; font-weight: 700">ڕەنتایمەکان</a>
+<a href="Library.dc.html" style="padding: 14px 16px; border-radius: 16px; background: #2C413C; color: #FFFFFF; text-decoration: none; font-weight: 700">کتێبخانەی توانا</a>
+</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ options }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 58px; padding: 8px 16px; border: 0; border-radius: 16px; background: {{ o.bg }}; color: {{ o.fg }}; font: inherit; text-align: right; cursor: pointer; line-height: 1.45"><span style="display: block; font-weight: 800">{{ o.name }}</span><span style="display: block; font-size: 13px">{{ o.say }}</span></button></sc-for></div>
+</div></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const fa = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
+const RT = { talk: ['زمان', 4.5, 'llama.cpp، بۆ گفتوگۆ و کۆد'], image: ['وێنە', 5, 'stable-diffusion.cpp، بۆ دروستکردنی وێنە'], voice: ['دەنگ', 1.5, 'whisper.cpp، بۆ گۆڕینی قسە بە دەق'] };
+const MODE = [['خۆکار', 'ئەلفا خۆی مۆدی گونجاو هەڵدەبژێرێت'], ['چات', 'تەنها وەڵام دەداتەوە، هیچ فایلێک ناگۆڕێت'], ['ئەجێنت', 'خۆی کارەکە جێبەجێ دەکات و دەیپشکنێت'], ['پلان', 'سەرەتا پلانەکە پیشان دەدات، پاشان چاوەڕێت دەکات'], ['میتا', 'پلاندانەر، جێبەجێکار و پشکنەر بە نۆرە کار دەکەن']];
+const THINK = [['خێرا', 'وەڵامی ڕاستەوخۆ', 2600], ['ئاسایی', 'هاوسەنگی نێوان خێرایی و وردی', 3800], ['قووڵ', 'زیاتر بیر دەکاتەوە پێش وەڵام', 5200], ['زۆر قووڵ', 'چەند چارەسەرێک بەراورد دەکات', 6600], ['ئەوپەڕ', 'خاوترین و وردترین ئاست', 8200]];
+const ROUTE = [['auto', 'خۆکار', 'تەنها ئەوەی پێویستە باردەکرێت، دوای کارەکە دەردەچێت'], ['talk', RT.talk[0], RT.talk[2]], ['image', RT.image[0], RT.image[2]], ['voice', RT.voice[0], RT.voice[2]]];
+const IDEAS = [['وێنەی ئێوارەی چیاکان', 'وێنەیەکی ئێوارەی چیاکانم بۆ دروست بکە'], ['هەڵەی کۆکردنەوە', 'هەڵەی ناو کۆدی کۆکردنەوە چاک بکە'], ['دەنگ بۆ دەق', 'ئەم تۆمارە دەنگییە بکە بە دەق'], ['ئەمڕۆ چی بکەم؟', 'یارمەتیم بدە ڕۆژەکەم ڕێکبخەم']];
+const CODE = [['function add(a, b) {', '#FFC94A'], ['-  return a - b', '#FF9B90'], ['+  return a + b', '#8FE0CF'], ['}', '#FFC94A'], ['// 1 test passed', '#A9BDB7']];
+const SAY = { image: 'وێنەکە ئامادەیە. دەتەوێت ڕەنگەکانی گەرمتر بکەم؟', code: 'هەڵەکە نیشانەی کەمکردنەوە بوو. گۆڕیم بۆ کۆکردنەوە و تێستەکە سەرکەوتوو بوو.', voice: '«سبەی کاتژمێر نۆ کۆبوونەوەمان هەیە.» دەتەوێت بیخەمە ڕۆژژمێرەکەت؟', talk: 'با لە گرنگترین کارەوە دەست پێ بکەین. سێ کاری ئەمڕۆت بنووسە، من بەپێی کات ڕیزیان دەکەم.', plan: '١. فایلەکە بخوێنمەوە. ٢. گۆڕانکارییەکە بکەم. ٣. ئەنجامەکە بپشکنم. هێشتا هیچم نەگۆڕیوە.' };
+const LOAD = 1100, IDLE = 2600;
+const clamp = (v) => Math.max(0, Math.min(1, v));
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { list: [], t: 0, loaded: '', idle: 0, mode: 0, think: 1, route: 'auto', sheet: '', draft: '' };
+    this.setBox = (b) => { this.box = b; };
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.timer = setInterval(() => this.tick(), 80);
+    this.first = setTimeout(() => { if (!this.state.list.length) this.send(IDEAS[0][1]); }, 700);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.first); }
+  componentDidUpdate() { const l = this.state.list; if (this.box && (l !== this.seen || this.busy())) this.box.scrollTop = this.box.scrollHeight; this.seen = l; }
+  busy() { const l = this.state.list, m = l[l.length - 1]; return !!m && !m.end; }
+  kind(text) { return /وێنە|ڕەسم|لۆگۆ/.test(text) ? 'image' : /دەنگ|تۆمار/.test(text) ? 'voice' : /کۆد|هەڵە|وێبسایت|تێست|فایل/.test(text) ? 'code' : 'talk'; }
+  send(text, force) {
+    const ask = text.trim(); if (!ask || this.busy()) return;
+    const s = this.state, kind = s.route === 'auto' ? this.kind(ask) : s.route === 'talk' ? (this.kind(ask) === 'code' ? 'code' : 'talk') : s.route;
+    const mode = force || (s.mode === 0 ? (kind === 'talk' ? 1 : 2) : s.mode), planned = mode === 3;
+    const rt = planned || kind === 'code' || kind === 'talk' ? 'talk' : kind;
+    this.setState({ list: s.list.concat({ ask, kind: planned ? 'plan' : kind, mode, rt, dur: THINK[s.think][2] * (mode === 4 ? 1.5 : 1), from: s.loaded, end: '' }), t: 0, idle: 0, draft: '' });
+  }
+  tick() {
+    const s = this.state, n = s.list.length, m = s.list[n - 1];
+    if (m && !m.end) {
+      const wait = s.loaded === m.rt && !s.t ? 0 : m.from === m.rt ? 0 : LOAD * (m.from ? 2 : 1);
+      const t = this.mq.matches ? wait + m.dur : s.t + 80, next = { t };
+      if (m.from && m.from !== m.rt && t < LOAD) next.loaded = m.from;
+      else if (t < wait) next.loaded = '';
+      else next.loaded = m.rt;
+      if (t >= wait + m.dur) { next.list = s.list.slice(0, -1).concat({ ...m, end: 'done' }); next.idle = 0; }
+      this.setState(next);
+    } else if (s.loaded) { const idle = s.idle + 80; this.setState(idle > IDLE ? { loaded: '', idle: 0 } : { idle }); }
+  }
+  stop() { const l = this.state.list, m = l[l.length - 1]; if (m) this.setState({ list: l.slice(0, -1).concat({ ...m, end: 'stop', at: this.prog(m) }), idle: 0 }); }
+  prog(m) { const wait = m.from === m.rt ? 0 : LOAD * (m.from ? 2 : 1); return clamp((this.state.t - wait) / m.dur); }
+  renderVals() {
+    const s = this.state, busy = this.busy(), last = s.list[s.list.length - 1], os = 8;
+    const wait = last ? (last.from === last.rt ? 0 : LOAD * (last.from ? 2 : 1)) : 0;
+    const leaving = busy && last.from && last.from !== last.rt && s.t < LOAD, loading = busy && !leaving && s.t < wait;
+    const cur = leaving ? last.from : busy ? last.rt : s.loaded;
+    let fill = cur ? RT[cur][1] * 2 : 0;
+    if (leaving) fill *= 1 - s.t / LOAD; if (loading) fill *= clamp((s.t - (wait - LOAD)) / LOAD);
+    const opts = s.sheet === 'mode' ? MODE.map((x, i) => [x[0], x[1], i === s.mode, { mode: i }]) : s.sheet === 'think' ? THINK.map((x, i) => [x[0], x[1], i === s.think, { think: i }]) : s.sheet === 'route' ? ROUTE.map((x) => [x[1], x[2], x[0] === s.route, { route: x[0] }]) : [];
+    return {
+      setBox: this.setBox, openMenu: () => this.setState({ sheet: 'menu' }), close: () => this.setState({ sheet: '' }),
+      rtText: leaving ? RT[cur][0] + ' لە بیرگە دەردەچێت' : loading ? RT[cur][0] + ' باردەکرێت' : cur ? (busy ? RT[cur][0] + ' کار دەکات' : RT[cur][0] + ' ئامادەیە') : 'هیچ ڕەنتایمێک کار ناکات',
+      cells: Array.from({ length: 24 }, (_, i) => ({ bg: i < os ? '#5FA598' : i < os + Math.round(fill) ? '#FFC94A' : '#00493F' })),
+      msgs: s.list.map((m, i) => {
+        const now = i === s.list.length - 1, p = m.end === 'stop' ? m.at : m.end ? 1 : now ? this.prog(m) : 1, k = m.kind, text = SAY[k];
+        const say = clamp((p - (k === 'talk' || k === 'plan' ? 0.25 : 0.72)) / (k === 'talk' || k === 'plan' ? 0.7 : 0.26));
+        return {
+          ask: m.ask, modeName: MODE[m.mode][0],
+          status: m.end === 'stop' ? 'وەستێنرا' : m.end ? 'تەواو' : p === 0 ? 'ڕەنتایمی ' + RT[m.rt][0] + ' ئامادە دەکرێت' : p < 0.25 ? 'بیر دەکاتەوە' : 'کار دەکات',
+          stBg: m.end === 'stop' ? '#B3261E' : m.end ? '#BFE3DA' : '#FFC94A', stFg: m.end === 'stop' ? '#FFFFFF' : '#10211D',
+          meta: m.mode === 4, roles: ['پلاندانەر', 'جێبەجێکار', 'پشکنەر'].map((name, j) => { const u = clamp(p * 3 - j); return { name, w: (u * 100).toFixed(0) + '%', c: u >= 1 ? '#006B5C' : '#E0A100' }; }),
+          image: k === 'image' && p > 0, filter: 'blur(' + (26 * Math.pow(1 - clamp(p / 0.8), 1.4)).toFixed(1) + 'px) saturate(' + (1 + (1 - p) * 1.2).toFixed(2) + ')',
+          code: k === 'code' && p > 0.2, lines: CODE.slice(0, Math.ceil(clamp((p - 0.2) / 0.5) * CODE.length)).map(([t, c]) => ({ t, c })),
+          voice: k === 'voice' && p > 0, waves: k === 'voice' ? Array.from({ length: 40 }, (_, w) => ({ h: (10 + 50 * Math.abs(Math.sin(w * 0.7 + (m.end ? 0 : s.t / 240)) * Math.cos(w * 0.23))).toFixed(0) + 'px', c: w / 40 < p ? '#FFC94A' : '#C9788A' })) : [],
+          answer: text.slice(0, Math.ceil(text.length * say)), canRun: k === 'plan' && m.end === 'done' && now, run: () => this.send(m.ask, 2)
+        };
+      }),
+      ideas: IDEAS.map(([label, t]) => ({ label, send: () => this.send(t) })),
+      draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }), onKey: (e) => { if (e.key === 'Enter') this.send(s.draft); },
+      sendOrStop: () => (busy ? this.stop() : this.send(s.draft)), sendLabel: busy ? 'وەستاندن' : 'ناردن', sendIcon: busy ? 'M7 7h10v10H7z' : 'M12 20V5M5 12l7-7 7 7',
+      picks: [['mode', 'مۆد', MODE[s.mode][0]], ['think', 'بیرکردنەوە', THINK[s.think][0]], ['route', 'ڕەنتایم', ROUTE.find((x) => x[0] === s.route)[1]]].map(([id, label, value]) => ({ label, value, on: s.sheet === id, bg: id === 'mode' && s.mode === 4 ? '#006B5C' : '#DDEBE7', fg: id === 'mode' && s.mode === 4 ? '#FFFFFF' : '#10211D', open: () => this.setState({ sheet: id }) })),
+      sheet: !!s.sheet, isMenu: s.sheet === 'menu', sheetTitle: { mode: 'مۆدی کارکردن', think: 'ئاستی بیرکردنەوە', route: 'ڕەنتایم', menu: 'بەشەکانی ئەلفا' }[s.sheet] || '',
+      options: opts.map(([name, say, on, set]) => ({ name, say, on, bg: on ? '#FFC94A' : '#2C413C', fg: on ? '#10211D' : '#FFFFFF', pick: () => this.setState({ ...set, sheet: '' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

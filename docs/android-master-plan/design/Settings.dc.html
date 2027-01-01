@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سێتینگی ئەلفا</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="rtl" lang="ckb" style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F5F8F7; color: #10211D; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 15px; line-height: 1.5">
+<div style="background: #006B5C; color: #FFFFFF; padding: 10px 16px 12px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 25px; font-weight: 800; line-height: 1.3">سێتینگ</h1><a href="Chat.dc.html" style="min-height: 44px; padding: 0 16px; border-radius: 22px; background: #FFFFFF; color: #00493F; font-weight: 700; text-decoration: none; display: flex; align-items: center">گەڕانەوە</a></div>
+<div style="display: flex; gap: 4px; margin-top: 10px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.go }}" aria-pressed="{{ t.on }}" style="flex: 1 1 auto; min-height: 44px; padding: 0 6px; border: 0; border-radius: 14px; background: {{ t.bg }}; color: {{ t.fg }}; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ t.name }}</button></sc-for></div>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ isModels }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="border-radius: 22px; background: #10211D; color: #FFFFFF; padding: 16px">
+<div style="font-size: 18px; font-weight: 800">ئەلفا خۆی مۆدێل هەڵدەبژێرێت</div>
+<div style="font-size: 13px; color: #CDE5DF">ئەرکێک دابگرە و ببینە کامیان کار دەکات.</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px"><sc-for list="{{ tasks }}" as="k" hint-placeholder-count="4"><button onClick="{{ k.run }}" aria-pressed="{{ k.on }}" style="min-height: 44px; padding: 4px 8px; border: 0; border-radius: 12px; background: {{ k.bg }}; color: {{ k.fg }}; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ k.name }}</button></sc-for></div>
+<div style="margin-top: 10px; min-height: 44px; font-size: 14px; color: #FFC94A; font-weight: 700">{{ why }}</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ models }}" as="m" hint-placeholder-count="4">
+<div style="position: relative; overflow: hidden; border-radius: 18px; background: {{ m.bg }}; color: {{ m.fg }}; box-shadow: {{ m.ring }}">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; right: 0; width: {{ m.load }}; background: #FFC94A"></div>
+<div style="position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 800">{{ m.name }}</div><div style="font-size: 13px">{{ m.say }}</div></div>
+<div style="font-size: 13px; font-weight: 700">{{ m.state }}</div>
+<button onClick="{{ m.flip }}" aria-pressed="{{ m.on }}" aria-label="{{ m.aria }}" style="width: 52px; height: 44px; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center"><span style="width: 52px; height: 30px; border-radius: 15px; background: {{ m.swBg }}; display: flex; justify-content: {{ m.side }}; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF"></span></span></button>
+</div></div></sc-for></div>
+<button onClick="{{ addModel }}" disabled="{{ hasAdded }}" style="min-height: 50px; border: 2px dashed #006B5C; border-radius: 18px; background: transparent; color: #00493F; font: inherit; font-weight: 700; cursor: pointer">{{ addText }}</button>
+<div><div style="display: flex; justify-content: space-between; font-weight: 700"><label for="ram">سنووری بیرگە بۆ مۆدێل</label><span>{{ ramText }}</span></div><input id="ram" type="range" min="2" max="8" step="0.5" value="{{ ram }}" onChange="{{ setRam }}" style="width: 100%; height: 44px; margin: 0; accent-color: #006B5C"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isApi }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="border-radius: 22px; background: #FFC94A; padding: 16px"><div style="font-size: 18px; font-weight: 800">کەی لە دەرەوە یارمەتی وەربگرێت؟</div><div style="display: flex; gap: 6px; margin-top: 10px"><sc-for list="{{ when }}" as="w" hint-placeholder-count="3"><button onClick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="flex: 1; min-height: 46px; border: 0; border-radius: 13px; background: {{ w.bg }}; color: {{ w.fg }}; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ w.name }}</button></sc-for></div><div style="margin-top: 8px; font-size: 13px">{{ whenSay }}</div></div>
+<div style="display: flex; flex-direction: column; opacity: {{ apiOp }}"><sc-for list="{{ providers }}" as="p" hint-placeholder-count="6"><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #D5E0DD"><div aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 10px; background: {{ p.numBg }}; color: {{ p.numFg }}; display: flex; align-items: center; justify-content: center; font-weight: 800">{{ p.num }}</div><div style="flex: 1; min-width: 0"><div style="font-weight: 700">{{ p.name }}</div><div style="font-size: 13px; color: #47605A">{{ p.say }}</div></div><button onClick="{{ p.tap }}" style="min-width: 92px; min-height: 44px; border: 0; border-radius: 13px; background: {{ p.bg }}; color: {{ p.fg }}; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ p.act }}</button></div></sc-for></div>
+<div style="font-size: 13px; color: #47605A">ژمارەکان ڕیزی یەدەگن: ئەگەر یەکەم وەڵامی نەدایەوە، دووەم هەوڵ دەدات. کلیلەکان لە شوێنی پارێزراوی مۆبایلەکەدا دەمێننەوە و لە چات و لۆگدا دەرناکەون.</div>
+<div><div style="display: flex; justify-content: space-between; font-weight: 700"><label for="cap">سنووری خەرجی مانگانە</label><span>{{ capText }}</span></div><input id="cap" type="range" min="0" max="50" step="5" value="{{ cap }}" onChange="{{ setCap }}" style="width: 100%; height: 44px; margin: 0; accent-color: #006B5C"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="border-radius: 22px; background: #10211D; color: #FFFFFF; padding: 16px; display: flex; flex-direction: column; align-items: center">
+<div style="position: relative; width: 210px; height: 128px"><svg aria-hidden="true" width="210" height="128" viewBox="0 0 210 128"><path d="M17 113A88 88 0 0 1 193 113" fill="none" stroke="#2C413C" stroke-width="18" stroke-linecap="round"></path><path d="M17 113A88 88 0 0 1 193 113" fill="none" stroke="#FFC94A" stroke-width="18" stroke-linecap="round" stroke-dasharray="{{ dial }}"></path></svg><div style="position: absolute; left: 0; right: 0; top: 50px; text-align: center"><div style="font-size: 32px; font-weight: 800; line-height: 1.2">{{ benchBig }}</div><div style="font-size: 13px">{{ benchSmall }}</div></div></div>
+<div style="width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; text-align: center"><sc-for list="{{ results }}" as="r" hint-placeholder-count="3"><div style="padding: 8px 2px; border-radius: 14px; background: #2C413C"><div style="font-size: 19px; font-weight: 800">{{ r.v }}</div><div style="font-size: 12px">{{ r.n }}</div></div></sc-for></div>
+<button onClick="{{ bench }}" disabled="{{ benching }}" style="width: 100%; min-height: 50px; margin-top: 12px; border: 0; border-radius: 16px; background: #FFC94A; color: #10211D; font: inherit; font-weight: 800; cursor: pointer">{{ benchText }}</button>
+</div>
+<div style="font-size: 14px">{{ advice }}</div>
+<div><div style="font-weight: 700; margin-bottom: 8px">شێوازی کارکردن</div><div style="display: flex; padding: 4px; border-radius: 16px; background: #D8EEE8"><sc-for list="{{ powers }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.pick }}" aria-pressed="{{ p.on }}" style="flex: 1; min-height: 46px; border: 0; border-radius: 12px; background: {{ p.bg }}; color: #00493F; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ p.name }}</button></sc-for></div><div style="margin-top: 8px; font-size: 13px; color: #47605A">{{ powerSay }}</div></div>
+<div><div style="display: flex; justify-content: space-between; font-weight: 700"><label for="heat">لە چ گەرمییەکدا خاو ببێتەوە؟</label><span>{{ heatText }}</span></div><input id="heat" type="range" min="36" max="46" step="1" value="{{ heat }}" onChange="{{ setHeat }}" style="width: 100%; height: 44px; margin: 0; accent-color: #B3261E"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAgents }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="border-radius: 22px; background: #10211D; color: #FFFFFF; padding: 16px"><div style="display: flex; align-items: center; justify-content: space-between"><div><div style="font-size: 18px; font-weight: 800">سەب ئەیجنت</div><div style="font-size: 13px; color: #CDE5DF">زۆرترین ژمارە بۆ هەر ئەرکێک</div></div><div style="display: flex; align-items: center; gap: 10px"><button onClick="{{ less }}" aria-label="کەمتر" style="width: 46px; height: 46px; border: 0; border-radius: 15px; background: #2C413C; color: #FFFFFF; font: 700 24px system-ui; cursor: pointer">−</button><div style="width: 28px; text-align: center; font-size: 28px; font-weight: 800; color: #FFC94A">{{ count }}</div><button onClick="{{ more }}" aria-label="زیاتر" style="width: 46px; height: 46px; border: 0; border-radius: 15px; background: #2C413C; color: #FFFFFF; font: 700 24px system-ui; cursor: pointer">+</button></div></div>
+<div aria-hidden="true" style="margin-top: 14px; display: flex; flex-direction: column; gap: 5px"><sc-for list="{{ lanes }}" as="l" hint-placeholder-count="3"><div style="height: 14px; border-radius: 7px; background: #2C413C; position: relative"><div style="position: absolute; top: 0; height: 14px; border-radius: 7px; background: {{ l.c }}; right: {{ l.at }}; width: {{ l.w }}"></div></div></sc-for></div>
+<div style="display: flex; gap: 6px; margin-top: 12px"><sc-for list="{{ orders }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; min-height: 46px; border: 0; border-radius: 13px; background: {{ o.bg }}; color: {{ o.fg }}; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ o.name }}</button></sc-for></div><div style="margin-top: 8px; font-size: 13px">{{ orderSay }}</div></div>
+<div><div style="font-weight: 700">هەر ڕۆڵێک بە کام مۆدێل؟</div><div style="font-size: 13px; color: #47605A">لە ناوی مۆدێلەکە بدە بۆ گۆڕینی.</div><sc-for list="{{ roles }}" as="r" hint-placeholder-count="5"><div style="min-height: 58px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #D5E0DD"><div style="flex: 1"><div style="font-weight: 700">{{ r.name }}</div><div style="font-size: 13px; color: #47605A">{{ r.say }}</div></div><button onClick="{{ r.next }}" style="min-width: 116px; min-height: 44px; border: 0; border-radius: 13px; background: {{ r.bg }}; color: #10211D; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{ r.model }}</button></div></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isMore }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column"><sc-for list="{{ toggles }}" as="g" hint-placeholder-count="8"><button onClick="{{ g.flip }}" aria-pressed="{{ g.on }}" style="width: 100%; min-height: 70px; display: flex; align-items: center; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid #D5E0DD; background: transparent; color: #10211D; font: inherit; text-align: right; cursor: pointer"><span style="flex: 1"><span style="display: block; font-weight: 700">{{ g.name }}</span><span style="display: block; font-size: 13px; color: #47605A">{{ g.say }}</span></span><span style="width: 52px; height: 30px; flex: none; border-radius: 15px; background: {{ g.bg }}; display: flex; justify-content: {{ g.side }}; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF"></span></span></button></sc-for></div>
+</sc-if>
+</div>
+<div style="padding: 7px 16px 9px; text-align: center; font-size: 12px; color: #47605A; background: #FFFFFF; border-top: 1px solid #D5E0DD">{{ foot }}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["models","api","phone","agents","more"],"default":"models"},"$preview":{"width":390,"height":844}}'>
+const fa = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
+const TABS = [['models', 'مۆدێل'], ['api', 'پرۆڤایدەر'], ['phone', 'مۆبایل'], ['agents', 'ئەیجنت'], ['more', 'زیاتر']];
+const MODELS = { fast: ['خێرا', 1.2, 'وەڵامی کورت و پۆلێنکردن'], code: ['کۆدنووس', 4.5, 'نووسین و چاککردنی کۆد'], see: ['بینەر', 3, 'خوێندنەوەی وێنە و سکرینشۆت'], deep: ['قووڵ', 6, 'پلان و بیرکردنەوەی قورس'], ckb: ['سۆرانی', 2.5, 'نووسین و وەرگێڕانی کوردی'] };
+const TASKS = [['پرسیارێکی کورت', ['fast', 'ckb', 'code', 'deep'], 'پرسیارەکە ئاسانە'], ['چاککردنی کۆد', ['code', 'deep', 'fast'], 'کارەکە کۆدی تێدایە'], ['خوێندنەوەی وێنە', ['see'], 'وێنەیەک هاوپێچ کراوە'], ['پلانی پڕۆژەیەک', ['deep', 'code', 'fast'], 'پێویستی بە بیرکردنەوەی زۆرە']];
+const PROV = [['OpenRouter', 'زۆر مۆدێل بە یەک کلیل'], ['Anthropic', 'مۆدێلەکانی Claude'], ['OpenAI', 'مۆدێلەکانی GPT'], ['Google', 'مۆدێلەکانی Gemini'], ['DeepSeek', 'کۆد و بیرکردنەوە'], ['سێرڤەری خۆت', 'Ollama یان هەر API ـێکی گونجاو لەگەڵ OpenAI']];
+const WHEN = [['هەرگیز', 'هەموو شتێک لەسەر مۆبایلەکەت دەمێنێتەوە.'], ['بە پرسیار', 'ئەگەر مۆدێلی ناوخۆیی بەس نەبوو، سەرەتا لێت دەپرسێت.'], ['خۆکار', 'بەبێ پرسیار، هەتا سنووری خەرجییەکەت.']];
+const POWER = [['پاتری', 'مۆدێلی بچووک، یەک ئەیجنت، کەمترین گەرمی.'], ['هاوسەنگ', 'مۆدێلی گونجاو بۆ هەر ئەرکێک.'], ['توانای تەواو', 'گەورەترین مۆدێل کە جێی ببێتەوە، باشترە شەحن بکرێت.']];
+const ROLES = [['پلاندانەر', 'کارەکە دابەش دەکات'], ['جێبەجێکار', 'فایل و کۆد دەنووسێت'], ['پشکنەر', 'تەنها دەخوێنێتەوە و دەپشکنێت'], ['توێژەر', 'لە فایل و وێبدا دەگەڕێت'], ['وەرگێڕ', 'کوردی ڕێکدەخات']];
+const MORE = [['پێش گۆڕینی فایل بپرسە', 'جیاوازییەکەت پیشان دەدات', 1], ['بیرگەی پڕۆژە', 'هەر پڕۆژەیەک بیرگەی خۆی هەیە', 1], ['پاشەکەوتی خۆکار', 'دوای داخران لە هەمان شوێنەوە بەردەوام دەبێت', 1], ['وەستان کاتێک پاتری کەمە', 'لە ٢٠٪ کەمتر کارە قورسەکان ڕادەگرێت', 1], ['دروستکردنی توڵی نوێ', 'تەنها دوای تاقیکردنەوە و پەسەندی تۆ', 1], ['کار لە پشتەوە', 'کاتێک ئەپەکە داخراوە بەردەوام بێت', 0], ['قسەکردن بە سۆرانی', 'دەنگ لەسەر مۆبایلەکە دەکرێت بە دەق', 0], ['پاشەکەوتی پارێزراو', 'چات و بیرگە بۆ فایلێکی کۆدکراو', 0]];
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: p.tab || 'models', have: ['fast', 'code', 'see', 'deep'], off: [], ram: 6, task: -1, t: 0, when: 1, order: [5], cap: 10, power: 1, heat: 42, stage: 0, res: null, count: 3, par: 0, clock: 0, assign: ['auto', 'auto', 'auto', 'auto', 'auto'], on: MORE.map((x) => !!x[2]) };
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.timer = setInterval(() => {
+      const s = this.state;
+      if (s.tab === 'models' && s.task >= 0 && s.t < 1) this.setState({ t: this.mq.matches ? 1 : Math.min(1, s.t + 0.05) });
+      if (s.tab === 'agents' && !this.mq.matches && !document.hidden) this.setState({ clock: (s.clock + 0.012) % 1 });
+    }, 60);
+  }
+  componentWillUnmount() { this.dead = true; clearInterval(this.timer); }
+  usable(id) { const s = this.state; return s.have.includes(id) && !s.off.includes(id) && MODELS[id][1] <= s.ram; }
+  choose(i) { return TASKS[i][1].find((id) => this.usable(id)) || ''; }
+  bench() {
+    if (this.state.stage && this.state.stage < 4) return;
+    const r = {}, next = (f) => setTimeout(() => { if (!this.dead) f(); }, 120);
+    this.setState({ stage: 1, res: null });
+    next(() => {
+      let a = performance.now(), n = 0, x = 1.0001, y = 0.5; while (performance.now() - a < 350) { for (let i = 0; i < 200000; i++) { y = y * x + 0.000001; if (y > 2) y -= 1.5; } n += 400000; } this.sink = y;
+      r.cpu = n / (performance.now() - a) / 1e6; this.setState({ stage: 2 });
+      next(() => {
+        const size = 48 * 1048576, A = new Uint8Array(size).fill(7), B = new Uint8Array(size); B.set(A); a = performance.now(); n = 0; while (performance.now() - a < 350) { B.set(A); n += size; } this.sink += B[9];
+        r.mem = n / (performance.now() - a) / 1e6; this.setState({ stage: 3 });
+        let f = 0, t0 = 0; const fr = (now) => { if (this.dead) return; if (!t0) t0 = now; else f++; if (now - t0 < 900) requestAnimationFrame(fr); else { r.fps = Math.round(f * 1000 / (now - t0)); this.setState({ stage: 4, res: r }); } }; requestAnimationFrame(fr);
+      });
+    });
+  }
+  renderVals() {
+    const s = this.state, set = (x) => () => this.setState(x), won = s.task >= 0 ? this.choose(s.task) : '', r = s.res;
+    const score = r ? Math.round(Math.min(1, r.cpu / 2) * 35 + Math.min(1, r.mem / 20) * 50 + Math.min(1, r.fps / 60) * 15) : 0;
+    const dial = s.stage === 4 ? score / 100 : [0, 0.25, 0.55, 0.85][s.stage] || 0;
+    const swBg = (v) => (v ? '#006B5C' : '#70857F'), side = (v) => (v ? 'flex-end' : 'flex-start');
+    const size = r ? (r.mem >= 12 ? 'قووڵ و کۆدنووس' : r.mem >= 6 ? 'کۆدنووس و بینەر' : 'خێرا و سۆرانی') : '';
+    const seg = (v) => ({ bg: v ? '#FFC94A' : '#2C413C', fg: v ? '#10211D' : '#FFFFFF' });
+    return {
+      tabs: TABS.map(([id, name]) => ({ name, on: s.tab === id, go: set({ tab: id }), bg: s.tab === id ? '#FFC94A' : '#00493F', fg: s.tab === id ? '#10211D' : '#FFFFFF' })),
+      isModels: s.tab === 'models', isApi: s.tab === 'api', isPhone: s.tab === 'phone', isAgents: s.tab === 'agents', isMore: s.tab === 'more',
+      tasks: TASKS.map(([name], i) => ({ name, on: i === s.task, ...seg(i === s.task), run: set({ task: i, t: 0 }) })),
+      why: s.task < 0 ? '' : !won ? 'هیچ مۆدێلێکی گونجاو چالاک نییە. ئەلفا دەپرسێت پێش بەکارهێنانی پرۆڤایدەر.' : TASKS[s.task][2] + '، بۆیە «' + MODELS[won][0] + '» هەڵدەبژێرێت.' + (won !== TASKS[s.task][1][0] ? ' یەکەم هەڵبژاردە ئێستا بەردەست نییە.' : ''),
+      models: s.have.map((id) => { const [name, gb, say] = MODELS[id], on = !s.off.includes(id), fits = gb <= s.ram, w = id === won; return { name, say: say + '، ' + fa(gb) + ' گێگابایت', on, aria: 'چالاککردنی ' + name, state: !on ? 'ناچالاک' : !fits ? 'جێی نابێتەوە' : w ? (s.t < 1 ? 'باردەکرێت' : 'کار دەکات') : 'خەوتوو', load: w ? (s.t * 100).toFixed(0) + '%' : '0%', bg: on && fits ? '#FFFFFF' : '#E1E9E7', fg: on && fits ? '#10211D' : '#47605A', ring: w ? '0 0 0 3px #E0A100' : 'none', swBg: swBg(on), side: side(on), flip: () => this.setState({ off: on ? s.off.concat(id) : s.off.filter((z) => z !== id), t: 0 }) }; }),
+      addModel: () => { if (!s.have.includes('ckb')) this.setState({ have: s.have.concat('ckb') }); }, hasAdded: s.have.includes('ckb'), addText: s.have.includes('ckb') ? 'مۆدێلی سۆرانی زیاد کرا' : 'زیادکردنی مۆدێلێکی GGUF',
+      ram: s.ram, setRam: (e) => this.setState({ ram: Number(e.target.value), t: 0 }), ramText: fa(s.ram) + ' گێگابایت',
+      when: WHEN.map(([name], i) => ({ name, on: i === s.when, bg: i === s.when ? '#10211D' : '#FFE3A0', fg: i === s.when ? '#FFFFFF' : '#10211D', pick: set({ when: i }) })), whenSay: WHEN[s.when][1], apiOp: s.when ? 1 : 0.55,
+      providers: PROV.map(([name, say], i) => { const k = s.order.indexOf(i); return { name, say, num: k >= 0 ? fa(k + 1) : '', numBg: k >= 0 ? '#006B5C' : '#DDE7E4', numFg: '#FFFFFF', act: k >= 0 ? 'لابردن' : 'بەستنەوە', bg: k >= 0 ? '#DDE7E4' : '#006B5C', fg: k >= 0 ? '#10211D' : '#FFFFFF', tap: () => this.setState({ order: k >= 0 ? s.order.filter((z) => z !== i) : s.order.concat(i) }) }; }),
+      cap: s.cap, setCap: (e) => this.setState({ cap: Number(e.target.value) }), capText: s.cap ? fa(s.cap) + ' دۆلار' : 'هیچ خەرجییەک',
+      dial: (276.5 * Math.max(0.001, dial)).toFixed(1) + ' 400', benchBig: s.stage === 4 ? fa(score) : s.stage ? fa(Math.round(dial * 100)) + '٪' : '؟', benchSmall: ['هێشتا نەپێوراوە', 'پرۆسێسەر', 'بیرگە', 'شاشە', 'لە ١٠٠'][s.stage],
+      results: [[r ? fa(r.cpu.toFixed(2)) : '٠', 'ملیار کردار/چرکە'], [r ? fa(r.mem.toFixed(1)) : '٠', 'گێگابایت/چرکە'], [r ? fa(r.fps) : '٠', 'وێنە/چرکە']].map(([v, n]) => ({ v: r ? v : '—', n })),
+      bench: () => this.bench(), benching: s.stage > 0 && s.stage < 4, benchText: s.stage === 4 ? 'دووبارە هەڵسەنگێنە' : s.stage ? 'هەڵدەسەنگێنرێت…' : 'مۆبایلەکەم هەڵسەنگێنە',
+      advice: r ? 'پێشنیاری سەرەتایی: مۆدێلی ' + size + '. خێرایی بیرگە زۆرترین کاریگەری لەسەر مۆدێلی زمان هەیە.' : 'پرۆسێسەر، بیرگە و شاشەی ئەم ئامێرە بەڕاستی دەپێوێت. نزیکەی دوو چرکە دەخایەنێت.',
+      powers: POWER.map(([name], i) => ({ name, on: i === s.power, bg: i === s.power ? '#FFFFFF' : 'transparent', pick: set({ power: i }) })), powerSay: POWER[s.power][1],
+      heat: s.heat, setHeat: (e) => this.setState({ heat: Number(e.target.value) }), heatText: fa(s.heat) + '°',
+      count: fa(s.count), less: set({ count: Math.max(1, s.count - 1) }), more: set({ count: Math.min(5, s.count + 1) }),
+      lanes: Array.from({ length: s.count }, (_, i) => { const u = s.clock, w = 100 / s.count, c = ['#FFC94A', '#6FD3BF', '#FF9A76', '#8FB2FF', '#F2C6FF'][i]; return s.par ? { c, at: '0%', w: (Math.min(1, u * (1.5 - i * 0.12)) * 100).toFixed(1) + '%' } : { c, at: (i * w).toFixed(1) + '%', w: (Math.max(0, Math.min(1, u * s.count * 1.15 - i)) * w).toFixed(1) + '%' }; }),
+      orders: ['بە نۆرە', 'هاوتەریب'].map((name, i) => ({ name, on: i === s.par, ...seg(i === s.par), pick: set({ par: i }) })), orderSay: s.par ? 'زیاتر بیرگە و گەرمی دەوێت. تەنها کاتێک هەموویان هەمان مۆدێل بەکاردێنن.' : 'یەک مۆدێل لە هەر کاتێکدا. بۆ مۆبایل ئەمە پارێزراوترە.',
+      roles: ROLES.map(([name, say], i) => { const ids = ['auto'].concat(s.have), id = s.assign[i]; return { name, say, model: id === 'auto' ? 'خۆکار' : MODELS[id][0], bg: id === 'auto' ? '#CFE9E2' : '#FFC94A', next: () => this.setState({ assign: s.assign.map((v, j) => (j === i ? ids[(ids.indexOf(id) + 1) % ids.length] : v)) }) }; }),
+      toggles: MORE.map(([name, say], i) => ({ name, say, on: s.on[i], bg: swBg(s.on[i]), side: side(s.on[i]), flip: () => this.setState({ on: s.on.map((v, j) => (j === i ? !v : v)) }) })),
+      foot: s.tab === 'phone' ? 'پێوانەکە ڕاستەقینەیە، بەڵام لەناو ئەم پەڕەیەدا، نەک بە مۆدێل' : 'نموونەی دیزاینە، هیچ کلیلێک لێرە داوا ناکرێت'
+    };
+  }
+}
+</script>
+</body>
+</html>
