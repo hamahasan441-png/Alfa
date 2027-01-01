@@ -51,9 +51,11 @@ Increments below are work orders under existing cards, not new cards. They do no
 
 ### Device profile
 
-Plan 3.0 set a 12 GB device ceiling and named a 12 GB phone. D-10 replaces that for the primary profile. Model, Android version, chipset and page size are still unknown: B01 records them. Count physical RAM only, since phones often add storage-backed "extended" RAM to the advertised figure.
+Plan 3.0 set a 12 GB device ceiling and named a 12 GB phone. D-10 replaces that for the primary profile. The owner reports a **RedMagic Pro on Android 17**. That points to the RedMagic 12 Pro (Snapdragon 8 Elite Extreme Gen 6, LPDDR5X, built-in fan), but an updated 11 Pro is possible, so B01 records the exact model, chipset, firmware and page size before anything depends on them. Count physical RAM only, since phones often add storage-backed "extended" RAM to the advertised figure.
 
-16 GB does not mean 16 GB for Alfa. Derive the working limit from available memory and low-memory signals on the phone. Begin with a model file of about 4 to 5 GB, then try larger ones while the two load-run-unload cycles of B05 stay stable. One heavy runtime at a time still applies. After that is proven, a small routing model may stay loaded beside it if measurements allow. More RAM permits larger models, but memory speed and heat still decide tokens per second.
+16 GB does not mean 16 GB for Alfa. Derive the working limit from available memory and low-memory signals on the phone. Begin with a model file of about 4 to 5 GB, then try larger ones while the two load-run-unload cycles of B05 stay stable. One heavy runtime at a time still applies. After that is proven, a small routing model may stay loaded beside it if measurements allow. More RAM permits larger models, but memory speed and heat still decide tokens per second. Measure with the fan on and off, on battery and while charging, and keep the 3.0 target of 2 tokens per second as the floor, not the goal.
+
+If it is a 12 Pro, Android's Linux Terminal has been [reported working on it](https://www.androidauthority.com/snapdragon-android-linux-terminal-3732212/), with a virtual machine of up to 10.6 GB RAM. No vendor promise was found, and an update could remove it. Confirm it on this phone. The 11 Pro's chip was reported as not supporting it. Never run a large virtual machine and a large model together: they share the same 16 GB.
 
 The clickable design for D-1 to D-8 is in [design/](design/README.md). Its numbers are samples. It is a reference for layout and behavior, not evidence that anything works.
 
@@ -221,7 +223,7 @@ Start with Node, Python, JDK with Gradle and the Android SDK, Go and Rust. Then 
 | Route | Runs | Condition |
 |---|---|---|
 | Inside Alfa | HTML, CSS, JavaScript and games in the preview; Python with packaged libraries; SQLite | Engine ships in the APK and passes F04 |
-| Linux virtual machine on the phone | Ordinary arm64 Linux toolchains | Only phones whose maker enables Android's Linux Terminal. Test the actual phone. How Alfa can talk to it is an open question, so begin with a manual hand-off |
+| Linux virtual machine on the phone | Ordinary arm64 Linux toolchains | Only phones whose maker enables Android's Linux Terminal. Likely on the owner's phone, see the device profile. Test it first, by running today's command-line Alfa inside it. How Alfa can talk to it is an open question, so begin with a manual hand-off |
 | The owner's computer or a hosted worker | Everything else, such as large Gradle builds | Optional, needs a connection, H02 consent and limits |
 
 Detect the route before starting and show it. If none fits, export the source with the exact missing step. Never report a build or run that did not happen. APK builds stay under F05: debug only, installed and launched on a test phone.
