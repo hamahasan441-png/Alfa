@@ -285,7 +285,7 @@ Alfa already has over 200 root modules. What it lacks is precise code search, cu
 | 1 | `harbor-framework/terminal-bench` (Apache-2.0) | Real task scores. Alfa already has a Harbor bridge in `tbench.js` | 1 |
 | 2 | `upstash/context7` (MIT), `microsoft/playwright-mcp` (Apache-2.0) | Current library docs, and a real browser to test pages. Both are already in the v217 MCP core | 2 |
 | 3 | `ast-grep/ast-grep` (MIT) | Search and edit code by structure. Local and needs no key. First new addition | after 2 |
-| 4 | `oraios/serena` (read its licensing overview first) | Symbol-level navigation in large projects. Compare with Alfa's own LSP tools before adding | after 3 |
+| 4 | `oraios/serena` (GPL-3.0-or-later; its SolidLSP part is MIT). Run it as a separate program, never bundle it | Symbol-level navigation in large projects. Compare with Alfa's own LSP tools before adding | after 3 |
 | 5 | `gepa-ai/gepa` (MIT) | Improves prompts against measured tasks. Useless without a live score, so never earlier | 5 |
 | 6 | `gitleaks/gitleaks` (MIT), `google/osv-scanner` (Apache-2.0), `semgrep/semgrep` (LGPL-2.1) | Leaked keys, vulnerable dependencies and insecure code. Alfa recognises Semgrep runs already | 6 |
 
