@@ -276,6 +276,30 @@ Checked on 2027-01-01 for licence file and latest commit only. None has been bui
 
 `Vali-98/ChatterUI` is AGPL-3.0. Do not copy its code unless the owner accepts that licence for Alfa.
 
+### For the command line: sharper tools, not more modules
+
+Alfa already has over 200 root modules. What it lacks is precise code search, current library documentation and real measurement. Connect these as separate tools or MCP servers. Do not copy their code into Alfa.
+
+| Order | Repository | What it adds | With increment |
+|---|---|---|---|
+| 1 | `harbor-framework/terminal-bench` (Apache-2.0) | Real task scores. Alfa already has a Harbor bridge in `tbench.js` | 1 |
+| 2 | `upstash/context7` (MIT), `microsoft/playwright-mcp` (Apache-2.0) | Current library docs, and a real browser to test pages. Both are already in the v217 MCP core | 2 |
+| 3 | `ast-grep/ast-grep` (MIT) | Search and edit code by structure. Local and needs no key. First new addition | after 2 |
+| 4 | `oraios/serena` (read its licensing overview first) | Symbol-level navigation in large projects. Compare with Alfa's own LSP tools before adding | after 3 |
+| 5 | `gepa-ai/gepa` (MIT) | Improves prompts against measured tasks. Useless without a live score, so never earlier | 5 |
+| 6 | `gitleaks/gitleaks` (MIT), `google/osv-scanner` (Apache-2.0), `semgrep/semgrep` (LGPL-2.1) | Leaked keys, vulnerable dependencies and insecure code. Alfa recognises Semgrep runs already | 6 |
+
+Study only, for design ideas: `openai/codex`, `sst/opencode`, `SWE-agent/mini-swe-agent`.
+
+Rules for every row:
+
+- Add one at a time. Measure the same tasks before and after, with equal model and budget. Remove it if results do not improve or tokens rise without benefit.
+- Load its tool descriptions only when needed, or increment 2's savings disappear.
+- Optional always: a missing tool leaves Alfa working and says so.
+- Pin the version and verify the download. Context7 sends queries to a server, so it is off in offline mode.
+
+Repository presence, licence file and latest commit were checked on 2027-01-01. None was tested with Alfa in this session.
+
 ## Fixed limits
 
 - Alfa never merges, publishes, signs, deletes user data, spends beyond a limit or sends files off the device on its own.
