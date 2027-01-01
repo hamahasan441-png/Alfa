@@ -1013,8 +1013,11 @@ export async function* streamChatResilient(opts, { attempts = 3, backoffMs = 150
 }
 
 async function* streamOpenAI(opts, base) {
-  const { apiKey, model, messages, temperature, maxTokens, signal, connectMs = 8000, firstByteMs = 120000 } = opts
-  const body = { model, messages, stream: true }
+  const { apiKey, model, messages, tools, system, temperature, maxTokens, signal, connectMs = 8000, firstByteMs = 120000 } = opts
+  // The tools go on the wire (ported from v199): this path dropped them, so a
+  // chat on any OpenAI-style provider said "31 tools on" and offered none.
+  const body = { model, messages: system ? [{ role: "system", content: system }, ...(messages ?? [])] : messages, stream: true }
+  if (tools?.length) body.tools = tools
   if (temperature !== undefined) body.temperature = temperature
   if (maxTokens) body.max_tokens = maxTokens
   await applyThinking(body, opts, base, "openai")

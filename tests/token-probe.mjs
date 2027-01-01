@@ -51,7 +51,8 @@ export function writeProject(dir) {
 
 /**
  * Serve scripted replies and keep every request body.
- * `steps` are tool calls, strings (a final answer), or a function of the request.
+ * `steps` are tool calls, strings (a final answer), or a function of the request
+ * (which may take its time).
  */
 export async function scriptedModel(steps) {
   const requests = []
@@ -59,13 +60,13 @@ export async function scriptedModel(steps) {
   const srv = http.createServer((q, r) => {
     let body = ""
     q.on("data", (c) => { body += c })
-    q.on("end", () => {
+    q.on("end", async () => {
       if (!body) { r.writeHead(200, { "content-type": "application/json" }); return r.end('{"data":[{"id":"stub"}]}') }
       let j
       try { j = JSON.parse(body) } catch { r.writeHead(400); return r.end("{}") }
       requests.push(j)
       const hasTools = (j.tools || []).length > 0
-      const script = typeof steps === "function" ? steps(j, requests.length) : steps
+      const script = typeof steps === "function" ? await steps(j, requests.length) : steps
       const st = Array.isArray(script) ? (hasTools ? script[k++] ?? null : null) : script
       const isCall = st && typeof st === "object"
       const text = typeof st === "string" && st !== "DONE" ? st : "Done. The work is complete."

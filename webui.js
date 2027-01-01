@@ -81,7 +81,7 @@ header{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:
 #title:hover{border-color:var(--line)}
 .hbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:13.5px;white-space:nowrap}
 .hbtn:hover{border-color:var(--temper)}
-.hbtn .n{background:var(--temper);color:var(--temper-ink);border-radius:9px;padding:0 6px;font-size:11.5px;font-weight:600}
+.n{background:var(--temper);color:var(--temper-ink);border-radius:9px;padding:0 6px;font-size:11.5px;font-weight:600}
 .model{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .icon{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ibtn{border:0;background:none;border-radius:8px;padding:6px;display:inline-flex;color:var(--muted)}
@@ -132,6 +132,16 @@ header{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:
 .thinking{margin:0 0 10px;font:13px/1.5 var(--sans);color:var(--muted)}
 .thinking summary{cursor:pointer}
 .thinking pre{white-space:pre-wrap;font:12.5px/1.5 var(--mono);max-height:220px;overflow:auto;margin:6px 0 0}
+
+/* what runs, waits and has finished */
+.work{list-style:none;margin:0 0 14px;padding:0}
+.work li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.work .dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none;background:var(--faint)}
+.work .running .dot{background:var(--temper);box-shadow:0 0 0 4px var(--temper-soft)}
+.work .waiting .dot{background:var(--straw)}.work .failed .dot{background:var(--err)}.work .finished .dot{background:var(--ok)}
+.work .what{flex:1;min-width:0;overflow-wrap:anywhere}
+.work .sub{color:var(--muted);font-size:12.5px}
+.work code{font:12px var(--mono);background:var(--sunk);padding:1px 6px;border-radius:5px}
 
 /* the temper rail: agent activity */
 .rail{position:relative;margin:0 0 14px;padding:2px 0 2px 16px;font:13px/1.45 var(--sans)}
@@ -192,8 +202,8 @@ header{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:
 .hint{max-width:820px;margin:6px auto 0;color:var(--faint);font-size:12px;text-align:center}
 
 /* drawer + dialog */
-#drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(100%);transition:transform .2s ease;z-index:20;display:flex;flex-direction:column}
-#drawer.open{transform:none}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(100%);transition:transform .2s ease;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
 .dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .dh h2{font-size:15px;margin:0;flex:1}
 .db{overflow:auto;padding:12px 14px;flex:1}
@@ -253,6 +263,7 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-files" viewBox="0 0 24 24"><path d="M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
   <symbol id="i-anvil" viewBox="0 0 24 24"><path d="M3 7h13a5 5 0 0 0 5-2v4a4 4 0 0 1-4 3h-1v2l3 3v2H5v-2l3-3v-2H7a4 4 0 0 1-4-4z"/></symbol>
@@ -264,6 +275,7 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
   <input class="search" id="search" type="search" placeholder="Search chats" aria-label="Search chats">
   <nav id="convs"></nav>
   <div class="sidefoot">
+    <button id="openWork"><svg class="icon"><use href="#i-list"/></svg>Running and waiting<span class="n" id="workN" hidden>0</span></button>
     <button id="openSettings"><svg class="icon"><use href="#i-gear"/></svg>Settings</button>
     <a id="workspaceLink" href="#" target="_blank" rel="noopener"><svg class="icon"><use href="#i-grid"/></svg>Workspace and queue</a>
   </div>
@@ -299,11 +311,16 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
     </form>
     <div class="hint">Enter sends · Shift+Enter adds a line · Esc stops · files up to 50 MB</div>
   </div>
-  <aside id="drawer" aria-label="Changes">
+  <aside id="drawer" class="drawer" aria-label="Changes">
     <div class="dh"><h2>Changes in this project</h2>
       <a class="btn" id="dlPatch" href="#">.patch</a><a class="btn" id="dlZip" href="#">.zip</a>
       <button class="ibtn" id="closeDrawer" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
     <div class="db" id="drawerBody"></div>
+  </aside>
+  <aside id="workDrawer" class="drawer" aria-label="Running and waiting">
+    <div class="dh"><h2>Running and waiting</h2>
+      <button class="ibtn" id="closeWork" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="db" id="workBody"></div>
   </aside>
 </main>
 
@@ -581,7 +598,7 @@ function send(text, atts){
         return pump();
       })
       .catch(function(e){ if(e.name!=="AbortError") reply.error=e.message; else reply.error=reply.error||"stopped" })
-      .then(function(){ reply.live=false; S.busy=false; S.controller=null; updateSend(); renderThread(); loadList(); if((reply.files||[]).length) refreshChanges() });
+      .then(function(){ reply.live=false; S.busy=false; S.controller=null; updateSend(); renderThread(); loadList(); loadWork().catch(function(){}); if((reply.files||[]).length) refreshChanges() });
   };
   if(!S.current){ newChat().then(go) } else go();
 }
@@ -616,6 +633,7 @@ document.addEventListener("click",function(e){ if(menuEl&&!menuEl.contains(e.tar
 function diffHtml(d){ return String(d||"").split("\n").map(function(l){ var c=/^(\+\+\+|---|diff )/.test(l)?"f":/^@@/.test(l)?"h":/^\+/.test(l)?"a":/^-/.test(l)?"d":""; return '<div class="'+c+'">'+(esc(l)||" ")+"</div>" }).join("") }
 function refreshChanges(){ return api("/api/changes").then(function(d){ var n=(d.files||[]).length; $("changesN").hidden=!n; $("changesN").textContent=n; S.changes=d; return d }).catch(function(){ return null }) }
 function openDrawer(){
+  $("closeWork").onclick();
   refreshChanges().then(function(d){
     var b=$("drawerBody"); b.innerHTML="";
     if(!d||!d.git){ b.appendChild(h("p",{text:"This folder is not a git repository, so Alfa cannot list what changed."})); $("dlPatch").hidden=$("dlZip").hidden=true }
@@ -635,6 +653,35 @@ $("changesBtn").onclick=openDrawer;
 $("closeDrawer").onclick=function(){ $("drawer").classList.remove("open") };
 $("dlPatch").href=q("/api/changes.patch"); $("dlZip").href=q("/api/changes.zip");
 $("dlPatch").setAttribute("download",""); $("dlZip").setAttribute("download","");
+
+// ---- what runs, waits and has finished (worklist.js) -----------------------------
+var WORK_TITLES={running:"Running",waiting:"Waiting",done:"Finished"}, workTimer=null;
+var KINDS={"sub-agent":"Sub-agent",goal:"Goal",queue:"Queue",task:"Task",run:"Run",question:"Question for you"};
+var STATES={running:"running",waiting:"waiting",stopped:"stopped",failed:"failed",finished:"finished"};
+function loadWork(){ return api("/api/work").then(function(r){ var items=r.items||[], n=items.filter(function(w){ return w.state==="running"||w.state==="waiting" }).length; $("workN").hidden=!n; $("workN").textContent=n; return items }) }
+function renderWork(){
+  return loadWork().then(function(items){
+    var b=$("workBody"); b.innerHTML="";
+    if(!items.length){ b.appendChild(h("p",{text:"Nothing is running or waiting here, and nothing has run yet."})); return }
+    ["running","waiting","done"].forEach(function(g){
+      var of=items.filter(function(w){ return g==="done"?w.state!=="running"&&w.state!=="waiting":w.state===g }); if(!of.length) return;
+      b.appendChild(h("div",{class:"group",text:WORK_TITLES[g]})); var ul=h("ul",{class:"work"});
+      of.forEach(function(w){
+        var li=h("li",{class:w.state}); li.appendChild(h("span",{class:"dot"}));
+        var t=h("div",{class:"what"}); t.appendChild(h("div",{dir:"auto",text:w.title||w.id}));
+        t.appendChild(h("div",{class:"sub",text:[KINDS[w.kind]||w.kind,STATES[w.state],ago(w.endedAt||w.startedAt)].filter(Boolean).join(" · ")}));
+        if(w.note) t.appendChild(h("div",{class:"sub",dir:"auto",text:w.note}));
+        if(w.next&&w.next.charAt(0)!=="/") t.appendChild(h("code",{dir:"ltr",text:w.next}));
+        li.appendChild(t);
+        if(w.kind==="sub-agent"&&w.state==="running"){ var s=h("button",{class:"btn",type:"button",text:"Stop"}); s.onclick=function(){ s.disabled=true; api("/api/work/stop",{body:{id:w.id}}).then(renderWork).catch(function(e){ toast(e.message,true); renderWork() }) }; li.appendChild(s) }
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+    });
+  }).catch(function(e){ toast(e.message,true) });
+}
+$("openWork").onclick=function(){ document.body.classList.remove("side-open"); $("drawer").classList.remove("open"); $("workDrawer").classList.add("open"); renderWork(); clearInterval(workTimer); workTimer=setInterval(function(){ if(!document.hidden) renderWork() },3000) };
+$("closeWork").onclick=function(){ $("workDrawer").classList.remove("open"); clearInterval(workTimer) };
 
 // ---- settings -------------------------------------------------------------
 function showModel(){ var a=S.settings&&S.settings.active; $("modelBtn").textContent=a&&a.provider?a.provider+" / "+a.model:"Choose a model" }
@@ -700,7 +747,7 @@ Promise.all([api("/state").catch(function(){ return {} }), loadSettings().catch(
   S.cwd=(r[0]&&r[0].cwd)||""; $("proj").textContent=S.cwd.split(/[\/]/).filter(Boolean).pop()||S.cwd; $("proj").title=S.cwd;
   var last=store.get("last",null);
   if(last && S.list.some(function(c){ return c.id===last })) openConv(last); else renderThread();
-  refreshChanges();
+  refreshChanges(); loadWork().catch(function(){});
   if(S.settings && !S.settings.providers.some(function(x){ return x.usable })) openSettings("keys");
 });
 })();

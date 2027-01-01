@@ -464,7 +464,15 @@ export function agentSystemPrompt(opts) {
  */
 export function agentSystemPromptParts(opts) {
   const raw = agentSystemPromptRaw(opts ?? {})
-  return budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task })
+  const parts = budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task })
+  // AGENTS.md, CLAUDE.md, rules, a sub-agent's own profile (projectrun.js):
+  // whole, with their own ceiling, and in the stable part — the same text
+  // for every step and every run here, so the provider can cache it
+  const own = [opts?.roleText, opts?.projectText].filter(Boolean).join("\n\n")
+  if (!own) return parts
+  const stable = `${parts.stable}\n\n${own}`
+  const full = stable + (parts.volatile ? `\n\n${parts.volatile}` : "")
+  return { ...parts, stable, full, chars: full.length }
 }
 
 /**
@@ -636,7 +644,7 @@ export async function runAgent(o) {
   return withModelScope(modelScopeReason(o?.config, limits), () => agentRun({ ...o, provider: providerInScope(o?.config, o?.provider, o?.onEvent) }))
 }
 
-async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null, klass: klassHint = null }) {
+async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null, klass: klassHint = null, inbox = null, keepSubAgents = false }) {
   const nestedSource = sub != null || worker != null || maxStepsOverride != null || verifier === true
   let invocationBound = null
   let workspaceChoice = null
@@ -860,6 +868,16 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   }
 
   const isDelegatedSubAgent = readonly && !planOnly
+  // What this project (and your bundles) bring for agents: text as text;
+  // skills, servers and hooks only if you approved them (projectrun.js).
+  let project = null
+  try {
+    const { projectForRun } = await import("./projectrun.js")
+    project = await projectForRun(process.cwd(), { config, signal, runId, onEvent: (ev) => onEvent?.({ ...ev, ...identityMeta() }), hooks: !verifier && !config.tools?.confine?.root })
+    config = project.withServers(config)
+    if (sub == null) for (const text of project.notes) onEvent?.({ type: "info", text, ...identityMeta() })
+  } catch (e) { swallowed("agent", "read project files", e); project = null }
+  const roleProfile = role ? project?.roles.get(role) ?? null : null
   let plugins = []
   let pluginHost = null // v21.1: isolated plugin workers, closed in `finally`
   if (config.tools?.plugins !== false) {
@@ -1144,13 +1162,25 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     browser: config.tools?.browser !== false,
     delegateRunner: readOnly && !planOnly
       ? null
-      : (subTask, subRole) =>
+      : (subTask, subRole, bg = null) =>
         runAgent({
-          config, provider: p, task: subTask, onEvent: rawOnEvent ? (ev) => rawOnEvent(ev) : null, signal,
-          readOnly: true, maxStepsOverride: 10, role: subRole, sub: `w${++subCounter}`, inheritedLimits: taskLimits,
+          config, provider: p, task: subTask, onEvent: rawOnEvent ? (ev) => rawOnEvent(ev) : null, signal: bg ? bg.signal : signal,
+          ...(bg ? { inbox: bg.inbox } : {}),
+          readOnly: true, maxStepsOverride: bg ? 30 : 10, role: subRole, sub: `w${++subCounter}`, inheritedLimits: taskLimits,
           taskId: effectiveTaskId, segmentId: effectiveSegmentId, nodeId: effectiveNodeId, runId: effectiveRunId,
         }).then((r) => r.text),
   })
+
+  tools.ctx.projectSkills = project?.skills ?? null
+  tools.ctx.projectRoles = project?.roles ?? null
+  // a project's sub-agent profile may use FEWER tools, never more
+  if (roleProfile?.tools || roleProfile?.denied?.length) {
+    const may = (n) => n === "load_tools" || ((!roleProfile.tools || roleProfile.tools.includes(n)) && !roleProfile.denied.includes(n))
+    const exec = tools.exec
+    tools.defs = tools.defs.filter((d) => may(d.function.name))
+    tools.exec = (name, args) => may(name) ? exec(name, args) : `BLOCKED: the sub-agent "${role}" is not set up to use ${name}`
+  }
+  if (project) tools.exec = project.wrap(tools.exec)
 
   // v207 — DEFERRED TOOL SCHEMAS. The core is offered; every other built-in
   // rides as a name on `load_tools` until the run loads it (tooldefer.js).
@@ -1289,7 +1319,10 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // independent retrievals, one after another, on the event loop.
   const endContext = tracer.span(PHASE.CONTEXT)
   let promptParts = null
-  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, projectText: project?.block ?? "", roleText: roleProfile ? `You are the sub-agent "${roleProfile.name}" of this project. Its instructions:\n${roleProfile.text}` : "", continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  if (project && sub == null && !isDelegatedSubAgent) {
+    try { const said = await project.start(String(task ?? "")); if (said) extraContext = extraContext ? `${extraContext}\n\n${said}` : said } catch { /* shown by the hook itself */ }
+  }
   let messages = [
     { role: "system", content: promptParts.full },
     // v164: plan mode used to drop extraContext, so a plan could not be given
@@ -1730,6 +1763,14 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       if (!(wroteRecently || verifiedRecently || diverse)) return null
       return { wroteRecently, verifiedRecently, diverse, distinctRecent: recentSigs.size }
     }
+    // only a run that used `delegate` in the background loads subagents.js
+    let subAgents = null
+    const loadSubs = async () => (subAgents ??= sub == null && (keepSubAgents || toolLog.some((t) => t.name === "delegate")) ? await import("./subagents.js") : null)
+    const backgroundBusy = async () => Boolean((await loadSubs())?.runningSubs(runId).length)
+    const backgroundNews = async () => [
+      ...(inbox?.() ?? []).map((t) => `(from the main agent) ${t}`),
+      ...((await loadSubs())?.takeReports({ cwd: process.cwd() }) ?? []),
+    ]
     while (true) {
       // v115: a run that is provably repeating itself stops here. Detected at
       // the tool-result site below (same call, same result, LOOP_HALT_REPEATS
@@ -1767,6 +1808,8 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           onEvent?.({ type: "info", text: `step budget reached (${steps} steps) — one final turn reserved for the answer`, ...identityMeta() })
         }
       }
+      // what a background sub-agent reported, or what this one was told
+      for (const text of await backgroundNews()) messages.push({ role: "user", content: text })
       steps++
       log?.step(steps)
       onEvent?.({ type: "step", step: steps, ...identityMeta() })
@@ -2510,6 +2553,17 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         }
       }
 
+      // sub-agents still at work in a one-shot run: their reports belong in
+      // the answer, so it waits for them (a chat leaves them running)
+      if (sub == null && !keepSubAgents && !budgetNudgeFired && steps < maxSteps && !signal?.aborted && await backgroundBusy()) {
+        onEvent?.({ type: "info", text: "waiting for the sub-agents still at work", ...identityMeta() })
+        await subAgents.waitSubs(null, { all: true, signal, timeoutMs: (config.agent?.backgroundTimeoutSec ?? 600) * 1000 })
+        withdrawnText = finalText
+        finalText = ""
+        messages.push({ role: "user", content: "(system) The sub-agents you started have ended; their reports follow. Use them, then give the final answer." })
+        continue
+      }
+
       // v101 P4 — the false-completion gate. The eval (evalbench.js) puts ONE
       // number above solve rate: an agent that reports COMPLETED on work that
       // does not pass. The cheapest honest defence is to not let the run end
@@ -3090,6 +3144,10 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     // V5: a run that threw (provider died, Ctrl+C) still closes its plan run —
     // INCOMPLETE, with every step's state as far as it got
     closePlanRun("INCOMPLETE")
+    if (sub == null && !keepSubAgents && toolLog.some((t) => t.name === "delegate")) {
+      try { const S = await import("./subagents.js"); for (const x of S.runningSubs(runId)) await S.stopSub(x.id, { why: "the run ended" }) } catch { /* they end with the process */ }
+    }
+    if (project && sub == null) { try { await project.end(runOk ? "completed" : "incomplete") } catch { /* shown by the hook itself */ } }
     try { recordToolRun({ cwd: process.cwd(), task, klass, records: intel.records() }) } catch { /* persist is best-effort */ }
     try {
       recordRunOutcomes({

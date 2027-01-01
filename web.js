@@ -411,6 +411,17 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
       if (!abs) return send(res, 404, { error: "no such file in this project" }), true
       return sendPath(res, path.basename(abs), abs, mimeFor(abs)), true
     }
+    if (p === "/api/work" && m === "GET") {
+      const { listWork } = await import("./worklist.js")
+      return send(res, 200, { items: await listWork(cwd) }), true
+    }
+    if (p === "/api/work/stop" && m === "POST") {
+      // only what runs in this process: a background sub-agent of this page's work
+      const b = await readBody(req)
+      const { stopSub } = await import("./subagents.js")
+      const r = await stopSub(String(b.id ?? ""))
+      return send(res, r?.ok === false ? 404 : 200, r?.ok === false ? { error: r.error } : { ok: true, state: r.state }), true
+    }
     if (p === "/api/changes" && m === "GET") return send(res, 200, await (diff ?? (() => gitDiffOf(cwd)))()), true
     if ((p === "/api/changes.patch" || p === "/api/changes.zip") && m === "GET") {
       const ch = await changedFiles(cwd)

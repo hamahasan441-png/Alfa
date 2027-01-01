@@ -564,8 +564,8 @@ export const TOOL_DEFS = [
     type: "function",
     function: {
       name: "delegate",
-      description: "Spawn a read-only sub-agent to work a subtask and report a summary (it can read/glob/grep/list/fetch but NOT write). Use for investigation that would flood the main context. role tunes its focus: researcher | reviewer | tester | security | coder.",
-      parameters: { type: "object", properties: { task: { type: "string" }, role: { type: "string", enum: ["researcher", "reviewer", "tester", "security", "coder"], description: "sub-agent focus (default researcher)" } }, required: ["task"] },
+      description: "Spawn a read-only sub-agent to work a subtask and report a summary (it can read/glob/grep/list/fetch but NOT write). Use for investigation that would flood the main context. role tunes its focus: researcher | reviewer | tester | security | coder, or a sub-agent this project defines. background:true returns at once with an id; the report comes to you when it is done.",
+      parameters: { type: "object", properties: { task: { type: "string" }, role: { type: "string", description: "sub-agent focus (default researcher)" }, background: { type: "boolean", description: "do not wait for the answer" }, action: { type: "string", enum: ["start", "list", "wait", "message", "stop"], description: "for background sub-agents (default start)" }, id: { type: "string", description: "which one (wait, message, stop)" }, message: { type: "string", description: "what to tell it (message)" }, timeout_sec: { type: "number", description: "wait: how long at most (default 300)" } }, required: [] },
     },
   },
   {
@@ -1954,7 +1954,10 @@ export function validSkillName(name) {
   return n
 }
 
-function load_skill(ctx, args) {
+async function load_skill(ctx, args) {
+  // a skill this project or a bundle brings, already approved (projectrun.js)
+  const mine = ctx.projectSkills?.get(String(args.name ?? "").trim())
+  if (mine) { const { projectSkillText } = await import("./projectrun.js"); return projectSkillText(mine) }
   // validate the NAME first — never touch the filesystem with a hostile name
   const name = validSkillName(args.name)
   if (!name) return `ERROR: invalid skill name "${String(args.name ?? "")}" — use the plain skill directory name (no paths)`
@@ -2661,9 +2664,14 @@ async function delegate(ctx, args) {
   // its delegates are read-only and capped at depth 2)
   if (ctx.subAgent) return "ERROR: delegate is not available inside a sub-agent (depth limit)"
   const task = String(args.task ?? "").trim().slice(0, 2000)
-  if (!task) return "ERROR: no task provided"
+  const steering = args.action !== undefined && args.action !== "start"
+  if (!task && !steering) return "ERROR: no task provided"
   if (typeof ctx.delegateRunner !== "function") return "ERROR: delegation not wired in this mode"
-  const role = ROLE_DIRECTIVES[args.role] ? args.role : "researcher"
+  const role = ROLE_DIRECTIVES[args.role] || ctx.projectRoles?.has(args.role) ? args.role : "researcher"
+  if (args.background === true || steering || (args.background === undefined && ctx.projectRoles?.get(role)?.background)) {
+    const { backgroundDelegate } = await import("./subagents.js")
+    return cap(await backgroundDelegate(ctx, args, { role, task }), ctx.maxToolOutput)
+  }
   // concurrency cap: never more than ctx._delegateMax sub-agents in flight
   if (ctx._delegateActive >= ctx._delegateMax) {
     return `ERROR: delegate limit reached (${ctx._delegateMax} sub-agents already running) — wait for them to finish or reduce parallel delegation.`
@@ -3385,7 +3393,7 @@ export async function execTool(ctx, name, args) {
     case "edit_file": result = edit_file(ctx, args); break
     case "list_dir": result = list_dir(ctx, args); break
     case "grep_files": result = grep_files(ctx, args); break
-    case "load_skill": result = load_skill(ctx, args); break
+    case "load_skill": result = await load_skill(ctx, args); break
     case "fetch_url": result = await fetch_url(ctx, args); break
     case "glob_files": result = glob_files(ctx, args); break
     case "web_search": result = await web_search(ctx, args); break

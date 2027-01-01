@@ -3469,6 +3469,9 @@ async function main() {
     // forge's own agent in a throwaway worktree, and keeps the change only as
     // a commit on a alfa/improve-… branch when the gate passes on the CHANGED
     // code. Never merged, pushed or applied to this checkout.
+    case "project": case "add": case "bundles": case "remove": case "work": case "changes":
+      await (await import("./projectcmds.js")).runProjectCommand(cmd, { flags, positional, config, json: JSON_OUT, emitJson, say: { ok, info, err }, color: { bold, dim, green, yellow, red, cyan } })
+      return
     case "goal": {
       // work until a proof passes, inside limits (goal.js). The proof decides,
       // never the agent's word; your files change once, when it is reached.
@@ -3890,6 +3893,10 @@ ${bold("usage")}
   ${cyan("alfa bench")}                  ALFA-SUITE — capability + discipline + programme + speed + autonomy ${dim("(--lane <name>, --discipline prompt|loop|harness|context|graph, --json)")}
   ${cyan("alfa bench --cases")}          ALFA-BENCH — the frozen decision-quality cases only ${dim("(--list, --json)")}
   ${cyan("alfa selfaudit [dir]")}        capability that exists but nothing calls ${dim("(--limit N, --json)  the analysis that produced v100–v104, mechanized")}
+  ${cyan("alfa project")}                 what this project has for agents (AGENTS.md, CLAUDE.md, .cursor/, .claude/) ${dim("(allow [name] | deny <name> for its skills, servers and hooks)")}
+  ${cyan("alfa add <link|zip|folder>")}   look at a skill, plugin, MCP server or rules, then install on your yes ${dim("(--here copies rules into this project; alfa bundles | alfa remove <name>)")}
+  ${cyan("alfa work")}                    everything running, waiting and finished here ${dim("(--all --json)")}
+  ${cyan("alfa changes [file]")}          what the last run changed, block by block ${dim("(changes drop <file> [1,3] | changes keep [file] [2])")}
   ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget \"2h, 500k tokens, $3, battery 20%\" · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}
   ${cyan("alfa improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to Alfa's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as a alfa/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
   ${cyan("alfa redteam [dir] --scope <f>")} AUTHORIZED, read-only weakness scan of your OWN code/config ${dim("(--init-scope writes a template; --limit N, --json)  local files only — no network, no exploits; needs a signed scope file")}

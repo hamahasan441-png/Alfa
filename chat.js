@@ -90,7 +90,10 @@ export const COMMANDS = [
   ["chat", "", "Normal Chat mode"],
   ["plan", "[task|go]", "plan from this conversation (read-only), ask what only you decide, then start it"],
   ["tasks", "", "recent agent runs — interrupted ones are flagged"],
-  ["agents", "[n]", "sub-agents of the current/last run (/agent NN for one)"],
+  ["agents", "[n|b1]", "sub-agents: of the last run, and those in the background (stop b1, tell b1 …)"],
+  ["project", "", "files this project has for agents: what is used, what waits for your yes"],
+  ["work", "", "everything running, waiting and finished here"],
+  ["changes", "[file]", "what the last run changed, block by block — keep or drop each one"],
   ["dag", "", "dependency graph of the latest task (∞ CORE)"],
   ["crew", "", "crew roles + measured per-role model performance (∞ CORE)"],
   ["comm", "", "agent-to-agent communication log (∞ CORE)"],
@@ -156,7 +159,9 @@ ${bold("modes")}
 ${bold("task & recovery")}
   /status               session + context + safety snapshot
   /tasks                recent agent runs — interrupted ones are flagged
-  /agents [n]           sub-agents of the current/last run (/agent NN for one)
+  /agents [n|b1]        sub-agents: of the last run, and in the background (stop b1, tell b1 …)
+  /work                 everything running, waiting and finished here
+  /changes [file]       what the last run changed, block by block — /changes drop <file> 2
   /dag                  dependency graph of the latest task (∞ CORE)
   /crew                 crew roles + measured per-role model performance
   /comm                 agent-to-agent communication log (∞ CORE)
@@ -172,6 +177,7 @@ ${bold("task & recovery")}
   /undo --run [RUN-x]   roll back a whole agent run (newest, or the given run id)
   /retry                regenerate the last answer (also after Ctrl-C interrupts one)
 ${bold("context")}
+  /project              files this project has for agents (AGENTS.md, rules, skills …)
   /memory               what Alfa remembers (global + this project)
   /compact              force context compaction (older turns → summary)
   /usage                session token totals + est. cost
@@ -304,7 +310,7 @@ export function isShellLine(t) {
   return chatWordScore(tokens) < 2
 }
 
-export function chatSystemPrompt(config, { toolsEnabled = false, deep = false, query = "", continuity = "" } = {}) {
+export function chatSystemPrompt(config, { toolsEnabled = false, deep = false, query = "", continuity = "", project = "" } = {}) {
   const lines = [
     "You are Alfa — a sharp, concise AI assistant in the user's terminal.",
     `Date: ${new Date().toISOString().slice(0, 10)}   OS: ${process.platform}   Node: ${process.version}`,
@@ -348,6 +354,7 @@ export function chatSystemPrompt(config, { toolsEnabled = false, deep = false, q
     const mem = relevantMemory(query, { cwd: process.cwd() })
     if (mem) lines.push("", mem)
   }
+  if (project) lines.push("", project)
   if (config.chat?.system) lines.push("", "USER INSTRUCTIONS: " + config.chat.system)
   const skillsDir = resolveSkillsDir(config.skills?.dir)
   if (config.skills?.enabled !== false) {
@@ -683,7 +690,9 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   // v21.2: plugins + MCP for the interactive loop (same path as runAgent).
   // pluginStartedAt is task-scoped so /agent segments cannot import() a plugin
   // the model just wrote. Isolation tests call loadToolPlugins directly.
-  const chatExternals = await loadChatPlugins(config, { cwd: process.cwd(), startedAt: pluginStartedAt, unrestricted })
+  // a project's approved MCP servers join this chat's (never saved to config)
+  const withProject = await import("./projectrun.js").then((m) => m.projectForRun(process.cwd(), { config, hooks: false })).then((pr) => pr.withServers(config)).catch(() => config)
+  const chatExternals = await loadChatPlugins(withProject, { cwd: process.cwd(), startedAt: pluginStartedAt, unrestricted })
   const plugins = chatExternals.plugins
   for (const e of chatExternals.errors) warn(`tool plugin skipped: ${e}`)
   let toolsRef = null
@@ -728,12 +737,45 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
     vision: config.tools?.vision !== false,
     visionProvider: { protocol: p.protocol, model: p.model, baseUrl: p.baseUrl },
     browser: config.tools?.browser !== false,
-    delegateRunner: (subTask, subRole) =>
+    delegateRunner: (subTask, subRole, bg = null) =>
       import("./agent.js").then(({ runAgent }) =>
-        runAgent({ config, provider: p, task: subTask, readOnly: true, maxStepsOverride: 10, role: subRole, pluginStartedAt }).then((r) => r.text)
+        runAgent({ config, provider: p, task: subTask, readOnly: true, maxStepsOverride: bg ? 30 : 10, role: subRole, pluginStartedAt, ...(bg ? { signal: bg.signal, inbox: bg.inbox } : {}) }).then((r) => r.text)
       ),
   })
   toolsRef = tools
+  // the project's own files for agents, and your bundles (projectrun.js):
+  // read again each turn, so an edit or a new approval counts at once
+  const plainExec = tools.exec
+  const { deferDefs, handleLoadTools, LOAD_TOOLS, CORE_TOOLS } = await import("./tooldefer.js")
+  async function chatProject() {
+    const { projectForRun } = await import("./projectrun.js")
+    const pr = await projectForRun(process.cwd(), { config, onEvent: (ev) => out(dim(`  · ${ev.text}`)) }).catch(() => null)
+    if (!pr) return { block: "", commands: new Map() }
+    tools.ctx.projectSkills = pr.skills
+    tools.ctx.projectRoles = pr.roles
+    projectExec = pr.wrap(plainExec)
+    return pr
+  }
+  let projectExec = plainExec
+  // as in a run: the everyday tools go with each message, the rest by name on
+  // load_tools until they are needed (tooldefer.js)
+  const loadedTools = new Set()
+  const offerTools = () => config.agent?.deferTools === false ? { offered: tools.defs, deferred: [] } : deferDefs(tools.defs, { loaded: loadedTools, builtins: BUILTIN_TOOL_NAMES, task: lastUserTask })
+  const execChat = async (name, args) => {
+    if (name === LOAD_TOOLS) { const { offered, deferred } = offerTools(); return handleLoadTools(args, { deferredNames: deferred.map((d) => d.function.name), loaded: loadedTools, offeredNames: offered.map((d) => d.function.name) }) }
+    if (BUILTIN_TOOL_NAMES.has(name) && !CORE_TOOLS.has(name)) loadedTools.add(name)
+    if (name === "delegate" && (args?.background === true || args?.action)) await startSubs()
+    return projectExec(name, args)
+  }
+  /** What sub-agents in the background have finished, for the next turn. */
+  const subReports = async () => (subAgentsRef ? subAgentsRef.takeReports({ cwd: process.cwd() }) : [])
+  let subAgentsRef = null
+  const startSubs = async () => {
+    if (subAgentsRef) return subAgentsRef
+    subAgentsRef = await import("./subagents.js")
+    subAgentsRef.onSubChange((x) => { if (x.state !== "running") out(dim(`  ● sub-agent ${x.id} (${x.role}) ${x.state} — its report goes with your next message  ·  /agents ${x.id}`)) })
+    return subAgentsRef
+  }
 
   // v20.5: chat tool calls go through the same capability registry, router,
   // policy gate, failure classification and verification as the agent loop —
@@ -744,7 +786,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   // keeps the layer from emitting a second copy of them.
   let chatUIEvent = null // set once the terminal UI exists (declared below)
   const chatIntel = createToolIntel({
-    exec: tools.exec,
+    exec: execChat,
     ctx: { cwd: process.cwd(), root: process.cwd(), readOnly: false, allowSudo: yoloNow.allowSudo || unrestricted, allowInterpreterEval: yoloNow.allowInterpreterEval || unrestricted, assumeYes, unrestricted, yolo: yoloNow.yolo },
     config,
     onEvent: (ev) => chatUIEvent?.(ev),
@@ -1148,7 +1190,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
     let cutOff = false
     let dropped = false // V5: the stream ended without the provider saying it was finished
     for await (const ev of streamChatResilient(
-      { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, signal, onBudget: (b) => console.log(yellow(`  ↻ ${budgetText(b)}`)), onPace: (pc) => console.log(dim(`  · ${paceText(pc)}`)), connectMs: config.retry?.connectMs, firstByteMs: config.retry?.firstByteMs },
+      { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(offerTools().offered) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, signal, onBudget: (b) => console.log(yellow(`  ↻ ${budgetText(b)}`)), onPace: (pc) => console.log(dim(`  · ${paceText(pc)}`)), connectMs: config.retry?.connectMs, firstByteMs: config.retry?.firstByteMs },
       { attempts: config.retry?.attempts ?? 3, backoffMs: config.retry?.backoffMs ?? 1500, onRetry: (r) => console.log(yellow(`  ↻ ${retryText({ ...r, left: r.attempts - r.attempt })}`)) }
     )) {
       if (ev.type === "text") {
@@ -1181,7 +1223,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
 
   /** One non-streaming round with tools. */
   async function plainRound(wire, level) {
-    const msg = await chatOnce({ protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, connectMs: config.retry?.connectMs, requestTimeoutMs: thinking.requestTimeFor(level, config.retry?.requestTimeoutMs) })
+    const msg = await chatOnce({ protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(offerTools().offered) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, connectMs: config.retry?.connectMs, requestTimeoutMs: thinking.requestTimeFor(level, config.retry?.requestTimeoutMs) })
     if (msg.reasoning && config.chat?.showReasoning !== false) {
       if (ui) md.feed(msg.reasoning.slice(0, 800))
       else console.log(dim("·thinking· " + msg.reasoning.slice(0, 800)))
@@ -1356,7 +1398,9 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         workState: Boolean(resumeFile),
       })
     } catch { continuityText = resumeFile ? (rehydrationLines ?? []).join("\n") : "" }
-    const systemPrompt = chatSystemPrompt(config, { toolsEnabled: chatToolsEnabled(), deep: eff.deep, query: String(userText).slice(0, 400), continuity: continuityText })
+    const project = await chatProject()
+    for (const text of await subReports()) messages.push({ role: "user", content: text })
+    const systemPrompt = chatSystemPrompt(config, { project: project.block, toolsEnabled: chatToolsEnabled(), deep: eff.deep, query: String(userText).slice(0, 400), continuity: continuityText })
     abort = new AbortController()
     const signal = abort.signal
     let full = ""
@@ -1996,7 +2040,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
           out()
         }
       } else {
-        res = await runAgent({ config, provider: p, task, extraContext, continueFrom, plan: plan?.slug ? { slug: plan.slug, cwd: process.cwd() } : null, onEvent: ui ? ui.view.onEvent : agentEventPrinter(), planOnly, deep: eff.deep, signal: abort.signal, pluginStartedAt })
+        res = await runAgent({ config, provider: p, task, extraContext, continueFrom, plan: plan?.slug ? { slug: plan.slug, cwd: process.cwd() } : null, onEvent: ui ? ui.view.onEvent : agentEventPrinter(), planOnly, deep: eff.deep, signal: abort.signal, keepSubAgents: Boolean(await startSubs()), pluginStartedAt })
         stopped = res?.continuation ? { ...res.continuation, reason: res.reason ? `it ended ${res.status} (${res.reason})` : `it ended ${res.status}` } : null
         if (ui) {
           lastAgentState = store.state
@@ -2209,6 +2253,22 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         break
       }
       case "agents": {
+        // background sub-agents: /agents b1 · /agents stop b1 · /agents tell b1 <text>
+        const subsNow = subAgentsRef?.listSubs() ?? []
+        const sm = /^(?:(stop|tell)\s+)?(b\d+)(?:\s+([\s\S]+))?$/.exec(arg)
+        if (sm) {
+          const S = await startSubs()
+          const x = S.getSub(sm[2])
+          if (!x) { err(`no sub-agent ${sm[2]}`); break }
+          if (sm[1] === "stop") { const r = await S.stopSub(x.id, { why: "stopped by you" }); if (r.ok) ok(`${x.id} ${r.state}`); else err(r.error) }
+          else if (sm[1] === "tell") { const r = S.messageSub(x.id, sm[3]); if (r.ok) ok(`sent to ${x.id}`); else err(r.error) }
+          else outLines([bold(`${x.id}  ${x.role}  ${x.state}`), `  ${x.task}`, ...(x.report ? ["", ...x.report.split("\n").slice(0, 60).map((l) => "  " + l)] : [])])
+          break
+        }
+        if (subsNow.length && !arg) {
+          outLines([bold("IN THE BACKGROUND"), ...subsNow.map((x) => `  ${x.id}  ${x.state.padEnd(8)} ${x.role.padEnd(11)} ${x.task.replace(/\s+/g, " ").slice(0, 70)}`), dim("  /agents b1 shows a report • /agents tell b1 <text> • /agents stop b1")])
+          if (!(store.state.task ? store.state : lastAgentState)?.workers?.length) break
+        }
         const st = store.state.task ? store.state : lastAgentState
         const workers = st?.workers ?? []
         if (!workers.length) { info("no sub-agents in the current/last run — the agent delegates with the `delegate` tool when a task splits"); break }
@@ -2221,6 +2281,41 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
           break
         }
         outLines(renderWorkers(workers, termWidth(), o ?? (await import("./render.js")).renderOptions({})))
+        break
+      }
+      case "work": {
+        const { listWork, formatWork } = await import("./worklist.js")
+        outLines(formatWork(await listWork(process.cwd()), { width: termWidth(), color: { bold, dim, green, yellow, red, cyan } }))
+        break
+      }
+      case "changes": {
+        const C = await import("./changes.js")
+        const [sub = "", file = "", which = ""] = arg.split(/\s+/)
+        if (sub === "drop" && !file) { err("use: /changes drop <file> [1,3-4]"); break }
+        if (sub === "drop" || sub === "keep") {
+          const r = sub === "drop" ? C.dropBlocks(process.cwd(), file, which) : C.keepBlocks(process.cwd(), file, which)
+          if (!r.ok) err(r.error)
+          else ok(sub === "drop" ? `${r.file}: ${r.removedFile ? "the new file was taken away" : `${r.dropped.length} block(s) put back`} — /undo brings them back` : `${r.blocks} block(s) kept`)
+          break
+        }
+        outLines(C.formatChanges(C.runChanges(process.cwd()), { only: sub || null, color: { bold, dim, green, red } }))
+        out(dim("  /changes drop <file> [1,3] puts blocks back • /changes keep [file] [2]"))
+        break
+      }
+      case "project": {
+        const R = await import("./projectrun.js")
+        const F = await import("./projectfiles.js")
+        const pf = R.readProject(process.cwd())
+        const [sub = "", ...nm] = arg.split(/\s+/)
+        const name = nm.join(" ")
+        if (sub === "allow") {
+          const list = R.approvable(pf).filter((a) => (!name || a.name === name) && R.stateOf(a, R.readApprovals(process.cwd())) !== "on")
+          if (!list.length) { info("nothing here waits for a yes"); break }
+          for (const a of list) { out(`${bold(`${a.kind} ${a.name}`)}  ${dim(a.file)}\n  ${a.shows}`); if (await confirmPrompt(`turn on this ${a.kind}?`)) { R.approve(process.cwd(), a, { approved: true }); ok(a.kind === "MCP server" ? "on — from the next start of the chat, and in agent runs now" : "on") } else info("left off") }
+          break
+        }
+        if (sub === "deny") { const gone = R.revoke(process.cwd(), name); if (gone.length) ok(`off: ${gone.join(", ")}`); else err(`nothing named "${name}" was on`); break }
+        outLines(R.formatProject(pf, R.readApprovals(process.cwd()), { nested: F.nestedFolders(pf.root), color: { bold, dim, green, yellow } }))
         break
       }
       // ── v91 ∞ CORE views (§63-69) ────────────────────────────────────────
@@ -3219,6 +3314,17 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         break
       }
       default: {
+        // a command or skill this project (or a bundle) brings: its text, sent as your message
+        const pr = await chatProject()
+        const own = pr.commands.get(cmd) ?? pr.files?.skills.find((x) => x.name === cmd && x.byUser)
+        if (own) {
+          const F = await import("./projectfiles.js")
+          const text = own.text ?? F.frontmatter(fs.readFileSync(own.path, "utf8")).body
+          const filled = F.fillCommand({ ...own, text }, arg, { dir: own.dir ?? "" })
+          info(`/${cmd} — from ${own.file}${filled.notRun.length ? ` (${filled.notRun.length} command(s) in it were not run by themselves)` : ""}`)
+          if (mode === "agent") await runAgentTask(filled.text, { label: t }); else await turn(filled.text)
+          break
+        }
         const sug = suggestCommand(cmd)
         err(`unknown /${cmd} — ${sug.length ? `did you mean ${sug.map((x) => "/" + x).join(", ")}? • ` : ""}/help`)
       }
