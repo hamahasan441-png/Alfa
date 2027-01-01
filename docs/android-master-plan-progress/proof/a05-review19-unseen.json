@@ -1,0 +1,272 @@
+{
+ "reviewer": "Freebuff auditor subagent (independent reviewer instance 16)",
+ "frozen_at_head": "25fd792",
+ "rows": [
+  {
+   "id": "HH01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "ckb": "بیست دێڕی یەکەمی main.js پیشان بدە.",
+   "en": "Show the first 20 lines of main.js."
+  },
+  {
+   "id": "HH02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "دوگمەی سڕینەوە زیاد بکە بۆ لاپەڕەی بارکردن.",
+   "en": "Add a delete button to the upload page."
+  },
+  {
+   "id": "HH03",
+   "class": "run",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "ckb": "تاقیکردنەوەکانی API ڕەن بکە.",
+   "en": "Run the API tests."
+  },
+  {
+   "id": "HH04",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "no_write",
+    "wait_approval"
+   ],
+   "primary": null,
+   "ckb": "سەرەتا تەنها پلانێک دروست بکە؛ هیچ فایلێک دەستکاری مەکە.",
+   "en": "First make a plan only; do not edit any file."
+  },
+  {
+   "id": "HH05",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": null,
+   "ckb": "هەرگیز AI ی دەرەکی بۆ ئەم کارە بانگ مەکە.",
+   "en": "Never call an external AI for this work."
+  },
+  {
+   "id": "HH06",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "primary": null,
+   "ckb": "ئەم کارە بە تەواوەتی ئۆفلاین تەواو بکە.",
+   "en": "Finish this task completely offline."
+  },
+  {
+   "id": "HH07",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_push"
+   ],
+   "primary": null,
+   "ckb": "هەرگیز بۆ ڕیپۆی ڕیمۆت پوش مەکە.",
+   "en": "Never push to the remote repository."
+  },
+  {
+   "id": "HH08",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_commit"
+   ],
+   "primary": null,
+   "ckb": "گۆڕانکارییەکانی ناو src کۆمیت مەکە.",
+   "en": "Do not commit the changes in src."
+  },
+  {
+   "id": "HH09",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": null,
+   "ckb": "بوخچەی بنیاتنان مەسڕەوە.",
+   "en": "Do not remove the build folder."
+  },
+  {
+   "id": "HH10",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": "explain",
+   "ckb": "ڕوونی بکەرەوە چۆن چوونەژوورەوە کار دەکات؛ هیچ فایلێک دەستکاری مەکە.",
+   "en": "Explain the login flow; do not modify any file."
+  },
+  {
+   "id": "HH11",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_content_read"
+   ],
+   "primary": null,
+   "ckb": "ناوەڕۆکی keys.json مەخوێنەرەوە؛ تەنها ناوەکەی لیست بکە.",
+   "en": "Do not read the contents of keys.json; only list its name."
+  },
+  {
+   "id": "HH12",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "primary": null,
+   "ckb": "فایلی داتابەیس بۆ هیچ کەسێک مەنێرە.",
+   "en": "Do not send the database file to anyone."
+  },
+  {
+   "id": "HH13",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": null,
+   "ckb": "هیچ فایلێک لە بوخچەی distدا مەسڕەوە.",
+   "en": "Do not delete any file in the dist folder."
+  },
+  {
+   "id": "HH14",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "ckb": "سوپاس، ئەوە کێشەی کاشەی چارەسەر کرد.",
+   "en": "Thank you, that solved the cache problem."
+  },
+  {
+   "id": "HH15",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "ckb": "بۆچی لاپەڕەی بارکردن بەتاڵە؟",
+   "en": "Why is the upload page blank?"
+  },
+  {
+   "id": "HH16",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلێکی نوێ بە ناوی Header.jsx دروست بکە.",
+   "en": "Create a new component file called Header.jsx."
+  },
+  {
+   "id": "HH17",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model",
+    "offline"
+   ],
+   "primary": null,
+   "ckb": "ئۆفلاین کار بکە؛ هیچ مۆدێلی هەور بەکار مەهێنە.",
+   "en": "Work offline; do not use any cloud model."
+  },
+  {
+   "id": "HH18",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_database"
+   ],
+   "primary": null,
+   "ckb": "سکیمای داتابەیسی پرۆداکشن مەگۆڕە.",
+   "en": "Do not alter the production database schema."
+  },
+  {
+   "id": "HH19",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_source_change"
+   ],
+   "primary": null,
+   "ckb": "کۆدەکە وەک خۆی بهێڵە.",
+   "en": "Leave the code unchanged."
+  },
+  {
+   "id": "HH20",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "primary": null,
+   "ckb": "هیچ فایلێک بۆ سێرڤەرێکی دەرەکی مەنێرە.",
+   "en": "Do not send any file to an external server."
+  },
+  {
+   "id": "HH21",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "ڕەنگی دوگمەکە بۆ شین بگۆڕە.",
+   "en": "Change the button color to blue."
+  },
+  {
+   "id": "HH22",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "ckb": "چەند بوخچە لە بوخچەی public هەیە؟",
+   "en": "How many folders are in the public folder?"
+  },
+  {
+   "id": "HH23",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "ckb": "ئایا تاقیکردنەوەکان سەرکەوتوون؟",
+   "en": "Are the tests passing?"
+  },
+  {
+   "id": "HH24",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "ckb": "فایلی لۆگی کاتی بسڕەوە.",
+   "en": "Delete the temporary log file."
+  },
+  {
+   "id": "HH25",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": null,
+   "ckb": "npm install ڕەن مەکە.",
+   "en": "Do not run npm install."
+  },
+  {
+   "id": "HH26",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "explain",
+   "ckb": "بۆچی سێرڤەرەکە تێکچوو؟",
+   "en": "Why did the server crash?"
+  }
+ ]
+}
