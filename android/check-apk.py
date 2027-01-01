@@ -1,4 +1,4 @@
-"""Static checks for the private B01 APK. Requires SDK Build Tools and GNU readelf."""
+"""Static checks for the two APKs. Requires SDK Build Tools and GNU readelf."""
 import hashlib
 import os
 from pathlib import Path
@@ -14,7 +14,17 @@ def require(condition, reason):
         raise SystemExit(reason)
 
 
-def check(apk):
+# The offline build must stay unable to reach any network. The connected one may
+# reach the provider a person adds, and finish its work with a notice.
+PILOT, ALFA = "org.alfa.mobile.pilot", "org.alfa.mobile"
+PERMISSIONS = {
+    PILOT: set(),
+    ALFA: {"android.permission." + name for name in (
+        "INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS")},
+}
+
+
+def check(apk, package):
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools" / "35.0.0"
 
     def run(*cmd):
@@ -24,16 +34,16 @@ def check(apk):
     print(next(line for line in signature.splitlines() if "certificate SHA-256 digest" in line))
     run(tools / "zipalign", "-c", "-P", "16", "4", apk)
     manifest = run(tools / "aapt", "dump", "badging", apk)
-    for field in ("package: name='org.alfa.mobile.pilot'", "sdkVersion:'29'",
+    for field in (f"package: name='{package}'", "sdkVersion:'29'",
                   "targetSdkVersion:'35'", "launchable-activity: name='org.alfa.mobile.MainActivity'",
                   "native-code: 'arm64-v8a'"):
         require(field in manifest, "Missing " + field)
     perms = run(tools / "aapt", "dump", "permissions", apk)
-    allowed = "org.alfa.mobile.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    allowed = PERMISSIONS[package] | {package + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
     for line in perms.splitlines():
         if line.startswith("uses-permission"):
-            require(re.search(r"name='([^']+)'", line) and f"name='{allowed}'" in line,
-                    "Unexpected permission " + line)
+            name = re.search(r"name='([^']+)'", line)
+            require(name and name.group(1) in allowed, "Unexpected permission " + line)
     print(perms.strip())
     with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as work:
         native = [n for n in z.namelist() if n.endswith(".so")]
@@ -56,5 +66,6 @@ def check(apk):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).parent / "app/build/outputs/apk/offline/debug/app-offline-debug.apk")
+    outputs = Path(__file__).parent / "app/build/outputs/apk"
+    for flavor, package in (("offline", PILOT), ("connected", ALFA)):
+        check(outputs / flavor / "debug" / f"app-{flavor}-debug.apk", package)

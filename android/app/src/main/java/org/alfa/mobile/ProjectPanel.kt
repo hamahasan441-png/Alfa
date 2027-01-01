@@ -64,6 +64,7 @@ internal fun ProjectPanel(
     onStatus: (String) -> Unit,
     onRefresh: (Workspace) -> Unit
 ) {
+    val l = lang
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var running by remember { mutableStateOf(false) }
@@ -77,7 +78,7 @@ internal fun ProjectPanel(
         if (running) return
         running = true
         onBusy(true)
-        val uncertain = "هەناردەکردنی ZIP پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە."
+        val uncertain = l.of("هەناردەکردنی ZIP پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە.", "The ZIP export was not confirmed. Check the file's location before you repeat it.")
         onStatus(if (writing) uncertain else "")
         scope.launch {
             try {
@@ -89,10 +90,10 @@ internal fun ProjectPanel(
             } catch (e: Exception) {
                 onStatus(when {
                     e is DocumentError && e.problem == Problem.TYPE ->
-                        "ZIP تەنها بۆ TXT، MD، JSON، CSV، KT، PY و JS ـە. هەموو پاشگرەکان بپشکنە."
-                    e is DocumentError -> e.problem.message()
+                        l.of("ZIP تەنها فایلی دەقی و کۆد لەخۆ دەگرێت. هەموو پاشگرەکان بپشکنە.", "A ZIP may hold only text and code files. Check every file type.")
+                    e is DocumentError -> e.problem.message(l)
                     writing -> uncertain
-                    else -> "کارەکە سەرکەوتوو نەبوو. ناو، جۆر، قەبارە و ڕێڕەوی فایلەکان بپشکنە."
+                    else -> l.of("کارەکە سەرکەوتوو نەبوو. ناو، جۆر، قەبارە و ڕێڕەوی فایلەکان بپشکنە.", "That did not work. Check the names, types, sizes and paths of the files.")
                 })
                 withContext(Dispatchers.IO) { runCatching { store.state() }.getOrNull() }?.let(onRefresh)
             } finally {
@@ -108,20 +109,20 @@ internal fun ProjectPanel(
             run("") {
                 ProjectReview(store.state().active, resolver.importProject(uri))
             }
-        } else onStatus("هیچ پرۆژەیەک هاوردە نەکرا.")
+        } else onStatus(l.of("هیچ پرۆژەیەک هاوردە نەکرا.", "No project was imported."))
     }
     val exporter = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
         val uri = result.data?.data
         val token = approval
         approval = null
         if (result.resultCode == Activity.RESULT_OK && uri != null && token != null) {
-            run("فایلی ZIP هەناردە کرا و ناوەڕۆکەکەی پشتڕاست کرایەوە.", writing = true) {
+            run(l.of("فایلی ZIP هەناردە کرا و ناوەڕۆکەکەی پشتڕاست کرایەوە.", "The ZIP was exported and its content confirmed."), writing = true) {
                 val snapshot = store.snapshot(store.state().active, token)
                 ensureActive()
                 resolver.writeProject(uri, snapshot.bytes)
                 null
             }
-        } else onStatus("هیچ پرۆژەیەک هەناردە نەکرا.")
+        } else onStatus(l.of("هیچ پرۆژەیەک هەناردە نەکرا.", "No project was exported."))
     }
     if (!visible || workspace == null) return
     val active = workspace.active
@@ -129,47 +130,47 @@ internal fun ProjectPanel(
     val canAdd = ready && workspace.projects.size <= MAX_PROJECTS
     Box {
         OutlinedButton(enabled = ready, onClick = { menu = true }) {
-            Text("پرۆژە • ${active.name} ▾")
+            Text(l.of("پرۆژە • ${active.title(l)} ▾", "Project • ${active.title(l)} ▾"))
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             workspace.projects.forEach { project ->
-                DropdownMenuItem(text = { Text(project.name) }, onClick = {
+                DropdownMenuItem(text = { Text(project.title(l)) }, onClick = {
                     menu = false
                     run("") { store.select(active, project); null }
                 })
             }
             HorizontalDivider()
-            DropdownMenuItem(enabled = canAdd, text = { Text("پرۆژەی نوێ") }, onClick = {
+            DropdownMenuItem(enabled = canAdd, text = { Text(l.of("پرۆژەی نوێ", "New project")) }, onClick = {
                 menu = false
                 review = ProjectReview(active, emptyList())
             })
             if (active != DEFAULT_PROJECT) {
-                DropdownMenuItem(text = { Text("سڕینەوەی پرۆژە") }, onClick = {
+                DropdownMenuItem(text = { Text(l.of("سڕینەوەی پرۆژە", "Delete project")) }, onClick = {
                     menu = false
                     removing = workspace
                 })
             }
         }
     }
-    Text("ZIP • تا ١ MiB و ٣٢ فایلی دەقی • تا ١٢ پرۆژە")
+    Text(l.of("ZIP • تا ١ MiB و ٦٤ فایلی دەقی • تا ١٢ پرۆژە", "ZIP • up to 1 MiB and 64 text files • up to 12 projects"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(enabled = canAdd, onClick = {
             onStatus("")
             try { importer.launch(projectIntent(false)) }
-            catch (_: Exception) { onStatus("هەڵبژێری فایل نەکرایەوە.") }
-        }) { Text("هاوردەی ZIP") }
+            catch (_: Exception) { onStatus(l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.")) }
+        }) { Text(l.of("هاوردەی ZIP", "Import ZIP")) }
         TextButton(enabled = ready && workspace.files.entries.isNotEmpty(), onClick = {
             run("") {
                 val snapshot = store.snapshot(active)
                 ProjectReview(active, snapshot.files, snapshot.approval)
             }
-        }) { Text("هەناردەی ZIP") }
+        }) { Text(l.of("هەناردەی ZIP", "Export ZIP")) }
     }
     review?.let { item ->
         ProjectDialog(item, workspace.projects, onDismiss = { review = null }) { name ->
             review = null
             if (item.approval == null) {
-                run("پرۆژەکە هەڵگیرا.") {
+                run(l.of("پرۆژەکە هەڵگیرا.", "The project was saved.")) {
                     store.create(item.origin, name, item.files) { ensureActive() }
                     null
                 }
@@ -178,7 +179,7 @@ internal fun ProjectPanel(
                 try { exporter.launch(projectIntent(true)) }
                 catch (_: Exception) {
                     approval = null
-                    onStatus("هەڵبژێری فایل نەکرایەوە.")
+                    onStatus(l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open."))
                 }
             }
         }
@@ -186,13 +187,13 @@ internal fun ProjectPanel(
     removing?.let { target ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("پرۆژەکە بسڕێتەوە؟") },
-            text = { Text("${target.active.name} • ${target.files.entries.size} فایل\nهەموو کۆپییەکانی ئەم پرۆژەیە دەسڕێنەوە. ڕەشنووس و فایلە هەناردەکراوەکان دەمێننەوە.") },
+            title = { Text(l.of("پرۆژەکە بسڕێتەوە؟", "Delete the project?")) },
+            text = { Text(l.of("${target.active.name} • ${target.files.entries.size} فایل\nهەموو کۆپییەکانی ئەم پرۆژەیە دەسڕێنەوە. ڕەشنووس و فایلە هەناردەکراوەکان دەمێننەوە.", "${target.active.name} • ${target.files.entries.size} files\nEvery file of this project will be deleted. The draft and exported files stay.")) },
             confirmButton = { TextButton(onClick = {
                 removing = null
-                run("پرۆژەکە سڕایەوە.") { store.remove(target); null }
-            }) { Text("بسڕەوە") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("پاشگەزبوونەوە") } }
+                run(l.of("پرۆژەکە سڕایەوە.", "The project was deleted.")) { store.remove(target); null }
+            }) { Text(l.of("بسڕەوە", "Delete")) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(l.of("پاشگەزبوونەوە", "Cancel")) } }
         )
     }
 }
@@ -204,6 +205,7 @@ private fun ProjectDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val l = lang
     val exporting = item.approval != null
     var name by remember { mutableStateOf("") }
     var inspected by remember { mutableStateOf<ProjectFile?>(null) }
@@ -211,25 +213,25 @@ private fun ProjectDialog(
     val valid = !duplicate && name.toByteArray().size <= 80 && runCatching { checkSegment(name) }.isSuccess
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (exporting) "هەناردەی پرۆژە" else "پرۆژەی نوێ") },
+        title = { Text(if (exporting) l.of("هەناردەی پرۆژە", "Export project") else l.of("پرۆژەی نوێ", "New project")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (exporting) {
-                    Text(item.origin.name)
-                    Text("تەنها ئەم کۆپییانە هەناردە دەکرێن. ڕەشنووسی ئێستا لەخۆ ناگرێت.")
+                    Text(item.origin.title(l))
+                    Text(l.of("تەنها ئەم کۆپییانە هەناردە دەکرێن. ڕەشنووسی ئێستا لەخۆ ناگرێت.", "Only these files are exported, not the current draft."))
                 } else {
                     OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
-                        singleLine = true, label = { Text("ناوی پرۆژە") }, isError = name.isNotEmpty() && !valid)
-                    Text(if (duplicate) "ئەم ناوە پێشتر بەکارهاتووە." else "ناوێکی تایبەت بنووسە، تا ٨٠ بایت.")
+                        singleLine = true, label = { Text(l.of("ناوی پرۆژە", "Project name")) }, isError = name.isNotEmpty() && !valid)
+                    Text(if (duplicate) l.of("ئەم ناوە پێشتر بەکارهاتووە.", "This name is already used.") else l.of("ناوێکی تایبەت بنووسە، تا ٨٠ بایت.", "Choose a name of its own, up to 80 bytes."))
                 }
                 if (!exporting && item.files.isNotEmpty()) {
-                    Text("تەنها فایلەکان و ڕێڕەوەکانیان هەڵدەگیرێن. فۆڵدەری بەتاڵ هەڵناگیرێت.")
+                    Text(l.of("تەنها فایلەکان و ڕێڕەوەکانیان هەڵدەگیرێن. فۆڵدەری بەتاڵ هەڵناگیرێت.", "Only files and their paths are kept, not empty folders."))
                 }
                 if (item.files.isNotEmpty()) {
-                    Text("${item.files.size} فایل • بۆ بینینی دەق لە ناوی فایلەکە بدە.")
+                    Text(l.of("${item.files.size} فایل • بۆ بینینی دەق لە ناوی فایلەکە بدە.", "${item.files.size} files • tap a name to see its text."))
                     item.files.forEach { file ->
                         TextButton(onClick = { inspected = if (inspected == file) null else file }) {
-                            Text("${file.path} • ${file.text.toByteArray().size} بایت")
+                            Text(l.of("${file.path} • ${file.text.toByteArray().size} بایت", "${file.path} • ${file.text.toByteArray().size} bytes"))
                         }
                         if (inspected == file) Text(file.text, style = LocalTextStyle.current.said)
                     }
@@ -237,8 +239,8 @@ private fun ProjectDialog(
             }
         },
         confirmButton = { TextButton(enabled = exporting || valid, onClick = { onConfirm(name) }) {
-            Text(if (exporting) "هەڵبژاردنی شوێن" else "هەڵگرتنی پرۆژە")
+            Text(if (exporting) l.of("هەڵبژاردنی شوێن", "Choose location") else l.of("هەڵگرتنی پرۆژە", "Save project"))
         } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("پاشگەزبوونەوە") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(l.of("پاشگەزبوونەوە", "Cancel")) } }
     )
 }

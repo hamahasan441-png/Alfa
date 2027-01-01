@@ -38,6 +38,7 @@ internal fun Notebook(onBack: () -> Unit) {
 
 @Composable
 private fun Draft(initial: String, onBack: () -> Unit, write: suspend (String) -> Boolean) {
+    val l = lang
     var saved by remember { mutableStateOf(initial) }
     var text by rememberSaveable { mutableStateOf(initial) }
     var tooLong by rememberSaveable { mutableStateOf(false) }
@@ -56,19 +57,19 @@ private fun Draft(initial: String, onBack: () -> Unit, write: suspend (String) -
         pending = null
     }
     Column(Modifier.fillMaxSize()) {
-        TopBar("فایل و ڕەشنووس", onBack)
+        TopBar(l.of("فایل و ڕەشنووس", "Files and draft"), onBack)
         Column(
             Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 16.dp).widthIn(max = WIDE).align(Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("ئەم بەشە ڕاستەقینەیە: دەق و فایلەکان تەنها لەسەر ئەم ئامێرە هەڵدەگیرێن.", color = palette.muted)
+            Text(l.of("ئەم بەشە ڕاستەقینەیە: دەق و فایلەکان تەنها لەسەر ئەم ئامێرە هەڵدەگیرێن.", "The draft and the files are kept only on this phone."), color = palette.muted)
             Documents(text, pending != null) { text = it; tooLong = false; error = false }
-            Text("ڕەشنووس", style = MaterialTheme.typography.titleLarge)
+            Text(l.of("ڕەشنووس", "Draft"), style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = text,
                 onValueChange = {
-                    tooLong = it.length > LIMIT
+                    tooLong = it.length > DRAFT_LIMIT
                     if (!tooLong) {
                         text = it
                         error = false
@@ -77,36 +78,36 @@ private fun Draft(initial: String, onBack: () -> Unit, write: suspend (String) -
                 isError = tooLong,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = pending == null,
-                placeholder = { Text("ئامانج، فایلەکان و سنوورەکانی کار بنووسە…") },
+                placeholder = { Text(l.of("ئامانج، فایلەکان و سنوورەکانی کار بنووسە…", "Write the goal, the files and the limits of the work…")) },
                 shape = RoundedCornerShape(18.dp),
                 textStyle = LocalTextStyle.current.said,
                 minLines = 6, maxLines = 12,
-                supportingText = { Text(if (tooLong) "دەقەکە زۆر درێژە. سنوورەکە ${fa(LIMIT)} ـە." else fa("${text.length} / $LIMIT")) }
+                supportingText = { Text(if (tooLong) l.of("دەقەکە زۆر درێژە. سنوورەکە ${l.num(DRAFT_LIMIT)} ـە.", "The text is too long. The limit is $DRAFT_LIMIT.") else l.num("${text.length} / $DRAFT_LIMIT")) }
             )
             Button(
                 onClick = { pending = text },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(16.dp),
                 enabled = pending == null && canSave(text, saved)
-            ) { Text("هەڵگرتنی ڕەشنووس") }
+            ) { Text(l.of("هەڵگرتنی ڕەشنووس", "Save draft")) }
             Text(when {
-                pending != null -> "چاوەڕێ بکە…"
-                error -> "هەڵگرتن سەرکەوتوو نەبوو. دووبارە هەوڵ بدەوە."
-                text != saved -> "گۆڕانکارییەکان هەڵنەگیراون."
-                saved.isNotEmpty() -> "لەسەر ئەم ئامێرە هەڵگیرا."
-                else -> "هیچ ڕەشنووسێک هەڵنەگیراوە."
+                pending != null -> l.of("چاوەڕێ بکە…", "Please wait…")
+                error -> l.of("هەڵگرتن سەرکەوتوو نەبوو. دووبارە هەوڵ بدەوە.", "Saving failed. Try again.")
+                text != saved -> l.of("گۆڕانکارییەکان هەڵنەگیراون.", "Changes are not saved.")
+                saved.isNotEmpty() -> l.of("لەسەر ئەم ئامێرە هەڵگیرا.", "Saved on this phone.")
+                else -> l.of("هیچ ڕەشنووسێک هەڵنەگیراوە.", "No draft is saved.")
             }, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             TextButton(
                 enabled = pending == null && (text.isNotEmpty() || saved.isNotEmpty()),
                 onClick = { confirm = true }
-            ) { Text("سڕینەوەی ڕەشنووس") }
+            ) { Text(l.of("سڕینەوەی ڕەشنووس", "Delete draft")) }
         }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("ڕەشنووسەکە بسڕێتەوە؟") },
-        text = { Text("دەقە هەڵگیراوەکە و گۆڕانکارییەکان دەسڕێنەوە.") },
-        confirmButton = { TextButton(onClick = { confirm = false; pending = "" }) { Text("بسڕەوە") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("پاشگەزبوونەوە") } }
+        title = { Text(l.of("ڕەشنووسەکە بسڕێتەوە؟", "Delete the draft?")) },
+        text = { Text(l.of("دەقە هەڵگیراوەکە و گۆڕانکارییەکان دەسڕێنەوە.", "The saved text and your changes will be deleted.")) },
+        confirmButton = { TextButton(onClick = { confirm = false; pending = "" }) { Text(l.of("بسڕەوە", "Delete")) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(l.of("پاشگەزبوونەوە", "Cancel")) } }
     )
 }

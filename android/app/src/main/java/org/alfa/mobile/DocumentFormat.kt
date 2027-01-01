@@ -13,21 +13,34 @@ internal enum class DocumentFormat(val extension: String, val mime: String) {
     CSV("csv", "text/csv"),
     Kotlin("kt", "text/x-kotlin"),
     Python("py", "text/x-python"),
-    JavaScript("js", "text/javascript");
+    JavaScript("js", "text/javascript"),
+    HTML("html", "text/html"),
+    CSS("css", "text/css"),
+    TypeScript("ts", "text/x-typescript"),
+    Java("java", "text/x-java"),
+    XML("xml", "text/xml"),
+    YAML("yaml", "text/x-yaml"),
+    SQL("sql", "text/x-sql");
 
     companion object {
         private val aliases = mapOf(
             "application/javascript" to JavaScript, "text/json" to JSON,
             "application/x-python" to Python, "application/x-kotlin" to Kotlin,
-            "text/x-markdown" to Markdown, "application/csv" to CSV
+            "text/x-markdown" to Markdown, "application/csv" to CSV,
+            "application/xml" to XML, "application/yaml" to YAML, "application/sql" to SQL,
+            "video/mp2t" to TypeScript // what phones call .ts
         )
         private const val BINARY = "application/octet-stream"
         val inputTypes = (listOf("text/*", JSON.mime, BINARY) +
-            aliases.keys.filter { it.startsWith("application/") }).toTypedArray()
+            aliases.keys.filter { !it.startsWith("text/") }).toTypedArray()
 
         fun fromName(name: String?): DocumentFormat? {
             val suffix = name?.substringAfterLast('.', "")?.lowercase()
-            if (suffix == "markdown") return Markdown
+            when (suffix) {
+                "markdown" -> return Markdown
+                "htm" -> return HTML
+                "yml" -> return YAML
+            }
             return entries.find { it.extension == suffix }
         }
 

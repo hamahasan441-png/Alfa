@@ -6,7 +6,9 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.UUID
 
-internal data class Project(val id: String, val name: String)
+internal data class Project(val id: String, val name: String) {
+    fun title(l: Lang) = if (id == "default") l.of(name, "Main files") else name
+}
 internal val DEFAULT_PROJECT = Project("default", "فایلە سەرەکییەکان")
 internal const val MAX_PROJECTS = 12
 
@@ -18,6 +20,9 @@ internal data class ProjectExport(val files: List<ProjectFile>, val bytes: ByteA
 internal class ProjectStore(private val root: File) {
     private val projects = File(root, "projects")
     private val selected = File(projects, "selected")
+
+    /** A project by its ID, or the original files when it no longer exists. */
+    fun find(id: String): Project = state().projects.find { it.id == id } ?: DEFAULT_PROJECT
 
     fun library(project: Project): Library {
         if (project == DEFAULT_PROJECT) return Library(File(root, "library"))

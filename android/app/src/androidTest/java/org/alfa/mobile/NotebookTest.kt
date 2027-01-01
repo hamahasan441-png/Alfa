@@ -18,11 +18,12 @@ class NotebookTest {
         ui.onNodeWithText(text).performScrollTo().performClick()
     }
 
-    /** The app opens on the chat; the draft and files are one step away. */
+    /** The app opens on the chat; the draft is behind the projects. */
     private fun openFiles() {
         ui.onNodeWithContentDescription("بەشەکانی ئەلفا").performClick()
+        ui.onNodeWithText("پرۆژە و فایلەکان").performClick()
         awaitText("فایل و ڕەشنووس")
-        ui.onNodeWithText("فایل و ڕەشنووس").performClick()
+        tap("فایل و ڕەشنووس")
     }
 
     @Test fun saveRecreateCancelDeleteAndReopen() {

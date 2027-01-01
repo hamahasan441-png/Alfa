@@ -16,50 +16,46 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 
-internal enum class Screen { CHAT, SETTINGS, FILES }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = getSharedPreferences("choices", MODE_PRIVATE)
+        val desk = Desk.of(this)
         setContent {
-            var choices by remember { mutableStateOf(Choices.read { store.getString(it, null) }) }
-            val dark = when (choices.look) {
+            val dark = when (desk.choices.look) {
                 Look.SYSTEM -> isSystemInDarkTheme()
                 Look.LIGHT -> false
                 Look.DARK -> true
             }
             LaunchedEffect(dark) {
-                // The header is teal in both looks, so the status bar icons stay light.
-                enableEdgeToEdge(
-                    SystemBarStyle.dark(Color.TRANSPARENT),
-                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                )
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
             }
-            AlfaTheme(dark) {
-                Alfa(choices) { next ->
-                    choices = next
-                    store.edit().apply { next.write { key, value -> putString(key, value) } }.apply()
-                }
-            }
+            AlfaTheme(dark, desk.lang) { Alfa(desk) }
         }
     }
+    override fun onStart() { super.onStart(); Working.visible = true }
+    override fun onStop() { super.onStop(); Working.visible = false; Desk.of(this).keepDraft() }
 }
 
 @Composable
-internal fun Alfa(choices: Choices, onChoices: (Choices) -> Unit) {
-    var screen by rememberSaveable { mutableStateOf(Screen.CHAT) }
-    var chat by rememberSaveable(stateSaver = ChatSaver) { mutableStateOf(Chat()) }
-    var sample by rememberSaveable(stateSaver = SampleSaver) { mutableStateOf(Sample()) }
+internal fun Alfa(desk: Desk) {
+    // The way back: the chat is always at the bottom.
+    var path by rememberSaveable { mutableStateOf(listOf(Screen.CHAT)) }
     val kept = rememberSaveableStateHolder()
-    val back = { screen = Screen.CHAT }
-    BackHandler(screen != Screen.CHAT, back)
+    val go = { s: Screen -> path = if (s == Screen.CHAT) listOf(s) else path - s + s }
+    val back = { path = path.dropLast(1).ifEmpty { listOf(Screen.CHAT) } }
+    BackHandler(path.size > 1, back)
     Box(Modifier.fillMaxSize().background(palette.ground)) {
+        val screen = path.last()
         kept.SaveableStateProvider(screen) {
             when (screen) {
-                Screen.CHAT -> ChatScreen(chat, { chat = it(chat) }, choices, onChoices) { screen = it }
-                Screen.SETTINGS -> SettingsScreen(sample, { sample = it }, choices, onChoices, { chat = Chat() }, back)
-                Screen.FILES -> Notebook(back)
+                Screen.CHAT -> ChatScreen(desk, go)
+                Screen.SETTINGS -> SettingsScreen(desk, go, back)
+                Screen.CONNECT -> ConnectScreen(desk, back)
+                Screen.FILES -> FilesScreen(desk, go, back)
+                Screen.NOTEBOOK -> Notebook(back)
             }
         }
     }

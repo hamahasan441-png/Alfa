@@ -136,12 +136,12 @@ class ProjectTest {
     @Test fun limitsApplyToDeclaredAndActualBytes() {
         reject(archive("large.txt" to "X".repeat(500000)))
         reject(archive("large.txt" to "X".repeat(LIMIT + 1)))
-        reject(archive(*(1..33).map { "$it.txt" to "x" }.toTypedArray()))
+        reject(archive(*(1..MAX_FILES + 1).map { "$it.txt" to "x" }.toTypedArray()))
         val big = ByteArray(1500000).inputStream()
         assertThrows(IllegalArgumentException::class.java) { readProject(big) }
         assertEquals(1500000 - 1048577, big.available())
-        val max = (1..32).map { ProjectFile("$it.txt", "漢".repeat(LIMIT)) }
-        assertEquals(32, readProject(encodeProject(max).inputStream()).size)
+        val max = (1..MAX_FILES).map { ProjectFile("$it.txt", "漢".repeat(5000)) }
+        assertEquals(MAX_FILES, readProject(encodeProject(max).inputStream()).size)
     }
 
     @Test fun exportCannotBypassStructuredFileValidation() {

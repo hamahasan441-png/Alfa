@@ -16,7 +16,7 @@ class DraftTest {
     }
 
     @Test fun boundSavedState() {
-        assertTrue(canSave("ی".repeat(LIMIT), ""))
-        assertFalse(canSave("ی".repeat(LIMIT + 1), ""))
+        assertTrue(canSave("ی".repeat(DRAFT_LIMIT), ""))
+        assertFalse(canSave("ی".repeat(DRAFT_LIMIT + 1), ""))
     }
 }

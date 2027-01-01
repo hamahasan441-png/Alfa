@@ -1,12 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/extraction_rules"
         android:icon="@mipmap/launcher"
-        android:label="ئەلفا • تاقیکاری"
+        android:label="@string/app"
         android:supportsRtl="true"
         android:theme="@style/Alfa"
         android:usesCleartextTraffic="false">
