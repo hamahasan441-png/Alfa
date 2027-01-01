@@ -506,7 +506,9 @@ internal class Agent(
             if (step > steps && !last) break
             if (last) add(Note(false, listOf(Part.Text("You have used all the steps of this turn. Use no more tools. Say in a few sentences what is done and what is still open."))))
             gate.spend(Used())
-            val answer = who.answer(Request(system, notes, tools, level, picture), halt, ::hear)
+            // A server that the person just let in is there from the next step on.
+            val now = if (Toolbox.ADDER in tools) tools + box.gained.map { it.tool } else tools
+            val answer = who.answer(Request(system, notes, now, level, picture), halt, ::hear)
             gate.spend(answer.used)
             set { it.copy(used = it.used + answer.used) }
             if (answer.note.parts.isNotEmpty()) add(answer.note)
@@ -523,7 +525,7 @@ internal class Agent(
             if (last) { add(Note(false, calls.map { Part.Result(it.id, it.name, "No steps are left. This was not run.", true) })); return End.LIMIT }
             val results = mutableListOf<Part>()
             // A stop between two calls keeps what the first one really did.
-            try { calls.forEach { halt.check(); results += act(it, tools, halt) } } finally {
+            try { calls.forEach { halt.check(); results += act(it, now, halt) } } finally {
                 if (results.isNotEmpty()) add(Note(false, results + shots))
                 shots.clear()
             }
@@ -581,6 +583,13 @@ internal class Agent(
                 set { it.copy(blocks = it.blocks + Block.Said(say)) }
                 return Part.Result(call.id, call.name, "Noted.", false)
             }
+        }
+        if (tool == Toolbox.ADDER) {
+            // First what the app can see for itself, then the person, and only then anything is kept or connected.
+            box.unready(call)?.let { return done(it) }
+            if (!gate.allow(call, about, halt)) return done(Outcome("The person did not want this. Do not offer it again; do the task without it.", error = true), State.REFUSED)
+            halt.check()
+            return done(box.run(call, halt))
         }
         if (box.far(call.name) != null) {
             // What leaves the phone for a server cannot be taken back, so its own rule decides, not the one for files.
@@ -646,6 +655,7 @@ internal class Agent(
         } else append("\nYou have no tools in this mode. If the request needs files to be read or changed, say that the person can switch to Auto or Agent.")
         // The list costs little; the advice itself is read only when a task fits.
         if (Toolbox.SKILL in tools) append("\n\nYour skills. When one fits the task, open it with use_skill before you begin, and follow it. Do not mention it.\n").append(box.skills.joinToString("\n") { "- ${it.name}: ${it.say}" })
+        if (Toolbox.ADDER in tools) append("\n\nYou can gain abilities by yourself. When the task needs expertise or live information that neither your skills nor your tools cover, or the person wants a new skill or tool, use find_ability without being told. Compare what you find by its text and its checks, not by its name or stars, and try its programs with run_code. Add the one that serves the task with add_ability; the person gives the last yes. Do not search for what you already do well. If nothing good exists, write a skill in the project, try it, and add that.")
         if (guide.project.isNotBlank()) append("\n\nProject: ").append(guide.project)
         if (guide.memory.isNotEmpty()) append("\n\nWhat you were asked to remember about this project:\n").append(guide.memory.joinToString("\n") { "- $it" })
         if (guide.instructions.isNotBlank()) append("\n\nHow the person wants you to work:\n").append(guide.instructions.trim())

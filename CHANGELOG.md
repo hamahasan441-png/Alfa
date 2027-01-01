@@ -47,6 +47,8 @@ the same size class as the English text and 14 of 30 the same intent.
 - **The app has skills and speaks MCP**: 24 skills that the model opens when a task
   fits, more from GitHub or your own project after you have looked at them, and tools
   of MCP servers that are used only after your yes.
+- **The app finds skills and MCP servers itself**: it searches, the app checks what it
+  found, you give the last yes, and it uses it in the same turn with its own note on how.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

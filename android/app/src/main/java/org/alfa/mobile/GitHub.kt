@@ -54,7 +54,8 @@ internal class Refused(val code: Int, val say: String) : IOException("HTTP $code
 /** GitHub over its REST API, for the one account the person connected. Every call blocks. */
 internal class GitHub(
     private val vault: Vault, private val api: String = "https://api.github.com", private val site: String = "https://github.com",
-    private val now: () -> Long = System::currentTimeMillis, private val dial: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+    private val now: () -> Long = System::currentTimeMillis, private val dial: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val raw: String = "https://raw.githubusercontent.com"
 ) {
     private val renewing = Any()
 
@@ -282,11 +283,22 @@ internal class GitHub(
         return Triple(sha, under, tree)
     }
 
+    /** Public repositories that say they hold skills, and what they say of themselves. */
+    fun repositories(words: String, halt: Halt): List<Pair<String, String>> {
+        fun with(topic: String) = open("/search/repositories?per_page=6&sort=stars&q=" + URLEncoder.encode("$words topic:$topic archived:false", "UTF-8"), halt).asJsonObject.list("items")
+        return with("agent-skills").let { if (it.size < 3) it + with("claude-skills") else it }.distinctBy { it.str("full_name") }
+            .map { it.str("full_name") to "${it.str("description").take(160)} (${it.num("stargazers_count")} stars, license: ${(it.get("license") as? JsonObject)?.str("spdx_id")?.ifEmpty { null } ?: "none"})" }
+    }
+
     /** One text file of a commit. */
     fun text(repo: String, sha: String, file: String, halt: Halt): String {
+        // Without a sign-in GitHub answers only 60 questions an hour; plain files are not counted.
+        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > 200_000) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
         val o = open("/repos/${path(repo)}/contents/${path(file)}?ref=$sha", halt).asJsonObject
         if (o.num("size") > 200_000 || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
-        val bytes = java.util.Base64.getMimeDecoder().decode(o.str("content"))
+        return words(file, java.util.Base64.getMimeDecoder().decode(o.str("content")))
+    }
+    private fun words(file: String, bytes: ByteArray): String {
         return try { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() } catch (_: java.nio.charset.CharacterCodingException) { throw Trouble(Trouble.Kind.GITHUB, "$file is not text.") }
     }
 

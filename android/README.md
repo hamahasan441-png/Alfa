@@ -155,6 +155,25 @@ is added. It is off until you switch it on, and so is every new version. A skill
 is text for the model. It grants nothing: every rule about asking, files and the network stays.
 Some were written for a computer; the app says so when a skill needs programs that a phone does not have.
 
+### Alfa finds them itself
+
+Ask for it (*find a skill for official letters*), or give Alfa a task that it has no skill or
+tool for. It then does four things, and you see each step:
+
+1. **Looks** in public GitHub repositories and in the official registry of MCP servers.
+2. **Checks.** The app, not the model, looks at the whole skill at one fixed commit: is it complete, does
+   it name files that are missing, does it need programs that a phone lacks, is there hidden
+   or suspicious text, can its Python files be read, and are their libraries here. It does
+   not run them; Alfa can try them in *Run code*. What was not tried is said.
+3. **Asks you**, always, also when files may be changed without asking. The card shows
+   where it comes from, what the checks saw and how Alfa means to use it. *Read it* shows all of the text.
+4. **Uses it** at once, and in later chats. Its own note on how to use the skill here is kept with it.
+
+A server is contacted only after your yes, and its tools still ask before each use. One that
+wants a key has to be added by you in settings. These checks find mistakes and clumsy tricks.
+They do not prove that a skill is good or a server honest. A skill that Alfa wrote in your project goes the same way.
+In *Plan* mode Alfa can look but not add. *Settings → Find skills and tools* switches all of it off.
+
 ## MCP servers
 
 *Settings → MCP servers* connects servers that speak the Model Context Protocol over HTTPS
@@ -212,8 +231,9 @@ not the request.
 ### What leaves the phone
 
 Your message, the chat so far, and what the model reads from the project go to
-the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made only in chats on a
-repository. In settings this is automatic, asked for each
+the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made in chats on a
+repository, when you bring in a skill, and when Alfa looks for one. Then its search words go to GitHub and to
+`registry.modelcontextprotocol.io`, without your message; *Find skills and tools* in settings stops that. In settings this is automatic, asked for each
 chat, or never. The monthly token limit (5 million until you change it) stops
 further requests. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
@@ -233,7 +253,7 @@ with a notification. If Android ends the app, the turn is marked as stopped.
 providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
 `Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
-tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), and `Servers.kt`
+tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), `Market.kt` finds, checks and adds them, and `Servers.kt`
 speaks the Model Context Protocol. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 

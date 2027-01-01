@@ -39,6 +39,15 @@ internal class Spoken(url: URL, private val heard: MutableList<String>) : HttpUR
     override fun getInputStream() = ByteArrayInputStream(reply.toByteArray())
 }
 
+/** A registry that knows no server, so that no test leaves the phone. */
+internal class Empty(url: URL) : HttpURLConnection(url) {
+    override fun connect() { }
+    override fun disconnect() { }
+    override fun usingProxy() = false
+    override fun getResponseCode() = 200
+    override fun getInputStream() = ByteArrayInputStream("""{"servers":[]}""".toByteArray())
+}
+
 /** Skills and servers, as a person meets them. */
 class SkillScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
@@ -52,7 +61,7 @@ class SkillScreenTest {
         root = File(ui.activity.cacheDir, "test-${UUID.randomUUID()}").also { check(it.mkdirs()) }
         ui.activityRule.scenario.onActivity { a ->
             desk = Desk(root, a.getSharedPreferences(root.name, Context.MODE_PRIVATE), FakeVault(keys), connected = true, brainOf = { Fake(script) },
-                shipped = { shipped(a.assets) }, talkTo = { pass -> Mcp(pass, dial = { Spoken(it, heard) }) })
+                shipped = { shipped(a.assets) }, talkTo = { pass -> Mcp(pass, dial = { Spoken(it, heard) }) }, registry = Registry { Empty(it) })
             desk.choose(Choices(Lang.EN, provider = "anthropic", models = mapOf("anthropic" to "claude-opus-5-6")))
             a.setContent { AlfaTheme(false, desk.lang) { Alfa(desk) } }
         }
@@ -146,5 +155,42 @@ class SkillScreenTest {
         wait { desk.shown.turns.size == 3 && desk.runs.isEmpty() }
         assertEquals("Hooks came with 16.8", desk.shown.turns.last().answer)
         assertEquals(2, heard.count { it == """tools/call {"name":"ask_docs","arguments":{"q":"hooks"}}""" })
+    }
+
+    @Test fun alfaAddsWhatItFoundAfterAYes() {
+        ProjectStore(root).library(DEFAULT_PROJECT).save("tidy/SKILL.md", "---\nname: tidy\ndescription: Tidy up a text\n---\nSweep from left to right. Run `npm install x`.")
+        fun turn(vararg steps: Pair<String, String>) { steps.forEach { (n, a) -> script += calls(n, a) }; script += says("Ready"); ui.runOnUiThread { desk.send("Find what you need") } }
+        val add = "add_ability" to """{"link":"tidy","how":"When a text is untidy, I edit it with edit_file."}"""
+        turn("find_ability" to """{"link":"tidy"}""", add)
+        await("Alfa wants to add the skill", true)
+        // What the app saw, and what Alfa means to do with it, before the choice.
+        ui.onNodeWithText("Parts of it need programs", true).assertExists()
+        ui.onNodeWithText("I edit it with edit_file", true).assertExists()
+        ui.onNodeWithText("Read it").performClick(); await("Sweep from left to right", true)
+        ui.onNodeWithContentDescription("Close").performClick(); ui.waitForIdle()
+        ui.onNodeWithText("No").performClick()
+        wait { desk.runs.isEmpty() }
+        assertTrue(desk.skills.none { it.own })
+
+        turn("find_ability" to """{"link":"tidy"}""", add)
+        await("Alfa wants to add the skill", true)
+        ui.onNodeWithText("Add").performClick()
+        wait { desk.runs.isEmpty() && desk.skills.any { it.name == "tidy" && it.on } }
+
+        // Even when files may be changed without asking, this is asked.
+        ui.runOnUiThread { desk.choose(desk.choices.copy(ask = Ask.NEVER)) }
+        turn("add_ability" to """{"link":"https://mcp.deepwiki.com/mcp","name":"Wiki","how":"For questions on repositories."}""", "wiki_ask_docs" to """{"q":"hooks"}""")
+        await("Alfa wants to connect the server", true)
+        assertTrue(heard.isEmpty())
+        ui.onNodeWithText("Connect").performClick()
+        await("Alfa wants to use", true)
+        ui.onNodeWithText("Allow").performClick()
+        wait { desk.runs.isEmpty() && desk.servers.size == 1 }
+        assertEquals(1, heard.count { "tools/call" in it })
+
+        ui.runOnUiThread { desk.choose(desk.choices.copy(finds = false)) }
+        script += { r, h -> assertTrue(r.tools.none { it.name == "find_ability" || it.name == "add_ability" }); says("Off")(r, h) }
+        ui.runOnUiThread { desk.send("Again") }
+        wait { desk.runs.isEmpty() && desk.shown.turns.last().answer == "Off" }
     }
 }

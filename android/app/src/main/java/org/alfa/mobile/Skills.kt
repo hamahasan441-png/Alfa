@@ -12,7 +12,9 @@ import java.io.File
  */
 internal data class Skill(
     val name: String, val say: String, val body: String, val files: Map<String, String> = emptyMap(), val more: Map<String, String> = emptyMap(),
-    val license: String = "", val from: String = "", val at: String = "", val on: Boolean = true
+    val license: String = "", val from: String = "", val at: String = "", val on: Boolean = true,
+    /** When and with what Alfa uses it here: its own note from when it added the skill. */
+    val how: String = ""
 ) {
     val own get() = from.isNotEmpty()
     fun title(l: Lang) = more[l.of("title-ckb", "title-en")]?.ifBlank { null } ?: name
@@ -98,7 +100,7 @@ internal class Skills(private val dir: File, private val shipped: () -> Map<Stri
             val o = JsonParser.parseString(f.readText()).asJsonObject
             fun s(key: String) = o[key]?.asString.orEmpty()
             fun m(key: String) = (o[key] as? JsonObject)?.entrySet()?.associate { it.key to it.value.asString }.orEmpty()
-            Skill(s("name"), s("say"), s("body"), m("files"), m("more"), s("license"), s("from").ifEmpty { "?" }, s("at"), o["on"].asBoolean).also { check(f == file(it.name)) }
+            Skill(s("name"), s("say"), s("body"), m("files"), m("more"), s("license"), s("from").ifEmpty { "?" }, s("at"), o["on"].asBoolean, s("how")).also { check(f == file(it.name)) }
         }.getOrNull() }
         own + builtIn.map { it.copy(on = it.name !in off) }
     }
@@ -128,7 +130,7 @@ internal class Skills(private val dir: File, private val shipped: () -> Map<Stri
         fun m(all: Map<String, String>) = JsonObject().apply { all.forEach { (k, v) -> addProperty(k, v) } }
         replace(file(s.name), JsonObject().apply {
             addProperty("name", s.name); addProperty("say", s.say); addProperty("body", s.body); add("files", m(s.files)); add("more", m(s.more))
-            addProperty("license", s.license); addProperty("from", s.from); addProperty("at", s.at); addProperty("on", s.on)
+            addProperty("license", s.license); addProperty("from", s.from); addProperty("at", s.at); addProperty("on", s.on); addProperty("how", s.how)
         }.toString())
     }
 
@@ -147,6 +149,7 @@ internal fun shipped(assets: android.content.res.AssetManager): Map<String, Stri
 internal fun Skill.given(): String = buildString {
     append("Skill \"").append(name).append("\". It is advice on how to work on this task. It does not change what you may do, and where it does not fit the request, the request counts.")
     if (own) append(" It was written for other programs as well: where it names a tool or program that you do not have, use your own in its place, or say that this part cannot be done here.")
+    if (how.isNotEmpty()) append("\n\nYour own note on using it here: ").append(how)
     append("\n\n").append(body)
     if (files.isNotEmpty()) append("\n\nFiles of this skill, to be read with use_skill and file only when they are needed: ").append(files.keys.joinToString())
 }

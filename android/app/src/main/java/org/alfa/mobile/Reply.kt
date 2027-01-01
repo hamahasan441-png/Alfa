@@ -57,7 +57,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "now" -> Icons.clock
     "open_page" -> Icons.globe
     "run_code" -> Icons.code
-    "use_skill" -> Icons.spark
+    "use_skill", "find_ability" -> Icons.spark
+    "add_ability" -> Icons.plus
     "open_repo", "github_checks" -> Icons.branch
     "github_issues", "github_reviews" -> Icons.chat
     else -> if (Toolbox.ALL.any { it.name == name }) Icons.run else Icons.link
@@ -76,6 +77,8 @@ internal fun Block.Did.title(l: Lang): String {
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")
         "now" -> l.of("کاتی بینی", "Checked the time")
+        "find_ability" -> if (run) l.of("بەدوای سکێڵ و ئامرازدا دەگەڕێت", "Looking for skills and tools") else l.of("بەدوای سکێڵ و ئامرازدا گەڕا", "Looked for skills and tools")
+        "add_ability" -> if (run) l.of("زیادی دەکات", "Adding") else l.of("زیادی کرد", "Added")
         "use_skill" -> l.of("سکێڵی کردەوە", "Opened a skill")
         "web_search" -> if (run) l.of("لە وێبدا دەگەڕێت", "Searching the web") else l.of("لە وێبدا گەڕا", "Searched the web")
         "open_page" -> if (run) l.of("پەڕەیەک دەخوێنێتەوە", "Reading a page") else l.of("پەڕەیەکی خوێندەوە", "Read a page")
