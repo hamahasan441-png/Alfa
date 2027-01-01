@@ -141,6 +141,32 @@ is not known to the app.
 The monthly limit can be tokens, dollars, or both. Dollars only count answers whose price
 is known.
 
+## Skills
+
+A skill is written advice for one kind of work, in the open `SKILL.md` form. 24 come with
+the app: web pages, small apps, slides, charts, data analysis, correct Sorani, translation,
+finding the cause of a bug, tests first, review, SQL and more. The model always sees their
+names and one sentence each, about a thousand tokens per request, and opens the text only
+when a task fits. You can also choose one for your next message, and switch each off.
+
+*Skills → Bring in another* takes the link of a repository or folder on GitHub, or a skill
+that Alfa wrote in your project. You see where it comes from and can read all of it before it
+is added. It is off until you switch it on, and so is every new version. A skill
+is text for the model. It grants nothing: every rule about asking, files and the network stays.
+Some were written for a computer; the app says so when a skill needs programs that a phone does not have.
+
+## MCP servers
+
+*Settings → MCP servers* connects servers that speak the Model Context Protocol over HTTPS
+(Streamable HTTP). DeepWiki, Context7, Microsoft Learn and Hugging Face need no key. For
+another, give its address and, if it has one, its key. Signing in through a web page
+(OAuth) and servers that run as a program on a computer are not supported.
+
+Alfa asks before **every** use of a tool and shows what it would send, until you choose
+*Always allow this tool*. If the tool describes itself differently later, it asks again. What a server says
+about itself is only its own claim. In *Plan* mode only tools that are said to read are
+there. Each tool can be switched off, because every one costs tokens in each request.
+
 ## Trying out your model
 
 *Settings → Try out the model* gives the model you connected ten tasks: repairs in
@@ -154,8 +180,8 @@ small ones.
 
 ## Backup
 
-*Settings → Back up* writes chats, pictures, projects, memory, workflows, repository work
-and settings into one ZIP file, where you choose, and reads it back before it says that it
+*Settings → Back up* writes chats, pictures, projects, memory, workflows, your skills, the list
+of servers, repository work and settings into one ZIP file, where you choose, and reads it back before it says that it
 is done. Your keys are not in it. The file has no password. Restoring checks the whole
 file first, says what is in it, and replaces everything in the app only after your
 yes. A file that is damaged, cut off or from a newer version is refused and changes nothing.
@@ -189,7 +215,7 @@ Your message, the chat so far, and what the model reads from the project go to
 the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made only in chats on a
 repository. In settings this is automatic, asked for each
 chat, or never. The monthly token limit (5 million until you change it) stops
-further requests. Tokens of an answer that was stopped half way may be missing
+further requests. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
 
 The key is encrypted with a key held by Android's Keystore, kept out of backups,
@@ -207,7 +233,8 @@ with a notification. If Android ends the app, the turn is marked as stopped.
 providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
 `Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
-tries a model on `assets/exam/tasks.json`. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
+tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), and `Servers.kt`
+speaks the Model Context Protocol. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
 ## Files and draft

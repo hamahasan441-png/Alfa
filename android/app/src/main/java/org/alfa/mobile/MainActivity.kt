@@ -16,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 
-internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +65,8 @@ internal fun Alfa(desk: Desk) {
                     Screen.GITHUB -> GitHubScreen(desk, back)
                     Screen.FLOWS -> FlowsScreen(desk, go, back)
                     Screen.EXAM -> ExamScreen(desk, back)
+                    Screen.SKILLS -> SkillsScreen(desk, go, back)
+                    Screen.SERVERS -> ServersScreen(desk, back)
                 }
             }
         }

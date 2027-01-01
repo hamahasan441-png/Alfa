@@ -70,6 +70,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             }
             if (desk.connected) Section(t("پەیوەندییەکان", "Connections")) {
                 Line(Icons.branch, "GitHub", desk.account?.let { t("بەستراوە بە ", "Connected as ") + "\u2068${it.login}\u2069" } ?: t("ڕیپۆکانت، لق و داواکاری تێکەڵکردن", "Your repositories, branches and pull requests")) { go(Screen.GITHUB) }
+                Line(Icons.link, t("سێرڤەرەکانی MCP", "MCP servers"), if (desk.servers.isEmpty()) t("ئامرازی زیاتر لە سێرڤەری ترەوە", "More tools, from other servers") else desk.servers.joinToString(t("، ", ", ")) { "\u2068${it.name}\u2069" }) { go(Screen.SERVERS) }
             }
             Section(t("ئەجێنت", "Agent")) {
                 Line(Icons.eye, t("پرسیار پێش گۆڕینی فایل", "Ask before changing files"), c.ask.title(l)) { open = "ask" }
@@ -77,6 +78,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                     Toggle(Icons.globe, t("گەڕان لە وێب", "Web search"), t("وشەی گەڕان بۆ DuckDuckGo دەچێت", "Search words go to DuckDuckGo"), c.web) { desk.choose(c.copy(web = it)) }
                     Toggle(Icons.bell, t("کارکردن لە پشتەوە", "Work in the background"), t("کاتێک ئەپێکی تر دەکەیتەوە بەردەوام دەبێت", "Keeps going while another app is open"), c.background) { desk.choose(c.copy(background = it)) }
                 }
+                Line(Icons.spark, t("سکێڵەکان", "Skills"), l.of("${l.num(desk.skills.count { it.on })} چالاکن", "${desk.skills.count { it.on }} are on")) { go(Screen.SKILLS) }
                 Line(Icons.edit, t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions.ifBlank { t("ئەلفا چۆن وەڵامت بداتەوە؟", "How should Alfa answer you?") }) { open = "instructions" }
                 Line(Icons.save, t("بیرگەی پرۆژەکان", "Project memory"), t("ئەو شتانەی ئەلفا لەبیری دەمێنێت", "What Alfa remembers")) { open = "memory" }
             }

@@ -258,6 +258,38 @@ internal class GitHub(
     }
     private fun JsonObject.who() = (this["user"] as? JsonObject)?.str("login") ?: "someone"
 
+    // ---- skills of others -----------------------------------------------------------------------
+
+    /** Reads what anyone may read, with the person's sign-in only where there is one and it helps. */
+    private fun open(at: String, halt: Halt): JsonElement {
+        val key = if (badge() == null) null else runCatching { access(halt) }.getOrNull()
+        return try { parse(send("GET", api + at, null, key, halt)) }
+        catch (e: Trouble) { if (key == null || e.kind != Trouble.Kind.GITHUB_KEY && !e.say.startsWith("40")) throw e; parse(send("GET", api + at, null, null, halt)) }
+    }
+
+    /** The commit a link means, the folder it names, and all files of that commit. */
+    fun look(spot: Spot, halt: Halt): Triple<String, String, List<String>> {
+        val at = "/repos/${path(spot.repo)}"
+        val (sha, under) = if (spot.rest.isEmpty()) open("$at/commits?per_page=1", halt).asJsonArray[0].asJsonObject.str("sha") to "" else {
+            // A branch may have slashes in its name, so the shortest that exists is taken.
+            val w = spot.rest.split('/')
+            (1..minOf(4, w.size)).firstNotNullOfOrNull { n ->
+                try { open("$at/commits/${path(w.take(n).joinToString("/"))}", halt).asJsonObject.str("sha") to w.drop(n).joinToString("/") }
+                catch (e: Trouble) { if (e.say.startsWith("404") || e.say.startsWith("422")) null else throw e }
+            } ?: throw Trouble(Trouble.Kind.GITHUB, "404 ${spot.rest}")
+        }
+        val tree = open("$at/git/trees/$sha?recursive=1", halt).asJsonObject.list("tree").filter { it.str("type") == "blob" }.map { it.str("path") }
+        return Triple(sha, under, tree)
+    }
+
+    /** One text file of a commit. */
+    fun text(repo: String, sha: String, file: String, halt: Halt): String {
+        val o = open("/repos/${path(repo)}/contents/${path(file)}?ref=$sha", halt).asJsonObject
+        if (o.num("size") > 200_000 || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
+        val bytes = java.util.Base64.getMimeDecoder().decode(o.str("content"))
+        return try { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() } catch (_: java.nio.charset.CharacterCodingException) { throw Trouble(Trouble.Kind.GITHUB, "$file is not text.") }
+    }
+
     // ---- requests ----------------------------------------------------------------------------
 
     private fun path(s: String): String {

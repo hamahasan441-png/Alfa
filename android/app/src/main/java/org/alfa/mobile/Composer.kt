@@ -118,6 +118,13 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                     Plain(Icons.close, t("لابردنی کاری ئامادە", "Remove the workflow"), color = palette.muted, size = 40.dp) { desk.flow = null }
                 }
             }
+            desk.skill?.let { s ->
+                Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Icon(Icons.spark, null, Modifier.size(18.dp), tint = palette.accent)
+                    Text(s.title(lang), Modifier.weight(1f), palette.accent, style = MaterialTheme.typography.labelMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Plain(Icons.close, t("لابردنی سکێڵەکە", "Remove the skill"), color = palette.muted, size = 40.dp) { desk.skill = null }
+                }
+            }
             if (desk.files.isNotEmpty() || desk.photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 desk.photos.forEach { p -> Photo(p) { desk.photos = desk.photos.filter { it !== p } } }
                 desk.files.forEach { f -> FileChip(f.name) { desk.files = desk.files - f } }
@@ -207,6 +214,7 @@ private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
 }
 
 /** Nothing happens to the file until one of the two buttons is pressed. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PermitCard(p: Permit) {
     val l = lang
@@ -216,8 +224,8 @@ private fun PermitCard(p: Permit) {
     Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.5.dp, if (deleting) palette.error else palette.accent)) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (deleting) Icons.trash else Icons.edit, null, Modifier.size(20.dp), tint = if (deleting) palette.error else palette.accent)
-                Text(when (p.call.name) {
+                Icon(if (deleting) Icons.trash else if (p.far != null) Icons.link else Icons.edit, null, Modifier.size(20.dp), tint = if (deleting) palette.error else palette.accent)
+                Text(if (p.far != null) l.of("ئەلفا دەیەوێت «\u2068${p.far.ability.title.ifEmpty { p.far.ability.name }}\u2069» لە \u2068${p.far.server}\u2069 بەکاربهێنێت", "Alfa wants to use \"${p.far.ability.title.ifEmpty { p.far.ability.name }}\" on ${p.far.server}") else when (p.call.name) {
                     Toolbox.DELETE.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بسڕێتەوە", "Alfa wants to delete this file")
                     Toolbox.RUN.name -> l.of("ئەلفا دەیەوێت ئەم بەرنامەیە کار پێ بکات و فایلەکانی لە پرۆژەکەدا هەڵبگرێت", "Alfa wants to run this program and save the files it writes")
                     Toolbox.EDIT.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بگۆڕێت", "Alfa wants to edit this file")
@@ -225,14 +233,16 @@ private fun PermitCard(p: Permit) {
                 }, style = MaterialTheme.typography.titleSmall)
             }
             Text(p.about, style = MaterialTheme.typography.bodyMedium.said, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ p.answer(true) }, shape = RoundedCornerShape(14.dp), colors = if (deleting) ButtonDefaults.buttonColors(palette.error, palette.onError) else ButtonDefaults.buttonColors()) { Text(t("ڕێگە بدە", "Allow")) }
                 OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "Don't allow")) }
                 TextButton({ look = true }) { Text(t("بینین", "View")) }
             }
+            if (p.far != null) TextButton({ p.always(); p.answer(true) }) { Text(t("هەمیشە ڕێگە بەم ئامرازە بدە", "Always allow this tool")) }
         }
     }
-    if (look) {
+    if (look && p.far != null) FileView(p.far.ability.name + ".json", com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(p.call.args), null) { look = false }
+    else if (look) {
         val before = p.before.orEmpty()
         val after = when (p.call.name) {
             Toolbox.EDIT.name -> if (runCatching { p.call.args.get("all").asBoolean }.getOrDefault(false)) before.replace(arg("old"), arg("new")) else before.replaceFirst(arg("old"), arg("new"))

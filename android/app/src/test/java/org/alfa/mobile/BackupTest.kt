@@ -30,6 +30,9 @@ class BackupTest {
         Memories(File(root, "memory")).add("default", "likes tea")
         Flows(File(root, "flows/own.json")).put(Flow("f", "mine", "", listOf(Phase("p", listOf(Job("j", Sort.READ, "r", "r")))), own = true))
         Exams(File(root, "exams/list.json")).put(Exam("e", 1, "m", "own", Level.AUTO, false, listOf(Mark("x", true, End.DONE, Used(1, 2, cost = 0.5), 3)), 10))
+        Skills(File(root, "skills")) { emptyMap() }.apply { put(Skill("tidy", "Tidy up", "Sweep.", mapOf("how.md" to "broom"), from = "github.com/a/b/tidy")); switch("tidy", true) }
+        File(root, "skills/state.json").writeText("[\"charts\"]")
+        Servers(File(root, "servers/list.json")).put(Server("i", "Demo", "example.com", abilities = listOf(Ability("a", "A", "s", "{}", true, free = true))))
         val repos = Repos(File(root, "repos"))
         repos.add(Repo(7, "me/app", true, "main", 10, true))
         File(root, "repos/packs").mkdirs()
@@ -68,6 +71,9 @@ class BackupTest {
         assertEquals(listOf("likes tea"), Memories(File(new, "memory")).all("default"))
         assertEquals("mine", Flows(File(new, "flows/own.json")).all().single().name)
         assertEquals(0.5, Exams(File(new, "exams/list.json")).all().single().used.cost!!, 0.0)
+        assertEquals(Skill("tidy", "Tidy up", "Sweep.", mapOf("how.md" to "broom"), from = "github.com/a/b/tidy"), Skills(File(new, "skills")) { emptyMap() }.all().single())
+        assertEquals("[\"charts\"]", File(new, "skills/state.json").readText())
+        assertEquals("Demo", Servers(File(new, "servers/list.json")).all().single().name)
         val branch = Repos(File(new, "repos")).branch(talk.id)!!
         assertEquals(listOf("README.md", "src/a.kt"), branch.entries().map { it.path })
         assertEquals("fun a() = 1", branch.open(branch.at("src/a.kt")!!))
