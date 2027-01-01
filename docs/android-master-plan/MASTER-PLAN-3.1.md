@@ -24,6 +24,8 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
 
+**سێ وەشان:** وەشانی ١ کارەکانی ١ تا ٥ ـە (تێرمیناڵ و وێب). وەشانی ٢ کارەکانی ٦ تا ٦ج و بەشی کۆمپیوتەری ٨ ـە. وەشانی ٣ مۆبایلە: ٧، بەشی مۆبایلی ٨، و ٩. هەر وەشانێک تەواو دەکرێت پێش ئەوەی ئەوی تر دەست پێ بکات.
+
 کاری ١ تا ٦ و بەشی CLI ـی کاری ٨ پێویستیان بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
 
 ## Authority and scope
@@ -56,6 +58,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
 | D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
 | D-17 | The user can bring in whole folders, ZIP projects and voice recordings, and sees and controls what uploads stay stored. See increment 6e. | A03, D01, F01, G02 |
+| D-18 | Work ships in three releases: finish the job, work as a team, then the phone. Ideas outside the current release wait under Later. | A06, E04, D01 |
 
 ### Device profile
 
@@ -88,6 +91,43 @@ Reproduced on `63d9b63` with a local scripted model. No live model was used. Tok
 | `fix`: read, test, edit, test | 38,678 | 17,159 | 56% |
 | `big`: ten long command outputs | 262,378 | 81,313 | 69% |
 | `reads`: twenty file reads | 261,878 | 165,388 | 37% |
+
+## Releases
+
+The increments below are the full direction. This table is the stop line: finish and use one release before starting the next. New ideas go to **Later**, not into the current release.
+
+| Release | Contains | It is ready when |
+|---|---|---|
+| **1. Alfa finishes the job** (terminal and web) | Increments 1, 2, 2b, 3, 4, 4b, 5 and the release 1 additions below | The owner gives a real goal in Sorani and Alfa finishes it, proves it, stays inside the money limit and reports in Sorani, on three different real projects |
+| **2. Alfa works with a team and shows the result** | Increments 6, 6b, 6c with Ultra, 6d, 6e, 8a, and the release 2 additions below | `bug-to-pr` turns a red test repository green, and a page is built and corrected from its live preview |
+| **3. Alfa on the phone** | Increments 7, 8b, 9 | The gates of B01 to D04 pass on the owner's phone |
+
+B01 may run at any time, because it only needs the phone.
+
+**Release 1 additions**
+
+| Addition | Detail | With |
+|---|---|---|
+| Live score | The 27 tasks of `evalbench.js` with one real model. No live run exists yet, so nobody knows how capable Alfa is. Needs a provider key and a small budget from the owner | 1 |
+| Money limit | Costs are shown, but no automatic stop at an amount was found. Add a limit per task and per month, a warning at 80%, and a resumable stop. Unknown price means ask, not assume zero | 1 |
+| Sorani parity | Eight request pairs were compared through `chooseMode` and `classifyTask`. Two differed: a login bug fix was treated as conversation, and a code review as a small task. Build a larger paired set with the owner and require the same mode and class | 1 |
+| Sorani report | At the end: what changed, what was tested, what was not, and how to undo it | 4 |
+| Speak during work | A message sent while Alfa works is read at the next safe step and changes the plan without restarting. Stop still stops at once | 5 |
+| Everyday web page | Sorani interface with right-to-left layout, a notice when work finishes or needs an answer, and an undo button using the existing `undo` | 5 |
+| Less code | 243 JavaScript files sit in the root folder. List modules nothing uses, and remove them in separate pull requests with unchanged test results | after 2b |
+
+**Release 2 additions**
+
+- Live preview beside the chat that refreshes after each change.
+- Visual check: Alfa opens the page at phone and desktop width, looks at it, and fixes overlaps, cut text and wrong direction. Needs a model that can see.
+- Point at an element in the preview and say what to change.
+- One or two questions with choices before starting, only when the request is unclear and a wrong guess is expensive.
+
+**Later, not scheduled**
+
+Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left.
+
+**Owner housekeeping.** `package.json` says MIT but there is no LICENSE file: confirm the licence and add it. Before the first signed APK, keep a backup of its signing key.
 
 ## Execution order
 
@@ -448,7 +488,8 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d, 6e and 8a in order. Increment 7 needs the
+Build release 1 only: increments 1, 2, 2b, 3, 4, 4b and 5 in order, each with its
+release 1 additions. Then stop and let the owner use it. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
