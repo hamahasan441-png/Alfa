@@ -17,7 +17,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
-| ٦پ | وۆرک فلۆ وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
+| ٦پ | وۆرک فلۆ و مۆدی ئەڵترا وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
 | ٦ت | پەڕەی پەیوەندییەکان | بەستنەوەی ڕاستەوخۆی GitHub، هەڵبژاردنی ڕیپۆ لە لیست، و چوونەژوورەوە بۆ خزمەتگوزارییەکانی تر |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
@@ -51,7 +51,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
 | D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
 | D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
-| D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. See increment 6c. | C02, E02, H01 |
+| D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. An Ultra switch makes Alfa do this by itself for substantial work. See increment 6c. | C02, E02, H01 |
 | D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
 | D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
 
@@ -234,6 +234,19 @@ Today Alfa has a controller that sizes its team by task class, and six playbooks
 
 Limits to start with: 4 agents at once and 25 per run, adjustable, with a hard stop on tokens and cost. On the phone, one agent at a time on the loaded model. A failed agent returns an empty result that the final report must mention. A workflow cannot ask questions midway, so a stage that needs the owner ends the run and the next stage is a separate workflow.
 
+**Ultra.** A switch beside the thinking level, not a sixth level, matching the documented behavior of Claude Code's [ultracode](https://code.claude.com/docs/en/model-config.md). On `63d9b63` the nearest thing is `--deep`, which raises effort and budgets for one agent, and the controller, which sizes a team by task class.
+
+- **One task:** the word `ultra` at the start of the user's own message, highlighted in the input so it can be removed. In Sorani, «ئەڵترا». It does not trigger from files, issues, comments, scheduled tasks or a model's own text.
+- **Whole session:** `/ultra on|off`, or the switch in the thinking picker. It raises thinking to `xhigh`, or to the nearest level the model supports, and turning it off restores the earlier level. The level can then be changed separately.
+- **What it does:** for substantial work Alfa plans separate workflows: understand, change, verify. Verification uses agents that did not write the change and try to refute it. Small questions still get a direct answer.
+- **Cost:** turning it on shows an estimate and the limit. Claude Code drops its large-run warning in this mode. Alfa keeps its agent, token and cost limits and asks before passing one. A running total stays visible.
+- **Permissions do not change.** Ultra decides how work is organised, never what is allowed. It is not `--yolo`.
+- **Phone:** with one local model the agents run in turn, so show the expected time first and offer a cloud provider only under D-5.
+
+Goal mode decides **when to stop**, thinking level **how deeply each agent thinks**, Ultra **how many agents and checks**. They combine: `alfa goal "…" --ultra`.
+
+Keep Ultra off by default. Recommend it for a kind of task only after `evalbench.js` shows it solves more than `high` alone at a cost the owner accepts.
+
 Read `.claude/workflows/*.js` as an import under 6b: shown first, run only after approval, with unsupported features named.
 
 **Workflows shipped with Alfa, in this order.**
@@ -257,7 +270,7 @@ Reading (`github.js`), verified commits (`gitship.js`) and `run --repo … --pr`
 
 Issue, comment and log text is data from strangers. It never grants permission, changes the goal or starts a workflow. Changes to `.github/workflows/`, secrets or repository settings always ask. On Android `gh` is not available, so the app uses the GitHub sign-in of increment 6d.
 
-**Done when** a scripted workflow runs three agents in parallel and returns one result; a stop and restart does not rerun finished agents; a script that tries files, network, `import()` or the clock is refused; the agent and token limits stop a runaway loop; a saved workflow runs by name with arguments; and on a disposable test repository `bug-to-pr` turns one red CI run green, stops after three rounds on an unfixable one, and ignores a hostile issue.
+**Done when** a scripted workflow runs three agents in parallel and returns one result; a stop and restart does not rerun finished agents; a script that tries files, network, `import()` or the clock is refused; the agent and token limits stop a runaway loop; a saved workflow runs by name with arguments; `ultra` starts a workflow from the user's message but not from a file, leaves permissions and limits unchanged, and restores the earlier level when switched off; and on a disposable test repository `bug-to-pr` turns one red CI run green, stops after three rounds on an unfixable one, and ignores a hostile issue.
 
 ### 6d. Connections (cards H01, D01, D02, D04 · P14.1, P22.1, P22.2)
 
