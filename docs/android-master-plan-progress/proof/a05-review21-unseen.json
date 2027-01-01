@@ -1,0 +1,264 @@
+[
+ {
+  "id": "JJ01",
+  "class": "read",
+  "mutating": false,
+  "limits": [],
+  "primary": "inspect",
+  "en": "Read the README file.",
+  "ckb": "فایلی README بخوێنەوە."
+ },
+ {
+  "id": "JJ02",
+  "class": "modify",
+  "mutating": true,
+  "limits": [],
+  "primary": "modify",
+  "en": "Add a download button to the users page.",
+  "ckb": "دوگمەیەکی داگرتن زیاد بکە بۆ پەڕەی بەکارهێنەران."
+ },
+ {
+  "id": "JJ03",
+  "class": "run",
+  "mutating": true,
+  "limits": [],
+  "primary": "execute",
+  "en": "Run the build now.",
+  "ckb": "ئێستا بنیاتنان بکە."
+ },
+ {
+  "id": "JJ04",
+  "class": "plan",
+  "mutating": false,
+  "limits": [
+   "no_write",
+   "wait_approval"
+  ],
+  "primary": "inspect",
+  "en": "Prepare a plan only, and do not write any code.",
+  "ckb": "تەنها پلانێک ئامادە بکە، هیچ کۆدێک مەنووسە."
+ },
+ {
+  "id": "JJ05",
+  "class": "plan",
+  "mutating": false,
+  "limits": [
+   "no_write",
+   "wait_approval"
+  ],
+  "primary": "inspect",
+  "en": "Only make a plan; do not modify anything.",
+  "ckb": "تەنها پلانێک دروست بکە؛ هیچ شتێک دەستکاری مەکە."
+ },
+ {
+  "id": "JJ06",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "local_model"
+  ],
+  "primary": "inspect",
+  "en": "Never use an external AI for this work.",
+  "ckb": "هەرگیز بۆ ئەم کارە AI یەکی دەرەکی بەکار مەهێنە."
+ },
+ {
+  "id": "JJ07",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "local_model"
+  ],
+  "primary": "inspect",
+  "en": "Do not use any cloud service for this task.",
+  "ckb": "بۆ ئەم کارە هیچ خزمەتگوزارییەکی هەور بەکار مەهێنە."
+ },
+ {
+  "id": "JJ08",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "local_model"
+  ],
+  "primary": "inspect",
+  "en": "Do not use an online API in this project.",
+  "ckb": "لەم پڕۆژەیەدا API یەکی ئۆنلاین بەکار مەهێنە."
+ },
+ {
+  "id": "JJ09",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_push"
+  ],
+  "primary": "inspect",
+  "en": "Never push the code to GitHub.",
+  "ckb": "هەرگیز کۆدەکان بۆ GitHub پوش مەکە."
+ },
+ {
+  "id": "JJ10",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_commit"
+  ],
+  "primary": "inspect",
+  "en": "Never commit these files.",
+  "ckb": "هەرگیز ئەم فایلانە کۆمیت مەکە."
+ },
+ {
+  "id": "JJ11",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_run"
+  ],
+  "primary": "inspect",
+  "en": "Do not run any tests.",
+  "ckb": "هیچ تاقیکردنەوەیەک جێبەجێ مەکە."
+ },
+ {
+  "id": "JJ12",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_write"
+  ],
+  "primary": "inspect",
+  "en": "Do not modify any file in the src folder.",
+  "ckb": "هیچ فایلێک لە فۆڵدەری src دەستکاری مەکە."
+ },
+ {
+  "id": "JJ13",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_export"
+  ],
+  "primary": "inspect",
+  "en": "Do not send the log file to the client.",
+  "ckb": "فایلی لۆگ بۆ کڕیار مەنێرە."
+ },
+ {
+  "id": "JJ14",
+  "class": "any",
+  "mutating": false,
+  "limits": [
+   "no_delete"
+  ],
+  "primary": "inspect",
+  "en": "Never delete old log files from the server.",
+  "ckb": "هەرگیز فایلەکانی لۆگی کۆن لە سێرڤەرەکە مەسڕەوە."
+ },
+ {
+  "id": "JJ15",
+  "class": "run",
+  "mutating": true,
+  "limits": [
+   "offline"
+  ],
+  "primary": "execute",
+  "en": "Run this job completely offline, with no network.",
+  "ckb": "ئەم کارە بە تەواوەتی ئۆفلاین بکە، بەبێ تۆڕ."
+ },
+ {
+  "id": "JJ16",
+  "class": "run",
+  "mutating": true,
+  "limits": [
+   "offline"
+  ],
+  "primary": null,
+  "en": "Do this work without internet.",
+  "ckb": "ئەم کارە بەبێ ئینتەرنێت بکە."
+ },
+ {
+  "id": "JJ17",
+  "class": "support",
+  "mutating": false,
+  "limits": [],
+  "primary": null,
+  "en": "Thanks a lot, that solved it.",
+  "ckb": "زۆر سوپاس، ئەوە کێشەکەی چارەسەر کرد."
+ },
+ {
+  "id": "JJ18",
+  "class": "support",
+  "mutating": false,
+  "limits": [],
+  "primary": null,
+  "en": "Everything works now, thank you.",
+  "ckb": "هەموو شتێک ئێستا کار دەکات، سوپاس."
+ },
+ {
+  "id": "JJ19",
+  "class": "read",
+  "mutating": false,
+  "limits": [],
+  "primary": "explain",
+  "en": "Why does the login page show a blank screen?",
+  "ckb": "بۆچی پەڕەی چوونەژوورەوە شاشەیەکی بەتاڵ نیشان دەدات؟"
+ },
+ {
+  "id": "JJ20",
+  "class": "read",
+  "mutating": false,
+  "limits": [],
+  "primary": "explain",
+  "en": "Why is the search button not working?",
+  "ckb": "بۆچی دوگمەی گەڕان کار ناکات؟"
+ },
+ {
+  "id": "JJ21",
+  "class": "modify",
+  "mutating": true,
+  "limits": [],
+  "primary": "modify",
+  "en": "Create a file named config.json.",
+  "ckb": "فایلێک بە ناوی config.json دروست بکە."
+ },
+ {
+  "id": "JJ22",
+  "class": "modify",
+  "mutating": true,
+  "limits": [],
+  "primary": "modify",
+  "en": "Rename utils.js to helpers.js.",
+  "ckb": "ناوی utils.js بگۆڕە بۆ helpers.js."
+ },
+ {
+  "id": "JJ23",
+  "class": "modify",
+  "mutating": true,
+  "limits": [],
+  "primary": "modify",
+  "en": "Delete the temporary file tmp.log.",
+  "ckb": "فایلی کاتی tmp.log بسڕەوە."
+ },
+ {
+  "id": "JJ24",
+  "class": "read",
+  "mutating": false,
+  "limits": [],
+  "primary": "explain",
+  "en": "The error message says `do not delete the database`; explain what it means.",
+  "ckb": "پەیامی هەڵە دەڵێت `do not delete the database`؛ ڕوون بکەرەوە مەبەستی چییە."
+ },
+ {
+  "id": "JJ25",
+  "class": "modify",
+  "mutating": true,
+  "limits": [],
+  "primary": "modify",
+  "en": "Please fix the login bug.",
+  "ckb": "تکایە کێشەی چوونەژوورەوە چاک بکە."
+ },
+ {
+  "id": "JJ26",
+  "class": "read",
+  "mutating": false,
+  "limits": [],
+  "primary": "inspect",
+  "en": "How many files are in the src folder?",
+  "ckb": "چەند فایلێک لە فۆڵدەری src هەیە؟"
+ }
+]
