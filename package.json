@@ -224,6 +224,7 @@
     "terminal.js",
     "textdiff.js",
     "toolcreate.js",
+    "toolmake.js",
     "thinking.js",
     "tooldefer.js",
     "toolintel.js",

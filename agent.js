@@ -888,7 +888,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       if (created.length) {
         const safe = created.filter((t) => !BUILTIN_TOOL_NAMES.has(t.name) && !plugins.some((p) => p.name === t.name))
         plugins = [...plugins, ...safe]
-        if (!isDelegatedSubAgent) for (const ct of safe) onEvent?.({ type: "info", text: `created tool loaded: ${ct.name} (ACTIVE, behaviorally verified)`, ...identityMeta() })
+        if (!isDelegatedSubAgent) for (const ct of safe) onEvent?.({ type: "info", text: `created tool loaded: ${ct.name} (tested, approved by you)`, ...identityMeta() })
       }
     } catch (e) { swallowed("agent", "load created tools", e) /* additive, never break the agent */ }
   }
@@ -1022,16 +1022,21 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         })
         if (cov.gaps.length) {
           for (const g of cov.gaps) onEvent?.({ type: "CAPABILITY_GAP_DETECTED", capability: g, ...identityMeta() })
-          const made = await considerCreateForGaps({ cwd: process.cwd(), gaps: cov.gaps, task, klass: turnKlass })
+          // making a tool spends tokens, so it happens unasked only if you
+          // turned it on (tools.makeTools); otherwise it is one suggestion
+          const make = config.tools?.makeTools === true ? async (o) => (await import("./toolmake.js")).makeTool({ ...o, provider, signal }) : null
+          const made = await considerCreateForGaps({ cwd: process.cwd(), gaps: cov.gaps, task, klass: turnKlass, make })
           for (const m of made) {
-            if (m.created) {
-              onEvent?.({ type: "TOOL_CREATED", tool: m.name, capability: m.capability, ...identityMeta() })
-              onEvent?.({ type: "info", text: `created tool ${m.name} for gap ${m.capability} (verified + ACTIVE)`, ...identityMeta() })
+            if (m.proposed) {
+              if (m.created) onEvent?.({ type: "TOOL_CREATED", tool: m.name, capability: m.capability, active: false, ...identityMeta() })
+              onEvent?.({ type: "info", text: `a tool for ${m.capability} is made and tested, and waits for your yes: alfa tool activate ${m.name}`, ...identityMeta() })
+            } else if (m.suggested) {
+              onEvent?.({ type: "info", text: `nothing here can do ${m.capability}, again. To have a tool made and tested: ${m.command}`, ...identityMeta() })
             } else if (m.reused) {
               onEvent?.({ type: "info", text: `reused created tool ${m.name} for gap ${m.capability}`, ...identityMeta() })
             }
           }
-          if (made.some((m) => m.created || m.reused)) {
+          if (made.some((m) => m.reused)) {
             const fresh = await loadActiveCreatedTools(process.cwd())
             const safe = fresh.filter((t) => !BUILTIN_TOOL_NAMES.has(t.name) && !plugins.some((p) => p.name === t.name))
             plugins = [...plugins, ...safe]
@@ -3119,6 +3124,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     await Promise.allSettled(mcpClients.map((c) => { try { return c.close() } catch { return null } }))
     if (lspSession) { try { lspSession.close() } catch {} }
     if (pluginHost) { try { pluginHost.close() } catch {} }
+    for (const p of plugins) if (p?.created) { try { p.close?.() } catch {} }
     // Phase 4: browser.js is loaded only if a browser session was opened
     try { if (tools.ctx?._browser) await (await import("./browser.js")).closeBrowserSession(tools.ctx) } catch {}
   }

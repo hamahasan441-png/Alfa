@@ -89,7 +89,7 @@ process.on("uncaughtException", (e) => {
 // boolean flags that must NOT consume the following positional argument
 const BOOLEAN_FLAGS = new Set(["remove-old", "plan", "deep", "auto", "single", "stop-on-fail", "open", "pr", "json", "stream", "no-color", "version", "help", "continue", "all", "list", "yolo", "safe", "no-yolo", "new", "headless", "keep-tries"])
 // V5: flags that may be given more than once; every value is kept, in order
-const MULTI_FLAGS = new Set(["mcp-config"])
+const MULTI_FLAGS = new Set(["mcp-config", "in", "out"])
 
 function parseArgs(argv) {
   const positional = [], flags = {}
@@ -2301,37 +2301,79 @@ async function main() {
         const { listToolLife } = await import("./toolcreate.js")
         const list = listToolLife(process.cwd())
         if (JSON_OUT) { emitJson({ tools: list }); return }
-        if (!list.length) { info("no created tools yet — design one with: alfa tool create <name> <description>"); return }
+        if (!list.length) { info('no created tools yet — have one made: alfa tool make "<what it should do>"'); return }
         console.log(bold(`created tools (${list.length})`))
         for (const t of list) {
           console.log(`  ${t.lifecycle === "ACTIVE" ? green("●") : t.verified ? cyan("◆") : yellow("○")} ${cyan(t.name.padEnd(28))} ${dim(`${t.lifecycle}${t.verified ? " • verified" : ""}`)} ${dim(String(t.description ?? "").slice(0, 60))}`)
         }
         return
       }
-      if (sub === "activate" || sub === "deactivate") {
-        const name = positional[2]
-        if (!name) { err(`usage: alfa tool ${sub} <name>`); process.exit(1); return }
+      // making, trying and approving a tool (toolmake.js, toolcreate.js).
+      // Approval needs a person at a terminal: there is no flag for it, so an
+      // agent running this command cannot approve its own tool.
+      if (["make", "create", "activate", "deactivate", "rollback", "test", "show"].includes(sub)) {
         const tc = await import("./toolcreate.js")
-        const r = sub === "activate" ? tc.activateTool(process.cwd(), name) : tc.deactivateTool(process.cwd(), name)
+        const { makeTool, formatTool } = await import("./toolmake.js")
+        const { canAsk, confirmUser } = await import("./ask.js")
+        const cwd = process.cwd()
+        const stop = (r) => { const why = r.reason ?? (r.blocked ?? []).join("; "); if (JSON_OUT) emitJson(r); else err(why || `${sub} failed`); process.exit(1) }
+        const keyOf = (name) => Object.keys(tc.loadToolLife(cwd).tools).find((k) => k.startsWith(`${name}@`)) ?? name
+        const approve = async (key) => {
+          const rec = tc.readToolRecord(cwd, key)
+          if (!rec) return stop({ ok: false, blocked: [`no tool named ${key} — alfa tool life lists them`] })
+          const needs = tc.needsOf(rec)
+          if (!JSON_OUT) console.log("\n" + formatTool(rec, needs))
+          if (rec.verification?.passed !== true) return stop({ ok: false, blocked: ["it did not pass its examples, so it cannot be used"] })
+          if (JSON_OUT || !canAsk()) {
+            if (sub === "activate") return stop({ ok: false, needsApproval: true, blocked: [`a person has to approve this at a terminal: alfa tool activate ${rec.name}`] })
+            info(`it waits for your yes: alfa tool activate ${rec.name}`); return
+          }
+          console.log(dim(`  code     ${path.join(tc.toolFolder(cwd), rec.file)}`))
+          if (!(await confirmUser("Use this tool in this project?"))) { tc.refuseTool(cwd, key); info("not used. To change your mind: alfa tool activate " + rec.name); return }
+          const allow = []
+          for (const n of needs) if (await confirmUser(`Allow it to ${n.text}?${rec.denied?.[n.id] ? " (you said no before)" : ""}`)) allow.push(n.id)
+          const r = tc.activateTool(cwd, key, { approved: true, allow })
+          if (!r.ok) return stop(r)
+          ok(`${r.name} v${r.version ?? rec.version} is ready; Alfa can use it from the next message`)
+        }
+        if (sub === "make" || sub === "create") {
+          const want = (sub === "create" && positional[3] ? positional[3] : positional.slice(2).join(" ")).trim()
+          const name = sub === "create" && positional[3] ? positional[2] : typeof flags.name === "string" ? flags.name : null
+          if (!want) return stop({ ok: false, reason: 'usage: alfa tool make "<what it should do>" [--in <file> --out <file with the right answer>]... [--name <name>]' })
+          const ins = [].concat(flags.in ?? []), outs = [].concat(flags.out ?? []), examples = []
+          if (ins.length !== outs.length || [...ins, ...outs].some((f) => typeof f !== "string")) return stop({ ok: false, reason: "give --in and --out in pairs: an input file and the file with its right answer" })
+          try {
+            for (const [i, f] of ins.entries()) {
+              const text = fs.readFileSync(outs[i], "utf8")
+              let expect = text
+              if (/\.json$/i.test(outs[i])) expect = JSON.parse(text)
+              examples.push({ files: { [path.basename(f)]: fs.readFileSync(f, "utf8") }, expect })
+            }
+          } catch (e) { return stop({ ok: false, reason: `could not read the example: ${e?.message ?? e}` }) }
+          const p = needProvider(await onboardIfMissing(config))
+          if (!p) return
+          const id = name ?? tc.toolNameFor(want)
+          const r = await makeTool({
+            cwd, want, name: id, examples, provider: p, replace: tc.readToolRecord(cwd, id)?.lifecycle === "ACTIVE",
+            onEvent: JSON_OUT ? null : (e) => console.log(dim(`  · ${e.type === "design" ? "designing it, with examples" : e.type === "code" ? "writing the code" : e.type === "repair" ? `repair ${e.n}` : e.ok ? "every example is right" : `${(e.evidence?.examples ?? []).filter((x) => !x.passed).length || "some"} example(s) wrong`}…`)),
+          })
+          if (!r.ok) return stop(r)
+          if (JSON_OUT) { emitJson({ ok: true, name: r.name, version: r.version, lifecycle: r.lifecycle, attempts: r.attempts, file: r.file, next: `alfa tool activate ${r.name}` }); return }
+          await approve(r.key)
+          return
+        }
+        const name = positional[2]
+        if (!name) return stop({ ok: false, reason: `usage: alfa tool ${sub} <name>` })
+        if (sub === "activate") { await approve(keyOf(name)); return }
+        if (sub === "show") { const rec = tc.readToolRecord(cwd, keyOf(name)); if (!rec) return stop({ ok: false, blocked: [`no tool named ${name}`] }); if (JSON_OUT) emitJson(rec); else console.log(formatTool(rec, tc.needsOf(rec))); return }
+        const r = sub === "deactivate" ? tc.deactivateTool(cwd, name) : sub === "rollback" ? tc.rollbackTool(cwd, name) : await tc.verifyTool(cwd, keyOf(name))
+        if (!r.ok && sub !== "test") return stop(r)
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
-        if (!r.ok) { err((r.blocked ?? []).join("; ") || `${sub} failed`); process.exit(1); return }
-        ok(`${sub}d ${name}`)
-        if (sub === "activate") console.log(dim("  the tool loads on the next agent run (ACTIVE + verified only)"))
+        if (sub === "test") { const rec = tc.readToolRecord(cwd, keyOf(name)); if (!rec) return stop(r); console.log(formatTool(rec, tc.needsOf(rec))); if (!r.ok) process.exit(1); return }
+        ok(sub === "rollback" ? `${name} is back at v${r.version} (was v${r.from})` : `${name} is off`)
         return
       }
-      if (sub === "create") {
-        const name = positional[2]
-        const description = positional[3]
-        if (!name || !description) { err('usage: alfa tool create <name> "<description of the capability gap>" --task "<the task that needs it>"'); process.exit(1); return }
-        const tc = await import("./toolcreate.js")
-        const d = tc.designTool({ cwd: process.cwd(), name, description, task: typeof flags.task === "string" ? flags.task : description })
-        if (JSON_OUT) { emitJson(d); process.exit(d.ok === false ? 1 : 0); return }
-        if (d.ok === false) { for (const b of d.blocked ?? ["design blocked"]) err(b); process.exit(1); return }
-        ok(`designed ${name} (CANDIDATE) — ${dim("implement it (toolcreate implementTool), then alfa tool verify + activate")}`)
-        console.log(dim(`  next: implementTool runs the generated isolated plugin; behavioral verification gates activation`))
-        return
-      }
-      err(`unknown: alfa tool ${sub} — use: alfa tool download <https-url> | alfa tool verify <name|all> | alfa tool life | alfa tool create <name> "<description>" | alfa tool activate <name> | alfa tool deactivate <name>`)
+      err(`unknown: alfa tool ${sub} — use: alfa tool download <https-url> | alfa tool verify <name|all> | alfa tool life | alfa tool make "<what it should do>" | alfa tool show|test|activate|deactivate|rollback <name>`)
       process.exit(1)
       return
     }
@@ -3828,6 +3870,7 @@ ${bold("usage")}
   ${cyan("alfa skill benchmark <name>")}  measured rates from evidence ${dim("UNKNOWN when structural only")}
   ${cyan("alfa skill learn <name>")}      extract procedures from a VERIFIED skill (indexing is not learned)
   ${cyan("alfa skill ttl <name> [<ms>]")} per-skill TTL override (ms); omit ms to print
+  ${cyan('alfa tool make "<job>"')}       have a tool written and tested, then decide if it may be used ${dim("(--in file --out file-with-the-right-answer · life | show | test | activate | deactivate | rollback <name>)")}
   ${cyan("alfa tool download <url>")}     download a tool to <data>/tool-downloads (CANDIDATE, never <data>/tools)
   ${cyan("alfa tool verify <name|all>")}   structurally verify a downloaded tool (hostless playbook, never plugin-host)
   ${cyan("alfa mcp catalog [query]")}      browse 100 GitHub-backed MCP presets; info/add/test/remove one explicitly

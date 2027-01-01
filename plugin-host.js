@@ -247,7 +247,7 @@ async function handle(msg) {
       let result = typeof r === "string" ? r : JSON.stringify(r ?? null)
       if (typeof result !== "string") result = String(result)
       if (result.length > MAX_RESULT) result = result.slice(0, MAX_RESULT) + `\n... (plugin output truncated at ${MAX_RESULT} chars)`
-      send({ op: "call", id, result })
+      send({ op: "call", id, result, json: typeof r !== "string" })
     } catch (e) {
       send({ op: "call", id, error: `${e?.code === "ERR_PLUGIN_CAPABILITY" || e?.code === "ERR_ACCESS_DENIED" ? "capability denied: " : ""}${String(e?.message ?? e).slice(0, 300)}` })
     }

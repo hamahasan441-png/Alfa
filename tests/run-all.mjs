@@ -193,6 +193,7 @@ const suites = [
   ["one-name", "node", ["test-one-name.mjs"]],
   ["finish-honestly", "node", ["test-finish-honestly.mjs"]],
   ["goal", "node", ["test-goal.mjs"]],
+  ["toolmake", "node", ["test-toolmake.mjs"]],
   ["prices", "node", ["test-prices.mjs"]],
   ["fresh-task", "node", ["test-fresh-task.mjs"]],
   ["tries", "node", ["test-tries.mjs"]],

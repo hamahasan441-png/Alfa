@@ -128,7 +128,7 @@ console.log("== F. tool creation + skill promotion bypass attempts ==")
   void d
   const act = tc.activateTool(WORK, "bypass_probe")
   ok("ADV: CANDIDATE cannot activate (no behavioral evidence)", act.ok === false)
-  const imp = tc.implementTool(WORK, "bypass_probe")
+  const imp = tc.implementTool(WORK, "bypass_probe", { code: "export async function run() { return 1 }" })
   const act2 = tc.activateTool(WORK, "bypass_probe")
   ok("ADV: TESTING (unverified) cannot activate either", imp.ok === true && act2.ok === false)
   const loaded = await tc.loadActiveCreatedTools(WORK)

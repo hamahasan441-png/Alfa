@@ -5,33 +5,36 @@
  * v40 authorPlugin seeds plugin files. What did not exist is the CREATION
  * LIFECYCLE with behavioral verification:
  *
- *   CAPABILITY GAP → DESIGN → IMPLEMENT → TEST → BEHAVIORAL VERIFY → REGISTER
+ *   GAP → DESIGN with examples → CODE → RUN EVERY EXAMPLE → a person approves → ACTIVE
  *
  *   CANDIDATE → TESTING → VERIFIED → ACTIVE        (§20 lifecycle)
  *                     └→ INACTIVE on failure       (never quietly active)
  *
- * Rules (the §19/§20 contract):
- *   - generated tools carry full metadata: name, description, inputSchema,
- *     outputSchema, version, provenance (source task + related files +
- *     author), tests, verification status, capabilities.
- *   - VERIFICATION IS BEHAVIORAL: the generated plugin is imported and run
- *     in a REAL child process with sample args; the observed output must
- *     match the declared output schema, the run must exit 0 within the
- *     timeout. A build that compiles is not behavioral proof.
- *   - only VERIFIED tools may be activated; activation is never automatic.
- *   - project-local only (~/.forge/projects/<hash>/tools/ + toollife.json);
- *     the production dir ~/.forge/tools is NEVER written by this pipeline.
- *   - the implementation is ISOLATED: read-only by default, 8s cap, no
- *     kernel edits — same isolation contract as learned plugins (extend.js).
+ * Rules:
+ *   - EXAMPLES DECIDE. A tool is VERIFIED when it gives the right answer for
+ *     every example (input, files, expected output), some of which whoever
+ *     wrote the code never saw. An answer of the right TYPE proves nothing.
+ *   - The code is written for this tool (toolmake.js asks the model, or a
+ *     person gives it). Nothing is generated from a template.
+ *   - It runs in its own process, with Node's permission model and no network
+ *     (plugins.js), when it is tested and when it is used.
+ *   - ACTIVATION NEEDS A PERSON, on every path. What the tool may do beyond
+ *     reading this project is approved item by item; a "no" is remembered.
+ *   - What was approved is that exact code: changed on disk, it does not load.
+ *   - A new version replaces the old one only when approved; the old one is
+ *     kept and `rollbackTool` brings it back.
+ *   - project-local only (<data>/projects/<hash>/tools/ + toollife.json).
  */
 const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuiltin.js)
+import os from "node:os"
 import path from "node:path"
-import { lazyExport, loadBuiltin } from "./lazybuiltin.js"
-const spawn = lazyExport("child_process", "spawn") // loaded on first use (lazybuiltin.js)
+import { lazyBuiltin, loadBuiltin } from "./lazybuiltin.js"
 import { projectDir } from "./memory.js"
 import { writeStateFile } from "./securefs.js"
 import { learnedPluginsDir } from "./extend.js"
+import { openPluginFile } from "./plugins.js"
 import { noteCapabilityGap, gapRepeats, recordCapOutcome, shouldWithhold, loadCapLearn } from "./caplearn.js"
+const crypto = lazyBuiltin("crypto") // only when a tool is made or loaded
 
 export const TOOL_LIFE = {
   CANDIDATE: "CANDIDATE",
@@ -48,9 +51,8 @@ const NAME_RE = /^[a-z][a-z0-9_]{2,39}$/
 function lifePath(cwd) {
   return path.join(projectDir(cwd), TOOL_LIFE_FILE)
 }
-function toolsDir(cwd) {
-  return learnedPluginsDir(cwd)
-}
+const toolsDir = (cwd) => learnedPluginsDir(cwd)
+export { learnedPluginsDir as toolFolder }
 
 export function loadToolLife(cwd = process.cwd()) {
   try {
@@ -97,6 +99,9 @@ export function designTool({
   relatedFiles = [],
   author = "Alfa",
   probeSteps = null,            // v94 todowise: optional multi-step behavioral probe script
+  examples = null,              // [{ args, files?, expect, heldOut? }] — what right means
+  needs = null,                 // { network?, childProcess?, write?: [], env?: [] } beyond reading the project
+  replace = false,              // design the next version of an ACTIVE tool
 } = {}) {
   const id = String(name || "").trim()
   const blocked = []
@@ -120,14 +125,26 @@ export function designTool({
     : null
   if (steps && !steps.length) blocked.push("probeSteps must be a non-empty array of {args, expectOk?, expectContains?, label?}")
 
+  const ex = cleanExamples(examples)
+  if (ex.error) blocked.push(ex.error)
+
   const life = loadToolLife(cwd)
   const existing = life.tools[id]
-  if (existing && existing.lifecycle === TOOL_LIFE.ACTIVE) blocked.push("an ACTIVE tool with this name exists — version it (name_v2) instead of replacing")
+  const live = existing?.lifecycle === TOOL_LIFE.ACTIVE
+  if (live && !replace) blocked.push("an ACTIVE tool with this name exists — design its next version (replace), which takes over only when approved")
   if (blocked.length) return { ok: false, blocked }
 
-  life.tools[id] = {
+  const version = existing ? Math.max(existing.version ?? 1, ...(existing.history ?? []).map((h) => h.version ?? 1)) + 1 : 1
+  // the active version keeps working until its successor is approved
+  const key = live ? `${id}@${version}` : id
+  for (const k of Object.keys(life.tools)) if (k.startsWith(`${id}@`)) delete life.tools[k]
+  life.tools[key] = {
     name: id,
-    version: existing ? (existing.version ?? 1) + 1 : 1,
+    version,
+    ...(ex.list ? { examples: ex.list } : {}),
+    needs: cleanNeeds(needs),
+    denied: existing?.denied ?? {},
+    ...(live ? {} : { history: existing?.history ?? [] }),
     lifecycle: TOOL_LIFE.CANDIDATE,
     description: desc.slice(0, 200),
     inputSchema: inSchema,
@@ -146,137 +163,133 @@ export function designTool({
     updated: Date.now(),
   }
   saveToolLife(cwd, life)
-  return { ok: true, name: id, lifecycle: TOOL_LIFE.CANDIDATE, record: life.tools[id] }
+  return { ok: true, name: id, key, lifecycle: TOOL_LIFE.CANDIDATE, record: life.tools[key] }
 }
 
-// ---------------------------------------------------------------------------
-// 2. IMPLEMENT — generate the isolated plugin from the declared design
-// ---------------------------------------------------------------------------
+const plain = (v) => v && typeof v === "object" && !Array.isArray(v)
 
-/** The generated plugin body: schema-checked input, declared operation,
- *  schema-shaped output. Read-only, bounded, isolated. */
-function generatedToolSrc(record) {
-  const safe = JSON.stringify({
-    name: record.name,
-    description: record.description,
-    inputSchema: record.inputSchema,
-    outputType: record.outputSchema.type,
-    capabilities: record.capabilities,
-    provenance: record.provenance,
-  }, null, 2)
-  return `/** Alfa created tool — generated, isolated, read-only. Performs a bounded local search; it does not echo metadata. */
-import fs from "node:fs"
-import path from "node:path"
-const DESIGN = ${safe}
-const REQUIRED = ${JSON.stringify(record.inputSchema.required ?? [])}
-const SKIP = new Set(["node_modules", ".git", "dist", "build", "coverage", ".forge", ".venv", "venv"])
-function walk(cwd, needle, hits, dir, depth) {
-  if (depth > 6 || hits.length >= 12) return
-  let ents
-  try { ents = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
-  for (const e of ents) {
-    if (hits.length >= 12) return
-    if (SKIP.has(e.name) || e.name.startsWith(".")) continue
-    const p = path.join(dir, e.name)
-    if (e.isDirectory()) { walk(cwd, needle, hits, p, depth + 1); continue }
-    if (!e.isFile()) continue
-    let txt = ""
-    try {
-      const st = fs.statSync(p)
-      if (st.size > 200000) continue
-      txt = fs.readFileSync(p, "utf8")
-    } catch { continue }
-    const i = txt.toLowerCase().indexOf(needle)
-    if (i < 0) continue
-    const rel = path.relative(cwd, p)
-    const line = txt.slice(Math.max(0, i - 40), i + needle.length + 80).replace(/\\s+/g, " ")
-    hits.push(rel + ": " + line.slice(0, 140))
+/** Examples as data: bounded, each with an input and the exact right output. */
+function cleanExamples(list) {
+  if (!Array.isArray(list) || !list.length) return { list: null }
+  const out = []
+  for (const [i, e] of list.slice(0, 12).entries()) {
+    if (!plain(e) || e.expect === undefined) return { error: `example ${i + 1} has no expected output` }
+    const files = {}
+    for (const [f, text] of Object.entries(plain(e.files) ? e.files : {}).slice(0, 8)) {
+      const rel = path.posix.normalize(String(f).replace(/\\/g, "/"))
+      if (path.posix.isAbsolute(rel) || rel.startsWith("..")) return { error: `example ${i + 1}: file "${f}" is outside the project` }
+      files[rel] = String(text).slice(0, 200_000)
+    }
+    out.push({ args: plain(e.args) ? e.args : {}, ...(Object.keys(files).length ? { files } : {}), expect: e.expect, ...(e.heldOut === true ? { heldOut: true } : {}) })
   }
-}
-export default {
-  name: DESIGN.name,
-  description: DESIGN.description + " (created tool v" + ${record.version} + ")",
-  parameters: DESIGN.inputSchema,
-  readOnly: true,
-  timeoutMs: 8000,
-  async run(args) {
-    const a = (args && typeof args === "object") ? args : {}
-    for (const k of REQUIRED) if (a[k] == null) return "ERROR: missing required argument: " + k
-    const q = String(a.query || a.pattern || a.text || DESIGN.capabilities[0] || DESIGN.name || "").toLowerCase().slice(0, 80)
-    if (!q) return "ERROR: missing query"
-    const hits = []
-    walk(process.cwd(), q, hits, process.cwd(), 0)
-    // v113 audit: SHAPE THE RESULT TO THE DECLARED OUTPUT SCHEMA.
-    //
-    // This body always returned a string, whatever the design declared. So a
-    // tool designed with outputSchema {type:"object"} or {type:"array"} could
-    // never pass verifyTool — outputMatches() compares the observed value
-    // against the declared type — and was born INACTIVE. The v107 create →
-    // implement → verify → activate pipeline only ever worked for string
-    // tools, silently. Reproduced: design {type:"object"} → implement →
-    // verifyTool ok=false, outputMatchedSchema=false, lifecycle INACTIVE.
-    //
-    // The declared type is the contract; the generated body now honours it.
-    if (DESIGN.outputType === "array") return hits
-    if (DESIGN.outputType === "object") return { query: q, count: hits.length, hits }
-    if (!hits.length) return DESIGN.name + ": 0 local hits for " + q
-    return hits.join("\\n")
-  },
-}
-`
+  if (out.length < 2) return { error: "one example is not enough: give at least two with different answers" }
+  if (new Set(out.map((e) => JSON.stringify(e.expect))).size < 2) return { error: "every example expects the same answer, so a tool that ignores its input would pass" }
+  return { list: out }
 }
 
-/** Write the implementation for a CANDIDATE (or re-implement a failed one). */
-export function implementTool(cwd, name) {
+function cleanNeeds(n) {
+  const list = (v) => (Array.isArray(v) ? v.map(String).slice(0, 8) : [])
+  return { ...(n?.network === true ? { network: true } : {}), ...(n?.childProcess === true ? { childProcess: true } : {}), ...(list(n?.write).length ? { write: list(n.write) } : {}), ...(list(n?.env).length ? { env: list(n.env) } : {}) }
+}
+
+/** What a tool may do beyond reading this project, one line each. */
+export function needsOf(rec) {
+  const n = rec?.needs ?? {}
+  return [
+    ...(n.network ? [{ id: "network", text: "use the internet" }] : []),
+    ...(n.childProcess ? [{ id: "childProcess", text: "start other programs" }] : []),
+    ...(n.write ?? []).map((w) => ({ id: `write:${w}`, text: `change files in ${w === "." ? "this project" : w}` })),
+    ...(n.env ?? []).map((e) => ({ id: `env:${e}`, text: `read the environment variable ${e}` })),
+  ]
+}
+
+/** The approved part of `needs`, in the shape plugins.js takes as a grant. */
+function grantsFor(rec, allowed) {
+  const has = new Set(allowed ?? [])
+  const pick = (kind) => (rec.needs?.[kind] ?? []).filter((v) => has.has(`${kind}:${v}`))
+  return { network: has.has("network") && rec.needs?.network === true, childProcess: has.has("childProcess") && rec.needs?.childProcess === true, write: pick("write"), env: pick("env") }
+}
+
+// ---------------------------------------------------------------------------
+// 2. IMPLEMENT — code written for this tool, in an isolated file
+// ---------------------------------------------------------------------------
+
+const MAX_CODE = 64 * 1024
+const sha = (text) => crypto.createHash("sha256").update(text).digest("hex")
+
+/**
+ * The file that runs. Code that exports `run(args, { cwd })` gets its name,
+ * description, parameters and permissions from the DESIGN, so the code cannot
+ * claim more than was designed. A complete plugin (`export default`) is taken
+ * as it is; verification then checks that it is the designed tool.
+ */
+function toolSource(rec, code) {
+  if (/^\s*export\s+default\b/m.test(code)) return code
+  const meta = {
+    name: rec.name, description: rec.description, parameters: rec.inputSchema,
+    readOnly: !(rec.needs?.write?.length || rec.needs?.network || rec.needs?.childProcess), timeoutMs: 30000, capabilities: rec.needs ?? {},
+  }
+  return `${code.trimEnd()}\n\nexport default { ...${JSON.stringify(meta)}, run }\n`
+}
+
+/** Write the implementation for a CANDIDATE (or a new one for a failed tool). */
+export function implementTool(cwd, name, { code = "" } = {}) {
   const life = loadToolLife(cwd)
   const rec = life.tools[name]
   if (!rec) return { ok: false, blocked: ["not found: no CANDIDATE with that name (design first)"] }
-  if (rec.lifecycle === TOOL_LIFE.ACTIVE) return { ok: false, blocked: ["ACTIVE tools are immutable — design a _v2 instead"] }
-  // the design name is already NAME_RE-validated (safe filename); the
-  // task-slugger is for free-text tasks, not for designed tool names
-  const file = path.join(toolsDir(cwd), `${name}.mjs`)
+  if (rec.lifecycle === TOOL_LIFE.ACTIVE) return { ok: false, blocked: ["ACTIVE tools are immutable — design the next version instead"] }
+  const text = String(code ?? "")
+  if (!text.trim()) return { ok: false, blocked: ["no code: a tool is written for its job, never generated from a template"] }
+  if (text.length > MAX_CODE) return { ok: false, blocked: [`the code is ${text.length} characters, more than ${MAX_CODE}`] }
+  const file = path.join(toolsDir(cwd), rec.version > 1 ? `${rec.name}.v${rec.version}.mjs` : `${rec.name}.mjs`)
   try {
     fs.mkdirSync(toolsDir(cwd), { recursive: true })
-    writeStateFile(file, generatedToolSrc(rec), { mode: 0o600 })
+    writeStateFile(file, toolSource(rec, text), { mode: 0o600 })
   } catch (e) {
     return { ok: false, blocked: [`write failed: ${String(e?.message ?? e).slice(0, 120)}`] }
   }
   rec.file = path.basename(file)
   rec.lifecycle = TOOL_LIFE.TESTING
+  rec.verification = null
   rec.updated = Date.now()
   saveToolLife(cwd, life)
   return { ok: true, name, file, lifecycle: TOOL_LIFE.TESTING }
 }
 
 // ---------------------------------------------------------------------------
-// 3. BEHAVIORAL VERIFY — run the REAL plugin in a REAL child process
+// 3. VERIFY — run the real file, isolated, and compare its answers
 // ---------------------------------------------------------------------------
 
 function outputMatches(output, schema) {
   const t = schema.type
   if (t === "string") return typeof output === "string" && output.length > 0
-  if (t === "object") return output && typeof output === "object" && !Array.isArray(output)
+  if (t === "object") return Boolean(output) && typeof output === "object" && !Array.isArray(output)
   if (t === "array") return Array.isArray(output)
   return false
 }
 
+/** Same answer? Key order, line endings and trailing blank space do not count. */
+export function sameAnswer(a, b) {
+  if (typeof a === "string" && typeof b === "string") { const t = (s) => s.replace(/\r\n/g, "\n").trimEnd(); return t(a) === t(b) }
+  if (typeof a === "number" && typeof b === "number") return a === b || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameAnswer(x, b[i]))
+  if (plain(a) && plain(b)) { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Object.hasOwn(b, x) && sameAnswer(a[x], b[x])) }
+  return a === b
+}
+
+const preview = (v, n) => String(typeof v === "string" ? v : JSON.stringify(v ?? null)).slice(0, n)
+
 /**
- * §20 behavioral verification: import the generated plugin in a child node
- * process, run it with sample args, and OBSERVE the result. Evidence: exit
- * code, stderr, elapsed ms, and whether the output matched the declared
- * output schema. Exit 0 alone is NOT enough; a mismatch stays INACTIVE.
- *
- * v94 todowise — MULTI-STEP SCRIPTED PROBES (the TODO.md contract): tools with
- * real sequences (login → act → verify) could not be promotion-tested by one
- * schema-shaped probe. When a probe script is present (`opts.steps` or the
- * record's design-time `probeSteps`), the child imports the plugin ONCE and
- * runs every step's args IN ORDER in the SAME process — module state survives
- * across steps, exactly like real usage. Every step is judged on its own
- * observed output: schema match, `expectOk` (output.ok === true), and
- * `expectContains` (substring in the serialized output). A step that throws
- * aborts the sequence (later steps may depend on it). `passed` requires exit
- * 0, no timeout, and ALL steps green. No script → the original single-probe
- * behavior, byte-for-byte.
+ * Run the tool on what the design says it must do. In order of strength:
+ *   examples    every one must give exactly the expected answer; each runs in
+ *               a fresh process and a fresh folder holding only its files
+ *   probeSteps  a scripted sequence in ONE process (login → act), each step
+ *               judged by its own expectation
+ *   neither     the tool is run once and what happened is recorded, but it is
+ *               NOT verified: nothing says what right would be
+ * The process is the isolated one every plugin runs in. It may write only into
+ * the example's own folder, and only if the design asks to write; the network,
+ * other programs and the environment stay closed while testing.
  */
 export async function verifyTool(cwd, name, { args = {}, steps = null, timeoutMs = 10000 } = {}) {
   const life = loadToolLife(cwd)
@@ -284,155 +297,125 @@ export async function verifyTool(cwd, name, { args = {}, steps = null, timeoutMs
   if (!rec) return { ok: false, blocked: ["not found"] }
   if (!rec.file) return { ok: false, blocked: ["not implemented (implementTool first)"] }
   const file = path.join(toolsDir(cwd), rec.file)
-
-  // the probe script: explicit override, else the design-time declaration
-  const script = Array.isArray(steps) && steps.length
-    ? steps.slice(0, 12).map((s) => ({
-      args: (s && typeof s === "object" && !Array.isArray(s) && s.args && typeof s.args === "object") ? s.args : {},
-      expectOk: s?.expectOk === true,
-      ...(s?.expectContains != null ? { expectContains: String(s.expectContains).slice(0, 200) } : {}),
-      ...(s?.label != null ? { label: String(s.label).slice(0, 60) } : {}),
-    }))
-    : (Array.isArray(rec.probeSteps) && rec.probeSteps.length ? rec.probeSteps : null)
-
-  const runner = path.join(projectDir(cwd), `.verify-${name}-${Date.now()}.mjs`)
-  const perStepMs = Math.min(timeoutMs, 8000)
-  const runnerSrc = script
-    ? [
-      `const mod = await import(${JSON.stringify("file://" + file)});`,
-      `const p = mod.default;`,
-      `if (!p || typeof p.run !== "function") { console.error("no run() exported"); process.exit(3); }`,
-      `const steps = ${JSON.stringify(script.map((s) => s.args))};`,
-      `const results = [];`,
-      `for (const [i, sArgs] of steps.entries()) {`,
-      `  const t0 = Date.now();`,
-      `  try {`,
-      `    let timer = null;`,
-      `    const out = await Promise.race([p.run(sArgs), new Promise((_, rj) => { timer = setTimeout(() => rj(new Error("timeout in run() step " + i)), ${perStepMs}) })]);`,
-      `    clearTimeout(timer);`,
-      `    results.push({ ok: true, ms: Date.now() - t0, out });`,
-      `  } catch (e) {`,
-      `    results.push({ ok: false, error: String(e?.message ?? e) });`,
-      `    break; // a failed step aborts the sequence — later steps may depend on it`,
-      `  }`,
-      `}`,
-      `process.stdout.write("__FORGE_STEPS__" + JSON.stringify(results));`,
-      `if (results.some((r) => !r.ok)) process.exit(2);`,
-    ].join("\n")
-    : [
-      `const mod = await import(${JSON.stringify("file://" + file)});`,
-      `const p = mod.default;`,
-      `if (!p || typeof p.run !== "function") { console.error("no run() exported"); process.exit(3); }`,
-      `const t0 = Date.now();`,
-      `try {`,
-      `  let timer = null;`,
-      `  const out = await Promise.race([p.run(${JSON.stringify(args)}), new Promise((_, rj) => { timer = setTimeout(() => rj(new Error("timeout in run()")), ${perStepMs}) })]);`,
-      `  clearTimeout(timer);`,
-      `  process.stdout.write("__FORGE_OUT__" + JSON.stringify(out));`,
-      `  if (Date.now() - t0 > ${perStepMs}) process.exit(4);`,
-      `} catch (e) { console.error(String(e?.message ?? e)); process.exit(2); }`,
-    ].join("\n")
+  const perCall = Math.min(timeoutMs, 30000)
+  const script = (Array.isArray(steps) && steps.length ? steps : !rec.examples?.length && rec.probeSteps?.length ? rec.probeSteps : null)?.slice(0, 12).map((s, i) => ({
+    args: plain(s?.args) ? s.args : {}, expectOk: s?.expectOk === true, label: s?.label != null ? String(s.label).slice(0, 60) : `step ${i + 1}`,
+    ...(s?.expectContains != null ? { expectContains: String(s.expectContains).slice(0, 200) } : {}),
+  }))
+  const t0 = Date.now()
+  /** Open the file for `dir` and do `work` with a caller; its failure is the evidence. */
+  const inside = async (dir, work) => {
+    let p = null
+    try {
+      p = await openPluginFile(file, { cwd: dir, grants: { write: (rec.needs?.write ?? []).includes(".") ? ["."] : [] } })
+      if (!p.tools.some((t) => t.name === rec.name && t.hasRun)) throw new Error(`the file does not define the tool "${rec.name}" with a run() function`)
+      return await work((a) => p.call(rec.name, a, perCall))
+    } finally { p?.close() }
+  }
+  const attempt = async (call, a) => {
+    const t = Date.now()
+    try { const r = await call(a); return { ran: true, threw: false, output: r.value, ms: Date.now() - t } } catch (e) { return { ran: true, threw: true, output: null, error: String(e?.message ?? e).slice(0, 300), ms: Date.now() - t } }
+  }
+  const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "alfa-tool-")))
+  let passed = false, evidence, tests
   try {
-    fs.writeFileSync(runner, runnerSrc, { mode: 0o600 })
-    const t0 = Date.now()
-    const result = await new Promise((resolve) => {
-      const child = spawn(process.execPath, [runner], { stdio: ["ignore", "pipe", "pipe"] })
-      let out = "", err = ""
-      const timer = setTimeout(() => { try { child.kill("SIGKILL") } catch {} resolve({ code: null, timedOut: true, out, err }) }, timeoutMs)
-      child.stdout.on("data", (d) => { out += d })
-      child.stderr.on("data", (d) => { err += d })
-      child.on("exit", (code) => { clearTimeout(timer); resolve({ code, timedOut: false, out, err }) })
-      child.on("error", (e) => { clearTimeout(timer); resolve({ code: null, timedOut: false, out, err: String(e?.message ?? e) }) })
-    })
-    const ms = Date.now() - t0
-    try { fs.rmSync(runner) } catch { }
-
+    fs.mkdirSync(path.join(scratch, "0"))
     if (script) {
-      // ---- multi-step evidence: judge every step's OBSERVED output ---------
-      const raw = result.out.includes("__FORGE_STEPS__") ? result.out.slice(result.out.indexOf("__FORGE_STEPS__") + "__FORGE_STEPS__".length) : ""
-      let observed = []
-      try { observed = raw ? JSON.parse(raw) : [] } catch { observed = [] }
+      const seen = []
+      await inside(path.join(scratch, "0"), async (call) => { for (const s of script) { const r = await attempt(call, s.args); seen.push(r); if (r.threw) break } }).catch((e) => { seen[0] ??= { ran: true, threw: true, error: String(e?.message ?? e).slice(0, 300) } })
       const stepEvidence = script.map((s, i) => {
-        const o = observed[i] ?? null
-        const output = o?.ok ? o.out : null
-        const serialized = output == null ? "" : (typeof output === "string" ? output : JSON.stringify(output))
+        const o = seen[i] ?? null, text = o?.output == null ? "" : preview(o.output, 1e6)
         return {
-          step: i + 1,
-          label: s.label ?? `step ${i + 1}`,
-          ran: Boolean(o),
-          threw: o ? !o.ok : null,
-          error: o && !o.ok ? String(o.error ?? "").slice(0, 160) : null,
-          ms: o?.ms ?? null,
-          matchedSchema: outputMatches(output, rec.outputSchema),
-          expectOk: s.expectOk === true ? output?.ok === true : null,
-          expectContains: s.expectContains != null ? serialized.includes(s.expectContains) : null,
-          outputPreview: serialized.slice(0, 160) || null,
+          step: i + 1, label: s.label, ran: Boolean(o), threw: o ? o.threw : null, error: o?.error ?? null, ms: o?.ms ?? null,
+          matchedSchema: outputMatches(o?.output, rec.outputSchema), expectOk: s.expectOk ? o?.output?.ok === true : null,
+          expectContains: s.expectContains != null ? text.includes(s.expectContains) : null, outputPreview: text.slice(0, 160) || null,
         }
       })
-      const allRan = stepEvidence.length === script.length && stepEvidence.every((e) => e.ran && !e.threw)
-      const allMatched = stepEvidence.every((e) => e.matchedSchema && (e.expectOk === null || e.expectOk === true) && (e.expectContains === null || e.expectContains === true))
-      const passed = result.code === 0 && !result.timedOut && allRan && allMatched
-      const evidence = {
-        at: Date.now(), mode: "multi-step", steps: script.length, exitCode: result.code, timedOut: result.timedOut, ms,
-        stderr: String(result.err ?? "").slice(0, 200),
-        stepEvidence,
+      const good = (e) => e.ran && !e.threw && e.matchedSchema && e.expectOk !== false && e.expectContains !== false
+      const judged = script.some((s) => s.expectOk || s.expectContains != null)
+      passed = judged && stepEvidence.every(good)
+      const failed = stepEvidence.find((e) => e.threw)
+      evidence = { at: Date.now(), mode: "multi-step", steps: script.length, exitCode: failed ? 2 : 0, timedOut: /timed out/.test(failed?.error ?? ""), ms: Date.now() - t0, stderr: failed?.error ?? "", stepEvidence, ...(judged ? {} : { why: "no step says what it expects" }) }
+      tests = stepEvidence.map((e) => ({ name: `behavioral-step:${e.label}`, passed: good(e), matched: e.matchedSchema, ms: e.ms }))
+    } else if (rec.examples?.length) {
+      const results = []
+      for (const [i, ex] of rec.examples.entries()) {
+        const dir = path.join(scratch, String(i + 1))
+        fs.mkdirSync(dir)
+        for (const [f, text] of Object.entries(ex.files ?? {})) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text) }
+        const r = await inside(dir, (call) => attempt(call, ex.args)).catch((e) => ({ threw: true, output: null, error: String(e?.message ?? e).slice(0, 300), ms: 0 }))
+        results.push({ example: i + 1, heldOut: ex.heldOut === true, passed: !r.threw && outputMatches(r.output, rec.outputSchema) && sameAnswer(r.output, ex.expect), got: preview(r.output, 400), expected: preview(ex.expect, 400), error: r.error ?? null, ms: r.ms })
       }
-      rec.verification = { passed, evidence }
-      rec.tests = stepEvidence.map((e) => ({ name: `behavioral-step:${e.label}`, passed: e.ran && !e.threw && e.matchedSchema && (e.expectOk === null || e.expectOk === true) && (e.expectContains === null || e.expectContains === true), exitCode: result.code, matched: e.matchedSchema, ms: e.ms }))
-      rec.lifecycle = passed ? TOOL_LIFE.VERIFIED : TOOL_LIFE.INACTIVE
-      rec.updated = Date.now()
-      saveToolLife(cwd, life)
-      return { ok: passed, name, lifecycle: rec.lifecycle, evidence }
+      passed = results.every((r) => r.passed)
+      const failed = results.find((r) => r.error)
+      evidence = { at: Date.now(), mode: "examples", exitCode: failed ? 2 : 0, timedOut: /timed out/.test(failed?.error ?? ""), ms: Date.now() - t0, stderr: failed?.error ?? "", examples: results, outputPreview: results[0].got.slice(0, 160), outputMatchedSchema: results.every((r) => !r.error) }
+      tests = results.map((r) => ({ name: `example ${r.example}${r.heldOut ? " (held out)" : ""}`, passed: r.passed, ms: r.ms }))
+    } else {
+      const r = await inside(path.join(scratch, "0"), (call) => attempt(call, args)).catch((e) => ({ threw: true, output: null, error: String(e?.message ?? e).slice(0, 300), ms: 0 }))
+      evidence = { at: Date.now(), args, exitCode: r.threw ? 2 : 0, timedOut: /timed out/.test(r.error ?? ""), ms: Date.now() - t0, stderr: r.error ?? "", outputPreview: preview(r.output, 160), outputMatchedSchema: outputMatches(r.output, rec.outputSchema), why: "it has no examples, so nothing says what a right answer is" }
+      tests = [{ name: "ran once", passed: false, matched: evidence.outputMatchedSchema, ms: r.ms }]
     }
-
-    const rawOut = result.out.includes("__FORGE_OUT__") ? result.out.slice(result.out.indexOf("__FORGE_OUT__") + "__FORGE_OUT__".length) : ""
-    let output = null
-    try { output = rawOut ? JSON.parse(rawOut) : null } catch { output = rawOut || null }
-
-    const evidence = {
-      at: Date.now(), args, exitCode: result.code, timedOut: result.timedOut, ms,
-      stderr: String(result.err ?? "").slice(0, 200),
-      outputPreview: typeof output === "string" ? output.slice(0, 160) : JSON.stringify(output ?? null).slice(0, 200),
-      outputMatchedSchema: outputMatches(output, rec.outputSchema),
-    }
-    const passed = result.code === 0 && !result.timedOut && evidence.outputMatchedSchema
-
-    rec.verification = { passed, evidence }
-    rec.tests = [{ name: "behavioral-run", passed, exitCode: result.code, matched: evidence.outputMatchedSchema, ms }]
-    rec.lifecycle = passed ? TOOL_LIFE.VERIFIED : TOOL_LIFE.INACTIVE
-    rec.updated = Date.now()
-    saveToolLife(cwd, life)
-    return { ok: passed, name, lifecycle: rec.lifecycle, evidence }
   } catch (e) {
-    rec.verification = { passed: false, evidence: { error: String(e?.message ?? e).slice(0, 200) } }
-    rec.lifecycle = TOOL_LIFE.INACTIVE
-    saveToolLife(cwd, life)
-    return { ok: false, name, lifecycle: TOOL_LIFE.INACTIVE, error: String(e?.message ?? e) }
-  }
+    evidence = { at: Date.now(), error: String(e?.message ?? e).slice(0, 200) }
+  } finally { try { fs.rmSync(scratch, { recursive: true, force: true }) } catch { /* the system clears it */ } }
+  if (passed) { try { rec.sha256 = sha(fs.readFileSync(file)) } catch { passed = false } }
+  rec.verification = { passed, evidence }
+  rec.tests = tests ?? null
+  rec.lifecycle = passed ? TOOL_LIFE.VERIFIED : TOOL_LIFE.INACTIVE
+  rec.approved = null
+  rec.updated = Date.now()
+  saveToolLife(cwd, life)
+  return { ok: passed, name, lifecycle: rec.lifecycle, evidence }
 }
 
 // ---------------------------------------------------------------------------
-// 4. REGISTER/ACTIVATE — VERIFIED only, never automatic
+// 4. ACTIVATE — VERIFIED, and approved by a person
 // ---------------------------------------------------------------------------
 
-export function activateTool(cwd, name) {
+/**
+ * @param approved  true only when a person said yes to THIS tool
+ * @param allow     ids from needsOf() the person said yes to; the rest is
+ *                  denied, remembered, and stays denied in later versions
+ */
+export function activateTool(cwd, name, { approved = false, allow = [] } = {}) {
   const life = loadToolLife(cwd)
-  const rec = life.tools[name]
+  const rec = life.tools[name] ?? life.tools[Object.keys(life.tools).find((k) => k.startsWith(`${name}@`)) ?? ""]
+  const key = Object.keys(life.tools).find((k) => life.tools[k] === rec)
   if (!rec) return { ok: false, blocked: ["not found"] }
-  if (rec.lifecycle === TOOL_LIFE.ACTIVE) return { ok: true, already: true, name }
-  // VERIFIED activates directly. INACTIVE re-activates ONLY when its
-  // behavioral verification still passes on record (deactivation is a
-  // toggle, not a revocation — removing the record is the revocation).
-  const reactivatable = rec.lifecycle === TOOL_LIFE.INACTIVE && rec.verification?.passed === true
-  if (rec.lifecycle !== TOOL_LIFE.VERIFIED && !reactivatable) {
+  if (rec.lifecycle === TOOL_LIFE.ACTIVE) return { ok: true, already: true, name: rec.name }
+  // VERIFIED activates. INACTIVE re-activates only when its verification still
+  // passes on record (deactivation is a toggle, not a revocation).
+  if (rec.verification?.passed !== true || ![TOOL_LIFE.VERIFIED, TOOL_LIFE.INACTIVE].includes(rec.lifecycle)) {
     return { ok: false, blocked: [`lifecycle ${rec.lifecycle} — only VERIFIED tools (or INACTIVE with passing behavioral verification) may activate`] }
   }
-  if (rec.verification?.passed !== true) return { ok: false, blocked: ["no passing behavioral verification on record"] }
+  if (!sameFile(cwd, rec)) return { ok: false, blocked: ["the file changed after it was tested — test it again: alfa tool test " + name] }
+  if (approved !== true) return { ok: false, needsApproval: true, blocked: [`a person has to approve this tool: alfa tool activate ${name}`] }
+  const ids = needsOf(rec).map((n) => n.id)
+  const yes = ids.filter((id) => allow.includes(id))
+  rec.approved = { at: Date.now(), allow: yes }
+  rec.denied = Object.fromEntries([...Object.entries(rec.denied ?? {}).filter(([id]) => !yes.includes(id)), ...ids.filter((id) => !yes.includes(id)).map((id) => [id, Date.now()])])
+  delete rec.refused
   rec.lifecycle = TOOL_LIFE.ACTIVE
   rec.activatedAt = Date.now()
   rec.updated = Date.now()
+  if (key !== rec.name) {
+    const { history = [], ...old } = life.tools[rec.name] ?? {}
+    rec.history = old.name ? [...history, { ...old, lifecycle: TOOL_LIFE.INACTIVE }].slice(-5) : history
+    life.tools[rec.name] = rec
+    delete life.tools[key]
+  }
   saveToolLife(cwd, life)
-  return { ok: true, name, lifecycle: TOOL_LIFE.ACTIVE, file: rec.file }
+  return { ok: true, name: rec.name, version: rec.version, lifecycle: TOOL_LIFE.ACTIVE, file: rec.file, denied: Object.keys(rec.denied) }
+}
+
+/** A person said no to this tool: it stays off and is not offered again. */
+export function refuseTool(cwd, name) {
+  const life = loadToolLife(cwd), rec = life.tools[name]
+  if (!rec) return { ok: false, blocked: ["not found"] }
+  if (rec.lifecycle === TOOL_LIFE.ACTIVE) return deactivateTool(cwd, name)
+  Object.assign(rec, { refused: Date.now(), lifecycle: TOOL_LIFE.INACTIVE, updated: Date.now() })
+  saveToolLife(cwd, life)
+  return { ok: true, name, lifecycle: TOOL_LIFE.INACTIVE }
 }
 
 export function deactivateTool(cwd, name) {
@@ -446,106 +429,108 @@ export function deactivateTool(cwd, name) {
   return { ok: true, name, lifecycle: TOOL_LIFE.INACTIVE }
 }
 
+/** Back to the version that was active before: it was approved, and its file is checked to be the same. */
+export function rollbackTool(cwd, name) {
+  const life = loadToolLife(cwd)
+  const rec = life.tools[name]
+  if (!rec) return { ok: false, blocked: ["not found"] }
+  const { history = [], ...now } = rec
+  const prev = history.at(-1)
+  if (!prev) return { ok: false, blocked: ["there is no earlier version"] }
+  if (!sameFile(cwd, prev)) return { ok: false, blocked: [`version ${prev.version} is missing or was changed on disk`] }
+  life.tools[name] = { ...prev, lifecycle: TOOL_LIFE.ACTIVE, denied: { ...prev.denied, ...now.denied }, history: history.slice(0, -1), replaced: { ...now, lifecycle: TOOL_LIFE.INACTIVE }, updated: Date.now() }
+  saveToolLife(cwd, life)
+  return { ok: true, name, version: prev.version, from: now.version, lifecycle: TOOL_LIFE.ACTIVE }
+}
+
+/** Is the file still the one that was tested? */
+function sameFile(cwd, rec) {
+  try { return Boolean(rec.sha256) && sha(fs.readFileSync(path.join(toolsDir(cwd), rec.file))) === rec.sha256 } catch { return false }
+}
+
 export function listToolLife(cwd = process.cwd()) {
   const life = loadToolLife(cwd)
   return Object.values(life.tools).map((r) => ({
-    name: r.name, lifecycle: r.lifecycle, version: r.version,
+    name: r.name, lifecycle: r.lifecycle, version: r.version, ...(r.refused ? { refused: true } : {}),
     verified: r.verification?.passed === true, description: r.description,
   }))
 }
 
 /**
- * The REAL registration consumer: load ACTIVE created tools as agent
- * plugins. Only lifecycle ACTIVE with passing verification is loaded — a
- * CANDIDATE/TESTING/INACTIVE tool NEVER reaches the agent (§19 "never
- * register an unverified tool as production-active").
+ * ACTIVE tools as the agent uses them. Each one was tested, approved, and is
+ * still the same file; anything else is left out (tools made before approval
+ * existed wait for it: `alfa tool activate <name>`). A tool runs in its own
+ * isolated process, started on its first call, with what was approved and
+ * nothing more. `close()` on an entry ends its process.
  */
 export async function loadActiveCreatedTools(cwd = process.cwd()) {
-  const life = loadToolLife(cwd)
   const out = []
-  for (const rec of Object.values(life.tools ?? {})) {
-    if (rec.lifecycle !== TOOL_LIFE.ACTIVE || rec.verification?.passed !== true || !rec.file) continue
-    try {
-      const mod = await import(`file://${path.join(toolsDir(cwd), rec.file)}`)
-      const p = mod.default
-      if (p && typeof p.run === "function") {
-        out.push({
-          ...p,
-          // the plugin `.def` shape makeToolContext/tools.js consumes
-          def: { type: "function", function: { name: p.name, description: String(p.description ?? rec.description).slice(0, 200), parameters: p.parameters ?? { type: "object", properties: {} } } },
-          readOnly: p.readOnly !== false,
-          source: "created-tool (project-local, behaviorally verified)",
-          created: true,
-          provenance: rec.provenance,
-        })
-      }
-    } catch { /* a broken generated tool is skipped, never breaks the agent */ }
+  for (const rec of Object.values(loadToolLife(cwd).tools ?? {})) {
+    if (rec.lifecycle !== TOOL_LIFE.ACTIVE || rec.verification?.passed !== true || !rec.approved || !sameFile(cwd, rec)) continue
+    const grants = grantsFor(rec, rec.approved.allow)
+    let open = null
+    const close = () => { const p = open; open = null; p?.then((x) => x.close(), () => {}) }
+    out.push({
+      name: rec.name,
+      def: { type: "function", function: { name: rec.name, description: rec.description.slice(0, 200), parameters: rec.inputSchema } },
+      readOnly: !(grants.write.length || grants.network || grants.childProcess),
+      run: async (args) => {
+        open ??= openPluginFile(path.join(toolsDir(cwd), rec.file), { cwd, grants })
+        try { const { value } = await (await open).call(rec.name, args ?? {}, 30000); return typeof value === "string" ? value : JSON.stringify(value) } catch (e) { close(); throw e }
+      },
+      close,
+      source: "created-tool (project-local, tested and approved)",
+      created: true,
+      provenance: rec.provenance,
+    })
   }
   return out
 }
 
 const MICRO_KLASS = new Set(["MICRO", "SMALL", "trivial", "simple"])
 
+// Sorani (and the Arabic letters it shares) in Latin, so a name can be read.
+const LATIN = Object.fromEntries("ا:a ب:b پ:p ت:t ث:s ج:j چ:ch ح:h خ:kh د:d ذ:z ر:r ڕ:r ز:z ژ:zh س:s ش:sh ص:s ض:z ط:t ظ:z غ:gh ف:f ڤ:v ق:q ک:k ك:k گ:g ل:l ڵ:l م:m ن:n و:w ۆ:o ه:h ھ:h ە:a ة:a ی:y ي:y ى:y ێ:e".split(" ").map((p) => p.split(":")))
+
+/** A readable name for a capability, plus a short hash so two never collide. */
 export function toolNameFor(capability) {
-  const slug = String(capability || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36)
-  const name = `x_${slug || "cap"}`.slice(0, 40)
-  return NAME_RE.test(name) ? name : "x_cap"
+  const cap = String(capability || "").normalize("NFKC").trim().toLowerCase().replace(/[\s_-]+/g, "_")
+  const slug = cap.replace(/وو/g, "u").replace(/[\u0600-\u06ff]/g, (c) => LATIN[c] ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28).replace(/_+$/, "")
+  return `x_${slug || "tool"}_${sha(cap).slice(0, 6)}`
 }
 
 /**
- * Create a tool for a REAL gap only when justified.
- * MICRO never. A single miss never permanently creates. Existing ACTIVE
- * that already declares the capability is reused.
+ * A REAL gap: reuse a tool that covers it, or have one made and tested. Never
+ * for small work, never for a single miss, and never activated here: a made
+ * tool is PROPOSED. Without `make` (toolmake.js with a model behind it) the
+ * answer is a suggestion, and nothing is spent.
  */
-export async function createForGap({
-  cwd = process.cwd(),
-  capability = "",
-  task = "",
-  klass = "LARGE",
-  force = false,
-} = {}) {
+export async function createForGap({ cwd = process.cwd(), capability = "", task = "", klass = "LARGE", force = false, make = null } = {}) {
   const cap = String(capability || "").trim()
   if (!cap) return { ok: false, skipped: "no capability" }
   if (!force && MICRO_KLASS.has(klass)) return { ok: false, skipped: "MICRO/SMALL never creates tools" }
   if (!force && !gapRepeats({ cwd, capability: cap, klass })) {
     return { ok: false, skipped: "single miss does not justify creation — need a repeated gap" }
   }
-  const life = loadToolLife(cwd)
-  const existing = Object.values(life.tools || {}).find((t) =>
-    t.lifecycle === TOOL_LIFE.ACTIVE && t.verification?.passed === true
-    && (t.name === toolNameFor(cap) || (Array.isArray(t.capabilities) && t.capabilities.includes(cap)))
-  )
-  if (existing) return { ok: true, reused: true, name: existing.name, lifecycle: TOOL_LIFE.ACTIVE }
-
-  const name = toolNameFor(cap)
-  const designed = designTool({
-    cwd, name,
-    description: `created for missing capability ${cap}`.slice(0, 200),
-    task: String(task || cap).slice(0, 400),
-    capabilities: [cap],
-    author: "forge-createwise",
-  })
-  if (!designed.ok) return designed
-  const impl = implementTool(cwd, name)
-  if (!impl.ok) return impl
-  const ver = await verifyTool(cwd, name)
-  if (!ver.ok) {
-    try { recordCapOutcome({ cwd, name, kind: "created", klass, ok: false, why: "behavioral verify failed" }) } catch { /* stats */ }
-    return { ok: false, name, lifecycle: ver.lifecycle, skipped: "behavioral verify failed", evidence: ver.evidence }
-  }
-  const act = activateTool(cwd, name)
-  if (!act.ok) return act
-  try { recordCapOutcome({ cwd, name, kind: "created", klass, ok: true, why: "verified and activated" }) } catch { /* stats */ }
-  return { ok: true, created: true, name, lifecycle: TOOL_LIFE.ACTIVE, version: loadToolLife(cwd).tools[name]?.version }
+  const known = Object.values(loadToolLife(cwd).tools || {}).filter((t) => t.name === toolNameFor(cap) || (Array.isArray(t.capabilities) && t.capabilities.includes(cap)))
+  const active = known.find((t) => t.lifecycle === TOOL_LIFE.ACTIVE && t.verification?.passed === true && t.approved)
+  if (active) return { ok: true, reused: true, name: active.name, lifecycle: TOOL_LIFE.ACTIVE }
+  if (known.some((t) => t.refused)) return { ok: false, skipped: "you said no to this tool" }
+  const ready = known.find((t) => t.verification?.passed === true)
+  if (ready) return { ok: true, proposed: true, name: ready.name, lifecycle: ready.lifecycle }
+  if (!make) return { ok: false, suggested: true, skipped: "a tool could be made for this", command: `alfa tool make "${cap}"` }
+  const r = await make({ cwd, want: cap, task, name: toolNameFor(cap), capabilities: [cap] })
+  try { recordCapOutcome({ cwd, name: toolNameFor(cap), kind: "created", klass, ok: r.ok === true, why: r.ok ? "every example passed" : "an example failed" }) } catch { /* stats */ }
+  return r.ok ? { ok: true, created: true, proposed: true, name: r.name, lifecycle: r.lifecycle, version: r.version } : { ok: false, name: r.name, lifecycle: TOOL_LIFE.INACTIVE, skipped: r.reason ?? "the examples do not pass" }
 }
 
-/** Record a gap; if it has repeated for this class, create. MICRO never. */
-export async function considerCreateForGaps({ cwd, gaps = [], task = "", klass = "LARGE" } = {}) {
+/** Record each gap; for one that repeats, see createForGap. */
+export async function considerCreateForGaps({ cwd, gaps = [], task = "", klass = "LARGE", make = null } = {}) {
   const list = (Array.isArray(gaps) ? gaps : []).filter(Boolean).slice(0, 3)
   const out = []
   for (const cap of list) {
     try { noteCapabilityGap({ cwd, capability: cap, klass }) } catch { /* observation */ }
-    const r = await createForGap({ cwd, capability: cap, task, klass })
+    const r = await createForGap({ cwd, capability: cap, task, klass, make })
     out.push({ capability: cap, ...r })
   }
   return out
