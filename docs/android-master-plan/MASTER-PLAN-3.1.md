@@ -85,6 +85,7 @@ Reproduced on `63d9b63` with a local scripted model. No live model was used. Tok
 | F7 | `toolNameFor` strips non-Latin letters, so every Sorani capability becomes `x_cap` and collides. | `toolcreate.js` |
 | F8 | `edit_file` ignores `old_string`/`new_string` and answers "old string appears multiple times", which misleads the model. v217 accepts both names. | scenario `fix` with those names |
 | F9 | Two `run --repo` processes on one repository share one clone. The second switches the branch while the first is still running and has not written a file yet, so the first continues on the second's branch. The queue prevents this only inside one runner. Once files are changed, the second run is refused. | `prepareRepo` in `reporun.js`, called twice on a local test repository |
+| F10 | The project map reads at most 1,200 files by default. In a generated project of 5,000 files it stopped there and marked itself truncated, so 3,800 files were not in the map. | `buildRepoMapAsync` in `repomap.js` |
 
 | Scenario | `main` | v217 | Less |
 |---|---:|---:|---:|
@@ -110,6 +111,7 @@ B01 may run at any time, because it only needs the phone.
 |---|---|---|
 | Live score | The 27 tasks of `evalbench.js` with one real model. No live run exists yet, so nobody knows how capable Alfa is. Needs a provider key and a small budget from the owner | 1 |
 | Money limit | Costs are shown, but no automatic stop at an amount was found. Add a limit per task and per month, a warning at 80%, and a resumable stop. Unknown price means ask, not assume zero | 1 |
+| Compare models | Run the same task on two models and show result, time, tokens and cost side by side | 1 |
 | Sorani parity | Eight request pairs were compared through `chooseMode` and `classifyTask`. Two differed: a login bug fix was treated as conversation, and a code review as a small task. Build a larger paired set with the owner and require the same mode and class | 1 |
 | Sorani report | At the end: what changed, what was tested, what was not, and how to undo it | 4 |
 | Speak during work | A message sent while Alfa works is read at the next safe step and changes the plan without restarting. Stop still stops at once | 5 |
@@ -121,11 +123,12 @@ B01 may run at any time, because it only needs the phone.
 - Live preview beside the chat that refreshes after each change.
 - Visual check: Alfa opens the page at phone and desktop width, looks at it, and fixes overlaps, cut text and wrong direction. Needs a model that can see.
 - Point at an element in the preview and say what to change.
+- Sorani sites and apps done right by default: right-to-left layout, a Kurdish-capable font with a checked licence, Sorani digits and dates where wanted, correct letter forms, and a spelling pass. Mixed Sorani and English text must read in the right order. The owner reviews the first three results.
 - One or two questions with choices before starting, only when the request is unclear and a wrong guess is expensive.
 
 **Later, not scheduled**
 
-Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left.
+Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left · learning mode that explains the code in Sorani · local payments such as FastPay, FIB and ZainCash, after checking that each has a public API.
 
 **Owner housekeeping.** `package.json` says MIT but there is no LICENSE file: confirm the licence and add it. Before the first signed APK, keep a backup of its signing key.
 
@@ -142,6 +145,8 @@ Turn `evidence/agent-probe.mjs` into a regression test with a token ceiling per 
 ### 2. Send less (cards A06, D02 · P23.3, P15.3, P15.4)
 
 Port from v217, one behavior at a time: deferred tool schemas (`tooldefer.js`), bounded command output, whole-list prompt budgeting, short governor notes, and edit-argument aliases (F8). Do **not** merge the branch: a trial merge on the earlier `06bfd4e` gave 122 conflicts, 36 of them outside tests.
+
+Fix F10 in the same increment: when a project is larger than the limit, choose files related to the task first, then fill with the rest, and say how many were left out.
 
 Deferred tools must stay discoverable and keep the same permission checks. Truncated output must say so and keep the failing lines.
 
