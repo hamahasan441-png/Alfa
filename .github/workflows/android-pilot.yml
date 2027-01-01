@@ -94,6 +94,5 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
           path: |
-            android/app/build/reports/androidTests/
-            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/device-tests/
             android/logcat.txt

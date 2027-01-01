@@ -78,6 +78,11 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                 Line(Icons.edit, t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions.ifBlank { t("ئەلفا چۆن وەڵامت بداتەوە؟", "How should Alfa answer you?") }) { open = "instructions" }
                 Line(Icons.save, t("بیرگەی پرۆژەکان", "Project memory"), t("ئەو شتانەی ئەلفا لەبیری دەمێنێت", "What Alfa remembers")) { open = "memory" }
             }
+            if (desk.connected) Section(t("ئەڵترا و ئامانج", "Ultra and goals")) {
+                Line(Icons.clock, t("سنوورەکان", "Limits"), l.span(c.minutes) + t(" بۆ هەر ئامانجێک، ", " for a goal, ") + l.cap(c.cap) + t(" بۆ هەر داواکارییەک", " for one request")) { open = "limits" }
+                Toggle(Icons.branch, t("تاقیکردنەوەی چەند ڕێگایەک", "Try several ways"), t("بەشە سەختەکان بە دوو سێ شێوە دروست دەکات و باشترینیان دەهێڵێتەوە. تۆکنی زیاتری دەوێت", "Builds a hard part in two or three ways and keeps the best. It uses more tokens"), c.ways) { desk.choose(c.copy(ways = it)) }
+                Sort.entries.forEach { s -> Line(when (s) { Sort.READ -> Icons.search; Sort.WRITE -> Icons.edit; Sort.CHECK -> Icons.eye }, l.of("مۆدێلی ${s.title(l)}", "Model for the ${s.title(l).lowercase()}"), c.helpers[s]?.let { h -> "${provider(h.substringBefore('|'))?.title(l)} · \u2068${h.substringAfter('|')}\u2069" } ?: t("هەمان مۆدێلی چات", "The model of the chat")) { open = "helper." + s.name } }
+            }
             Section(t("ئەپ", "App")) {
                 Line(Icons.globe, t("زمان", "Language"), l.title) { open = "lang" }
                 Line(Icons.look, t("ڕووکار", "Appearance"), c.look.title(l)) { open = "look" }
@@ -95,7 +100,9 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             Spacer(Modifier.height(12.dp))
         }
     }
+    Sort.entries.find { open == "helper." + it.name }?.let { HelperSheet(desk, it, close) }
     when (open) {
+        "limits" -> Limits(desk, close)
         "outside" -> Sheet(t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), close) { Outside.entries.forEach { o -> Option(o.title(l), "", null, c.outside == o) { desk.choose(c.copy(outside = o)); close() } } }
         "limit" -> Sheet(t("سنووری مانگانە", "Monthly limit"), close) {
             Small(t("کاتێک تۆکنەکان دەگەنە ئەم سنوورە، ئەلفا تا مانگی داهاتوو هیچ نانێرێت. نرخی تۆکن لای هەر پرۆڤایدەرێک جیاوازە.", "When the month's tokens reach this, Alfa sends nothing until next month. The price of a token differs between providers."), Modifier.padding(14.dp))

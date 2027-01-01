@@ -185,6 +185,8 @@ internal class Engine(private val app: Context) : Lab {
 
     companion object {
         private const val START = 60
+        /** In every reason why nothing at all can run on this phone. */
+        const val BROKEN = "Android System WebView"
         private const val MOST = 300_000
         /** A reserved name that no server can have. Everything under it comes out of the app. */
         const val PLACE = "https://run.alfa.invalid"

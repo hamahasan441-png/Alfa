@@ -45,7 +45,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN)
     fun tools(change: Boolean): List<Tool> = ALL.filter { (change || !it.changes) && has(it) }
     /** The same files and abilities for a helper, which knows only what it has read itself. */
-    fun another() = Toolbox(shelf, memory, project, web, forge, lab)
+    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
@@ -298,6 +298,25 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
             "args" to field("array", "Words after the program's name").apply { add("items", JsonObject().apply { addProperty("type", "string") }) },
             "input" to field("string", "What the program reads as if typed"), "seconds" to field("integer", "Longest time, 60 unless given, at most 300"),
             "keep" to field("boolean", "Save the files that it writes in the project. Otherwise they are gone after the run")))
+        private val PROGRAM = mapOf(
+            "language" to field("string", "What the program is written in. page: steps on an .html file of the project").apply { add("enum", JsonArray().apply { Language.entries.forEach { add(it.id) } }) },
+            "code" to field("string", "The program, as for run_code. It must end with an error, such as a failed assert or a thrown Error, unless the condition holds"),
+            "path" to field("string", "Only for page: the .html file to open"))
+        private fun rows(say: String, needs: List<String>, fields: Map<String, JsonObject>) = JsonObject().apply {
+            addProperty("type", "array"); addProperty("description", say)
+            add("items", JsonObject().apply {
+                addProperty("type", "object")
+                add("properties", JsonObject().apply { fields.forEach { (k, v) -> add(k, v.deepCopy()) } })
+                add("required", JsonArray().apply { needs.forEach { add(it) } })
+                addProperty("additionalProperties", false)
+            })
+        }
+        val PROOFS = Tool("set_proofs", "Set the conditions that prove the goal. The app runs each program itself on the project's files, now and after every round, and nobody who does the work can change them. You get how each one stands now. Send the whole list again to replace it.", listOf("proofs"), mapOf(
+            "proofs" to rows("One to twelve conditions that together mean the goal is reached", listOf("text"), mapOf("text" to field("string", "What must hold, in the person's language, in one short sentence")) + PROGRAM)))
+        val WAYS = Tool("try_ways", "Have two or three helpers solve the same hard part in different ways, each on a copy of the files of its own. The app runs your program on every copy. You get what each one changed and whether its copy passed. Nothing reaches the project until you call keep_way.", listOf("title", "ask", "ways"), mapOf(
+            "title" to field("string", "What is being solved, in the person's language, in a few words"), "ask" to field("string", "The whole job for someone who knows nothing of this conversation: goal, files, limits"),
+            "ways" to rows("Two or three ways that really differ", listOf("name", "ask"), mapOf("name" to field("string", "Two to five words, in the person's language"), "ask" to field("string", "How this one goes about it")))) + PROGRAM)
+        val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
         val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN)
