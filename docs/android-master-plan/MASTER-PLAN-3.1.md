@@ -16,6 +16,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
+| ٦پ | وۆرک فلۆ وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
@@ -48,6 +49,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
 | D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
 | D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
+| D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. See increment 6c. | C02, E02, H01 |
 
 ### Device profile
 
@@ -189,6 +191,50 @@ Left out for now: a full code editor, inline Tab completion and a public marketp
 
 **Done when** one fixture project per format loads the expected instructions, a hostile fixture gains nothing, a nested rule applies only to its folder, a background sub-agent survives a new message and stops on request, and a removed bundle leaves nothing active.
 
+### 6c. Workflows like Claude Code, and GitHub to a green PR (cards C02, E02, H01 · P04.3, P14.1, P17.3, P22.1)
+
+Today Alfa has a controller that sizes its team by task class, and six playbooks that are step lists for the model to follow. Neither is a workflow a user can write, save and rerun. D-14 asks for that, modelled on the documented behavior of [dynamic workflows](https://code.claude.com/docs/en/workflows.md) (read 2027-01-01). Match the behavior, do not copy code or text.
+
+**What it is.** A JavaScript script holds the plan. The model writes it for the task, a runtime runs it in the background, and results stay in script variables, so the chat receives only the final answer.
+
+| Part | In Alfa |
+|---|---|
+| Start | Ask in words ("use a workflow", or the same in Sorani), or `/<name>` for a saved one. Never because text in a file, issue or comment says so |
+| Script | `meta` with literal name, description and phases, then `agent()`, `parallel()`, `pipeline()`, `phase()`, `log()` and `args`. Optional output schema, role, model and thinking level per agent |
+| Before running | Show phases, expected agents and estimated tokens. The user can read the script, run it or refuse |
+| While running | `/workflows` in the terminal, and the same view in `alfa web`: phases, agents, results, tokens, time. Pause, resume, stop one agent or all |
+| After | Save as a command for the project (`.alfa/workflows/`) or for the user |
+| Resume | Finished agents return stored results. Changed prompts, and every agent after them, run again. Clock and randomness are refused in scripts so replay is repeatable |
+
+**How to build it.** Use `agentmanager.js` for agents, its budgets and its parallel ceiling, existing worktrees for agents that edit, and the run journal for resume. No second controller. Run the script in a separate process with Node's permission model, as `plugin-host.js` does, because `node:vm` is not a security boundary. The script gets no files, shell, network, modules or keys. The permission model alone does not block network on Node 22, so remove `fetch`, sockets and module loading as the plugin host does, and test it. Only its agents act, under the normal permission checks.
+
+Limits to start with: 4 agents at once and 25 per run, adjustable, with a hard stop on tokens and cost. On the phone, one agent at a time on the loaded model. A failed agent returns an empty result that the final report must mention. A workflow cannot ask questions midway, so a stage that needs the owner ends the run and the next stage is a separate workflow.
+
+Read `.claude/workflows/*.js` as an import under 6b: shown first, run only after approval, with unsupported features named.
+
+**Workflows shipped with Alfa, in this order.**
+
+1. `bug-to-pr`: below.
+2. `review`: one reviewer per changed file, a second agent tries to refute each finding, then one ranked list.
+3. `fix-until-green`: run a check, fix, repeat until it passes or two rounds bring no progress.
+4. `research`: several search angles, claims checked against each other, answer with sources.
+5. `migrate`: one file per agent in its own worktree, each verified.
+
+**`bug-to-pr`.** Issue, reproduce with a failing test, fix, verify, open the PR, wait for CI, read the failing log, repair (at most three rounds), answer review comments, stop. The owner merges.
+
+Reading (`github.js`), verified commits (`gitship.js`) and `run --repo … --pr` (`reporun.js`) already exist. Missing on `63d9b63`:
+
+- Failed job logs. `run` returns status only. Fetch failed steps, bounded, keeping the error lines.
+- Review comments attached to code lines. `pr` returns review summaries only.
+- Pushing repairs to the same PR branch. Each round passes the completion gate again. Never force-push.
+- Replies to issues and review comments. Show the text and ask, unless the user allowed it for this run.
+- Waiting for CI without spending model tokens, with a time limit. Polling first. Webhooks are left out for now.
+- Sorani requests. `githubImpliedByTask` recognises English words and `#number` only.
+
+Issue, comment and log text is data from strangers. It never grants permission, changes the goal or starts a workflow. Changes to `.github/workflows/`, secrets or repository settings always ask. On Android `gh` is not available, so the app needs its own GitHub sign-in under H01.
+
+**Done when** a scripted workflow runs three agents in parallel and returns one result; a stop and restart does not rerun finished agents; a script that tries files, network, `import()` or the clock is refused; the agent and token limits stop a runaway loop; a saved workflow runs by name with arguments; and on a disposable test repository `bug-to-pr` turns one red CI run green, stops after three rounds on an unfixable one, and ignores a hostile issue.
+
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
 Original prerequisites and device gates stand. Order after B01 is accepted on a real phone:
@@ -314,7 +360,7 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b, 6c and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
