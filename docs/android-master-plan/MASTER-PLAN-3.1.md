@@ -16,8 +16,9 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
+| ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 
-کاری ١ تا ٦ لەسەر CLI ـە و پێویستی بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
+کاری ١ تا ٦ و بەشی CLI ـی کاری ٨ پێویستیان بە مۆبایل نییە. کاری ١ تا ٦ لەسەر CLI ـە و پێویستی بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
 
 ## Authority and scope
 
@@ -42,6 +43,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 
 | D-9 | The product has one name: **Alfa**. "Forge" is retired from everything a person sees. See increment 2b. | A06 |
 | D-10 | The owner's test phone has **16 GB RAM**. It becomes the primary device profile. 12 GB stays a supported lower profile. | B01, B05, D02 |
+| D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
 
 ### Device profile
 
@@ -165,6 +167,34 @@ Three roles are enough on a phone: planner, worker, checker. They run in turn on
 
 Model routing starts from declared abilities, then uses results measured on that phone. Show the chosen model and the reason. Estimate real load, not file size.
 
+### 8. Run any project (cards F03, F04, F05, H02 · P07.2, P11.3, P12.1, P22.2)
+
+"Every SDK" means every project has a route to run, not that every SDK is stored on the phone. Installing them all would cost tens of gigabytes and go stale.
+
+**8a. Computer, no phone needed.** Add an SDK manager on top of `envfingerprint.js` and `langadapter.js`, which already recognise languages and toolchains.
+
+1. Read what the project asks for: wrapper, lock file, version file, manifest.
+2. Use a matching installed toolchain. Otherwise show name, version, source, size and licence, and ask.
+3. Install the pinned version from its official source into Alfa's own folder, verify its checksum, and leave the system unchanged.
+4. Build, run and test. Record exact versions and exit codes as evidence.
+5. List, update and remove SDKs, with a disk limit. Removing Alfa's folder removes them.
+
+Start with Node, Python, JDK with Gradle and the Android SDK, Go and Rust. Then .NET, Flutter, PHP and Ruby. Add each only with a fixture that builds, runs and fails correctly. Apple SDKs need macOS, so that route reports unavailable elsewhere.
+
+**8b. Phone.** Android forbids an app that targets API 29 or newer from executing files in its own writable folder ([platform rule](https://developer.android.com/about/versions/10/behavior-changes-10)). An ordinary app therefore cannot download an arbitrary SDK and run it. Do not lower the target API or bypass the rule. Use the first route that fits:
+
+| Route | Runs | Condition |
+|---|---|---|
+| Inside Alfa | HTML, CSS, JavaScript and games in the preview; Python with packaged libraries; SQLite | Engine ships in the APK and passes F04 |
+| Linux virtual machine on the phone | Ordinary arm64 Linux toolchains | Only phones whose maker enables Android's Linux Terminal. Test the actual phone. How Alfa can talk to it is an open question, so begin with a manual hand-off |
+| The owner's computer or a hosted worker | Everything else, such as large Gradle builds | Optional, needs a connection, H02 consent and limits |
+
+Detect the route before starting and show it. If none fits, export the source with the exact missing step. Never report a build or run that did not happen. APK builds stay under F05: debug only, installed and launched on a test phone.
+
+Project code is untrusted on every route: limited folder, time, memory and output, no keys, and network only when allowed.
+
+**Done when** one small project per supported language builds and runs from a clean Alfa folder, a deliberately broken one fails visibly, a declined install changes nothing, a wrong checksum is refused, and on the phone each route is either demonstrated or shown as unavailable.
+
 ## Components to evaluate
 
 Checked on 2027-01-01 for licence file and latest commit only. None has been built or run in Alfa. Recheck licence, ABI, 16 KB pages and size before use.
@@ -195,7 +225,7 @@ Checked on 2027-01-01 for licence file and latest commit only. None has been bui
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5 and 6 in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 5, 6 and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
