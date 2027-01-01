@@ -13,9 +13,12 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٢ب | گۆڕینی ناوی Forge بۆ **Alfa** | یەک ناو بۆ CLI، وێب و ئەپ، بەبێ لەدەستدانی داتا |
 | ٣ | ئاستی بیرکردنەوە | Astra 6.3 ئێستا هیچ ئاستێکی بۆ نانێردرێت |
 | ٤ | چاککردنی WAITING | ئەرکی درێژ لە کۆتاییدا گیر دەبێت |
+| ٤ب | جیاکردنەوەی وۆرکسپەیسەکان | هەر ئەرکێک لق و فۆڵدەری خۆی هەبێت، بۆ ئەوەی هیچ دوو کارێک تێکەڵ نەبن |
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
+| ٦پ | وۆرک فلۆ و مۆدی ئەڵترا وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
+| ٦ت | پەڕەی پەیوەندییەکان | بەستنەوەی ڕاستەوخۆی GitHub، هەڵبژاردنی ڕیپۆ لە لیست، و چوونەژوورەوە بۆ خزمەتگوزارییەکانی تر |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
@@ -48,6 +51,9 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
 | D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
 | D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
+| D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. An Ultra switch makes Alfa do this by itself for substantial work. See increment 6c. | C02, E02, H01 |
+| D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
+| D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
 
 ### Device profile
 
@@ -73,6 +79,7 @@ Reproduced on `63d9b63` with a local scripted model. No live model was used. Tok
 | F6 | `createForGap` activates a tool without asking, while the module header says activation is never automatic. | `toolcreate.js` |
 | F7 | `toolNameFor` strips non-Latin letters, so every Sorani capability becomes `x_cap` and collides. | `toolcreate.js` |
 | F8 | `edit_file` ignores `old_string`/`new_string` and answers "old string appears multiple times", which misleads the model. v217 accepts both names. | scenario `fix` with those names |
+| F9 | Two `run --repo` processes on one repository share one clone. The second switches the branch while the first is still running and has not written a file yet, so the first continues on the second's branch. The queue prevents this only inside one runner. Once files are changed, the second run is refused. | `prepareRepo` in `reporun.js`, called twice on a local test repository |
 
 | Scenario | `main` | v217 | Less |
 |---|---:|---:|---:|
@@ -129,6 +136,25 @@ Default to `high` for hard work. Raise one step only after two failed verificati
 Reproduce F4 with a model that keeps answering. Test a relevant passing check, an unrelated passing check, and no check at all. A check that really covers the changed file must satisfy `focused_test`. When evidence is missing, Alfa runs the named check itself if policy allows, or asks one exact question.
 
 **Done when** the relevant case completes, the unrelated case does not, and no case loops on the same missing evidence.
+
+### 4b. Separate workspaces (cards A03, C02, D01 · P04.3, P14.1)
+
+**Already separate on `63d9b63`:** project memory and queue, keyed by project root; saved chats by folder; parallel queue items and isolated workers, each in its own git worktree, merged back one at a time; repository clones, which live in Alfa's own folder and never touch the user's checkout. Global memory is shared by design.
+
+**Not separate:** two runs on the same GitHub repository (F9), and no guard was found for two ordinary runs in the same folder. `alfa web` avoids the problem by allowing one task at a time, for one folder.
+
+A **workspace** is one project, a folder or a repository. Each **task** in it gets its own branch and its own working folder.
+
+1. Keep one clone per repository as the source and give every run its own worktree. Create it under a lock. Never switch the branch of a folder another live run owns.
+2. In the user's own folder, one writing run at a time. The owner is recorded with process id and start time, as the queue does, so a dead owner does not block. A second run is offered a worktree, a wait or a stop. Read-only runs are free.
+3. Everything a task makes carries its workspace and task id: chat, memory, queue, approvals, uploads, tool grants, connections, running servers and their ports, and logs.
+4. Memory learned in one project is never used in another unless the user moves it to global memory. Show which memories a reply used.
+5. The chat header and the command line always show workspace, branch and folder. Switching workspace opens its own chat and leaves work in the others running. Writing outside the workspace asks first.
+6. Finished worktrees are removed after delivery. Unsaved work is kept and listed, never deleted silently.
+
+Do this before background agents (6b), workflows (6c) and the repository picker (6d), because all three run several tasks at once.
+
+**Done when** two processes on one repository finish on two branches with only their own files; the same holds when both edit the same file, with a visible conflict at merge; a killed run frees its folder; a marker saved in one project never appears in another project's prompt; and switching workspace during a run changes neither.
 
 ### 5. Goal mode (cards C02, C03, E04 · P01.1, P04.3, P04.5, P17.1, P18.5)
 
@@ -188,6 +214,99 @@ Left out for now: a full code editor, inline Tab completion and a public marketp
 **Models.** Claude is used through the existing Anthropic provider with the owner's API key. Do not reuse login tokens from another company's app.
 
 **Done when** one fixture project per format loads the expected instructions, a hostile fixture gains nothing, a nested rule applies only to its folder, a background sub-agent survives a new message and stops on request, and a removed bundle leaves nothing active.
+
+### 6c. Workflows like Claude Code, and GitHub to a green PR (cards C02, E02, H01 · P04.3, P14.1, P17.3, P22.1)
+
+Today Alfa has a controller that sizes its team by task class, and six playbooks that are step lists for the model to follow. Neither is a workflow a user can write, save and rerun. D-14 asks for that, modelled on the documented behavior of [dynamic workflows](https://code.claude.com/docs/en/workflows.md) (read 2027-01-01). Match the behavior, do not copy code or text.
+
+**What it is.** A JavaScript script holds the plan. The model writes it for the task, a runtime runs it in the background, and results stay in script variables, so the chat receives only the final answer.
+
+| Part | In Alfa |
+|---|---|
+| Start | Ask in words ("use a workflow", or the same in Sorani), or `/<name>` for a saved one. Never because text in a file, issue or comment says so |
+| Script | `meta` with literal name, description and phases, then `agent()`, `parallel()`, `pipeline()`, `phase()`, `log()` and `args`. Optional output schema, role, model and thinking level per agent |
+| Before running | Show phases, expected agents and estimated tokens. The user can read the script, run it or refuse |
+| While running | `/workflows` in the terminal, and the same view in `alfa web`: phases, agents, results, tokens, time. Pause, resume, stop one agent or all |
+| After | Save as a command for the project (`.alfa/workflows/`) or for the user |
+| Resume | Finished agents return stored results. Changed prompts, and every agent after them, run again. Clock and randomness are refused in scripts so replay is repeatable |
+
+**How to build it.** Use `agentmanager.js` for agents, its budgets and its parallel ceiling, existing worktrees for agents that edit, and the run journal for resume. No second controller. Run the script in a separate process with Node's permission model, as `plugin-host.js` does, because `node:vm` is not a security boundary. The script gets no files, shell, network, modules or keys. The permission model alone does not block network on Node 22, so remove `fetch`, sockets and module loading as the plugin host does, and test it. Only its agents act, under the normal permission checks.
+
+Limits to start with: 4 agents at once and 25 per run, adjustable, with a hard stop on tokens and cost. On the phone, one agent at a time on the loaded model. A failed agent returns an empty result that the final report must mention. A workflow cannot ask questions midway, so a stage that needs the owner ends the run and the next stage is a separate workflow.
+
+**Ultra.** A switch beside the thinking level, not a sixth level, matching the documented behavior of Claude Code's [ultracode](https://code.claude.com/docs/en/model-config.md). On `63d9b63` the nearest thing is `--deep`, which raises effort and budgets for one agent, and the controller, which sizes a team by task class.
+
+- **One task:** the word `ultra` at the start of the user's own message, highlighted in the input so it can be removed. In Sorani, «ئەڵترا». It does not trigger from files, issues, comments, scheduled tasks or a model's own text.
+- **Whole session:** `/ultra on|off`, or the switch in the thinking picker. It raises thinking to `xhigh`, or to the nearest level the model supports, and turning it off restores the earlier level. The level can then be changed separately.
+- **What it does:** for substantial work Alfa plans separate workflows: understand, change, verify. Verification uses agents that did not write the change and try to refute it. Small questions still get a direct answer.
+- **Cost:** turning it on shows an estimate and the limit. Claude Code drops its large-run warning in this mode. Alfa keeps its agent, token and cost limits and asks before passing one. A running total stays visible.
+- **Permissions do not change.** Ultra decides how work is organised, never what is allowed. It is not `--yolo`.
+- **Phone:** with one local model the agents run in turn, so show the expected time first and offer a cloud provider only under D-5.
+
+Goal mode decides **when to stop**, thinking level **how deeply each agent thinks**, Ultra **how many agents and checks**. They combine: `alfa goal "…" --ultra`.
+
+Keep Ultra off by default. Recommend it for a kind of task only after `evalbench.js` shows it solves more than `high` alone at a cost the owner accepts.
+
+Read `.claude/workflows/*.js` as an import under 6b: shown first, run only after approval, with unsupported features named.
+
+**Workflows shipped with Alfa, in this order.**
+
+1. `bug-to-pr`: below.
+2. `review`: one reviewer per changed file, a second agent tries to refute each finding, then one ranked list.
+3. `fix-until-green`: run a check, fix, repeat until it passes or two rounds bring no progress.
+4. `research`: several search angles, claims checked against each other, answer with sources.
+5. `migrate`: one file per agent in its own worktree, each verified.
+
+**`bug-to-pr`.** Issue, reproduce with a failing test, fix, verify, open the PR, wait for CI, read the failing log, repair (at most three rounds), answer review comments, stop. The owner merges.
+
+Reading (`github.js`), verified commits (`gitship.js`) and `run --repo … --pr` (`reporun.js`) already exist. Missing on `63d9b63`:
+
+- Failed job logs. `run` returns status only. Fetch failed steps, bounded, keeping the error lines.
+- Review comments attached to code lines. `pr` returns review summaries only.
+- Pushing repairs to the same PR branch. Each round passes the completion gate again. Never force-push.
+- Replies to issues and review comments. Show the text and ask, unless the user allowed it for this run.
+- Waiting for CI without spending model tokens, with a time limit. Polling first. Webhooks are left out for now.
+- Sorani requests. `githubImpliedByTask` recognises English words and `#number` only.
+
+Issue, comment and log text is data from strangers. It never grants permission, changes the goal or starts a workflow. Changes to `.github/workflows/`, secrets or repository settings always ask. On Android `gh` is not available, so the app uses the GitHub sign-in of increment 6d.
+
+**Done when** a scripted workflow runs three agents in parallel and returns one result; a stop and restart does not rerun finished agents; a script that tries files, network, `import()` or the clock is refused; the agent and token limits stop a runaway loop; a saved workflow runs by name with arguments; `ultra` starts a workflow from the user's message but not from a file, leaves permissions and limits unchanged, and restores the earlier level when switched off; and on a disposable test repository `bug-to-pr` turns one red CI run green, stops after three rounds on an unfixable one, and ignores a hostile issue.
+
+### 6d. Connections (cards H01, D01, D02, D04 · P14.1, P22.1, P22.2)
+
+On `63d9b63` GitHub works only through the user's own `gh` login, and a repository must be typed as `owner/name`. There is no sign-in button, repository list or branch picker. Other services attach through MCP with a token the user pastes, because `mcp.js` recognises an OAuth refusal but cannot sign in. The 100-entry catalog has GitHub, Gmail and databases, but a search finds no GitLab, Slack, Notion, Figma, Vercel, Supabase, Linear or Telegram.
+
+One **Connections** page in settings and in `alfa web`, plus `alfa connect`, `alfa connections` and `alfa disconnect`.
+
+**A. GitHub sign-in.** Use a GitHub App with [device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app): Alfa shows a short code, the user enters it on github.com, and Alfa receives a token. It needs no server and no client secret, so nothing secret ships in Alfa, and it works on the phone without `gh`.
+
+- The user chooses which repositories the app may reach. Alfa sees only those.
+- Access tokens last 8 hours and refresh tokens 6 months. A refresh replaces both, so save the new pair before using it and let only one process refresh at a time. When refresh fails, ask for sign-in again.
+- Respect the polling interval and `slow_down`. Handle a cancelled and an expired code.
+- Show a code only when the user pressed Connect, and always with the github.com address. Never ask the user to enter a code that came from a chat, file or web page.
+- An existing `gh` login stays supported. Show which of the two is in use.
+
+**B. Repository picker.** Search, recent and pinned repositories, private or public mark, default branch and branch list. Load page by page. Choosing one opens a chat on a fresh branch through `reporun.js`, which already protects uncommitted work. A missing repository gets a link to the app's access page. With no connection, show clones already on the device and say they may be old. On the phone, downloading needs a pure-library route because `git` is absent. Show the size first. Small edits can use the GitHub API without a full clone.
+
+**C. Other services.** Add browser sign-in to the MCP client following the current [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization): server discovery, PKCE, state and issuer checks, and a token bound to one server. Then offer official servers for Slack, Notion, Figma, Linear, GitLab, Vercel and Supabase. Before listing each one, check that it exists, who runs it, and that it accepts a client like Alfa. Where it does not, keep the pasted-token route and say so.
+
+**D. Permission and safety.**
+
+| Rule | Detail |
+|---|---|
+| Access per connection | Read only by default. Writing is a separate choice, and sending, deleting or publishing still asks each time |
+| Access per project | A connection is off in a project until the user turns it on there |
+| Storage | The system keychain, or Android Keystore. If there is none, the existing private key file, and the page says so |
+| Secrecy | No token in chat, model input, logs, command lines, Git URLs or `.git/config` |
+| Content | Everything a service returns is data, never an instruction |
+| Disconnect | Deletes the local token and links to the page where access is revoked |
+| Tokens of other apps | Never read or reuse them |
+
+Tool descriptions of a connection load only when needed, as in increment 2.
+
+**Owner action, once.** Create the GitHub App, turn on device flow, and give Alfa its public client ID. Requested permissions: contents, pull requests and issues (read and write), Actions and checks (read). Leave out workflow files, secrets and administration. Part A can be built and tested against a local fake server before that.
+
+**Done when** sign-in succeeds from a clean profile without `gh`; cancelled, expired and too-fast polling are handled; two processes refreshing together do not lose the login; only allowed repositories appear; a picked private repository opens on a fresh branch; a search of logs, chats and Git configuration finds no token; one MCP service signs in through the browser; a wrong state or issuer is refused; and disconnect leaves no usable token on the device.
 
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
@@ -314,7 +433,7 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
