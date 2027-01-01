@@ -19,6 +19,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
 | ٦پ | وۆرک فلۆ و مۆدی ئەڵترا وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
 | ٦ت | پەڕەی پەیوەندییەکان | بەستنەوەی ڕاستەوخۆی GitHub، هەڵبژاردنی ڕیپۆ لە لیست، و چوونەژوورەوە بۆ خزمەتگوزارییەکانی تر |
+| ٦ج | هێنانی فایل | فۆڵدەری تەواو، کردنەوەی ZIP وەک پڕۆژە، دەنگ بۆ دەق، و پاککردنەوەی ئەپلۆدە کۆنەکان |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
@@ -54,6 +55,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. An Ultra switch makes Alfa do this by itself for substantial work. See increment 6c. | C02, E02, H01 |
 | D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
 | D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
+| D-17 | The user can bring in whole folders, ZIP projects and voice recordings, and sees and controls what uploads stay stored. See increment 6e. | A03, D01, F01, G02 |
 
 ### Device profile
 
@@ -308,6 +310,19 @@ Tool descriptions of a connection load only when needed, as in increment 2.
 
 **Done when** sign-in succeeds from a clean profile without `gh`; cancelled, expired and too-fast polling are handled; two processes refreshing together do not lose the login; only allowed repositories appear; a picked private repository opens on a fresh branch; a search of logs, chats and Git configuration finds no token; one MCP service signs in through the browser; a wrong state or issuer is refused; and disconnect leaves no usable token on the device.
 
+### 6e. Files in (cards A03, D01, F01, G02 · P14.1)
+
+On `63d9b63` the web chat takes up to 12 files of 50 MB each per message. Text, CSV, PDF, Word, Excel and PowerPoint were read correctly in a local check. A ZIP gives only its file names, audio and video are only stored, a folder cannot be chosen, and no cleanup of `.forge/uploads` was found.
+
+1. **Folder upload.** Keep relative paths. Show file count and total size before sending. Skip dependency and build folders and anything the project ignores, and list what was skipped. Warn when a file looks like it holds keys.
+2. **ZIP as a project.** Offer two choices: read it, or open it as a new workspace (4b). Extract into a new empty folder, never over an existing one. Refuse absolute paths, `..`, links that leave the folder, and archives past the limits on entries, size and compression ratio. Opening runs nothing. Instructions inside the archive follow the rules of 6b.
+3. **Audio to text.** Run only when asked or when an audio file is attached. Use a local engine when installed, otherwise a provider under the D-5 consent rule. The engine choice waits for the Sorani accuracy test listed under Components. Show the text for correction, keep the original, and mark unclear parts instead of guessing. Without an engine, say so. For video, read the audio track first and leave frames for later.
+4. **Cleanup.** An upload belongs to one chat in one workspace. Show the space used. Deleting a chat deletes its uploads unless another chat uses them. Offer to remove old unattached files after a period the user sets, and list them first. Uploads are never committed.
+
+Large folders and archives are not pasted into the prompt. The model gets a short file list and opens what it needs, as in increment 2.
+
+**Done when** a folder with nested Sorani file names arrives intact; a ZIP project opens, builds and leaves other workspaces unchanged; each hostile archive fixture is refused with nothing written outside its folder; a recorded Sorani sample becomes editable text or an honest "not available"; and cleanup removes only the listed files.
+
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
 Original prerequisites and device gates stand. Order after B01 is accepted on a real phone:
@@ -433,7 +448,7 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d, 6e and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
