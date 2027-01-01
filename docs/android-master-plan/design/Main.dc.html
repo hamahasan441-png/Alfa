@@ -143,7 +143,7 @@ body{margin:0}
 <div dir="ltr" aria-hidden="true" style="flex: 1; min-height: 60px; display: flex; align-items: flex-end; gap: 4px">
 <sc-for list="{{ bars }}" as="b" hint-placeholder-count="28"><div style="flex: 1; border-radius: 3px 3px 0 0; background: {{ b.c }}; height: {{ b.h }}"></div></sc-for>
 </div>
-<div style="display: flex; justify-content: space-between; font-size: 13px"><span>بیرگەی ئامێر {{ ram }} لە ١٢ گێگابایت</span><span>گەرمی {{ temp }}°</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span>بیرگەی ئامێر {{ ram }} لە ١٦ گێگابایت</span><span>گەرمی {{ temp }}°</span></div>
 <div style="height: 8px; border-radius: 4px; background: #3A4F4A"><div style="height: 8px; border-radius: 4px; background: #6FD3BF; width: {{ ramPct }}"></div></div>
 </div>
 </div>
@@ -317,7 +317,7 @@ class Component extends DCLogic {
       checks: [chk('پەڕەکە دەکرێتەوە', 14800), chk('سێ کتێبی جیاواز هەن', 15300), chk('هەر کتێبێک نرخی هەیە', 16500, true), chk('نووسین لە ڕاستەوە بۆ چەپە', 20600), chk('ZIP و پێشبینین یەک دەگرنەوە', 22000)],
       speed: fa(live ? (2 + 0.3 * Math.sin(t / 700)).toFixed(1) : '0.0'),
       bars: Array.from({ length: 28 }, (_, i) => { const u = t - (27 - i) * 350; const on = u > 600 && !(u > 14500 && u < 17500) && u < END; return { h: (on ? 58 + 30 * Math.sin(u / 620) * Math.cos(u / 1500) : 6).toFixed(0) + '%', c: i === 27 ? '#FFC94A' : '#3E8F80' }; }),
-      ram: fa((7.1 + 0.4 * Math.sin(t / 3000)).toFixed(1)), ramPct: ((7.1 + 0.4 * Math.sin(t / 3000)) / 12 * 100).toFixed(1) + '%', temp: fa(36 + Math.floor(t / 6000)),
+      ram: fa((7.1 + 0.4 * Math.sin(t / 3000)).toFixed(1)), ramPct: ((7.1 + 0.4 * Math.sin(t / 3000)) / 16 * 100).toFixed(1) + '%', temp: fa(36 + Math.floor(t / 6000)),
       importModel: () => this.setState({ imported: !s.imported }), importText: s.imported ? 'پشکنینی فایلی مۆدێل…' : 'هاوردەکردنی مۆدێلێکی تر',
       levels: ['خێرا', 'قووڵ', 'زۆر قووڵ', 'ئەوپەڕ', 'بێکۆتا'].map((name, i) => ({ name, on: i === s.level, bg: i === s.level ? '#006B5C' : '#DDE7E4', fg: i === s.level ? '#FFFFFF' : '#10211D', pick: () => this.setState({ level: i }) })),
       levelNote: ['یەک هەوڵ، بۆ پرسیاری بچووک.', 'پلان، جێبەجێکردن و یەک پشکنین.', 'دوو چارەسەر بەراورد دەکات.', 'چەند چارەسەر و پشکنینی زیاتر.', 'قۆناغ بە قۆناغ، هەتا بودجەکەت تەواو دەبێت.'][s.level],

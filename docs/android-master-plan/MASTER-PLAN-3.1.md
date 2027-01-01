@@ -10,6 +10,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 |---|---|---|
 | ١ | پێوان و ڕێگری لە گەڕانەوە | بەبێ پێوان نازانین چی باشتر بووە |
 | ٢ | تۆکنی کەمتر | لقی v217 لە تاقیکردنەوەکاندا 37٪ تا 69٪ کەمتر لە `main` دەنێرێت |
+| ٢ب | گۆڕینی ناوی Forge بۆ **Alfa** | یەک ناو بۆ CLI، وێب و ئەپ، بەبێ لەدەستدانی داتا |
 | ٣ | ئاستی بیرکردنەوە | Astra 6.3 ئێستا هیچ ئاستێکی بۆ نانێردرێت |
 | ٤ | چاککردنی WAITING | ئەرکی درێژ لە کۆتاییدا گیر دەبێت |
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
@@ -38,6 +39,15 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-6 | Alfa creates its own tools and skills, and imports them, including Cursor-style rules. Nothing imported or generated runs before the user approves its permissions. | E02, E03 |
 | D-7 | A goal runs until it is proven done, out of budget, stalled or stopped by the user. | C02, C03, E04 |
 | D-8 | Settings cover models, providers, phone performance and its measurement, sub-agents, and everyday options. | D01, D02 |
+
+| D-9 | The product has one name: **Alfa**. "Forge" is retired from everything a person sees. See increment 2b. | A06 |
+| D-10 | The owner's test phone has **16 GB RAM**. It becomes the primary device profile. 12 GB stays a supported lower profile. | B01, B05, D02 |
+
+### Device profile
+
+Plan 3.0 set a 12 GB device ceiling and named a 12 GB phone. D-10 replaces that for the primary profile. Model, Android version, chipset and page size are still unknown: B01 records them. Count physical RAM only, since phones often add storage-backed "extended" RAM to the advertised figure.
+
+16 GB does not mean 16 GB for Alfa. Derive the working limit from available memory and low-memory signals on the phone. Begin with a model file of about 4 to 5 GB, then try larger ones while the two load-run-unload cycles of B05 stay stable. One heavy runtime at a time still applies. After that is proven, a small routing model may stay loaded beside it if measurements allow. More RAM permits larger models, but memory speed and heat still decide tokens per second.
 
 The clickable design for D-1 to D-8 is in [design/](design/README.md). Its numbers are samples. It is a reference for layout and behavior, not evidence that anything works.
 
@@ -80,6 +90,24 @@ Deferred tools must stay discoverable and keep the same permission checks. Trunc
 
 **Done when** each scenario is at least 35% below the `main` column above, all existing suites pass, and the live evaluation, if available, is no worse.
 
+### 2b. One name: Alfa (card A06 · P21.5)
+
+On `63d9b63`, 715 tracked files mention forge, with 105 distinct `FORGE_*` names and the data folder `~/.forge`. A blind search-and-replace would break user data, scripts and stored evidence. Do it after the v217 port, because renaming first makes every ported change conflict.
+
+**Stage 1, what people see.**
+
+- The command is `alfa`. `forge` keeps working as an alias and prints one short notice on interactive use, never in JSON or piped output.
+- Help, prompts, the web page, errors, installer, README and new skill names say Alfa.
+- `ALFA_*` variables are read first, `FORGE_*` remains a fallback. If both are set and differ, `ALFA_*` wins and `doctor` says so.
+- Data moves to an Alfa-named folder through the existing copy, verify, then switch path of `datamigrate.js`. The old folder is not deleted without consent. Keys, chats, memory, skills and interrupted tasks survive. All data stays in Alfa's own folder, so removing it removes everything except keys the user chose to keep.
+- Existing `.forge` project state and worktrees are still found.
+
+**Stage 2, internals, last and optional.** Rename files such as `forge.js` and `skillforge.js` with no behavior change in the same pull request.
+
+**Never rename** ledger proofs, old changelog entries, release evidence, old branch names, or the separate `hamahasan441-png/forge` repository. The npm name `alfa` is already taken by another package, so choose a scoped name before any publication.
+
+**Done when** a fixture of real-shaped old data opens under `alfa` with nothing lost, `forge` and `FORGE_HOME` still work, an interrupted migration recovers, and a test fails on any new user-visible "forge" outside an explicit allow list.
+
 ### 3. Thinking levels (cards A06, C03 · P03.1, P23.2)
 
 Replace the boolean with a level: `low`, `medium`, `high`, `xhigh`, `max`. Keep a per-model table of supported levels and map the request shape per protocol. Keep `--deep` as an alias for `high`. An unsupported level falls to the nearest supported one and tells the user. Check each provider's current documentation before adding a model.
@@ -96,7 +124,7 @@ Reproduce F4 with a model that keeps answering. Test a relevant passing check, a
 
 ### 5. Goal mode (cards C02, C03, E04 · P01.1, P04.3, P04.5, P17.1, P18.5)
 
-`forge goal "<objective>" --done "<proof>" --budget <limits>`, using the existing controller, goal contract, checkpoints, `tries` and `improve`. No second controller.
+`alfa goal "<objective>" --done "<proof>" --budget <limits>`, using the existing controller, goal contract, checkpoints, `tries` and `improve`. No second controller.
 
 Cycle: understand, plan, act, test, critique, keep or discard, learn, measure again.
 
@@ -107,7 +135,7 @@ Cycle: understand, plan, act, test, critique, keep or discard, learn, measure ag
 | Three cycles bring no measured gain | STALLED, with the reason and best result kept |
 | The user stops, or a decision is the user's | checkpoint and one question |
 
-If the goal has no proof, Alfa proposes one and asks before starting. Extend `forge improve` to re-plan after each kept change and to draw targets from live failures, because the built-in suite is at its ceiling.
+If the goal has no proof, Alfa proposes one and asks before starting. Extend `alfa improve` (today `forge improve`) to re-plan after each kept change and to draw targets from live failures, because the built-in suite is at its ceiling.
 
 **Done when** scripted runs cover every row above, a restart in mid-cycle resumes once, and a worse candidate is discarded.
 
@@ -167,8 +195,8 @@ Checked on 2027-01-01 for licence file and latest commit only. None has been bui
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 3, 4, 5 and 6 in order. Increment 7 needs an
-arm64 phone; without one, do only the labelled no-device work.
+Start with increment 1, then 2, 2b, 3, 4, 5 and 6 in order. Increment 7 needs the
+owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
 make the smallest complete change in the existing modules, run the affected

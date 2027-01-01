@@ -21,7 +21,7 @@ body{margin:0}
 </div>
 <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px">
 <div style="font-size: 13px; font-weight: 700; width: 176px">{{ rtText }}</div>
-<div aria-hidden="true" style="flex: 1; display: flex; gap: 2px"><sc-for list="{{ cells }}" as="c" hint-placeholder-count="24"><div style="flex: 1; height: 10px; border-radius: 2px; background: {{ c.bg }}"></div></sc-for></div>
+<div aria-hidden="true" style="flex: 1; display: flex; gap: 2px"><sc-for list="{{ cells }}" as="c" hint-placeholder-count="32"><div style="flex: 1; height: 10px; border-radius: 2px; background: {{ c.bg }}"></div></sc-for></div>
 </div>
 </div>
 
@@ -138,7 +138,7 @@ class Component extends DCLogic {
     return {
       setBox: this.setBox, openMenu: () => this.setState({ sheet: 'menu' }), close: () => this.setState({ sheet: '' }),
       rtText: leaving ? RT[cur][0] + ' لە بیرگە دەردەچێت' : loading ? RT[cur][0] + ' باردەکرێت' : cur ? (busy ? RT[cur][0] + ' کار دەکات' : RT[cur][0] + ' ئامادەیە') : 'هیچ ڕەنتایمێک کار ناکات',
-      cells: Array.from({ length: 24 }, (_, i) => ({ bg: i < os ? '#5FA598' : i < os + Math.round(fill) ? '#FFC94A' : '#00493F' })),
+      cells: Array.from({ length: 32 }, (_, i) => ({ bg: i < os ? '#5FA598' : i < os + Math.round(fill) ? '#FFC94A' : '#00493F' })),
       msgs: s.list.map((m, i) => {
         const now = i === s.list.length - 1, p = m.end === 'stop' ? m.at : m.end ? 1 : now ? this.prog(m) : 1, k = m.kind, text = SAY[k];
         const say = clamp((p - (k === 'talk' || k === 'plan' ? 0.25 : 0.72)) / (k === 'talk' || k === 'plan' ? 0.7 : 0.26));

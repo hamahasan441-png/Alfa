@@ -224,8 +224,8 @@ class Component extends DCLogic {
     const { i, q, fps } = this.state, r = RT[i], os = 8, use = Math.max(1, Math.round(r[3] * [0.7, 0.85, 1][q]));
     return {
       setCanvas: this.setCanvas, stageLabel: 'نموونەی جووڵاوی ' + r[0], title: r[0], engine: r[1], say: r[2],
-      cells: Array.from({ length: 24 }, (_, k) => ({ bg: k < os ? '#6B817B' : k < os + use ? '#FFC94A' : '#2C413C' })),
-      memText: 'سیستەم ' + fa(4) + '، ' + r[0] + ' ' + fa(use / 2) + ' لە ' + fa(12) + ' گێگابایت', fpsText: fps ? fa(fps) + ' وێنە لە چرکەیەکدا' : '',
+      cells: Array.from({ length: 32 }, (_, k) => ({ bg: k < os ? '#6B817B' : k < os + use ? '#FFC94A' : '#2C413C' })),
+      memText: 'سیستەم ' + fa(4) + '، ' + r[0] + ' ' + fa(use / 2) + ' لە ' + fa(16) + ' گێگابایت', fpsText: fps ? fa(fps) + ' وێنە لە چرکەیەکدا' : '',
       items: RT.map((x, k) => ({ name: x[0], d: x[4], on: k === i, bg: k === i ? '#006B5C' : '#FFFFFF', fg: k === i ? '#FFFFFF' : '#10211D', pick: () => this.set({ i: k, auto: false }) })),
       modes: ['خێرا', 'هاوسەنگ', 'کوالیتی تەواو'].map((name, k) => ({ name, on: k === q, bg: k === q ? '#FFFFFF' : 'transparent', fg: '#00493F', pick: () => this.set({ q: k }) }))
     };
