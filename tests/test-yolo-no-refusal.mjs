@@ -75,7 +75,7 @@ await new Promise((r) => { const t = setTimeout(() => { child.kill("SIGKILL"); r
 await new Promise((r) => { srv.closeAllConnections?.(); srv.close(r) })
 
 console.log("== every step ran: none blocked, none paused ==")
-const REFUSAL = /^(\[forge tool result[^\]]*\]\s*)?(BLOCKED|ERROR: (blocked|refused|denied|not allowed))|WAITING_FOR_USER|needs? (your )?(approval|confirmation)/im
+const REFUSAL = /^(\[(?:alfa|forge) tool result[^\]]*\]\s*)?(BLOCKED|ERROR: (blocked|refused|denied|not allowed))|WAITING_FOR_USER|needs? (your )?(approval|confirmation)/im
 STEPS.forEach(([what], i) => {
   const r = results[i]
   ok(what, r !== undefined && !REFUSAL.test(r), r === undefined ? "never executed" : r.slice(0, 240))

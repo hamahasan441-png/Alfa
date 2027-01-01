@@ -155,7 +155,7 @@ console.log("== knowwise: blast wiring in the tool-intel pipeline ==")
   try {
     const { intel: intel2, events: events2 } = mk()
     const res2 = await intel2.runCall({ name: "edit_file", args: { path: "lib.js", old: "return 2", new: "return 3" } }, { step: 2 })
-    ok("FORGE_BLAST_RADIUS=0 → no note", !String(res2.result).includes("[forge] blast:"), String(res2.result))
+    ok("FORGE_BLAST_RADIUS=0 → no note", !String(res2.result).includes("[alfa] blast:"), String(res2.result))
     ok("FORGE_BLAST_RADIUS=0 → no event", !events2.some((e) => e.type === "TOOL_BLAST"))
     // intelligence off → the EXACT raw pre-v20.5 string (pin parity with test-toolintel)
     const tools3 = makeToolContext({ cwd: P6, root: P6, timeoutSec: 10, maxToolOutput: 8000, memoryPath: path.join(P6, "memory.md"), todoPath: path.join(P6, "todo.json") })
