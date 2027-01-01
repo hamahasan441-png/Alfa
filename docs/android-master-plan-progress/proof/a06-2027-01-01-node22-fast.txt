@@ -1,0 +1,1021 @@
+
+machine: 2 core(s), 3428MB available, tier low → concurrency 1
+
+▷ v131  (node test-v131.mjs)
+
+▷ v132  (node test-v132.mjs)
+
+▷ v133  (node test-v133.mjs)
+
+▷ v134  (node test-v134.mjs)
+
+▷ v135  (node test-v135.mjs)
+
+▷ v136  (node test-v136.mjs)
+
+▷ v137  (node test-v137.mjs)
+
+▷ v138  (node test-v138.mjs)
+
+▷ v139  (node test-v139.mjs)
+
+▷ v140  (node test-v140.mjs)
+
+▷ v1222-evidence-goal  (node test-v1222-evidence-goal.mjs)
+
+▷ v1222-cognition  (node test-v1222-cognition-integration.mjs)
+
+▷ alpha-core  (node test-alpha-core.mjs)
+
+▷ runmode  (node test-runmode.mjs)
+
+▷ taskqueue  (node test-taskqueue.mjs)
+
+▷ process-owner  (node test-process-owner.mjs)
+
+▷ measure  (node test-measure.mjs)
+
+▷ chain  (node test-chain.mjs)
+
+▷ combine  (node test-combine.mjs)
+
+▷ onebrain  (node test-onebrain.mjs)
+
+▷ queue-parallel  (node test-queue-parallel.mjs)
+
+▷ web  (node test-web.mjs)
+
+▷ reporun  (node test-reporun.mjs)
+
+▷ repo-everywhere  (node test-repo-everywhere.mjs)
+
+▷ understanding  (node test-understanding.mjs)
+
+▷ redteam  (node test-redteam.mjs)
+
+▷ rootcause  (node test-rootcause.mjs)
+
+▷ thrash  (node test-thrash.mjs)
+
+▷ alpha-benchmark  (node test-alpha-benchmark.mjs)
+
+▷ supervisor  (node test-supervisor.mjs)
+
+▷ intelligence-benchmark  (node test-intelligence-benchmark.mjs)
+
+▷ agent-benchmark  (node test-agent-benchmark.mjs)
+
+▷ intelligence-expansion  (node test-intelligence-expansion.mjs)
+
+▷ autonomy-level2  (node test-autonomy-level2.mjs)
+
+▷ intelligence-next  (node test-intelligence-next.mjs)
+
+▷ intelligence-next-integration  (node test-intelligence-next-integration.mjs)
+
+▷ horizon-intelligence  (node test-horizon-intelligence.mjs)
+
+▷ horizon-risk  (node test-horizon-risk.mjs)
+
+▷ horizon-risk-integration  (node test-horizon-risk-integration.mjs)
+
+▷ horizon-impact  (node test-horizon-impact.mjs)
+
+▷ horizon-replan-integration  (node test-horizon-replan-integration.mjs)
+
+▷ horizon-cognition-integration  (node test-horizon-cognition-integration.mjs)
+
+▷ horizon-live-wiring  (node test-horizon-live-wiring.mjs)
+
+▷ horizon-integration-audit  (node test-horizon-integration-audit.mjs)
+
+▷ horizon-agent-live-integration  (node test-horizon-agent-live-integration.mjs)
+
+▷ horizon-recovery  (node test-horizon-recovery.mjs)
+
+▷ horizon-recovery-integration  (node test-horizon-recovery-integration.mjs)
+
+▷ horizon-coordinator  (node test-horizon-coordinator.mjs)
+
+▷ horizon-coordinator-integration  (node test-horizon-coordinator-integration.mjs)
+
+▷ intelligence-advanced  (node test-intelligence-advanced.mjs)
+
+▷ processguard  (node test-processguard.mjs)
+
+▷ security-mode  (node test-security-mode.mjs)
+
+▷ capabilities  (node test-capabilities.mjs)
+
+▷ router  (node test-router.mjs)
+
+▷ providers  (node test-providers.mjs)
+
+▷ diffpatch  (node test-diffpatch.mjs)
+
+▷ failover  (node test-failover.mjs)
+
+▷ compaction  (node test-context-compaction.mjs)
+
+▷ chat-compact  (node test-chat-compaction.mjs)
+
+▷ audit-memory  (node test-audit-memory.mjs)
+
+▷ parser-fuzz  (node test-parser-fuzz.mjs)
+
+▷ state-writes  (node test-state-writes.mjs)
+
+▷ state-concurrency  (node test-state-concurrency.mjs)
+
+▷ cp-crash  (node test-checkpoint-crash-matrix.mjs)
+
+▷ chat  (node test-chat.mjs)
+
+▷ walk  (node test-walk.mjs)
+
+▷ plans  (node test-plans.mjs)
+
+▷ checkpoint  (node test-checkpoint.mjs)
+
+▷ repomap  (node test-repomap.mjs)
+
+▷ mcp  (node test-mcp.mjs)
+
+▷ mcp-catalog  (node test-mcpcatalog-top100.mjs)
+
+▷ lsp  (node test-lsp.mjs)
+
+▷ retrieval  (node test-retrieval.mjs)
+
+▷ semantic  (node test-semantic.mjs)
+
+▷ sessions  (node test-sessions.mjs)
+
+▷ skills  (node test-skills.mjs)
+
+▷ json  (node test-json.mjs)
+
+▷ install  (node test-install.mjs)
+
+▷ config  (node test-config.mjs)
+
+▷ package  (node test-package.mjs)
+
+▷ effort  (node test-effort.mjs)
+
+▷ ui  (node test-ui.mjs)
+
+▷ autonomy  (node test-autonomy.mjs)
+
+▷ chaos  (node test-chaos.mjs)
+
+▷ dag-done  (node test-whole-dag-completion.mjs)
+
+▷ node-gate  (node test-node-verification-gate.mjs)
+
+▷ final-risk  (node test-final-risk-recalculation.mjs)
+
+▷ verif-ro  (node test-verifier-readonly.mjs)
+
+▷ worker-to  (node test-worker-timeout-cleanup.mjs)
+
+▷ node-id  (node test-exact-node-attribution.mjs)
+
+▷ conflicts  (node test-dag-conflicts.mjs)
+
+▷ readonly  (node test-readonly-state.mjs)
+
+▷ bad-plan  (node test-invalid-plan.mjs)
+
+▷ continuation  (node test-max-segment-continuation.mjs)
+
+▷ verif-scope  (node test-verification-scope.mjs)
+
+▷ verif-stale  (node test-verification-staleness.mjs)
+
+▷ exit-code  (node test-unknown-exit-code.mjs)
+
+▷ audit-completion  (node test-audit-completion.mjs)
+
+▷ cp-integrity  (node test-checkpoint-integrity.mjs)
+
+▷ cp-restore  (node test-checkpoint-restore.mjs)
+
+▷ crash-resume  (node test-crash-resume.mjs)
+
+▷ audit-recovery  (node test-audit-recovery.mjs)
+
+▷ effects  (node test-effect-reconciliation.mjs)
+
+▷ git-recov  (node test-git-recovery.mjs)
+
+▷ routing  (node test-model-routing-history.mjs)
+
+▷ mcp-life  (node test-mcp-lifecycle.mjs)
+
+▷ mcp-dual-era  (node test-mcp-dual-era.mjs)
+
+▷ run-teaches  (node test-run-teaches.mjs)
+
+▷ single-file  (node test-single-file.mjs)
+
+▷ osc  (node test-osc.mjs)
+
+▷ disciplines  (node test-disciplines.mjs)
+
+▷ prompt-budget  (node test-prompt-budget.mjs)
+
+▷ cache-positions  (node test-cache-positions.mjs)
+
+▷ skill-registry  (node test-skill-registry.mjs)
+
+▷ perf-calibration  (node test-perf-calibration.mjs)
+
+▷ openai-cache  (node test-openai-cache.mjs)
+
+▷ run-mcp-config  (node test-run-mcp-config.mjs)
+
+▷ lessons-stale  (node test-lessons-stale.mjs)
+
+▷ command-repair  (node test-command-repair.mjs)
+
+▷ lesson-outcome  (node test-lesson-outcome.mjs)
+
+▷ lesson-when-proven  (node test-lesson-when-proven.mjs)
+
+▷ memory-rules  (node test-memory-rules.mjs)
+
+▷ task-rules  (node test-task-rules.mjs)
+
+▷ rules-survive  (node test-rules-survive.mjs)
+
+▷ yolo-no-refusal  (node test-yolo-no-refusal.mjs)
+
+▷ mcp-legacy-sse  (node test-mcp-legacy-sse.mjs)
+
+▷ afford  (node test-afford.mjs)
+
+▷ plan-chat  (node test-plan-chat.mjs)
+
+▷ out-of-credits  (node test-out-of-credits.mjs)
+
+▷ retry-resumes  (node test-retry-resumes.mjs)
+
+▷ rate-limits  (node test-rate-limits.mjs)
+
+▷ check-identity  (node test-check-identity.mjs)
+
+▷ rate-limit-memory  (node test-rate-limit-memory.mjs)
+
+▷ provider-honesty  (node test-provider-honesty.mjs)
+
+▷ silent-bugs  (node test-silent-bugs.mjs)
+
+▷ audit2  (node test-audit2.mjs)
+
+▷ compare  (node test-compare.mjs)
+
+▷ improve  (node test-improve.mjs)
+
+▷ retry-restart  (node test-retry-restart.mjs)
+
+▷ tbench-headless  (node test-tbench-headless.mjs)
+
+▷ tbench-report  (node test-tbench-report.mjs)
+
+▷ strategic-gaps  (node test-strategic-gaps.mjs)
+
+▷ step-replan  (node test-step-replan.mjs)
+
+▷ portable-data  (node test-portable-data.mjs)
+
+▷ prices  (node test-prices.mjs)
+
+▷ fresh-task  (node test-fresh-task.mjs)
+
+▷ tries  (node test-tries.mjs)
+
+▷ modelroute  (node test-modelroute.mjs)
+
+▷ audit-routing  (node test-audit-routing.mjs)
+
+▷ boot-lazy  (node test-boot-lazy.mjs)
+
+▷ webchat  (node test-webchat.mjs)
+
+▷ wiring  (node test-wiring.mjs)
+
+▷ ask  (node test-ask.mjs)
+
+▷ mcp-elicit  (node test-mcp-elicitation.mjs)
+
+▷ mcp-http-stream  (node test-mcp-http-stream.mjs)
+
+▷ mcp-reconnect  (node test-mcp-reconnect.mjs)
+
+▷ mcp-session-end  (node test-mcp-session-end.mjs)
+
+▷ openurl  (node test-openurl.mjs)
+
+▷ lsp-life  (node test-lsp-lifecycle.mjs)
+
+▷ leaks  (node test-resource-leaks.mjs)
+
+▷ version  (node test-version-consistency.mjs)
+
+▷ lessons  (node test-lessons-schema.mjs)
+
+▷ lesson-tiers  (node test-lesson-tiers.mjs)
+
+▷ hygiene  (node test-path-hygiene.mjs)
+
+▷ ssrf-pin  (node test-ssrf-pinning.mjs)
+
+▷ fs-toctou  (node test-fs-toctou.mjs)
+
+▷ read-toctou  (node test-read-toctou.mjs)
+
+▷ grep-redos  (node test-grep-redos.mjs)
+
+▷ tool-fuzz-contract  (node test-tool-fuzz-contract.mjs)
+
+▷ shell-substitution  (node test-shell-substitution.mjs)
+
+▷ context-fit  (node test-context-fit.mjs)
+
+▷ prompt-policy  (node test-prompt-policy.mjs)
+
+▷ harness-abort  (node test-harness-abort.mjs)
+
+▷ audit-engines  (node test-audit-engines.mjs)
+
+▷ controller-convergence  (node test-controller-convergence.mjs)
+
+▷ loop-budget  (node test-loop-budget.mjs)
+
+▷ governor-answer  (node test-governor-answer.mjs)
+
+▷ graph-integrity  (node test-graph-integrity.mjs)
+
+▷ evidence-provenance  (node test-evidence-provenance.mjs)
+
+▷ benchsuite  (node test-benchsuite.mjs)
+
+▷ tool-result-history  (node test-tool-result-history.mjs)
+
+▷ autofix-shape  (node test-autofix-shape.mjs)
+
+▷ review-lines  (node test-review-lines.mjs)
+
+▷ plugin-iso  (node test-plugin-isolation.mjs)
+
+▷ hardening  (node test-hardening-v21.mjs)
+
+▷ v21-2  (node test-v21-2.mjs)
+
+▷ omega  (node test-omega.mjs)
+
+▷ infinity  (node test-infinity.mjs)
+
+▷ v25  (node test-v25.mjs)
+
+▷ v26  (node test-v26.mjs)
+
+▷ v27  (node test-v27.mjs)
+
+▷ v28  (node test-v28.mjs)
+
+▷ v29  (node test-v29.mjs)
+
+▷ v30  (node test-v30.mjs)
+
+▷ v31  (node test-v31.mjs)
+
+▷ v32  (node test-v32.mjs)
+
+▷ v33  (node test-v33.mjs)
+
+▷ v34  (node test-v34.mjs)
+
+▷ v35  (node test-v35.mjs)
+
+▷ v36  (node test-v36.mjs)
+
+▷ v37  (node test-v37.mjs)
+
+▷ v38  (node test-v38.mjs)
+
+▷ v39  (node test-v39.mjs)
+
+▷ v40  (node test-v40.mjs)
+
+▷ v41  (node test-v41.mjs)
+
+▷ v42  (node test-v42.mjs)
+
+▷ v43  (node test-v43.mjs)
+
+▷ v44  (node test-v44.mjs)
+
+▷ v45  (node test-v45.mjs)
+
+▷ v46  (node test-v46.mjs)
+
+▷ v47  (node test-v47.mjs)
+
+▷ v48  (node test-v48.mjs)
+
+▷ v49  (node test-v49.mjs)
+
+▷ v50  (node test-v50.mjs)
+
+▷ v51  (node test-v51.mjs)
+
+▷ v52  (node test-v52.mjs)
+
+▷ v53  (node test-v53.mjs)
+
+▷ v54  (node test-v54.mjs)
+
+▷ v55  (node test-v55.mjs)
+
+▷ v56  (node test-v56.mjs)
+
+▷ v57  (node test-v57.mjs)
+
+▷ v58  (node test-v58.mjs)
+
+▷ v59  (node test-v59.mjs)
+
+▷ v60  (node test-v60.mjs)
+
+▷ v61  (node test-v61.mjs)
+
+▷ v62  (node test-v62.mjs)
+
+▷ v63  (node test-v63.mjs)
+
+▷ v64  (node test-v64.mjs)
+
+▷ v65  (node test-v65.mjs)
+
+▷ v66  (node test-v66.mjs)
+
+▷ v67  (node test-v67.mjs)
+
+▷ v68  (node test-v68.mjs)
+
+▷ v69  (node test-v69.mjs)
+
+▷ v70  (node test-v70.mjs)
+
+▷ v71  (node test-v71.mjs)
+
+▷ v72  (node test-v72.mjs)
+
+▷ v73  (node test-v73.mjs)
+
+▷ v74  (node test-v74.mjs)
+
+▷ v75  (node test-v75.mjs)
+
+▷ v76  (node test-v76.mjs)
+
+▷ v77  (node test-v77.mjs)
+
+▷ v78  (node test-v78.mjs)
+
+▷ v79  (node test-v79.mjs)
+
+▷ v80  (node test-v80.mjs)
+
+▷ v81  (node test-v81.mjs)
+
+▷ v82  (node test-v82.mjs)
+
+▷ v83  (node test-v83.mjs)
+
+▷ v84  (node test-v84.mjs)
+
+▷ v85  (node test-v85.mjs)
+
+▷ v86  (node test-v86.mjs)
+
+▷ v87  (node test-v87.mjs)
+
+▷ v88  (node test-v88.mjs)
+
+▷ v89  (node test-v89.mjs)
+
+▷ v90  (node test-v90.mjs)
+
+▷ v91  (node test-v91.mjs)
+
+▷ v91-core  (node test-v91-core.mjs)
+
+▷ v92  (node test-v92.mjs)
+
+▷ v92-core  (node test-v92-core.mjs)
+
+▷ v93  (node test-v93.mjs)
+
+▷ v93g  (node test-v93g.mjs)
+
+▷ v93r  (node test-v93r.mjs)
+
+▷ v93w  (node test-v93w.mjs)
+
+▷ v93b  (node test-v93b.mjs)
+
+▷ v93l  (node test-v93l.mjs)
+
+▷ v93t  (node test-v93t.mjs)
+
+▷ v93st  (node test-v93st.mjs)
+
+▷ v94a  (node test-v94a.mjs)
+
+▷ v93s  (node test-v93s.mjs)
+
+▷ search-providers  (node test-search-providers.mjs)
+
+▷ exec-controller  (node test-execution-controller.mjs)
+
+▷ eng-memory  (node test-engmemory.mjs)
+
+▷ plannerisk  (node test-plannerisk.mjs)
+
+▷ v94b  (node test-v94b.mjs)
+
+▷ toolwise  (node test-toolwise.mjs)
+
+▷ skillwise  (node test-skillwise.mjs)
+
+▷ knowwise  (node test-knowwise.mjs)
+
+▷ deepwise  (node test-deepwise.mjs)
+
+▷ fastwise  (node test-fastwise.mjs)
+
+▷ todowise  (node test-todowise.mjs)
+
+▷ worktreewise  (node test-worktreewise.mjs)
+
+▷ unifywise  (node test-unifywise.mjs)
+
+▷ envfingerprint  (node test-envfingerprint.mjs)
+
+▷ sourceresolve  (node test-sourceresolve.mjs)
+
+▷ tasksource  (node test-tasksource.mjs)
+
+▷ workspace-targets  (node test-workspace-targets.mjs)
+
+▷ v97  (node test-v97.mjs)
+
+▷ gitship  (node test-gitship.mjs)
+
+▷ v98  (node test-v98.mjs)
+
+▷ v99  (node test-v99.mjs)
+
+▷ v100  (node test-v100.mjs)
+
+▷ v101  (node test-v101.mjs)
+
+▷ v102  (node test-v102.mjs)
+
+▷ v103  (node test-v103.mjs)
+
+▷ v104  (node test-v104.mjs)
+
+▷ v105  (node test-v105.mjs)
+
+▷ v106  (node test-v106.mjs)
+
+▷ v107  (node test-v107.mjs)
+
+▷ v108  (node test-v108.mjs)
+
+▷ v114  (node test-v114.mjs)
+
+▷ v115  (node test-v115.mjs)
+
+▷ v116  (node test-v116.mjs)
+
+▷ v117  (node test-v117.mjs)
+
+▷ v118  (node test-v118.mjs)
+
+▷ v119  (node test-v119.mjs)
+
+▷ v120  (node test-v120.mjs)
+
+▷ v121  (node test-v121.mjs)
+
+▷ v122  (node test-v122.mjs)
+
+▷ v123  (node test-v123.mjs)
+
+▷ v124  (node test-v124.mjs)
+
+▷ v125  (node test-v125.mjs)
+
+▷ v126  (node test-v126.mjs)
+
+▷ v127  (node test-v127.mjs)
+
+▷ v128  (node test-v128.mjs)
+
+▷ v129  (node test-v129.mjs)
+
+▷ v130  (node test-v130.mjs)
+
+▷ alpha-kernel  (node test-alpha-kernel.mjs)
+
+▷ v3-preservation  (node test-v3-preservation.mjs)
+
+▷ v3-persistence  (node test-v3-persistence.mjs)
+
+▷ cognition  (node test-cognition.mjs)
+
+▷ outcome-close  (node test-outcome-close.mjs)
+
+▷ authority  (node test-authority.mjs)
+
+▷ intel  (node test-intel.mjs)
+
+▷ learn  (node test-learn.mjs)
+
+▷ bind  (node test-bind.mjs)
+
+▷ route  (node test-route.mjs)
+
+▷ caplearn  (node test-caplearn.mjs)
+
+▷ create  (node test-create.mjs)
+
+▷ perform  (node test-perform.mjs)
+
+▷ meta  (node test-meta.mjs)
+
+▷ modelwise  (node test-modelwise.mjs)
+
+▷ joint  (node test-joint.mjs)
+
+▷ critic  (node test-critic.mjs)
+
+▷ independent-critic  (node test-independent-critic.mjs)
+
+▷ model-scope  (node test-model-scope.mjs)
+
+▷ sorani  (node test-sorani.mjs)
+
+▷ github  (node test-github.mjs)
+
+▷ github-cli  (node test-github-cli.mjs)
+
+▷ yolo-unlimited  (node test-yolo-unlimited.mjs)
+
+────────────────────────────────────────────────
+test summary
+  PASS  v131        51ms
+  PASS  v132        4.8s
+  PASS  v133        100ms
+  PASS  v134        36ms
+  PASS  v135        93ms
+  PASS  v136        41ms
+  PASS  v137        141ms
+  PASS  v138        1.9s
+  PASS  v139        708ms
+  PASS  v140        209ms
+  PASS  v1222-evidence-goal 52ms
+  PASS  v1222-cognition 171ms
+  PASS  alpha-core  82ms
+  PASS  runmode     41ms
+  PASS  taskqueue   330ms
+  PASS  process-owner 18.5s
+  PASS  measure     45ms
+  PASS  chain       2.0s
+  PASS  combine     1.6s
+  PASS  onebrain    256ms
+  PASS  queue-parallel 715ms
+  PASS  web         222ms
+  PASS  reporun     351ms
+  PASS  repo-everywhere 563ms
+  PASS  understanding 3.3s
+  PASS  redteam     43ms
+  PASS  rootcause   36ms
+  PASS  thrash      41ms
+  PASS  alpha-benchmark 82ms
+  PASS  supervisor  53ms
+  PASS  intelligence-benchmark 118ms
+  PASS  agent-benchmark 132ms
+  PASS  intelligence-expansion 68ms
+  PASS  autonomy-level2 61ms
+  PASS  intelligence-next 72ms
+  PASS  intelligence-next-integration 332ms
+  PASS  horizon-intelligence 29ms
+  PASS  horizon-risk 34ms
+  PASS  horizon-risk-integration 430ms
+  PASS  horizon-impact 66ms
+  PASS  horizon-replan-integration 325ms
+  PASS  horizon-cognition-integration 281ms
+  PASS  horizon-live-wiring 293ms
+  PASS  horizon-integration-audit 163ms
+  PASS  horizon-agent-live-integration 499ms
+  PASS  horizon-recovery 28ms
+  PASS  horizon-recovery-integration 265ms
+  PASS  horizon-coordinator 37ms
+  PASS  horizon-coordinator-integration 290ms
+  PASS  intelligence-advanced 29ms
+  PASS  processguard 30ms
+  PASS  security-mode 48ms
+  PASS  capabilities 131ms
+  PASS  router      181ms
+  PASS  providers   183ms
+  PASS  diffpatch   41ms
+  PASS  failover    1.1s
+  PASS  compaction  130ms
+  PASS  chat-compact 324ms
+  PASS  audit-memory 331ms
+  PASS  parser-fuzz 2.2s
+  PASS  state-writes 1.6s
+  PASS  state-concurrency 250ms
+  PASS  cp-crash    264ms
+  PASS  chat        183ms
+  PASS  walk        82ms
+  PASS  plans       49ms
+  PASS  checkpoint  70ms
+  PASS  repomap     97ms
+  PASS  mcp         1.7s
+  PASS  mcp-catalog 373ms
+  PASS  lsp         2.0s
+  PASS  retrieval   27ms
+  PASS  semantic    3.5s
+  PASS  sessions    91ms
+  PASS  skills      45ms
+  PASS  json        683ms
+  PASS  install     49ms
+  PASS  config      36ms
+  PASS  package     2.2s
+  PASS  effort      143ms
+  PASS  ui          921ms
+  PASS  autonomy    2.3s
+  PASS  chaos       1.6s
+  PASS  dag-done    1.5s
+  PASS  node-gate   4.8s
+  PASS  final-risk  1.6s
+  PASS  verif-ro    1.6s
+  PASS  worker-to   5.2s
+  PASS  node-id     1.6s
+  PASS  conflicts   51ms
+  PASS  readonly    156ms
+  PASS  bad-plan    1.4s
+  PASS  continuation 1.9s
+  PASS  verif-scope 37ms
+  PASS  verif-stale 2.0s
+  PASS  exit-code   4.5s
+  PASS  audit-completion 3.6s
+  PASS  cp-integrity 105ms
+  PASS  cp-restore  96ms
+  PASS  crash-resume 1.5s
+  PASS  audit-recovery 6.1s
+  PASS  effects     47ms
+  PASS  git-recov   229ms
+  PASS  routing     257ms
+  PASS  mcp-life    1.3s
+  PASS  mcp-dual-era 3.0s
+  PASS  run-teaches 72ms
+  PASS  single-file 1.6s
+  PASS  osc         30ms
+  PASS  disciplines 1.0s
+  PASS  prompt-budget 215ms
+  PASS  cache-positions 40ms
+  PASS  skill-registry 37ms
+  PASS  perf-calibration 2.5s
+  PASS  openai-cache 463ms
+  PASS  run-mcp-config 1.8s
+  PASS  lessons-stale 2.6s
+  PASS  command-repair 5.0s
+  PASS  lesson-outcome 4.9s
+  PASS  lesson-when-proven 6.7s
+  PASS  memory-rules 1.0s
+  PASS  task-rules  2.1s
+  PASS  rules-survive 1.6s
+  PASS  yolo-no-refusal 578ms
+  PASS  mcp-legacy-sse 8.9s
+  PASS  afford      468ms
+  PASS  plan-chat   10.4s
+  PASS  out-of-credits 33.1s
+  PASS  retry-resumes 3.8s
+  PASS  rate-limits 23.1s
+  PASS  check-identity 2.3s
+  PASS  rate-limit-memory 864ms
+  PASS  provider-honesty 5.0s
+  PASS  silent-bugs 579ms
+  PASS  audit2      408ms
+  PASS  compare     510ms
+  PASS  improve     482ms
+  PASS  retry-restart 3.8s  (left processes running; ended)
+  PASS  tbench-headless 7.1s
+  PASS  tbench-report 7.6s
+  PASS  strategic-gaps 2.0s
+  PASS  step-replan 3.2s
+  PASS  portable-data 2.4s
+  PASS  prices      474ms
+  PASS  fresh-task  10.0s
+  PASS  tries       19.3s
+  PASS  modelroute  2.6s
+  PASS  audit-routing 13.0s
+  PASS  boot-lazy   1.2s
+  PASS  webchat     1.7s
+  PASS  wiring      259ms
+  PASS  ask         123ms
+  PASS  mcp-elicit  1.1s
+  PASS  mcp-http-stream 664ms
+  PASS  mcp-reconnect 4.6s
+  PASS  mcp-session-end 2.9s
+  PASS  openurl     478ms
+  PASS  lsp-life    2.7s
+  PASS  leaks       6.5s
+  PASS  version     474ms
+  PASS  lessons     189ms
+  PASS  lesson-tiers 333ms
+  PASS  hygiene     9.3s
+  PASS  ssrf-pin    710ms
+  PASS  fs-toctou   910ms
+  PASS  read-toctou 82ms
+  PASS  grep-redos  73ms
+  PASS  tool-fuzz-contract 463ms
+  PASS  shell-substitution 961ms
+  PASS  context-fit 1.1s
+  PASS  prompt-policy 264ms
+  PASS  harness-abort 60.8s
+  PASS  audit-engines 8.7s
+  PASS  controller-convergence 8.1s
+  PASS  loop-budget 14.8s
+  PASS  governor-answer 2.1s
+  PASS  graph-integrity 997ms
+  PASS  evidence-provenance 52ms
+  PASS  benchsuite  54.0s
+  PASS  tool-result-history 94ms
+  PASS  autofix-shape 41ms
+  PASS  review-lines 44ms
+  PASS  plugin-iso  13.2s
+  PASS  hardening   2.7s
+  PASS  v21-2       1.6s
+  PASS  omega       427ms
+  PASS  infinity    175ms
+  PASS  v25         169ms
+  PASS  v26         99ms
+  PASS  v27         141ms
+  PASS  v28         163ms
+  PASS  v29         20.6s
+  PASS  v30         108ms
+  PASS  v31         144ms
+  PASS  v32         121ms
+  PASS  v33         175ms
+  PASS  v34         91ms
+  PASS  v35         247ms
+  PASS  v36         76ms
+  PASS  v37         193ms
+  PASS  v38         154ms
+  PASS  v39         171ms
+  PASS  v40         176ms
+  PASS  v41         264ms
+  PASS  v42         392ms
+  PASS  v43         249ms
+  PASS  v44         226ms
+  PASS  v45         280ms
+  PASS  v46         299ms
+  PASS  v47         291ms
+  PASS  v48         413ms
+  PASS  v49         168ms
+  PASS  v50         310ms
+  PASS  v51         142ms
+  PASS  v52         210ms
+  PASS  v53         227ms
+  PASS  v54         471ms
+  PASS  v55         192ms
+  PASS  v56         218ms
+  PASS  v57         165ms
+  PASS  v58         223ms
+  PASS  v59         257ms
+  PASS  v60         188ms
+  PASS  v61         116ms
+  PASS  v62         253ms
+  PASS  v63         289ms
+  PASS  v64         393ms
+  PASS  v65         296ms
+  PASS  v66         158ms
+  PASS  v67         225ms
+  PASS  v68         185ms
+  PASS  v69         193ms
+  PASS  v70         112ms
+  PASS  v71         150ms
+  PASS  v72         137ms
+  PASS  v73         181ms
+  PASS  v74         220ms
+  PASS  v75         111ms
+  PASS  v76         128ms
+  PASS  v77         174ms
+  PASS  v78         132ms
+  PASS  v79         230ms
+  PASS  v80         265ms
+  PASS  v81         277ms
+  PASS  v82         95ms
+  PASS  v83         217ms
+  PASS  v84         180ms
+  PASS  v85         82ms
+  PASS  v86         1.3s
+  PASS  v87         198ms
+  PASS  v88         117ms
+  PASS  v89         1.2s
+  PASS  v90         1.1s
+  PASS  v91         152ms
+  PASS  v91-core    176ms
+  PASS  v92         1.5s
+  PASS  v92-core    3.2s
+  PASS  v93         16.6s
+  PASS  v93g        3.8s
+  PASS  v93r        4.4s
+  PASS  v93w        259ms
+  PASS  v93b        2.7s
+  PASS  v93l        2.5s
+  PASS  v93t        579ms
+  PASS  v93st       162ms
+  PASS  v94a        2.3s
+  PASS  v93s        145ms
+  PASS  search-providers 463ms
+  PASS  exec-controller 3.0s
+  PASS  eng-memory  38.4s
+  PASS  plannerisk  2.6s
+  PASS  v94b        386ms
+  PASS  toolwise    1.2s
+  PASS  skillwise   211ms
+  PASS  knowwise    2.9s
+  PASS  deepwise    330ms
+  PASS  fastwise    2.5s
+  PASS  todowise    3.8s
+  PASS  worktreewise 17.2s
+  PASS  unifywise   829ms
+  PASS  envfingerprint 1.2s
+  PASS  sourceresolve 78ms
+  PASS  tasksource  242ms
+  PASS  workspace-targets 586ms
+  PASS  v97         7.2s
+  PASS  gitship     608ms
+  PASS  v98         2.2s
+  PASS  v99         2.6s
+  PASS  v100        9.0s
+  PASS  v101        3.3s
+  PASS  v102        1.3s
+  PASS  v103        2.4s
+  PASS  v104        711ms
+  PASS  v105        67.5s
+  PASS  v106        39.4s
+  PASS  v107        3.3s
+  PASS  v108        28.9s
+  PASS  v114        4.2s
+  PASS  v115        31.9s
+  PASS  v116        4.3s
+  PASS  v117        250ms
+  PASS  v118        2.1s
+  PASS  v119        2.9s
+  PASS  v120        216ms
+  PASS  v121        383ms
+  PASS  v122        1.8s
+  PASS  v123        554ms
+  PASS  v124        76ms
+  PASS  v125        2.0s
+  PASS  v126        103ms
+  PASS  v127        1.1s
+  PASS  v128        128ms
+  PASS  v129        964ms
+  PASS  v130        54ms
+  PASS  alpha-kernel 207ms
+  PASS  v3-preservation 53ms
+  PASS  v3-persistence 262ms
+  PASS  cognition   198ms
+  PASS  outcome-close 181ms
+  PASS  authority   894ms
+  PASS  intel       795ms
+  PASS  learn       529ms
+  PASS  bind        161ms
+  PASS  route       92ms
+  PASS  caplearn    203ms
+  PASS  create      173ms
+  PASS  perform     228ms
+  PASS  meta        176ms
+  PASS  modelwise   108ms
+  PASS  joint       162ms
+  PASS  critic      132ms
+  PASS  independent-critic 8.5s
+  PASS  model-scope 23.3s
+  PASS  sorani      3.4s
+  PASS  github      90ms
+  PASS  github-cli  83ms
+  PASS  yolo-unlimited 455ms
+────────────────────────────────────────────────
+all 338 suite(s) passed

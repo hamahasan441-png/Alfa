@@ -1,262 +1,340 @@
 {
-  "plan": "1.0",
-  "profile": "offline-pilot",
-  "features": [],
-  "records": {
-    "A01": {
-      "status": "PASSED",
-      "owner": "Claude Code",
-      "next": "Retain historical baseline. Recheck changes against the last integrated revision.",
-      "reason": "",
-      "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
-      "proof": [
-        {
-          "path": "proof/a01-baseline.md",
-          "sha256": "6d8049df878ce5f66b5f638dfa995103483ab1d7f9a34ce49e9bff2044fd9c71"
-        },
-        {
-          "path": "proof/a01-baseline-node20.txt",
-          "sha256": "cbeb951d54e9cbbedd6a26a96bd7b9f3aa997f3655de2dd190b28a8be50fe086"
-        },
-        {
-          "path": "proof/a01-baseline-node22.txt",
-          "sha256": "f451bff7f3eb41596fe91f65469976f291c10d0d2c1ffb178a333428e7b143a0"
-        },
-        {
-          "path": "proof/a01-baseline-node24.txt",
-          "sha256": "aa20285a71613de9e5a786e63c14d3d654652e12751d7a9e10ed1da06372b7d7"
-        },
-        {
-          "path": "proof/a01-probes.json",
-          "sha256": "133a91125cfa3be3f313160e469184ad238e5ebe9aa699a3d93ea3cbf5314faf"
-        },
-        {
-          "path": "proof/review1-a01-a04.md",
-          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
-        },
-        {
-          "path": "proof/review2-baseline.md",
-          "sha256": "9bcbb85b23ff7c3a4bd8c547bd241de761d5edb8a1543e05ff9a0c5d5a2397d6"
-        }
-      ],
-      "reviewer": "Codex",
-      "decision": "ACCEPT",
-      "unmet": []
+ "plan": "1.0",
+ "profile": "offline-pilot",
+ "features": [],
+ "records": {
+  "A01": {
+   "status": "PASSED",
+   "owner": "Claude Code",
+   "next": "Retain historical baseline. Recheck changes against the last integrated revision.",
+   "reason": "",
+   "revision": "7fc2badd60c059d90acedd5307c93e6786d9fcf3",
+   "proof": [
+    {
+     "path": "proof/a01-baseline.md",
+     "sha256": "6d8049df878ce5f66b5f638dfa995103483ab1d7f9a34ce49e9bff2044fd9c71"
     },
-    "A02": {
-      "status": "PASSED",
-      "owner": "Claude Code",
-      "next": "Monitor in the integrated A06 regression run.",
-      "reason": "",
-      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
-      "proof": [
-        {
-          "path": "proof/a02-a04-before-after.txt",
-          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
-        },
-        {
-          "path": "proof/a06-matrix.md",
-          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
-        },
-        {
-          "path": "proof/review1-a01-a04.md",
-          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
-        },
-        {
-          "path": "proof/review2-host.md",
-          "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
-        }
-      ],
-      "reviewer": "Codex",
-      "decision": "ACCEPT",
-      "unmet": []
+    {
+     "path": "proof/a01-baseline-node20.txt",
+     "sha256": "cbeb951d54e9cbbedd6a26a96bd7b9f3aa997f3655de2dd190b28a8be50fe086"
     },
-    "A03": {
-      "status": "PASSED",
-      "owner": "Claude Code",
-      "next": "Monitor in the integrated A06 regression run.",
-      "reason": "",
-      "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
-      "proof": [
-        {
-          "path": "proof/a02-a04-before-after.txt",
-          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
-        },
-        {
-          "path": "proof/a06-matrix.md",
-          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
-        },
-        {
-          "path": "proof/review1-a01-a04.md",
-          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
-        },
-        {
-          "path": "proof/review2-host.md",
-          "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
-        }
-      ],
-      "reviewer": "Codex",
-      "decision": "ACCEPT",
-      "unmet": []
+    {
+     "path": "proof/a01-baseline-node22.txt",
+     "sha256": "f451bff7f3eb41596fe91f65469976f291c10d0d2c1ffb178a333428e7b143a0"
     },
-    "A04": {
-      "status": "PASSED",
-      "owner": "Codex",
-      "next": "Retain review3-a04. Reopen only if tries.js, checkcmd.js or completion.js change.",
-      "reason": "",
-      "revision": "957ba8d76eeebd202320609c5db006033260e97b",
-      "proof": [
-        {
-          "path": "proof/a02-a04-before-after.txt",
-          "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
-        },
-        {
-          "path": "proof/a06-matrix.md",
-          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
-        },
-        {
-          "path": "proof/review1-a01-a04.md",
-          "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
-        },
-        {
-          "path": "proof/a04-a05-host.md",
-          "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
-        },
-        {
-          "path": "proof/review3-a04.md",
-          "sha256": "1c8697f606e5b07169623266728f556f3dc51c9fcbd43e2f2021a2da11c4ca76"
-        }
-      ],
-      "reviewer": "Freebuff (independent review agent)",
-      "decision": "ACCEPT",
-      "unmet": []
+    {
+     "path": "proof/a01-baseline-node24.txt",
+     "sha256": "aa20285a71613de9e5a786e63c14d3d654652e12751d7a9e10ed1da06372b7d7"
     },
-    "A05": {
-      "status": "REVIEW",
-      "owner": "Freebuff",
-      "next": "A different reviewer judges A05 at 957ba8d with new Sorani prompts. Track duplicate files through C01 and C02.",
-      "reason": "",
-      "revision": "957ba8d76eeebd202320609c5db006033260e97b",
-      "proof": [
-        {
-          "path": "proof/a05-routing.md",
-          "sha256": "b027698a5e9691e4da4761aba3ce2ec28b9405c1ef1a67b7be2981d0ef893f65"
-        },
-        {
-          "path": "proof/review1-a05.md",
-          "sha256": "9d639a976fd639902de8fe1202edf213467946ffcc3e3b7bb3503680ca01d75a"
-        },
-        {
-          "path": "proof/a04-a05-host.md",
-          "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
-        },
-        {
-          "path": "proof/k09-routing-followup.md",
-          "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
-        },
-        {
-          "path": "proof/a05-review3-unseen.json",
-          "sha256": "41969d1c32e044adefd80e118e81b598325e161ad4b6c4b65331eb70eb733e3a"
-        },
-        {
-          "path": "proof/review3-a05.md",
-          "sha256": "a7fb02bcfe1f220b2a665df3f8e3c1a1a56b23f75f61e61dcd09f49814dc775b"
-        },
-        {
-          "path": "proof/a05-buffy-fix.md",
-          "sha256": "7df4066aa95fb8c1b06ad6e6ccb5b7efddea3789c376af26ce5e478fc6952741"
-        }
-      ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "Independent review of the revised implementation (957ba8d)"
-      ]
+    {
+     "path": "proof/a01-probes.json",
+     "sha256": "133a91125cfa3be3f313160e469184ad238e5ebe9aa699a3d93ea3cbf5314faf"
     },
-    "A06": {
-      "status": "BLOCKED",
-      "owner": "Freebuff",
-      "next": "After A05 is accepted, repeat the clean matrix at one immutable revision, including the package, end-to-end and release lanes on Node 20, 22 and 24.",
-      "reason": "A05 needs an independent decision at 957ba8d. Only the Node 24 fast, security and bench lanes were run at that revision; the package, end-to-end and release lanes and Node 20/22 are not rerun.",
-      "revision": "3b861476e2666f200747b4a232d800716ad3ebd1",
-      "proof": [
-        {
-          "path": "proof/a06-matrix.md",
-          "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
-        },
-        {
-          "path": "proof/a06-node20.txt",
-          "sha256": "d75c2d30d3e84e7e4b9e70ccdc08e2f27934a819ecaa1e30ab37d1627a5903ad"
-        },
-        {
-          "path": "proof/a06-node22.txt",
-          "sha256": "a9915eeea3272fc7b6c6b0b2948f65c1de0aa7d58f45eb3d421e5490c80e1cda"
-        },
-        {
-          "path": "proof/a06-node24.txt",
-          "sha256": "bc6b8eb370ffdf21738f98f23519384a6099afff2c583b8d8844b73e503700a9"
-        },
-        {
-          "path": "proof/a06-integration.md",
-          "sha256": "c39515c94ff29a83f5c7fcdeea85e65d77572ace5ed495c5e2b63904d3e9130f"
-        },
-        {
-          "path": "proof/k09-routing-followup.md",
-          "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
-        },
-        {
-          "path": "proof/ci-races-and-android-workflow.md",
-          "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
-        },
-        {
-          "path": "proof/a06-partial-node24.md",
-          "sha256": "f5ac179765122cbc6ac061802c7a18ad0232e88abc1a593a42cd90abeb30ff88"
-        }
-      ],
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "A04 and A05 accepted",
-        "Integrated matrix on final revision",
-        "Independent review"
-      ]
+    {
+     "path": "proof/review1-a01-a04.md",
+     "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
     },
-    "B01": {
-      "proof": [
-        {
-          "path": "proof/b01-host.md",
-          "sha256": "16f2a4a8e41fa59af747988692d256994a0d5508eb4c16ee41500430ade93408"
-        },
-        {
-          "path": "proof/ci-races-and-android-workflow.md",
-          "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
-        },
-        {
-          "path": "proof/b01-documents.md",
-          "sha256": "b336a98c269d037b60e2191438fca606f55bddbf755926725900509459ad68d2"
-        },
-        {
-          "path": "proof/b01-text-formats.md",
-          "sha256": "44d475aa3267a891590a18b98a27ade884302e911d0c6ced82c08e83d86b42ff"
-        },
-        {
-          "path": "proof/b01-projects.md",
-          "sha256": "22c383d27e5fae7ce68c90f598a52bb0f5e6d02eda12b7ced3a3cfccd41ff0f7"
-        }
-      ],
-      "status": "BLOCKED",
-      "owner": "Codex",
-      "revision": "72a5adfeff417c2ec9b9acb375f06eefd49dcbc9",
-      "next": "Use android/README.md to test the debug candidate on private arm64 devices and review dependency provenance.",
-      "reason": "No arm64 Android device is attached. Only host and APK checks have run.",
-      "reviewer": "",
-      "decision": "",
-      "unmet": [
-        "Install, rotate, stop, reopen and check outbound attempts",
-        "4 KB and 16 KB device evidence",
-        "Dependency review",
-        "Independent acceptance"
-      ]
+    {
+     "path": "proof/review2-baseline.md",
+     "sha256": "9bcbb85b23ff7c3a4bd8c547bd241de761d5edb8a1543e05ff9a0c5d5a2397d6"
     }
+   ],
+   "reviewer": "Codex",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "A02": {
+   "status": "PASSED",
+   "owner": "Claude Code",
+   "next": "Monitor in the integrated A06 regression run.",
+   "reason": "",
+   "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
+   "proof": [
+    {
+     "path": "proof/a02-a04-before-after.txt",
+     "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+    },
+    {
+     "path": "proof/a06-matrix.md",
+     "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+    },
+    {
+     "path": "proof/review1-a01-a04.md",
+     "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+    },
+    {
+     "path": "proof/review2-host.md",
+     "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
+    }
+   ],
+   "reviewer": "Codex",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "A03": {
+   "status": "PASSED",
+   "owner": "Claude Code",
+   "next": "Monitor in the integrated A06 regression run.",
+   "reason": "",
+   "revision": "fe0f0d5cbd23dba95b28d19ab8c2e734eddb0283",
+   "proof": [
+    {
+     "path": "proof/a02-a04-before-after.txt",
+     "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+    },
+    {
+     "path": "proof/a06-matrix.md",
+     "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+    },
+    {
+     "path": "proof/review1-a01-a04.md",
+     "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+    },
+    {
+     "path": "proof/review2-host.md",
+     "sha256": "fd5c1c4c8fdf9aaeaf976ec58515869bda867b996dd72891df2829a73b624902"
+    }
+   ],
+   "reviewer": "Codex",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "A04": {
+   "status": "PASSED",
+   "owner": "Codex",
+   "next": "Retain review3-a04. Reopen only if tries.js, checkcmd.js or completion.js change.",
+   "reason": "",
+   "revision": "957ba8d76eeebd202320609c5db006033260e97b",
+   "proof": [
+    {
+     "path": "proof/a02-a04-before-after.txt",
+     "sha256": "6850bf87b705befe951b328a77f6ab76fb17e3855bf329b0b08491ae05d2bf6e"
+    },
+    {
+     "path": "proof/a06-matrix.md",
+     "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+    },
+    {
+     "path": "proof/review1-a01-a04.md",
+     "sha256": "28439bbd7d79b45ed906f0e56d4f8d1e8d6b42a4372d94203a618723cb1496eb"
+    },
+    {
+     "path": "proof/a04-a05-host.md",
+     "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
+    },
+    {
+     "path": "proof/review3-a04.md",
+     "sha256": "1c8697f606e5b07169623266728f556f3dc51c9fcbd43e2f2021a2da11c4ca76"
+    }
+   ],
+   "reviewer": "Freebuff (independent review agent)",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "A05": {
+   "status": "PASSED",
+   "owner": "Freebuff",
+   "next": "Keep the review4 and review5 regressions. Native speaker/live-model validation and duplicate-file opening through C01/C02 remain outside host acceptance; B01 device work is blocked.",
+   "reason": "Host scope accepted: review 4 fixes at b4369a2 plus the fifth-review quote regression fixed at 21a0e03; frozen unseen review met 24/24 limits and mutating parity, quote-object and material-text regressions pass, test-sorani 164/164. No device, live model or native speaker was available.",
+   "revision": "21a0e03a81e79ff89de7aa0eb2f46b482c3484dd",
+   "proof": [
+    {
+     "path": "proof/a05-routing.md",
+     "sha256": "b027698a5e9691e4da4761aba3ce2ec28b9405c1ef1a67b7be2981d0ef893f65"
+    },
+    {
+     "path": "proof/review1-a05.md",
+     "sha256": "9d639a976fd639902de8fe1202edf213467946ffcc3e3b7bb3503680ca01d75a"
+    },
+    {
+     "path": "proof/a04-a05-host.md",
+     "sha256": "b639453f7c2e452f520f724dadcad9edf7a5118c222f84206a61cc7c054f944f"
+    },
+    {
+     "path": "proof/k09-routing-followup.md",
+     "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
+    },
+    {
+     "path": "proof/a05-review3-unseen.json",
+     "sha256": "41969d1c32e044adefd80e118e81b598325e161ad4b6c4b65331eb70eb733e3a"
+    },
+    {
+     "path": "proof/review3-a05.md",
+     "sha256": "a7fb02bcfe1f220b2a665df3f8e3c1a1a56b23f75f61e61dcd09f49814dc775b"
+    },
+    {
+     "path": "proof/a05-buffy-fix.md",
+     "sha256": "7df4066aa95fb8c1b06ad6e6ccb5b7efddea3789c376af26ce5e478fc6952741"
+    },
+    {
+     "path": "proof/a05-review4.md",
+     "sha256": "a0352194b5af0f47d8e874e139b258725b2ba83760cd22a951e48cf7619424d6"
+    },
+    {
+     "path": "proof/a05-review4-unseen.json",
+     "sha256": "1af3d4c8a486a4c8e2e1bc73e277061c9a1db7adc4d58cc3a675377a5ea9d341"
+    },
+    {
+     "path": "proof/a05-review4-first-run.txt",
+     "sha256": "4869353e6b0aeda4ffed08d69386731f35f994b388d9eb022ee136521d0ca9dd"
+    },
+    {
+     "path": "proof/a05-review4-second-run.txt",
+     "sha256": "301ba4f90ac4b99582a92f2f035bc8d4518ebb7b9bc7e05d807d5d01046a470d"
+    },
+    {
+     "path": "proof/a05-review4-probe.mjs",
+     "sha256": "cdf24fbe587d2ca54b53909725de75c752ac4b6a22887586b6ac5667a77ed765"
+    },
+    {
+     "path": "proof/a05-review5-fix.md",
+     "sha256": "7371f9e07209d3c0086b4aa23151913171afe728a4b75aa9e22ef9eb2062ffda"
+    },
+    {
+     "path": "proof/a05-review5-sorani.txt",
+     "sha256": "c39d2b1e6f037377afe7308c1f7b155f6089d1817c51afdd1d92493d74a1e93f"
+    }
+   ],
+   "reviewer": "Freebuff auditor (independent review agent, fifth-review fix audit)",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "A06": {
+   "status": "PASSED",
+   "owner": "Freebuff",
+   "next": "Keep host, mock, scripted, live and device results separate. Strict boot timing needs a dedicated idle host; live benchmark needs a configured provider. Next product work is blocked on B01 device and pinned Android toolchain.",
+   "reason": "Host matrix accepted at 21a0e03 with documented limits: fast lanes Node 20/22/24 (338 suites each; Node 20 leaks timing failure under concurrent lanes passed 16/16 isolated), security ON, package, clean-room v20, e2e and production contract on all three Nodes; bench Node 22/24 83/83 and Node 20 82/83 with boot-budget programme misses only, guard regressions []; single-file passed. Live agent benchmark (exit 2) and speed lane (no perf-baseline) skipped with reasons.",
+   "revision": "21a0e03a81e79ff89de7aa0eb2f46b482c3484dd",
+   "proof": [
+    {
+     "path": "proof/a06-matrix.md",
+     "sha256": "603a929605c6b30437fa1f73bbe41f08a56284cc678bf8fde7e6efa07bcb504d"
+    },
+    {
+     "path": "proof/a06-node20.txt",
+     "sha256": "d75c2d30d3e84e7e4b9e70ccdc08e2f27934a819ecaa1e30ab37d1627a5903ad"
+    },
+    {
+     "path": "proof/a06-node22.txt",
+     "sha256": "a9915eeea3272fc7b6c6b0b2948f65c1de0aa7d58f45eb3d421e5490c80e1cda"
+    },
+    {
+     "path": "proof/a06-node24.txt",
+     "sha256": "bc6b8eb370ffdf21738f98f23519384a6099afff2c583b8d8844b73e503700a9"
+    },
+    {
+     "path": "proof/a06-integration.md",
+     "sha256": "c39515c94ff29a83f5c7fcdeea85e65d77572ace5ed495c5e2b63904d3e9130f"
+    },
+    {
+     "path": "proof/k09-routing-followup.md",
+     "sha256": "c9764e9b2578ef819f3d6f4beca6252fd217d7ba20e3e1ee8d2d6af5a1bb49d5"
+    },
+    {
+     "path": "proof/ci-races-and-android-workflow.md",
+     "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
+    },
+    {
+     "path": "proof/a06-partial-node24.md",
+     "sha256": "f5ac179765122cbc6ac061802c7a18ad0232e88abc1a593a42cd90abeb30ff88"
+    },
+    {
+     "path": "proof/a06-2027-01-01-bench-node20-rerun.json",
+     "sha256": "1fa5518e9eaba15ee04b35d6c29c2f84e9981985a4099a84fa004dafcd9e2463"
+    },
+    {
+     "path": "proof/a06-2027-01-01-bench-node20.json",
+     "sha256": "3f01145701fca324067555ff95abf511a7061a5c4da2247e9b486eb42924b20d"
+    },
+    {
+     "path": "proof/a06-2027-01-01-bench-node22.json",
+     "sha256": "5ce01a45df10d9249b04bf878b13327821cf556dce4c67973ba4614e450ad2e1"
+    },
+    {
+     "path": "proof/a06-2027-01-01-bench-node24.json",
+     "sha256": "3ed2535b59e8067529e0741efbfb4482052d03f25eb03fafa2a24e73d887d917"
+    },
+    {
+     "path": "proof/a06-2027-01-01-boot.json",
+     "sha256": "0676fe6388659d1bf2284b663837a4d11a5ca6574d325e20317d748fa1cc86d3"
+    },
+    {
+     "path": "proof/a06-2027-01-01-e2e-node20.txt",
+     "sha256": "68a611e3b3b3698f7d7e68ca30e29db57d9caf3edfa377d40c5a1e2c43f75bb5"
+    },
+    {
+     "path": "proof/a06-2027-01-01-e2e-node22.txt",
+     "sha256": "68a611e3b3b3698f7d7e68ca30e29db57d9caf3edfa377d40c5a1e2c43f75bb5"
+    },
+    {
+     "path": "proof/a06-2027-01-01-e2e-node24.txt",
+     "sha256": "68a611e3b3b3698f7d7e68ca30e29db57d9caf3edfa377d40c5a1e2c43f75bb5"
+    },
+    {
+     "path": "proof/a06-2027-01-01-lanes.txt",
+     "sha256": "972293bc0a47f8630539fca3123ef976656eaab026795b00bd2415c0ff286f43"
+    },
+    {
+     "path": "proof/a06-2027-01-01-node20-fast.txt",
+     "sha256": "092f5fe979f8ea22c923dbcd9c31e41143acc8943604c9b69d97655f11a66821"
+    },
+    {
+     "path": "proof/a06-2027-01-01-node22-fast.txt",
+     "sha256": "47c2e473486c20c7d03c874a29b9a1cee302bab98bf0af40f92e2d4823f1f084"
+    },
+    {
+     "path": "proof/a06-2027-01-01-node24-fast.txt",
+     "sha256": "a84e29c6fe77e83c172a95455bcd4778047e87f090a35da82c5d5e16da4284a4"
+    },
+    {
+     "path": "proof/a06-2027-01-01.md",
+     "sha256": "161c591154cf08f5ac63185dd1c3d5772df6895e42ca5e9b52bc067bb0126fec"
+    }
+   ],
+   "reviewer": "Freebuff auditor (independent review agent, A06 host audit)",
+   "decision": "ACCEPT",
+   "unmet": []
+  },
+  "B01": {
+   "proof": [
+    {
+     "path": "proof/b01-host.md",
+     "sha256": "16f2a4a8e41fa59af747988692d256994a0d5508eb4c16ee41500430ade93408"
+    },
+    {
+     "path": "proof/ci-races-and-android-workflow.md",
+     "sha256": "b6c88e01ba979e6cd26238f49f9ff4b183efeb8336a10f493b6dda8ffbea310d"
+    },
+    {
+     "path": "proof/b01-documents.md",
+     "sha256": "b336a98c269d037b60e2191438fca606f55bddbf755926725900509459ad68d2"
+    },
+    {
+     "path": "proof/b01-text-formats.md",
+     "sha256": "44d475aa3267a891590a18b98a27ade884302e911d0c6ced82c08e83d86b42ff"
+    },
+    {
+     "path": "proof/b01-projects.md",
+     "sha256": "22c383d27e5fae7ce68c90f598a52bb0f5e6d02eda12b7ced3a3cfccd41ff0f7"
+    },
+    {
+     "path": "proof/b01-blocker-2027-01-01.md",
+     "sha256": "b4b3d751cbb91031fa1db2900b6efb93a733a80ebe047b849fd4c41954aa644a"
+    }
+   ],
+   "status": "BLOCKED",
+   "owner": "Codex",
+   "revision": "72a5adfeff417c2ec9b9acb375f06eefd49dcbc9",
+   "next": "Attach an authorized arm64 Android 10+ device and pinned JDK 21/SDK 35/Gradle/AGP/Kotlin/NDK toolchain, then follow android/README.md for install, rotate, stop, reopen, offline, 4 KB/16 KB page and instrumentation checks. Do not accept B01 from host evidence.",
+   "reason": "No physical arm64 Android 10+ device is attached. This host is Linux x86_64 with no JDK, Gradle, adb, Android SDK/NDK or /dev/bus/usb. The android/ tree is unchanged since 72a5adf; only host APK and unit checks exist.",
+   "reviewer": "",
+   "decision": "",
+   "unmet": [
+    "Install, rotate, stop, reopen and check outbound attempts",
+    "4 KB and 16 KB device evidence",
+    "Dependency review",
+    "Independent acceptance"
+   ]
   }
+ }
 }

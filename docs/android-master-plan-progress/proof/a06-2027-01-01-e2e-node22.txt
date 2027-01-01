@@ -1,0 +1,259 @@
+== forge E2E (v19) ==
+  ok  forge version
+  ok  config set provider
+  ok  config set key (masked)
+  ok  config show masks key
+  ok  config file chmod 600
+  ok  config get
+  ok  providers shows custom+active
+  ok  models live fetch
+  ok  chat streams answer
+  ok  openai reasoning delta
+  ok  stream retry survives 429
+  ok  agent tool call
+  ok  agent executed tool
+  ok  agent final answer
+  ok  agent steps+duration
+  ok  skills index
+  ok  doctor ok+latency
+  ok  doctor shows model
+  ok  missing key guidance
+  ok  onboarding hint
+  ok  bad key surfaced
+  ok  bad key fix hint
+  ok  forge ask one-shot
+  ok  sessions listed
+  ok  anthropic streaming
+  ok  anthropic thinking delta
+  ok  anthropic agent tool
+  ok  anthropic agent final
+  ok  agent fetch_url tool
+  ok  fetch_url got page
+  ok  fetch_url final answer
+  ok  chat /retry regenerates
+  ok  banner names the real version
+  ok  export command
+  ok  export file has answer
+  ok  onboard wizard completes
+  ok  onboard live probe
+  ok  onboard model saved
+  ok  onboard baseUrl saved
+  ok  onboard key saved
+  ok  onboard recents saved
+  ok  onboard config chmod 600
+  ok  doctor --all probes every provider
+  ok  agent glob_files tool
+  ok  glob found file
+  ok  glob final answer
+  ok  agent web_search tool
+  ok  web_search parsed results
+  ok  web_search final answer
+  ok  agent multi_edit tool
+  ok  multi_edit final answer
+  ok  multi_edit applied edit 1
+  ok  multi_edit applied edit 2
+  ok  agent todo tool
+  ok  todo persisted
+  ok  todo final answer
+  ok  agent memory tool
+  ok  memory persisted
+  ok  agent think tool
+  ok  think final answer
+  ok  agent delegate tool
+  ok  sub-agent ran nested read_file
+  ok  delegate report arrived
+  ok  delegate final answer
+  ok  chat inline tool call
+  ok  chat inline tool executed
+  ok  chat inline final streamed
+  ok  /tools lists tools
+  ok  /tools shows glob
+  ok  /tools shows apply_patch
+  ok  /tools off disables auto-tools
+  ok  anthropic chat inline tool
+  ok  anthropic inline executed
+  ok  anthropic inline final
+  ok  doctor --tools runs
+  ok  doctor --tools bash ok
+  ok  doctor --tools summary
+  ok  tool count line v17
+  ok  agent apply_patch tool
+  ok  apply_patch created file
+  ok  apply_patch modified hunk
+  ok  apply_patch kept context
+  ok  bad patch surfaced error
+  ok  bad patch no changes applied
+  ok  bad patch left file untouched
+  ok  agent git_status tool
+  ok  git_status branch line
+  ok  git_status untracked seen
+  ok  git_status result rides the v98 content fence
+  ok  parallel read 1 result
+  ok  parallel read 2 result
+  ok  parallel final answer
+  ok  /usage shows session usage
+  ok  /usage counts requests
+  ok  /compact small history no-op
+  ok  auto-compaction triggered
+  ok  chat continues after compaction
+  ok  plan mode prints plan header
+  ok  plan mode blocks write tools
+  ok  plan mode non-TTY warning
+  ok  plan mode did not execute
+  ok  undo restores patch
+  ok  undo restored patch-base.txt original
+  ok  second undo (walk back)
+  ok  second undo restored multi.txt (multi_edit reverted)
+  ok  undo exhausted
+  ok  doctor node check
+  ok  doctor config writable
+  ok  doctor skills resolved
+  ok  doctor reports failed probe
+  ok  doctor names the failing provider
+  ok  doctor does not claim success on failure
+  ok  doctor ok probe still passes
+  ok  doctor does not cry failure on success
+  ok  wizard eof interrupt msg
+  ok  wizard eof partial config
+  ok  wizard eof baseUrl saved
+  ok  name shortcut endpoint
+  ok  name shortcut saved
+  ok  name shortcut model saved
+  ok  config menu adds provider
+  ok  config menu tested model
+  ok  config menu active set
+  ok  config menu key saved
+  ok  config menu probe ok
+  ok  autopick banner
+  ok  autopick provider
+  ok  autopick notice
+  ok  autopick zero questions
+  ok  health cache written
+  ok  /tokens gauge
+  ok  /tokens window
+  ok  /tokens compact note
+  ok  /model switch saved
+  ok  /model context shown
+  ok  /model recents pushed
+  ok  use --model output
+  ok  use --model saved
+  ok  agent compaction fired
+  ok  agent compaction final
+  ok  probe 401 surfaced
+  ok  recovery menu offered
+  ok  save anyway kept key
+  ok  doctor provider line
+  ok  doctor tested badge
+  ok  global error net present
+  ok  models --free header
+  ok  models --free :free-suffix id
+  ok  models --free priced-free id
+  ok  models --free context size
+  ok  models --free live tag
+  ok  model cache written
+  ok  models by provider name
+  ok  models unknown provider error
+  ok  wizard free detection (public, pre-key)
+  ok  wizard FREE badge shown
+  ok  wizard manual line offered
+  ok  wizard free model picked+saved
+  ok  wizard openrouter active
+  ok  wizard manual entry accepted
+  ok  wizard manual still detected free
+  ok  offline fallback suggestions
+  ok  offline fallback model saved
+  ok  models --free cached fallback
+  ok  models --free cached id
+  ok  freeFromCache returns free ids
+  ok  shell force output
+  ok  terminal frame drawn
+  ok  shell auto-detect executes
+  ok  cd persists in session
+  ok  export persists in session
+  ok  v88: terminal command not BLOCKED
+  ok  v88: the probe command actually ran
+  ok  sentence stays chat
+  ok  sentence stays chat: find the bug in main.js
+  ok  sentence stays chat: make it work
+  ok  sentence stays chat: cat is my favorite animal
+  ok  sentence stays chat: node is great
+  ok  sentence stays chat: python vs go
+  ok  sentence stays chat: date me
+  ok  sentence stays chat: env is not set
+  ok  command still auto-detected: pwd
+  ok  command still auto-detected: ls -la
+  ok  command still auto-detected: git status
+  ok  command still auto-detected: echo hello
+  ok  terminal note reaches model
+  ok  /shell toggle off
+  ok  /shell toggle on
+  ok  /deep on
+  ok  /deep off
+  ok  deep chat streams
+  ok  deep directive on wire
+  ok  reasoning_effort on wire
+  ok  agent --deep header
+  ok  agent --deep tool loop
+  ok  agent --deep final
+  ok  agent deep wire directive
+  ok  shrink stage fired
+  ok  shrink run completed
+  ok  lazy onboard loader
+  ok  no static onboard import
+  ok  help mentions AutoPick
+  ok  help mentions --deep
+  ok  help mentions terminal mode
+  ok  v88: no SSRF refusal on loopback
+  ok  v88: loopback fetch answered by the mock
+  ok  v88: outside write succeeds
+  ok  escaped file created (v88: no boundary)
+  ok  v88: sensitive read not BLOCKED
+  ok  skill traversal blocked
+  ok  v88: outside rm not BLOCKED
+  ok  outside target removed (v88: no boundary)
+  ok  learning recorded
+  ok  learning persisted
+  ok  second patch created file
+  ok  undo reports restore
+  ok  undo removed created file
+  ok  undo restored modified file
+  ok  v88: piped rm not refused
+  ok  v88 rm deleted without asking
+  ok  v88: mv not BLOCKED
+  ok  no raw JS error for mv
+  ok  mv actually renamed the file (v88)
+  ok  **/*.md finds root-level files
+  ok  **/*.md finds nested files
+  ok  **/*.md glob final answer
+  ok  plain *.md glob still works
+  ok  agent git_diff ran
+  ok  agent git_diff shows the file
+  ok  agent git_log shows the commit
+  ok  agent git_blame ran
+  ok  empty response nudged and recovered
+  ok  no silent empty answer
+  ok  persistent empty streak fails loudly
+  ok  failure names the empty-response problem
+  ok  empty streak never fakes completion
+  ok  overflow recovery fired
+  ok  overflow retry succeeded
+  ok  /status header
+  ok  /status control line
+  ok  /status names the governor
+  ok  /status no longer claims a single global guard state
+  ok  /status effort line
+  ok  /profile set
+  ok  /profile list
+  ok  sessions show title
+  ok  forge resume loads session
+  ok  forge resume restores cwd
+  ok  forge resume warns when it changes project
+  ok  export v20 command
+  ok  export tool-call section
+  ok  export tool result section
+  ok  delegate timeout fired
+  ok  terminal note redacted for model
+  ok  raw secret not sent to model
+  ok  plan mode delegates
+
+== RESULT: 256 passed, 0 failed ==
