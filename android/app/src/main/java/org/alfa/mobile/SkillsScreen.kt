@@ -85,7 +85,7 @@ internal fun SkillsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) 
                     if (error.isNotEmpty()) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, palette.error, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Small(t("دەتوانیت لە چاتدا بڵێیت «سکێڵێک بۆ … دروست بکە». ئەلفا لە پرۆژەکەدا دەینووسێت و لێرەوە دەیهێنیت.", "You can also say \"make a skill for …\" in a chat. Alfa writes it in the project, and you bring it in here."), Modifier.padding(horizontal = 6.dp))
+            Small(t("دەتوانیت لە چاتدا بڵێیت «سکێڵێک بۆ … بدۆزەرەوە» یان «دروستی بکە». ئەلفا خۆی دەیدۆزێتەوە یان دەینووسێت، دەیپشکنێت و پێش زیادکردن لێت دەپرسێت.", "You can also say \"find a skill for …\" or \"make one\" in a chat. Alfa finds or writes it, checks it, and asks you before it is added."), Modifier.padding(horizontal = 6.dp))
         }
     }
 
@@ -148,6 +148,7 @@ private fun Body(s: Skill, l: Lang) {
     Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(10.dp)) {
         Text(s.about(l), style = MaterialTheme.typography.bodyMedium.said)
         if (s.own) Small(listOf(s.from.trimEnd('/'), s.at.take(7), s.license).filter { it.isNotEmpty() }.joinToString(" · ") { "\u2068$it\u2069" })
+        if (s.how.isNotEmpty()) Small(t("تێبینیی ئەلفا لەسەر بەکارهێنانی: ", "Alfa's note on using it: ") + "\u2068${s.how}\u2069", color = palette.ink)
         if (s.foreign) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.warn, null, Modifier.size(18.dp), tint = palette.muted)
             Small(t("هەندێک بەشی بۆ کۆمپیوتەر نووسراوە و لە مۆبایلدا کار ناکات. ئەلفا ئەوەی دەکرێت دەیکات و باقییەکەی دەڵێت.", "Parts of it were written for a computer and do not work on a phone. Alfa does what it can and says so about the rest."))

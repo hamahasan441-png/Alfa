@@ -75,6 +75,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             Section(t("ئەجێنت", "Agent")) {
                 Line(Icons.eye, t("پرسیار پێش گۆڕینی فایل", "Ask before changing files"), c.ask.title(l)) { open = "ask" }
                 if (desk.connected) {
+                    Toggle(Icons.spark, t("دۆزینەوەی سکێڵ و ئامراز", "Find skills and tools"), t("ئەلفا خۆی دەگەڕێت و دەیانپشکنێت. وشەی گەڕان بۆ GitHub و تۆماری MCP دەچێت. زیادکردن هەمیشە بە ڕەزامەندیی تۆیە", "Alfa searches and checks them by itself. Search words go to GitHub and the MCP registry. Adding always needs your yes"), c.finds) { desk.choose(c.copy(finds = it)) }
                     Toggle(Icons.globe, t("گەڕان لە وێب", "Web search"), t("وشەی گەڕان بۆ DuckDuckGo دەچێت", "Search words go to DuckDuckGo"), c.web) { desk.choose(c.copy(web = it)) }
                     Toggle(Icons.bell, t("کارکردن لە پشتەوە", "Work in the background"), t("کاتێک ئەپێکی تر دەکەیتەوە بەردەوام دەبێت", "Keeps going while another app is open"), c.background) { desk.choose(c.copy(background = it)) }
                 }

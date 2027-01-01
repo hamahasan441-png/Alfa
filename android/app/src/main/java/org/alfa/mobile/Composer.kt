@@ -217,6 +217,7 @@ private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PermitCard(p: Permit) {
+    if (p.offer != null) return OfferCard(p, p.offer)
     val l = lang
     var look by remember(p) { mutableStateOf(false) }
     fun arg(key: String) = p.call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
@@ -252,4 +253,36 @@ private fun PermitCard(p: Permit) {
         }
         FileView(p.about, after, if (deleting || p.before == null || p.call.name == Toolbox.RUN.name) null else before) { look = false }
     }
+}
+
+/** A skill or server that Alfa found and wants to add: what it is, where it is from, and what the app saw in it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OfferCard(p: Permit, o: Gain) {
+    val l = lang
+    var look by remember(p) { mutableStateOf(false) }
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.5.dp, palette.accent)) {
+        // The buttons stay in sight, however long the text or large the letters are.
+        Column(Modifier.heightIn(max = 420.dp).padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (o.server) Icons.link else Icons.spark, null, Modifier.size(20.dp), tint = palette.accent)
+                Text(if (o.server) l.of("ئەلفا دەیەوێت سێرڤەری «\u2068${o.name}\u2069» ببەستێتەوە", "Alfa wants to connect the server \"${o.name}\"") else l.of("ئەلفا دەیەوێت سکێڵی «\u2068${o.name}\u2069» زیاد بکات", "Alfa wants to add the skill \"${o.name}\""), style = MaterialTheme.typography.titleSmall)
+            }
+            if (o.say.isNotEmpty()) Text(o.say, style = MaterialTheme.typography.bodyMedium.said, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Small("\u2068${o.from}\u2069")
+            o.checks.sortedBy { it.ok != false }.forEach { c -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(when (c.ok) { true -> Icons.check; false -> Icons.warn; null -> Icons.eye }, when (c.ok) { true -> t("باشە", "Fine"); false -> t("ئاگاداربە", "Take care"); null -> t("تاقی نەکراوەتەوە", "Not tried") }, Modifier.size(16.dp), tint = if (c.ok == true) palette.accent else if (c.ok == false) palette.error else palette.muted)
+                Small(l.of(c.ku, c.en), color = if (c.ok == false) palette.error else palette.muted)
+            } }
+            if (o.how.isNotEmpty()) Small(t("ئەلفا وا بەکاری دەهێنێت: ", "How Alfa will use it: ") + "\u2068${o.how}\u2069", color = palette.ink)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ p.answer(true) }, shape = RoundedCornerShape(14.dp)) { Text(if (o.server) t("بیبەستەوە", "Connect") else t("زیادی بکە", "Add")) }
+                OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "No")) }
+                if (!o.server) TextButton({ look = true }) { Text(t("بیخوێنەرەوە", "Read it")) }
+            }
+        }
+    }
+    if (look) FileView("\u2068${o.name}\u2069", o.text) { look = false }
 }

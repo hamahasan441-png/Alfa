@@ -38,4 +38,4 @@ metadata:
 - Nothing secret in it, and no rule that it would be wrong to follow.
 
 4. **Try it** on one of the requests as if you knew only the skill. Where you hesitate, the text is missing something. Where it says the obvious, cut.
-5. Tell the person: *Settings → Skills → From a project* adds it. It is off until they have looked at it and switched it on.
+5. **Add it**: look at the folder once with `find_ability` (link: the folder), repair what its checks say, then `add_ability`. The person gives the yes. Without these tools, tell them that *Settings → Skills → From my project* adds it.

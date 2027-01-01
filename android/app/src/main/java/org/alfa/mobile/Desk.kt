@@ -26,7 +26,7 @@ import java.util.concurrent.TimeoutException
 
 /** A file change or a delete that waits for the person. */
 /** far: the tool of a server that is asked for, and always: the person no longer wants to be asked about it. */
-internal class Permit(val call: Part.Call, val about: String, val before: String?, private val reply: CompletableFuture<Boolean>, val far: Far? = null, val always: () -> Unit = {}) {
+internal class Permit(val call: Part.Call, val about: String, val before: String?, private val reply: CompletableFuture<Boolean>, val far: Far? = null, val offer: Gain? = null, val always: () -> Unit = {}) {
     fun answer(yes: Boolean) { reply.complete(yes) }
 }
 
@@ -70,7 +70,8 @@ internal class Desk(
     private val questions: () -> String = { "[]" },
     /** The skills that came with the app: folder name to SKILL.md. */
     private val shipped: () -> Map<String, String> = { emptyMap() },
-    private val talkTo: (Gatepass) -> Mcp = { Mcp(it, ::jpeg) }
+    private val talkTo: (Gatepass) -> Mcp = { Mcp(it, ::jpeg) },
+    private val registry: Registry = Registry()
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -387,7 +388,7 @@ internal class Desk(
                     val place = repo?.let { "Your tools work on the files of the GitHub repository ${it.name}, on a branch that belongs to this chat and began at ${(shelf as Branch).work.from}. Nothing reaches GitHub until the person sends it with a button, so never say that something was pushed or that a pull request was opened. Keep to the repository's own ways; an AGENTS.md, CLAUDE.md or CONTRIBUTING.md tells how it is built and tested." }.orEmpty()
                     val web = if (chosen.web && !sample) PublicWeb(run.halt) else null
                     val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
-                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach())
+                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf))
                     // A message sent again keeps exactly what the model was given the first time.
                     val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
@@ -475,11 +476,13 @@ internal class Desk(
         private val until = if (c.minutes > 0 && run.talk.turns.last().mode == Mode.GOAL) System.nanoTime() + c.minutes * 60_000_000_000L else 0
         override fun allow(call: Part.Call, about: String, halt: Halt): Boolean {
             val away = box.far(call.name)
-            if (away != null) { if (free(away)) return true }
+            val offer = if (call.name == Toolbox.ADDER.name) box.offer(call) ?: return false else null
+            if (offer != null) { /* whatever is chosen for files, this is always asked */ }
+            else if (away != null) { if (free(away)) return true }
             else if (call.name == Toolbox.REMEMBER.name || c.ask == Ask.NEVER || c.ask == Ask.DELETE && call.name != Toolbox.DELETE.name) return true
             val reply = CompletableFuture<Boolean>()
-            val before = if (away != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
-            val permit = Permit(call, about, before, reply, away) { away?.let(::trust) }
+            val before = if (away != null || offer != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
+            val permit = Permit(call, about, before, reply, away, offer) { away?.let(::trust) }
             scope.launch { run.permits = run.permits + permit; if (c.background && run.permits.size == 1) working(Moment.WAITS, awake, run.talk) }
             try {
                 while (true) { halt.check(); try { return reply.get(200, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { } }
@@ -518,18 +521,10 @@ internal class Desk(
 
     /** What a link on GitHub leads to: the repository, its commit, and the folders with a skill. */
     suspend fun look(link: String, halt: Halt): Found = withContext(Dispatchers.IO) {
-        val spot = spot(link) ?: throw NotSkill("ئەمە بەستەری ڕیپۆیەکی GitHub نییە.", "This is not a link to a GitHub repository.")
-        val (sha, under, paths) = hub.look(spot, halt)
-        Found(spot.repo, sha, folders(paths, under).ifEmpty { throw NotSkill("لەوێدا هیچ SKILL.md ێک نییە.", "There is no SKILL.md there.") })
+        lookInto(hub, spot(link) ?: throw NotSkill("ئەمە بەستەری ڕیپۆیەکی GitHub نییە.", "This is not a link to a GitHub repository."), halt)
     }
     /** Reads one of them in full. Nothing is kept yet. */
-    suspend fun read(found: Found, seen: Seen, halt: Halt): Skill = withContext(Dispatchers.IO) {
-        val mine = if (found.repo.isEmpty()) shelf(open) else null
-        fun text(file: String): String = if (found.repo.isEmpty()) mine!!.at(file)?.let(mine::open) ?: throw java.io.IOException(file) else hub.text(found.repo, found.sha, file, halt)
-        val inside = if (seen.path.isEmpty()) "" else seen.path + "/"
-        skill(text(inside + "SKILL.md"), seen.path.substringAfterLast('/').ifEmpty { found.repo.substringAfter('/') }, seen.files.associate { it.removePrefix(inside) to text(it) })
-            .copy(from = (if (found.repo.isEmpty()) "project" else "github.com/" + found.repo) + "/" + seen.path, at = found.sha)
-    }
+    suspend fun read(found: Found, seen: Seen, halt: Halt): Skill = withContext(Dispatchers.IO) { fetch(hub, if (found.repo.isEmpty()) shelf(open) else null, found, seen, halt) }
     /** The same for skills that lie among the files of the chat that is open. */
     suspend fun look(): Found = withContext(Dispatchers.IO) { Found("", "", folders(shelf(open)?.entries().orEmpty().map { it.path })) }
     suspend fun take(skill: Skill): Skill { val s = withContext(Dispatchers.IO) { ways.put(skill) }; refresh(); return s }
@@ -540,11 +535,20 @@ internal class Desk(
     private fun reach(): List<Far> {
         if (!connected) return emptyList()
         val taken = Toolbox.ALL.map { it.name }.toMutableSet()
-        return far.all().filter { it.on }.flatMap { s ->
-            val line by lazy { talkTo(pass(s) ?: throw Trouble(Trouble.Kind.KEY, "Its address is missing. The person can enter it again in settings.")) }
-            fars(s, taken) { name, args, halt -> line.call(name, args, halt) }
-        }
+        return far.all().filter { it.on }.flatMap { reach(it, taken) }
     }
+    private fun reach(s: Server, taken: MutableSet<String>): List<Far> {
+        val line by lazy { talkTo(pass(s) ?: throw Trouble(Trouble.Kind.KEY, "Its address is missing. The person can enter it again in settings.")) }
+        return fars(s, taken) { name, args, halt -> line.call(name, args, halt) }
+    }
+    /** Lets Alfa look for skills and servers by itself. What it adds has passed the gate. */
+    private fun market(shelf: Shelf) = Market(hub, registry, shelf, lab, { ways.all() }, { far.all() },
+        keep = { s -> ways.put(s).let { ways.switch(it.name, true); scope.launch { refresh() }; it.copy(on = true) } },
+        join = { url, name, stop ->
+            val s = link(url, "", "", name, null, stop)
+            scope.launch { refresh() }
+            reach(s, (Toolbox.ALL.map { it.name } + reach().filter { it.server != s.name }.map { it.tool.name }).toMutableSet())
+        })
     private fun pass(s: Server) = vault.get("mcp." + s.id)?.let(Gatepass::decode) ?: KNOWN.find { URI(it.url).host == s.host }?.let { Gatepass(it.url) }
     /** False after a restore on another phone: keys and addresses were not in the backup. */
     fun reachable(s: Server) = pass(s) != null
@@ -554,21 +558,18 @@ internal class Desk(
     fun forget(server: Server) = store { far.remove(server.id); runCatching { vault.remove("mcp." + server.id) } }
 
     /** Asks a server what it offers, and keeps it only when it answers. was: the one this takes the place of. */
-    suspend fun meet(url: String, key: String, header: String, name: String, was: Server?, halt: Halt): Server {
-        val s = withContext(Dispatchers.IO) {
-            val at = endpoint(url) ?: throw Trouble(Trouble.Kind.MODEL, "address")
-            val pass = Gatepass(at, key.trim(), header.trim())
-            val (its, tools) = talkTo(pass).tools(halt)
-            val host = URI(at).host
-            val others = far.all().filter { it.id != was?.id }.map { it.name }.toSet()
-            val title = name.ifBlank { its }.ifBlank { host }.trim().take(40)
-            val one = Server(was?.id ?: UUID.randomUUID().toString(), (sequenceOf(title) + generateSequence(2) { it + 1 }.map { "$title $it" }).first { it !in others }, host, was?.on ?: true, merged(tools, was?.abilities.orEmpty()))
-            vault.put("mcp." + one.id, pass.encode())
-            far.put(one)
-            one
-        }
-        refresh()
-        return s
+    suspend fun meet(url: String, key: String, header: String, name: String, was: Server?, halt: Halt): Server = withContext(Dispatchers.IO) { link(url, key, header, name, was, halt) }.also { refresh() }
+    private fun link(url: String, key: String, header: String, name: String, was: Server?, halt: Halt): Server {
+        val at = endpoint(url) ?: throw Trouble(Trouble.Kind.MODEL, "address")
+        val pass = Gatepass(at, key.trim(), header.trim())
+        val (its, tools) = talkTo(pass).tools(halt)
+        val host = URI(at).host
+        val others = far.all().filter { it.id != was?.id }.map { it.name }.toSet()
+        val title = name.ifBlank { its }.ifBlank { host }.trim().take(40)
+        val one = Server(was?.id ?: UUID.randomUUID().toString(), (sequenceOf(title) + generateSequence(2) { it + 1 }.map { "$title $it" }).first { it !in others }, host, was?.on ?: true, merged(tools, was?.abilities.orEmpty()))
+        vault.put("mcp." + one.id, pass.encode())
+        far.put(one)
+        return one
     }
     /** Asks again what a server offers. */
     suspend fun renew(s: Server, halt: Halt): Server { val p = withContext(Dispatchers.IO) { pass(s) } ?: throw Trouble(Trouble.Kind.KEY); return meet(p.url, p.key, p.header, s.name, s, halt) }
