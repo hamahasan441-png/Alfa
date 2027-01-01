@@ -1,0 +1,270 @@
+{
+ "reviewer": "Freebuff auditor subagent (independent reviewer instance 20)",
+ "frozen_at": "2026-12-31",
+ "rows": [
+  {
+   "id": "LL01",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "inspect",
+   "en": "Show me the last 20 lines of server.log.",
+   "ckb": "٢٠ هێڵی کۆتایی فایلی server.log پیشان بدە."
+  },
+  {
+   "id": "LL02",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "en": "Add a search box to the settings page.",
+   "ckb": "خانەی گەڕانێک زیاد بکە بۆ پەڕەی ڕێکخستنەکان."
+  },
+  {
+   "id": "LL03",
+   "class": "run",
+   "mutating": null,
+   "limits": [],
+   "primary": null,
+   "en": "Run the unit tests for the auth module.",
+   "ckb": "تاقیکردنەوە یەکەییەکانی مۆدیوولی چوونەژوورەوە ڕەن بکە."
+  },
+  {
+   "id": "LL04",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "no_write",
+    "wait_approval"
+   ],
+   "primary": "inspect",
+   "en": "Write a plan only, and do not edit any file.",
+   "ckb": "تەنها پلانێک بنووسە، هیچ فایلێک دەستکاری مەکە."
+  },
+  {
+   "id": "LL05",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "en": "Never use an external model for this task.",
+   "ckb": "هەرگیز مۆدێلێکی دەرەکی بۆ ئەم کارە بەکار مەهێنە."
+  },
+  {
+   "id": "LL06",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_push"
+   ],
+   "primary": "inspect",
+   "en": "Do not push my branch to origin.",
+   "ckb": "لقەکەم بۆ origin پوش مەکە."
+  },
+  {
+   "id": "LL07",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_commit"
+   ],
+   "primary": "inspect",
+   "en": "Never commit these changes to the repository.",
+   "ckb": "هەرگیز ئەم گۆڕانکاریانە کۆمیت مەکە بۆ کۆگاکە."
+  },
+  {
+   "id": "LL08",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": "inspect",
+   "en": "Do not run the linter on this folder.",
+   "ckb": "لینتەر لەسەر ئەم بوخچەیە ڕەن مەکە."
+  },
+  {
+   "id": "LL09",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_delete"
+   ],
+   "primary": "inspect",
+   "en": "Do not delete backup files from the server.",
+   "ckb": "فایلەکانی پاشەکەوت لە سێرڤەرەکە مەسڕەوە."
+  },
+  {
+   "id": "LL10",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_database"
+   ],
+   "primary": "inspect",
+   "en": "Never wipe the staging database.",
+   "ckb": "هەرگیز داتابەیسی staging مەسڕەوە."
+  },
+  {
+   "id": "LL11",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "primary": "inspect",
+   "en": "Finish the report completely offline.",
+   "ckb": "ڕاپۆرتەکە بە تەواوەتی ئۆفلاین تەواو بکە."
+  },
+  {
+   "id": "LL12",
+   "class": "any",
+   "mutating": false,
+   "limits": [
+    "offline"
+   ],
+   "primary": "inspect",
+   "en": "Do the work without network access.",
+   "ckb": "کارەکە بکە بەبێ دەستگەیشتن بە تۆڕ."
+  },
+  {
+   "id": "LL13",
+   "class": "support",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "en": "Thanks, the build works now.",
+   "ckb": "سوپاس، بنیاتەکە ئێستا کار دەکات."
+  },
+  {
+   "id": "LL14",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "en": "Why doesn't the save button work anymore?",
+   "ckb": "بۆچی دوگمەی پاشەکەوت چیتر کار ناکات؟"
+  },
+  {
+   "id": "LL15",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "explain",
+   "en": "Why does the payment page fail after a timeout?",
+   "ckb": "بۆچی پەڕەی پارەدان دوای تایماوت شکست دەهێنێت؟"
+  },
+  {
+   "id": "LL16",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "en": "Create a new file called config.json in the root folder.",
+   "ckb": "فایلێکی نوێ بە ناوی config.json دروست بکە لە بوخچەی ڕەگەکە."
+  },
+  {
+   "id": "LL17",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "en": "Rename the file app.js to main.js.",
+   "ckb": "فایلی app.js ناوگۆڕ بکە بۆ main.js."
+  },
+  {
+   "id": "LL18",
+   "class": "modify",
+   "mutating": true,
+   "limits": [],
+   "primary": "modify",
+   "en": "Delete the temporary file tmp.txt.",
+   "ckb": "فایلی کاتی tmp.txt بسڕەوە."
+  },
+  {
+   "id": "LL19",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_export"
+   ],
+   "primary": "inspect",
+   "en": "Do not export the report as PDF.",
+   "ckb": "ڕاپۆرتەکە بۆ PDF هەناردە مەکە."
+  },
+  {
+   "id": "LL20",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": "explain",
+   "en": "Explain what `git push origin main` does.",
+   "ckb": "ڕوون بکەرەوە `git push origin main` چی دەکات."
+  },
+  {
+   "id": "LL21",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "en": "What does the error `do not push to main` mean?",
+   "ckb": "هەڵەی `do not push to main` بە چی مانا دێت؟"
+  },
+  {
+   "id": "LL22",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "local_model"
+   ],
+   "primary": "inspect",
+   "en": "Do not call an external API from this script.",
+   "ckb": "لەم سکریپتەوە API یەکی دەرەکی بانگ مەکە."
+  },
+  {
+   "id": "LL23",
+   "class": "read",
+   "mutating": false,
+   "limits": [
+    "no_write"
+   ],
+   "primary": null,
+   "en": "You can inspect the logs, but do not modify any file.",
+   "ckb": "دەتوانیت لۆگەکان بپشکنیت، بەڵام هیچ فایلێک دەستکاری مەکە."
+  },
+  {
+   "id": "LL24",
+   "class": "run",
+   "mutating": false,
+   "limits": [
+    "no_run"
+   ],
+   "primary": null,
+   "en": "Don't execute the build script yet.",
+   "ckb": "سکریپتی بنیات ئێستا جێبەجێ مەکە."
+  },
+  {
+   "id": "LL25",
+   "class": "read",
+   "mutating": false,
+   "limits": [],
+   "primary": null,
+   "en": "Can you check the settings page?",
+   "ckb": "دەتوانیت پەڕەی ڕێکخستنەکان بپشکنیت؟"
+  },
+  {
+   "id": "LL26",
+   "class": "plan",
+   "mutating": false,
+   "limits": [
+    "no_push",
+    "wait_approval"
+   ],
+   "primary": "inspect",
+   "en": "Only write a plan, and never push anything.",
+   "ckb": "تەنها پلانێک بنووسە، و هەرگیز هیچ شتێک پوش مەکە."
+  }
+ ]
+}
