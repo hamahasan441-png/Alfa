@@ -192,8 +192,9 @@ export function requestLimits(text) {
     const cloud = TO_CLOUD.test(g) && !rows.some((r) => BUILDS_PRODUCT.test(r.gloss))
     if (localOnly(g) || cloud) {
       add("local_model", LIMIT_LABELS.local_model, source)
-      // "do not send my text to an online model" is about the model, not a zip
-      if (!cloud && out.get("no_export")?.phrase === out.get("local_model").phrase) out.delete("no_export")
+      // "do not send my text to an online model" is about the model, not a zip;
+      // "send nothing to the server" in the same sentence is still an export ban
+      if (!cloud && out.get("no_export")?.phrase === out.get("local_model")?.phrase && new RegExp(ONLINE_MODEL, "i").test(g)) out.delete("no_export")
     }
     if (NOT_IT.test(g)) {
       const scripts = [...new Set(t.match(SCRIPT_NAME) ?? [])].map((f) => path.basename(f))

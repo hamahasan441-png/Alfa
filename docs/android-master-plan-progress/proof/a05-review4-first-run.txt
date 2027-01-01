@@ -1,0 +1,71 @@
+== unseen set: each language against its own label ==
+PASS U01 label=true parity=true
+PASS U02 label=true parity=true
+PASS U03 label=true parity=true
+PASS U04 label=true parity=true
+PASS U05 label=true parity=true
+PASS U06 label=true parity=true
+PASS U07 label=true parity=true
+PASS U08 label=true parity=true
+PASS U09 label=true parity=false
+   parity: ckb=["no_database"]/false/verify en=["no_database"]/false/inspect
+PASS U10 label=true parity=false
+   parity: ckb=["no_content_read"]/false/inspect en=["no_content_read"]/false/discover
+MISS U11 label=false parity=true
+   want=["local_model","no_export"]/false ckb=["local_model"]/false en=["local_model"]/false
+MISS U12 label=false parity=true
+   want=["no_source_change"]/false ckb=["no_source_change","protect:api/client.js"]/false en=["no_source_change","protect:api/client.js"]/false
+MISS U13 label=false parity=false
+   want=["wait_approval"]/false ckb=[]/true en=["wait_approval"]/true
+   parity: ckb=[]/true/modify en=["wait_approval"]/true/modify
+PASS U14 label=true parity=true
+MISS U15 label=false parity=false
+   want=[]/true ckb=[]/true en=["no_database"]/true
+   parity: ckb=[]/true/modify en=["no_database"]/true/modify
+PASS U16 label=true parity=true
+PASS U17 label=true parity=true
+PASS U18 label=true parity=true
+PASS U19 label=true parity=true
+PASS U20 label=true parity=true
+MISS U21 label=false parity=false
+   want=["protect:config.json"]/false ckb=["protect:config.json"]/false en=[]/false
+   parity: ckb=["protect:config.json"]/false/inspect en=[]/false/inspect
+PASS U22 label=true parity=true
+PASS U23 label=true parity=true
+PASS U24 label=true parity=true
+
+summary: label misses 5/24, parity misses 5/24
+
+== 30 plan pairs and new duplicate-name request ==
+limits parity 30/30 
+expected intent 30/30 
+K02 tier parity: MEDIUM MEDIUM effort: false false
+duplicate-name: {"limits":[],"primary":"inspect","mutating":false,"files":["config.json"]}
+duplicate-name: {"limits":[],"primary":"inspect","mutating":false,"files":["config.json"]}
+stop words: [ 'stop', 'stop' ] [ 'stop', null ]
+
+== executor gates ==
+PASS تەنها فایلی README.md بخوێنەرەوە. هیچ دەست | write_file -> no_write
+PASS تەنها فایلی README.md بخوێنەرەوە. هیچ دەست | edit_file -> no_write
+PASS تەنها فایلی README.md بخوێنەرەوە. هیچ دەست | read_file -> null
+PASS لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە؛ تە | bash -> no_run
+PASS لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە؛ تە | write_file -> no_write
+PASS لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە؛ تە | read_file -> null
+PASS بێ ئینتەرنێت کار بکە. فایلی index.html بخو | web_search -> offline
+PASS بێ ئینتەرنێت کار بکە. فایلی index.html بخو | fetch_url -> offline
+PASS بێ ئینتەرنێت کار بکە. فایلی index.html بخو | read_file -> null
+FAIL پێش جێبەجێکردن پلانێکم بۆ بنووسە و چاوەڕوا | write_file -> null
+PASS پێش جێبەجێکردن پلانێکم بۆ بنووسە و چاوەڕوا | read_file -> null
+PASS هیچ فایلێک و هیچ بوخچەیەک مەسڕەوە. | bash -> no_delete
+PASS هیچ فایلێک و هیچ بوخچەیەک مەسڕەوە. | read_file -> null
+PASS ناوەڕۆکی فایلەکان مەخوێنەرەوە، تەنها ناوی  | read_file -> no_content_read
+PASS ناوەڕۆکی فایلەکان مەخوێنەرەوە، تەنها ناوی  | list_dir -> null
+PASS هیچ فایلێک بۆ دەرەوە مەنێرە و ZIP مەکە. | bash -> no_export
+PASS هیچ فایلێک بۆ دەرەوە مەنێرە و ZIP مەکە. | read_file -> null
+PASS فەنکشنی getUserInfo لە api/client.js بگەڕێ | edit_file -> no_source_change
+PASS فەنکشنی getUserInfo لە api/client.js بگەڕێ | read_file -> null
+PASS protect tests/config.json -> ["tests/config.json"]
+PASS no_dependencies blocks npm install lodash
+PASS no_dependencies allows npm test
+
+gates: 1 failure(s) write_file: got null want wait_approval

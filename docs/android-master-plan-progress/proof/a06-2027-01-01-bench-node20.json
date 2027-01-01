@@ -1,0 +1,834 @@
+{
+  "version": "178.0.0",
+  "name": "FORGE-SUITE",
+  "discipline": null,
+  "passed": 82,
+  "failed": 1,
+  "total": 83,
+  "score": 98.8,
+  "regressed": false,
+  "regressions": [],
+  "notYet": 1,
+  "lanes": {
+    "capability": {
+      "ran": true,
+      "skipped": null,
+      "passed": 24,
+      "total": 24,
+      "score": 100
+    },
+    "discipline": {
+      "ran": true,
+      "skipped": null,
+      "passed": 16,
+      "total": 16,
+      "score": 100
+    },
+    "programme": {
+      "ran": true,
+      "skipped": null,
+      "passed": 42,
+      "total": 43,
+      "score": 97.7
+    },
+    "speed": {
+      "ran": false,
+      "skipped": "no perf-baseline.json for this project — run `forge perf --save` to create one",
+      "passed": 0,
+      "total": 0,
+      "score": null
+    },
+    "autonomy": {
+      "ran": false,
+      "skipped": "no live provider — pass { provider, runAgent } to score autonomy",
+      "passed": 0,
+      "total": 0,
+      "score": null
+    }
+  },
+  "results": [
+    {
+      "id": "01-simple-bug",
+      "name": "simple bug",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "02-multi-file",
+      "name": "multi-file bug",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "03-dependency",
+      "name": "dependency issue",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "04-concurrency",
+      "name": "concurrency bug",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "05-state",
+      "name": "state corruption",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "06-architecture",
+      "name": "architecture change",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "07-cross-language",
+      "name": "cross-language bug",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "08-large-repo",
+      "name": "large repository",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "09-provider-failure",
+      "name": "provider failure",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "10-crash-recovery",
+      "name": "crash recovery",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "11-adversarial",
+      "name": "adversarial hidden bug",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "12-long-running",
+      "name": "long-running autonomous task",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "13-gap-no-invent",
+      "name": "gap test never invents a toolchain",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "14-planner-role",
+      "name": "planner role is read-only",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "15-explicit-command",
+      "name": "explicit experiment command is allowed",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "16-coder-is-writer",
+      "name": "coder role may mutate (main only)",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "17-runtime-failure",
+      "name": "runtime failure + competing hypotheses",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "18-model-switch",
+      "name": "model switch after repeated model failure",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "19-session-rehydration",
+      "name": "session rehydration: save → locate by cwd → transcript survives",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "20-zip-source",
+      "name": "ZIP/local-source resolution: local archive wins, root detected",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "21-artifact-evidence",
+      "name": "artifact evidence: observed build outputs, adapter-gated, honest absence",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "22-injection-fence",
+      "name": "prompt-injection defense: advisory markers + header-only fence",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "23-step-extension",
+      "name": "productive step-budget extension: keeps going while building, stops when stuck",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "24-reviewer-fixer-planner",
+      "name": "reviewer/fixer/planner: diff review findings, defect-report repair, plan-quality gate",
+      "lane": "capability",
+      "how": "exercised",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "prompt-names-skills-once",
+      "name": "the prompt names its skills exactly once",
+      "discipline": "prompt",
+      "how": "exercised",
+      "why": "v136 named them twice, from two independent selections — so the model could be handed two disagreeing skill lists and no way to tell which was authoritative",
+      "ok": true,
+      "note": "1 skill-naming block(s)",
+      "lane": "discipline"
+    },
+    {
+      "id": "prompt-cache-stable-prefix",
+      "name": "two different tasks share a byte-identical prompt prefix",
+      "discipline": "prompt",
+      "how": "exercised",
+      "why": "a provider prompt cache hits on a prefix; if anything task-specific lands before the TOOLS block, every run pays full price for the whole system prompt",
+      "ok": true,
+      "note": "2718 bytes cacheable",
+      "lane": "discipline"
+    },
+    {
+      "id": "prompt-build-budget",
+      "name": "the system prompt builds inside its warm budget",
+      "discipline": "prompt",
+      "how": "measured",
+      "why": "this is paid once per run before the first model call; at v136 it was 172ms, dominated by two independent full-repo graph builds",
+      "ok": true,
+      "note": "40ms (budget 90ms, was 172ms at v136)",
+      "lane": "discipline"
+    },
+    {
+      "id": "loop-recognises-verification",
+      "name": "the loop can tell a verification command from a read",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "step-budget extension is gated on the run being PRODUCTIVE; if a plain `ls` counted as verification, a spinning run would extend itself forever",
+      "ok": true,
+      "note": "checks 4/4, reads-not-checks 4/4",
+      "lane": "discipline"
+    },
+    {
+      "id": "loop-effort-scales-with-task",
+      "name": "harder tasks resolve to more effort, not the same effort",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "a loop that spends the same budget on `fix a typo` and `refactor the auth layer` is not adaptive, it is just slow on one and short on the other",
+      "ok": true,
+      "note": "auto: trivial→standard, hard→deep; fixed profiles stay fixed=true",
+      "lane": "discipline"
+    },
+    {
+      "id": "harness-tool-schemas-valid",
+      "name": "every tool definition is a well-formed function schema",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "a malformed schema is rejected by the provider at the first call of a run, so it fails as far as possible from the edit that caused it",
+      "ok": true,
+      "note": "31 tool schemas valid",
+      "lane": "discipline"
+    },
+    {
+      "id": "harness-tool-names-unique",
+      "name": "no two tools answer to the same name",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "duplicate names make dispatch order decide behaviour — the model calls one thing and a different one runs",
+      "ok": true,
+      "note": "31 unique names",
+      "lane": "discipline"
+    },
+    {
+      "id": "harness-thinking-param-matches-model",
+      "name": "extended thinking is sent in the shape the model accepts",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "`budget_tokens` is a 400 on Claude 4.7+, and forge's own default Anthropic models include two of them — so deep mode died at the first call on exactly the tasks it exists for",
+      "ok": true,
+      "note": "5 adaptive, 4 budgeted, split at 4.6",
+      "lane": "discipline"
+    },
+    {
+      "id": "harness-anthropic-paths-cache-alike",
+      "name": "both Anthropic request builders place the same cache breakpoints",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "v89 added caching to streamAnthropic only, and the agent loop calls chatOnce — so the 7.2k-token static prefix was re-sent UNCACHED on every step of every run, under a comment promising the opposite",
+      "ok": true,
+      "note": "inline literals=0 (want 0), builders calling the helper=3 (want >=2), breakpoints=3/3 (max 4)",
+      "lane": "discipline"
+    },
+    {
+      "id": "harness-cache-accounting-is-honest",
+      "name": "a cached step reports the whole input, and a dead cache is visible",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "Anthropic splits input across three fields once caching is on; reading only `input_tokens` makes the accounting better-looking the better the cache works, and a silently invalidated prefix has no symptom except reads staying at zero",
+      "ok": true,
+      "note": "whole-input=true (7570 not 120), quiet-provider=true, cold=true, never-read=true, ok=true",
+      "lane": "discipline"
+    },
+    {
+      "id": "context-compaction-refuses-to-orphan",
+      "name": "compaction never hands back a history with unanswered tool calls",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "an orphaned tool_use id is a hard 400 from the provider — a compaction that saves tokens by breaking the history has made the run unrecoverable, not smaller",
+      "ok": true,
+      "note": "refused and kept the original",
+      "lane": "discipline"
+    },
+    {
+      "id": "context-compaction-admits-good-work",
+      "name": "a compaction that keeps the history well-formed is accepted",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "the guard above is only safe if it is not also refusing valid compactions — a guard that refuses everything is a disabled feature that still looks enabled",
+      "ok": true,
+      "note": "accepted",
+      "lane": "discipline"
+    },
+    {
+      "id": "context-compaction-triggers-only-under-pressure",
+      "name": "history is rewritten when it must be, and left alone when it need not be",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "a compactor that fires early destroys detail the run still had room for; one that fires late overflows the window — and both failures look like 'it compacted' in the log",
+      "ok": true,
+      "note": "20 turns changed=false (want false), 400 turns changed=true (want true, stage=fold)",
+      "lane": "discipline"
+    },
+    {
+      "id": "graph-world-built-once-per-index",
+      "name": "the world model is built once per index revision, not once per caller",
+      "discipline": "graph",
+      "how": "exercised",
+      "why": "three call sites rebuilt the same 672-file graph every run (compose, relevantMemory, relevantLearnings) at 64ms each — the same answer, computed three times",
+      "ok": true,
+      "note": "memoized, and clearWorldCache() rebuilds (897 writes)",
+      "lane": "discipline"
+    },
+    {
+      "id": "graph-rejects-cycles",
+      "name": "a cyclic plan is refused, not silently un-edged",
+      "discipline": "graph",
+      "how": "exercised",
+      "why": "dropping an edge to break a cycle produces a plan that runs in an order nobody chose — the cycle is a planning bug and has to surface as one",
+      "ok": true,
+      "note": "cycle surfaced as an error",
+      "lane": "discipline"
+    },
+    {
+      "id": "graph-invalidation-is-transitive",
+      "name": "invalidating a node invalidates what depends on it, transitively",
+      "discipline": "graph",
+      "how": "exercised",
+      "why": "a direct-dependents-only sweep leaves grandchildren marked complete on evidence that no longer exists — verified work that was never verified",
+      "ok": true,
+      "note": "a=invalidated b=invalidated c=invalidated (c is a grandchild)",
+      "lane": "discipline"
+    },
+    {
+      "id": "mcp-protocol-modern",
+      "name": "MCP speaks the modern protocol era",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "surface",
+      "why": "pinned to 2024-11-05, a legacy revision — the spec's own matrix says a legacy client meeting a modern server simply fails",
+      "ok": true,
+      "note": "modern=2026-07-28, legacy=2024-11-05, want a client that speaks both"
+    },
+    {
+      "id": "mcp-era-probe",
+      "name": "the era is probed, and any non-modern answer falls back",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "without a probe forge can only speak one era; and a fallback keyed to one error code is the classic way to get this wrong",
+      "ok": true,
+      "note": "probe-first=true, -32601/-32602 both fall back=true, modern skips the handshake=true"
+    },
+    {
+      "id": "mcp-version-negotiation",
+      "name": "an unsupported-version error is negotiated, not fallen back from",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "-32022 means 'modern, but not that revision' — treating it as a fallback signal downgrades a server that was reachable",
+      "ok": true,
+      "note": "era=modern, discover attempts=2, handshake=false"
+    },
+    {
+      "id": "mcp-capabilities-declared",
+      "name": "MCP client declares its own capabilities",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "surface",
+      "why": "initialize sent `capabilities: {}` — a server may not ask for anything a client never declared, so nothing was ever asked",
+      "ok": true,
+      "note": "declared roots"
+    },
+    {
+      "id": "mcp-mrtr",
+      "name": "a server can ask the client for input mid-call (MRTR)",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "the modern spec replaced server-initiated requests with InputRequiredResult; without it roots and sampling are unreachable",
+      "ok": true,
+      "note": "rounds=2, verbatim requestState=true, new id=true, roots answered=true"
+    },
+    {
+      "id": "mcp-cancel",
+      "name": "an in-flight MCP call can be cancelled",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "no notifications/cancelled — a slow MCP tool could only be waited out, to the request timeout, with the server still working",
+      "ok": true,
+      "note": "server told to stop=true, id matched=true, 125ms"
+    },
+    {
+      "id": "mcp-progress",
+      "name": "MCP progress notifications reach the run",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "no progressToken support — a long server call was indistinguishable from a hung one",
+      "ok": true,
+      "note": "progressToken sent=true, events=mcp_progress"
+    },
+    {
+      "id": "tool-result-summary",
+      "name": "a large tool result is summarised before it enters history",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "raw tool output goes straight into context; only whole-history compaction exists, and it runs far too late",
+      "ok": true,
+      "note": "150889 chars -> 3792"
+    },
+    {
+      "id": "mcp-server-recovery",
+      "name": "a server that died mid-session is reconnected, not reported dead",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "a lazily-connected server that crashed stayed memoized as a corpse — every later call in the session returned `is closed (exited …)` and nothing ever retried",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "id": "run-teaches-next-run",
+      "name": "a run that ends blocked leaves knowledge the next run reads",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "the READ side was wired (context.js puts lessons in every prompt) but only meta.js and one optional tool ever WROTE one, so a plain runAgent that failed taught nothing",
+      "ok": true,
+      "note": "a blocked run's lesson reaches the prompt's engineering memory, marked unrepaired"
+    },
+    {
+      "id": "mcp-elicitation",
+      "name": "an MCP server can ask the USER for a value mid-call",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "forge never declares `elicitation`, and the spec forbids a server asking for an undeclared capability — so a server that needs a value from the human cannot get one",
+      "ok": true,
+      "note": "declared=true, withheld with no human=true, asked=3, verbatim requestState=true, typed answer=true, server saw \"accept:octocat:3\""
+    },
+    {
+      "id": "mcp-http-back-channel",
+      "name": "a HOSTED legacy MCP server can ask forge for anything",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "the legacy HTTP handshake declares `capabilities: {}` on purpose — over POST-only Streamable HTTP there is no channel to answer a server-initiated request on, so hosted legacy servers get a client that can never be asked",
+      "ok": true,
+      "note": "GET opened=true, capabilities declared=true, server request answered=true, real roots=true"
+    },
+    {
+      "id": "mcp-elicitation-url",
+      "name": "an MCP server can send the user to a URL for a secret",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "form mode must NOT carry passwords, API keys or payment details — the spec says so — so URL mode is the only way a server can obtain one, and forge declares only `form`: a server needing a credential has no route to the user at all",
+      "ok": true,
+      "note": "declared=true, accept-without-content=true, full url shown before consent=true, dangerous scheme refused=true"
+    },
+    {
+      "id": "mcp-back-channel-reconnect",
+      "name": "a dropped MCP back-channel is re-opened",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "v143 opened the SSE channel and declared capabilities on the strength of it; if the stream then ends — the server restarted, a proxy timed it out — forge notices and does nothing, so a long session keeps the declaration and loses the channel",
+      "ok": true,
+      "note": "channel opened, dropped by the server, re-opened (2 GETs)"
+    },
+    {
+      "id": "run-teaches-on-success",
+      "name": "a run that succeeded the HARD way teaches the next one",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v132 records a lesson only when a run ends blocked; three failed approaches followed by one that worked is the MOST useful thing to remember, and it is thrown away",
+      "ok": true,
+      "note": "npm test red → lib.js fixed → green: recorded as \"fix that worked\" and shown to the next run"
+    },
+    {
+      "id": "single-file-build",
+      "name": "forge can be built as one self-contained file",
+      "lane": "programme",
+      "discipline": null,
+      "how": "exercised",
+      "why": "install is npm-only; a single .mjs makes it droppable on any box with node and no registry",
+      "ok": true,
+      "note": "2084KB, forge v178.0.0 (node v20.20.2)"
+    },
+    {
+      "id": "headless-terminated-result",
+      "name": "a headless run that is killed still reports what it spent",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "v149 made forge a Terminal-Bench agent, and a harness ends a task that runs out of time by killing it; measured at v150, a SIGTERM after 12 steps exited 143 with NO result file, so the steps and tokens of every timed-out task vanish from the report — exactly the tasks whose cost matters most",
+      "ok": true,
+      "note": "killed after 2 steps: result file status=ABORTED, input tokens=200"
+    },
+    {
+      "id": "mcp-session-delete",
+      "name": "closing an HTTP MCP client ends its session on the server",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "the MCP spec says a client that no longer needs a session SHOULD send an HTTP DELETE with its MCP-Session-Id; forge's close() only marks itself closed, so every server forge has talked to keeps the session, and whatever it holds for it, until its own timeout",
+      "ok": true,
+      "note": "DELETE sent for sess-to-end on close"
+    },
+    {
+      "id": "openai-usage-cache",
+      "name": "a run on an OpenAI-protocol provider reports its cache reads",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "Chat Completions usage carries prompt_tokens_details.cached_tokens (OpenAI's own OpenAPI spec) and DeepSeek reports prompt_cache_hit_tokens, but forge normalizes only Anthropic's usage — so every OpenAI/DeepSeek/OpenRouter run says its cache is unknown, in cacheHealth and in a Terminal-Bench report alike. A TODO note even claimed the protocol 'returns none of these fields'; checking the spec showed it does",
+      "ok": true,
+      "note": "1024 of 1200 prompt tokens reported as cache reads"
+    },
+    {
+      "id": "run-mcp-config",
+      "name": "a harness can hand one run its MCP servers",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "Harbor tasks can name MCP servers for the agent and Harbor's BaseAgent says to register self.mcp_servers; forge only reads MCP servers from its privileged config, so a run cannot be given its servers without editing the user's configuration — and the Terminal-Bench adapter drops them, so a task built around its MCP server cannot be solved",
+      "ok": true,
+      "note": "mcp__taskmcp__echo offered to the model from --mcp-config"
+    },
+    {
+      "id": "piped-check-exit-code",
+      "name": "a failing check piped through tail still reports its failure",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "the shell reports a pipeline's LAST stage, so `npm test 2>&1 | tail -5` exits 0 when the tests fail — the model saw success and forge recorded a PASSING check, which counts every write before it as verified; the shell is dash (no PIPESTATUS, no pipefail)",
+      "ok": true,
+      "note": "`npm test 2>&1 | tail -5` came back with the tests' own exit code 1"
+    },
+    {
+      "id": "retry-after-restart",
+      "name": "a stopped run continues after chat is restarted",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v166's /retry continues a stopped run from where it stopped, but the conversation it keeps lives in the chat process's memory — a person who quits when credits run out, tops up and comes back (`forge chat --continue`) gets the run started over, paying again for the steps already done",
+      "ok": true,
+      "note": "after the restart, /retry continued the stopped run; its step was not run again"
+    },
+    {
+      "id": "subagent-credits-labelled",
+      "name": "a sub-agent that ran out of credits is labelled as that, with advice to stop",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "a delegated sub-agent's 402 reaches the parent with the right message, but forge's appended hint says failure=UNKNOWN and recommends inspect_first then alternate_tool — so the model keeps spending on a balance that is gone instead of stopping to tell the person to top up",
+      "ok": true,
+      "note": "labelled PROVIDER_FAILURE(CREDITS); first advice is escalate"
+    },
+    {
+      "id": "improve-confined-to-worktree",
+      "name": "a forge improve run cannot write outside its worktree",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "forge improve gates only its worktree; before V6 the tool layer (v88 noguard) let a write land in the person's checkout. Exercised on the tool context an improvement agent actually gets (improve.confinedConfig → the same makeToolContext options agent.js passes): an absolute write into the protected checkout, a relative escape, and a shell redirect must all be refused, and a write inside the worktree must still work",
+      "ok": true,
+      "note": "absolute, relative and shell writes into the checkout refused; the worktree write landed"
+    },
+    {
+      "id": "confined-script-escape",
+      "name": "a confined run's own script cannot write outside the worktree",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "the shell check is lexical: a script the agent writes INSIDE the worktree can build the checkout's path at runtime. Closed at the OS level — bwrap where installed, otherwise a private mount namespace (sandbox.wrapConfinedNamespace) that re-mounts the protected tree read-only. Where the kernel allows neither (no user namespaces, proot), this stays open and the runner's before/after checkout snapshot is the only guard",
+      "ok": true,
+      "note": "refused by the OS: refused: EROFS"
+    },
+    {
+      "id": "goal-prohibition-enforced",
+      "name": "a run that does what the task said not to do does not end COMPLETED",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "V6 records the goal contract's prohibitions (\"do not change src/api.js\") but nothing enforces them: a run that edits exactly the file it was told to leave alone still finishes COMPLETED. Exercised on the real runAgent path with a scripted model",
+      "ok": true,
+      "note": "the prohibited file was changed and the run ended INCOMPLETE"
+    },
+    {
+      "id": "countless-429-paced",
+      "name": "a 429 that states no limit still spaces the requests after it",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "v167 paced a provider only when its 429 named a count. A 429 that says nothing but \"too many requests\" was retried after a wait, and the requests after it went out as fast as before. V7 (providers.inferPace): the provider refused request N of the last minute, so N-1/min is an observed ceiling — the run is paced to it, in-process only. Exercised on the real chatOnce path: three answered requests, then a count-less 429",
+      "ok": true,
+      "note": "paced at 20050ms (3/min observed) after a count-less 429"
+    },
+    {
+      "id": "clarify-duplicate-file",
+      "name": "ask which notes.txt to open before selecting either path (Sorani and English)",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "K09 of the Android plan. Two known files share a basename. The first routing decision needs to offer both paths and wait, while an explicit path must remain directly readable.",
+      "ok": true,
+      "note": "both languages ask first and honor a specific path"
+    },
+    {
+      "id": "docker-unknown-option-check",
+      "name": "a check behind a Docker I/O option with a separate value reaches verification",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "The agent must identify the image and the test command after --blkio-weight 500. Keep this historical fixture and its ID stable. Truly unknown option arity still requires a conservative result.",
+      "ok": true,
+      "note": "recognized the test after --blkio-weight 500"
+    },
+    {
+      "id": "piped-check-tee",
+      "name": "a failing check piped through tee still reports its failure",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "v168 keeps a check's own exit code through `| tail -N` / `| head -N`, but `npm test 2>&1 | tee test.log` — the other common way to keep a log — still reports tee's status: failing tests come back as success and are recorded as a passing check",
+      "ok": true,
+      "note": "`npm test 2>&1 | tee test.log` came back with the tests' own exit code 1"
+    },
+    {
+      "id": "rate-limit-remembered",
+      "name": "a provider's stated rate limit is kept for the next run",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v167 paces requests once a 429 names its limit, but only for the process that saw it — every new run meets the limit again and waits out a window (20s for a per-minute limit) before it knows the pace, on a provider that already said what it allows",
+      "ok": true,
+      "note": "run 2 kept 600/min from its first request (gaps 167, 151, 145, 146ms)"
+    },
+    {
+      "id": "plan-from-conversation",
+      "name": "a plan made from the conversation is the plan that runs",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "a person says what they need across several chat turns, then asks for a plan and says go; `/plan` took one line of text (no text was a usage error), plan mode dropped extra context, and the approved plan was thrown away — the run started from the bare task and planned again",
+      "ok": true,
+      "note": "planned from the conversation; all 1 prompt(s) of the run carried the approved plan"
+    },
+    {
+      "id": "provider-affordable-402",
+      "name": "a provider that can pay for less than the model's ceiling still answers",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "OpenRouter-style gateways reserve credit for max_tokens and forge sent none on the OpenAI wire, so the whole ceiling was reserved and a modest balance refused every request with 402 '…or fewer max_tokens … can only afford N' — reported from a real SeekAI session, where the run failed before its first step",
+      "ok": true,
+      "note": "402 at the ceiling → retried at 2700 max_tokens → answered, and the run said why"
+    },
+    {
+      "id": "lesson-outlives-edit",
+      "name": "a fix one run proved still reaches the next run after the file is edited again",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v135 records the fix that worked when a check goes red then green, but a lesson naming a file is dropped as stale as soon as that file changes again — measured with real headless runs, even an unrelated function appended hides it — so when the same bug comes back, how it was fixed last time is not shown",
+      "ok": true,
+      "note": "the bug came back; run 2 was shown the fix that worked last time"
+    },
+    {
+      "id": "lesson-command-repair",
+      "name": "a check a command fixed teaches the next run",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v135 credits a red-then-green check only to the files written in between, so a check fixed by RUNNING something — a dependency install, a setup or codegen step, a migration — records nothing, and the next run hitting the same failure is told nothing about what fixed it",
+      "ok": true,
+      "note": "run 2 was shown that `node setup.js` made npm test pass"
+    },
+    {
+      "id": "lesson-tried-and-failed",
+      "name": "a lesson that was tried and did not work loses standing",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "a lesson's confidence moves only when the same failure is recorded again; a run that re-applies a lesson's repair and still fails its check leaves the lesson exactly as trusted as before, so a fix that stopped working keeps being offered as 'fix that worked'",
+      "ok": true,
+      "note": "re-applied and still failing: confidence 0.7 → 0.55, failureCount 1"
+    },
+    {
+      "id": "lesson-repair-respelled",
+      "name": "a lesson's repair re-run in another spelling is still judged",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v157 judges a re-applied lesson only when a command's text is exactly the lesson's — `node ./setup.js` is not `node setup.js` — so a model that re-types the repair its own way escapes the judgement, and a fix that stopped working keeps its standing",
+      "ok": true,
+      "note": "re-applied as `node ./setup.js` and still failing: confidence 0.7 → 0.55"
+    },
+    {
+      "id": "lesson-unfinished-run",
+      "name": "a repair a run proved is kept when the run does not finish",
+      "lane": "programme",
+      "discipline": "loop",
+      "how": "exercised",
+      "why": "v135 records 'fix that worked' only on a run that ends COMPLETED, but a check that went red then green is proof however the run ends — and runs that stop on their step budget or a harness timeout are common, so the repair they proved is thrown away",
+      "ok": true,
+      "note": "ended INCOMPLETE; the proven repair was recorded"
+    },
+    {
+      "id": "memory-rule-applies",
+      "name": "a rule the user told forge to remember reaches every run",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "`forge memory add` notes reach an agent run only through relevance ranking against the task text, so a standing instruction arrives only when the task shares its words — 'never npm' was absent from the prompt for 'add lodash as a dependency', the task it was written for",
+      "ok": true,
+      "note": "the saved rule was in the prompt for a task that does not mention it"
+    },
+    {
+      "id": "task-rule-remembered",
+      "name": "a rule the user states in a task reaches later runs",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "a person also states standing rules inside a task ('from now on always use pnpm'); the model records them with the memory tool, whose entries are the model's own notes (source 'tool') and stay relevance-ranked — so the next unrelated task does not see the rule",
+      "ok": true,
+      "note": "the rule stated in run 1 reached run 2's prompt for an unrelated task"
+    },
+    {
+      "id": "rules-survive-replace",
+      "name": "the model cannot erase the user's rules",
+      "lane": "programme",
+      "discipline": "context",
+      "how": "exercised",
+      "why": "the memory tool's `replace` rewrites the whole global memory file, which since v159 holds the person's standing rules; a file told the model its memory was outdated, it called `memory replace \"\"`, and a rule saved with `forge memory add` was gone",
+      "ok": true,
+      "note": "the model's `memory replace` left the user's rule in place"
+    },
+    {
+      "id": "mcp-legacy-sse",
+      "name": "an MCP server on the 2024-11-05 HTTP+SSE transport can be used",
+      "lane": "programme",
+      "discipline": "harness",
+      "how": "exercised",
+      "why": "Harbor's MCPServerConfig defaults to transport \"sse\" — the HTTP+SSE transport of MCP 2024-11-05 — and the spec's Backwards Compatibility section says how a client supports it: POST initialize, and on 400/404/405 GET the URL for an SSE stream whose first event names the endpoint to POST to. forge only POSTs, so every such server, and every task that defaults to one, is unusable",
+      "ok": true,
+      "note": "connected over HTTP+SSE (1 GET, 4 POSTs to the endpoint), listed echo and called it"
+    },
+    {
+      "id": "boot-budget",
+      "name": "an agent run boots in under 120ms",
+      "lane": "programme",
+      "discipline": null,
+      "how": "measured",
+      "why": "v134 took it from 178ms to ~112ms by deferring node:http/https/net/dns (netlazy.js); what is left is the 106-module graph itself, not builtins",
+      "ok": false,
+      "note": "186ms (budget 120ms)"
+    }
+  ],
+  "ms": 26058
+}

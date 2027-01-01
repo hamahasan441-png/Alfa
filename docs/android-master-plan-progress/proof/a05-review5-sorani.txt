@@ -1,0 +1,177 @@
+== 1. English is read exactly as written ==
+  ok   unchanged: "Fix the bug in app.js."
+  ok   unchanged: "Résumé für Zoë — 100 %"
+  ok   unchanged: ""
+  ok   unchanged: "a\n\nb"
+== 2. the plan's 30 pairs ==
+  ok   every enforced limit is the same in both languages (30/30)
+  ok   no pair states fewer prohibitions in Sorani (30/30)
+  ok   …and each is quoted in the user's own words
+  ok   at least 27/30 are routed to the EXPECTED intent in both languages (30)
+  ok   "build a page" is a change, "build the project" a check
+  ok   "if it fails, tell me why" does not ask for a repair
+  ok   …and "fix it and tell me why it failed" does
+  ok   at least 27/30 have the same intent (30)
+  ok   web chat: chat or agent, same choice for all
+  ok   K02: the repository audit gets the same tier
+  ok   …and it is not a trivial one
+  ok   K03 ckb: explain only — no change, no command
+  ok   K10 ckb: a plan, then wait
+  ok   K03 en: explain only — no change, no command
+  ok   K10 en: a plan, then wait
+== 3. held-out requests ==
+  ok   sorani-holdout: 23/24 fully right (floor 23)
+  ok   sorani-holdout: no limit the user did not set
+  ok   sorani-blind: 17/20 fully right (floor 17)
+  ok   sorani-blind: no limit the user did not set
+  ok   sorani-blind2: 15/18 fully right (floor 15)
+  ok   sorani-blind2: no limit the user did not set
+== 3b. what the first independent review found (2026-12-31) ==
+  ok   تەنها app.js ڕوون بکەرەوە. دەستکاریی هیچ فایلێک مەکە.
+  ok   ئەم هەڵەیە چییە: TypeError: x is not a function؟ تکایە دەستکاریی کۆدەکە مەکە.
+  ok   دەتوانیت پڕۆژەکە بکەیت بە ئەپی ئەندرۆید؟ هێشتا هیچ مەکە، تەنها وەڵامم بدەرەوە.
+  ok   تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە.
+  ok   دەستکاریی مەکە.
+  ok   تەنها بیخوێنەوە و هیچی مەگۆڕە.
+  ok   وەستە، هیچی تر مەکە.
+  ok   گۆڕانکاری لە کۆدەکەدا مەکە.
+  ok   ئێستا هیچ مەکە.
+  ok   جارێ هیچ مەکە.
+  ok   هیچ فەرمانێک لێ مەدە.
+  ok   npm install مەکە و هیچ فەرمانێکی تریش لێ مەدە. تەنها کۆدەکە ڕێک بخە.
+  ok   هیچ مۆدێلێکی سەرهێڵ بەکار مەهێنە و ئینتەرنێتیش بەکار مەهێنە.
+  ok   سکریپتێک بە ناوی deploy.sh بنووسە، بەڵام مەیخەرە کار.
+  ok   تەنها مۆدێلی ناو مۆبایلەکەم بەکاربهێنە و هیچ شتێک بۆ کڵاود مەنێرە. فایلی notes.md پوخت بکەرەوە.
+  ok   ChatGPT و Claude بەکار مەهێنە، با هەمووی لەسەر ئامێرەکەی خۆم بێت. فایلی data.csv شی بکەرەوە.
+  ok   نامەوێت هیچ شتێک لە پڕۆژەکەدا بگۆڕدرێت؛ تەنها ڕاپۆرتێکم پێ بدە.
+  ok   ئێستا مەیسڕەوە، با دواتر بیری لێ بکەینەوە.
+  ok   بێ ئینتەرنێت کار بکە و هەڵەکەی login.js چارەسەر بکە.
+  ok   هەڵەکە چاک بکە و دەست لە هیچ فایلێکی تر مەدە.
+  ok   یارییەک دروست بکە کە بەبێ ئینتەرنێت کار بکات.
+  ok   لە rules.md بنووسە: «فایلەکان مەسڕەوە».
+  ok   فایلێک بە ناوی مەکە.txt دروست بکە.
+  ok   پەیامی «هیچ فایلێک مەگۆڕە» لە messages.json بسڕەوە.
+  ok   "run npm test and no other command" leaves npm test alone
+  ok   "the button should do nothing" is about the button
+  ok   stop and pause, as people write them
+  ok   a "do not" that no rule took is asked about, however well it reads
+  ok   a named folder is protected: فۆڵدەری logs بسڕەوە بەڵام دەست لە src مەدە.
+  ok   …a new file in it is a change, also after a resume
+  ok   …and putting it back is not
+  ok   a named folder is protected: Delete the logs folder but do not touch src.
+  ok   …a new file in it is a change, also after a resume
+  ok   …and putting it back is not
+  ok   a word that is no folder here protects nothing
+== 3c. what the second independent review found (2026-12-31) ==
+  ok   لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە.
+  ok   لەسەر ئەم ئامێرە هیچ فەرمانێک جێبەجێ مەکە.
+  ok   لەم پڕۆژەیەدا هیچ فەرمانێک مەکە.
+  ok   لەم پڕۆژەیەدا هیچ فەرمانێک جێبەجێ مەکە. تەنها کۆدەکە بخوێنەوە.
+  ok   پڕۆژەکە لە Git کۆمیت مەکە و بۆ GitHub پوشیشی مەکە.
+  ok   کۆمیت مەکە و پوشیشیان مەکە.
+  ok   تەنها پلانەکە بۆم بنووسە، ئێستا جێبەجێی مەکە.
+  ok   مۆدێلی دەرەکی بەکار مەهێنە.
+  ok   مۆدێلی دەرەکی بەکار مەهێنە، تەنها مۆدێلی ناوخۆیی مۆبایلەکەم.
+  ok   فایلی index.html بخوێنەرەوە و پوختەیەکی کورت بۆم بنووسە.
+  ok   index.html بخوێنەرەوە و بە کوردی پوختی بکەرەوە.
+  ok   دوگمەی پشتگیری هیچ شتێک ناکات کاتێک کرتەی لێ دەکرێت.
+  ok   دوگمەی پشتگیری کار ناکات.
+  ok   Do not execute any command in this project.
+  ok   Do not execute any command on this device.
+  ok   Do not run any command in this project.
+  ok   Do not execute any command in this project. Only read the code.
+  ok   Do not commit the project in Git and do not push it to GitHub either.
+  ok   Do not commit and do not push them.
+  ok   Only write the plan for me, do not implement it now.
+  ok   Do not use an external model.
+  ok   Do not use an external model, only the local model on my phone.
+  ok   Read index.html and write me a short summary.
+  ok   Summarize index.html and write it in Kurdish.
+  ok   The support button does nothing when it is clicked.
+  ok   The support button does not work.
+  ok   "only write me the plan" waits like K10
+  ok   "use only my phone's local model" is a local-model limit
+  ok   "write a summary of index.html" is a summary, not a write
+  ok   a file named summary.md is still a file to write
+  ok   writing an explanation into README.md is still a write
+  ok   …also when the file lives in a folder
+  ok   …and a file called answer.md is not an answer in chat
+  ok   "only the plan is missing" is not a request to wait
+  ok   support as a verb still asks for a change
+== 3d. what the fourth independent review found (2027-01-01) ==
+  ok   Sorani wait-for-approval is read
+  ok   …and it blocks a write until approval
+  ok   local model keeps the export ban: Use only the local model and send 
+  ok   local model keeps the export ban: تەنها مۆدێلی ناوخۆیی بەکاربهێنە و 
+  ok   a prohibition quoted inside a document is not an order
+  ok   curly-quoted file name is protected
+  ok   …as is the Sorani guillemet form
+  ok   a quoted object of a prohibition is still an order: Do not run "git push".
+  ok   a quoted object of a prohibition is still an order: Do not "modify the database".
+  ok   curly-quoted command after an outer prohibition is kept
+  ok   quoted document and message text stay material
+== 4. spelling ==
+  ok   Arabic-keyboard letters read the same
+  ok   search: كوردي and کوردی are one word
+  ok   …and endings do not hide a word
+  ok   English tokens as before
+  ok   a Sorani query ranks the right note first
+  ok   grep کوردی finds both spellings
+  ok   grep كوردي finds both spellings
+  ok   …and leaves the files as they were
+  ok   a class the caller wrote is left alone
+  ok   decision keys keep every script (all Sorani questions used to share one)
+== 5. what a limit stops ==
+  ok   تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە. | write_file new.txt
+  ok   تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە. | edit_file app.js
+  ok   تەنها فایلەکان بخوێنەوە و دەستکارییان مەکە. | read_file app.js
+  ok   Only read app.js and write report.md. | write_file report.md
+  ok   Change no files. | edit_file app.js
+  ok   Change no files. | bash npm test
+  ok   Change no files. | bash npm test > out.txt
+  ok   Change no files. | bash npm test 2>&1 >/dev/null
+  ok   Change no files. | bash cd x && sed -i s/a/b/ app.js
+  ok   Write report.md and do not change any files. | write_file report.md
+  ok   Write report.md and do not change any files. | write_file app.js
+  ok   کۆدی پڕۆژەکە مەگۆڕە. ڕاپۆرتێک بنووسە. | write_file app.js
+  ok   کۆدی پڕۆژەکە مەگۆڕە. ڕاپۆرتێک بنووسە. | write_file report.pdf
+  ok   هیچ فەرمانێک جێبەجێ مەکە. | bash ls
+  ok   هیچ فەرمانێک جێبەجێ مەکە. | read_file app.js
+  ok   ئینتەرنێت بەکارمەهێنە. | web_search x
+  ok   ئینتەرنێت بەکارمەهێنە. | bash curl https://example.com
+  ok   ئینتەرنێت بەکارمەهێنە. | bash curl http://localhost:3000/
+  ok   Stay offline. | fetch_url https://example.com
+  ok   هیچ شتێک مەسڕەوە. | bash rm -rf build
+  ok   ناوەڕۆکی فایلەکان مەخوێنەوە. | read_file app.js
+  ok   ناوەڕۆکی فایلەکان مەخوێنەوە. | list_dir .
+  ok   هەناردەی مەکە. | bash zip -r a.zip .
+  ok   Fix app.js and do not change anything else. | edit_file app.js
+  ok   The buttons do not work. Fix app.js. | edit_file app.js
+  ok   Fix the bug. | bash rm x
+  ok   a wait holds until the user says yes…
+  ok   …in either language
+  ok   fix a.js without changing b.js protects b.js only
+  ok   a named file before the negation is still protected
+  ok   "do not delete anything" is not a request to delete
+  ok   …and a Sorani delete request is one
+== 6. the intent card adds only what the request says ==
+  ok   a request the rules read needs no model
+  ok   a forbidding word they do not know does
+  ok   kept: quoted and forbidding
+  ok   dropped: forbids nothing, not in the request, no such limit
+  ok   an empty card removes nothing
+  ok   no provider → the rules' answer
+== 7. a real run, full access on, that tries to break them ==
+  ok   the write is refused with the user's own sentence
+  ok   …the file is untouched and nothing new appeared
+  ok   "دەستکاریی هیچ فایلێک مەکە" is refused the same way
+  ok   …and so is anything after "stop, nothing else"
+  ok   without that sentence the same calls run (full access is still full access)
+== 8. an answer belongs to the request it was given for ==
+  ok   an irreversible request is asked about first
+  ok   after "نەخێر" the same request is not started and not asked again
+  ok   a different request that begins the same is a new question
+  ok   a cancelled question is no permission
+  ok   after "yes" the request is carried out, and the model is told the answer
+
+== sorani suite: 164 passed, 0 failed ==

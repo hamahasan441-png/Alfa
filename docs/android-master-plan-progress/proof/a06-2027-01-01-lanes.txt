@@ -1,0 +1,2107 @@
+All commands at revision 21a0e03, private TMPDIR and fresh FORGE_HOME per command.
+
+===== Node 20 production security contract (exit 0) =====
+== security mode: secret detection survives security-off ==
+== security mode: 14 passed, 0 failed ==
+
+===== Node 20 clean-room package (exit 0) =====
+== npm pack produces a clean tarball ==
+  ok   npm pack succeeded
+  ok   a tarball exists
+  ok   the tarball is not empty
+  ok   it ships package.json
+  ok   it ships the CLI entry point
+  ok   it ships the completion gate
+  ok   it ships the dag module
+  ok   it ships the verification ledger
+  ok   NO tests are shipped
+  ok   NO .git metadata is shipped
+  ok   NO PLAN documents are shipped
+  ok   NO node_modules are shipped
+  ok   NO source maps / caches
+       (1382 entries)
+== the package declares zero runtime dependencies ==
+  ok   no dependencies (got 0, want 0)
+  ok   it is an ES module
+  ok   it declares the node engine
+  ok   a bin is declared
+  ok   files are whitelisted
+== a pristine install boots ==
+  ok   npm install succeeded
+  ok   the forge binary was linked
+  ok   `forge --version` exits 0 in a clean room
+  ok   it prints the version
+  ok   `forge --help` exits 0
+  ok   help lists commands
+== the installed CLI works from a foreign cwd ==
+  ok   `forge config --json` works outside the repo
+  ok   config output is valid JSON
+  ok   `forge doctor` exits 0 or 1 (never crashes)
+  ok   `forge skills --check` runs
+== the clean room leaves no repo-only state behind ==
+  ok   a ~/.forge was created in the clean HOME
+  ok   no test artifacts leaked into the HOME
+
+== clean-room-package suite: 30 passed, 0 failed ==
+
+===== Node 20 cleanroom-v20 (exit 0) =====
+== clean-room install: npm pack + npm i -g --prefix /tmp/a06r/tmp20/tmp.ynmieSg1iw/npm ==
+  ok  forge installed into isolated prefix
+  ok  resolves to temp prefix
+  ok  foreign cwd version
+  ok  help mentions AutoPick
+  ok  help mentions terminal
+  ok  help mentions --deep
+  ok  help mentions v20 safety
+  ok  help lists forge yolo
+  ok  yolo status runs from the installed package
+  ok  module shipped
+  ok  ui modules shipped
+  ok  skills shipped
+  ok  skills indexed from install
+  ok  wizard completes
+  ok  wizard probe ok
+  ok  wizard config has key
+  ok  wizard config chmod 600
+  ok  wizard health recorded
+  ok  autopick banner
+  ok  autopick notice
+  ok  autopick zero questions
+  ok  terminal force output
+  ok  terminal auto-detect pwd
+  ok  terminal cd persisted
+  ok  v88: no BLOCKED refusal in the terminal
+  ok  v88: no raw JS error from the classifier
+  ok  v88: mv never crashes the engine
+  ok  v88: piped risky rm just runs (no consent gate)
+  ok  v88: rm actually removed the file
+  ok  terminal note reaches model
+  ok  sentence stays chat
+  ok  bare command still executes
+  ok  /deep toggles on
+  ok  deep agent tool
+  ok  deep agent final
+  ok  deep header shown
+  ok  /profile persisted
+  ok  /status snapshot
+  ok  models --free header
+  ok  models --free free id
+  ok  model cache written
+  ok  doctor skills indexed
+  ok  doctor platform line
+  ok  doctor provider line
+  ok  doctor tested badge
+  ok  doctor probe ok
+  ok  chat from foreign cwd
+  ok  /tokens gauge
+  ok  /model switch saved
+  ok  forge resume works
+  ok  piped chat keeps [chat] tool line
+  ok  /tasks lists the journaled run
+  ok  /settings lists ui keys
+  ok  FORGE_UI=plain still answers
+  ok  no raw escape sequences when piped
+  ok  plain agent tool
+  ok  v88: no SSRF guard refusal on loopback fetch
+  ok  v88: loopback fetch went through (mock /hello answered)
+  cold start: ~64ms per invocation (10 runs incl. node boot)
+
+== CLEAN-ROOM: 59 passed, 0 failed ==
+
+===== Node 20 test-security.mjs security ON (exit 0) =====
+== shellguard: parsing ==
+  ok   split on ;
+  ok   split on &&
+  ok   split on ||
+  ok   split on |
+  ok   quote-aware split
+  ok   tokenize keeps redirects
+  ok   tokenize strips quotes
+== shellguard: classification ==
+  ok   rm -rf / → block
+  ok   rm -rf /* → block
+  ok   sudo rm -rf / → block
+  ok   mkfs → block
+  ok   dd of=/dev/sda → block
+  ok   classic fork bomb → block
+  ok   named fork bomb → block
+  ok   shutdown → block
+  ok   reboot → block
+  ok   chmod -R 000 / → block
+  ok   chmod 777 /etc → block-ish
+  ok   redirect to /dev/sda → block
+  ok   find / -delete → block
+  ok   redirect over /etc/passwd → block
+  ok   rm -rf .env-ish home → danger
+  ok   rm -rf HOME → block
+  ok   rm -rf project dir → confirm
+  ok   rm file.txt (inside) → confirm
+  ok   git reset --hard → danger
+  ok   git push --force → danger
+  ok   git status → safe
+  ok   ls -la → safe
+  ok   npm test → safe
+  ok   npm install (inside) → confirm
+  ok   sudo apt install → danger
+  ok   curl | sh → confirm
+  ok   curl to metadata → danger
+  ok   echo → safe
+  ok   mkdir → low
+  ok   npm publish → danger
+== shellguard: policies (v88 noguard — verdicts always ok) ==
+  ok   model may run npm test
+  ok   v88: rm -rf / allowed for the model (level kept)
+  ok   v88: outside rm allowed for the model
+  ok   model may rm inside project
+  ok   v88: sudo allowed for the model without config
+  ok   model sudo allowed when configured
+  ok   v88: block-class allowed for the user
+  ok   v88: piped confirm runs without ASSUME_YES
+  ok   user piped assumeYes passes
+  ok   v88: no confirm prompt on a TTY
+== safePath: v88 noguard (no boundary, no sensitive-read block) ==
+  ok   v88: write outside root ALLOWED
+  ok   write inside root allowed (normalized)
+  ok   read outside allowed (not sensitive)
+  ok   read outside plain file allowed
+  ok   v88: read id_rsa allowed (no guard)
+  ok   v88: read .env via traversal allowed
+  ok   v88: read forge config allowed
+  ok   v88: read /etc/shadow allowed by policy (OS perms still apply)
+  ok   v88: symlink write escape allowed (no boundary)
+  ok   read /etc/hosts allowed (world-readable, not secret)
+== safePath via tools (v88 noguard: verdicts checked, nothing destructive executed) ==
+  ok   v88: outside-project rm verdict is ok
+  ok   bash tool runs safe commands
+  ok   v88: root-wipe verdict is ok (never executed in a test)
+  ok   v88: sudo verdict is ok without config
+  ok   v88: write_file outside root ALLOWED
+  ok   write_file creates inside root
+  ok   created file exists
+== skills: traversal protection ==
+  ok   valid name passes
+  ok   dotdot rejected
+  ok   slash rejected
+  ok   absolute rejected
+  ok   empty rejected
+  ok   skills.js same validation
+  ok   valid skill loads
+  ok   traversal skill returns null
+  ok   load_skill tool rejects traversal
+== secrets: redaction ==
+  ok   sk- key redacted
+  ok   env assignment redacted
+  ok   json token redacted
+  ok   aws key redacted
+  ok   private key redacted
+  ok   password assignment redacted
+  ok   numbers not redacted
+  ok   github token redacted
+  ok   read_file result redacted
+  ok   bash result redacted
+== v20.1 P0-3: redaction gaps that used to leak ==
+  ok   short value redacted: password=hunter2
+  ok   short value redacted: password = short1
+  ok   short value redacted: PASSWD: abcd
+  ok   short value redacted: pwd=1234
+  ok   short value redacted: token=abcd
+  ok   short value redacted: secret: wxyz
+  ok   short value is masked, not echoed
+  ok   escaped JSON value redacted
+  ok   Bearer token redacted
+  ok   Basic credential redacted
+  ok   unprefixed high-entropy key redacted
+  ok   spacing around the separator survives
+== v20.1 P0-3: the false positives we refuse to accept ==
+  ok   not over-redacted: git SHA: 3f9a1c2e5b7d4086af1c9d2e3b4a5c6d7e8f9
+  ok   not over-redacted: uuid: 123e4567-e89b-12d3-a456-426614174000
+  ok   not over-redacted: md5: d41d8cd98f00b204e9800998ecf8427e
+  ok   not over-redacted: path: /usr/local/bin/forge-agent-cli-20.1.0-li
+  ok   not over-redacted: https://example.com/a/very/long/url/that/keeps
+  ok   not over-redacted: key = user_id
+  ok   not over-redacted: port=8080
+  ok   not over-redacted: {"name": "forge", "version": "20.0.0"}
+  ok   not over-redacted: The quick brown fox jumps over the lazy dog
+== v20.1 P0-4: read_file is bounded ==
+  ok   20 MB file: first window returned (10ms, 16988890 bytes on disk)
+  ok   20 MB file: RSS grew -45 MB (< 16 MB file ⇒ not slurped)
+  ok   20 MB file: pagination hint present
+  ok   20 MB file: deep offset works
+  ok   read_file: offset past EOF reports the line count
+  ok   single 300k-char line is clipped
+  ok   streamed window is byte-identical to readFileSync
+  ok   exact line total is still reported for ordinary files
+  ok   last line without a newline is returned
+== netguard: SSRF address validation ==
+  ok   127.0.0.1 private
+  ok   10.x private
+  ok   172.16 private
+  ok   172.31 private
+  ok   172.32 public
+  ok   192.168 private
+  ok   169.254 link-local
+  ok   100.64 CGNAT private
+  ok   ::1 private
+  ok   fc00 ULA private
+  ok   fe80 link-local private
+  ok   IPv4-mapped private
+  ok   8.8.8.8 public
+  ok   1.1.1.1 public
+  ok   loopback URL blocked by default
+  ok   loopback allowed when opted in
+  ok   metadata IP blocked
+  ok   IPv6 loopback blocked
+  ok   metadata hostname blocked
+  ok   v88 noguard: fetch_url allows loopback (no SSRF gate)
+  ok   fetch_url allows loopback when configured
+== checkpoints: created-file undo ==
+  ok   checkpoint recorded
+  ok   undo restores + removes
+  ok   user-modified created file kept on undo
+  ok   oversized file still gets a checkpoint
+  ok   undo says which file it could NOT protect
+  ok   …and names the current 64 MB limit
+== v20.1 P0-5: multi-MB files are checkpointed (gzip) ==
+  ok   6 MB file is snapshotted (6.4 MB; v20 refused at 2 MB)
+  ok   backup is gzip'ed
+  ok   compressed backup is far smaller (306 KB for 6571 KB)
+  ok   undo restores the multi-MB file byte-for-byte
+  ok   small file is stored uncompressed
+  ok   pre-v20.1 checkpoint (plain .bak) still restores
+== memory: hierarchy + relevance + learning ==
+  ok   relevance picks pnpm line
+  ok   relevance picks Berlin line
+  ok   irrelevant query returns nothing
+  ok   learning recorded
+  ok   learning retrieved by symptom
+  ok   stats sees both tiers
+  ok   memory writes are redacted
+== profile: detection + resources ==
+  ok   profile detects file.txt as no-lang plain folder
+  ok   profile detects npm + test script
+  ok   summary mentions npm
+  ok   resource tier sane
+== sessions: record roundtrip ==
+  ok   session saved
+  ok   title derived from first message
+  ok   cwd persisted
+  ok   summary persisted
+  ok   session listed with title
+  ok   findSession by id
+  ok   findSession by number
+  ok   lastSessionFile set
+== providers: overflow flag ==
+  ok   contextOverflow flag set
+  ok   overflow not retryable
+== v20.0.1: shellguard mv/cp into a system directory ==
+  ok   mv into /etc → block (no crash)
+  ok   cp into /etc → block (no crash)
+  ok   mv to / → block (no crash)
+  ok   sudo mv into /usr → block (no crash)
+  ok   mv -rf / → block (no crash)
+  ok   cp -r x /boot → block (no crash)
+  ok   mv block reason is human-readable
+  ok   v88: model allowed mv into /etc (classified block, never refused)
+  ok   v88: model allowed cp into /etc (classified block, never refused)
+  ok   v88: user allowed mv into /etc
+== v20.0.1: classifier never throws, fails closed ==
+  ok   classifier never throws on any input
+  ok   classifier fails CLOSED on internal error
+  ok   v88 noguard: failed-closed command still returns ok for the model (no refusal path left)
+  ok   v88 noguard: failed-closed command returns ok for the user
+== v20.1 P0-1: wrappers must not hide their payload ==
+  ok   sh -c "rm -rf /" → block (got block)
+  ok   bash -c "rm -rf /" → block (got block)
+  ok   zsh -c "mkfs.ext4 /dev/sda" → block (got block)
+  ok   eval "rm -rf /" → block (got block)
+  ok   python3 -c "import os; os.system('rm -rf / → danger (got danger)
+  ok   node -e "require('child_process').execSync → danger (got danger)
+  ok   timeout 10 rm -rf / → block (got block)
+  ok   env FOO=1 rm -rf / → block (got block)
+  ok   nohup rm -rf / → block (got block)
+  ok   xargs rm -rf /tmp/x → danger (got danger)
+  ok   xargs -I{} rm -rf {} → danger (got danger)
+  ok   echo hi $(rm -rf /) → block (got block)
+  ok   echo hi `rm -rf /` → block (got block)
+  ok   sudo sh -c "rm -rf /" → block (got block)
+  ok   benign: bash -c "echo hi" stays safe
+  ok   benign: sh -c "ls -la" stays safe
+  ok   benign: python3 app.py stays low
+  ok   benign: node ./scripts/build.js stays low
+  ok   benign: env FOO=1 echo hi stays safe
+  ok   benign: timeout 5 ls stays safe
+  ok   benign: npm test stays safe
+  ok   benign: cat file.txt stays safe
+  ok   inline python -c is danger without consent
+  ok   inline node -e is danger without consent
+  ok   allowInterpreterEval restores python -c to low
+  ok   allowInterpreterEval restores node -e to low
+  ok   CODE_DANGER still fires with consent
+  ok   v88: sh -c root wipe allowed (level kept)
+  ok   v88: python os.system root wipe allowed (level kept)
+  ok   v88: xargs rm allowed
+  ok   v88: python -c allowed without consent
+  ok   model may run python -c with consent
+  ok   model may still run sh -c echo
+== v20.1 P0-2: $VAR targets are expanded before classification ==
+  ok   rm -rf $HOME → block (was only confirm)
+  ok   rm -rf ${HOME} → block
+  ok   cp x $HOME → danger/outside project
+  ok   unknown variable never classifies as safe
+  ok   expanded variable resolves the real path
+== v20.0.1: malformed tool arguments never crash the agent ==
+  ok   all 17 tools survive null/undefined/array args
+== v20.0.1: glob **/ matches files in the search root ==
+  ok   **/*.txt finds root-level files
+  ok   **/*.txt still finds nested files
+  ok   deep/**/*.txt finds nested files
+  ok   deep/**/*.txt does not leak root files
+== v20.0.1: netguard rejects a hostless URL ==
+  ok   hostless URL rejected (file://)
+  ok   unparseable URL rejected
+  ok   malformed URL rejected
+== core symbols & helper exports ==
+  ok   LEVELS defined in shellguard
+  ok   SHELL_FORBIDDEN has root wipe rule
+  ok   TOOLS_FORBIDDEN matches shellguard
+  ok   TOOL_DEFS defines all 31 tools (v94c toolwise)
+  ok   WRITE_TOOLS identifies write tools
+  ok   BLOCKED_HOSTNAMES contains metadata patterns
+  ok   PROJECTS_DIR is a valid directory path
+  ok   projectHash produces stable hash
+  ok   projectDir under PROJECTS_DIR
+  ok   projectMemoryPath under projectDir
+  ok   memoryPathFor global returns GLOBAL_MEMORY_PATH
+  ok   memoryPathFor project returns projectMemoryPath
+  ok   agentEventPrinter returns an event printer function
+  ok   UI formatters return strings
+  ok   UI logger functions exist
+  ok   renderMarkdown formats headings and bold
+  ok   estimateTokens calculates proportional tokens
+  ok   wizardProviderSteps and runConfigMenu are functions
+  ok   selfTestTools runs smoke check across tools
+
+== security suite: 246 passed, 0 failed ==
+
+===== Node 20 test-memory.mjs security ON (exit 0) =====
+== memory: dedup ==
+  ok   second identical append is deduped
+  ok   only one entry stored (got 1)
+== memory: redaction on append ==
+  ok   secret redacted in stored memory
+== memory: forget by index ==
+  ok   forget returns removed text
+  ok   forget removed the middle entry (got ["one","three"])
+  ok   forget out-of-range errors
+== memory: LEARNING blocks stay intact ==
+  ok   learning + bullet = 2 entries (got 2)
+  ok   learning entry kept as one multi-line block
+  ok   forgetting a learning block leaves only the bullet (got ["a bullet note"])
+== memory: prune cap ==
+  ok   append auto-prunes to the cap
+  ok   prune keeps the newest entries
+  ok   prune drops the oldest entries
+== memory: clear ==
+  ok   clear reports a count
+  ok   clear empties the tier (got 0)
+
+== memory suite: 14 passed, 0 failed ==
+
+===== Node 20 test-memory-pipeline.mjs security ON (exit 0) =====
+== provenance ==
+  ok   three entries
+  ok   cli provenance parsed
+  ok   tool provenance with run id
+  ok   missing provenance → source=unknown (never silently trusted)
+  ok   comment line precedes each bullet
+  ok   bad source is normalised
+  ok   garbage in comment is ignored
+  ok   unrelated html comment is not provenance
+  ok   provenance never reaches the prompt
+  ok   forget removes the entry AND its provenance line
+== legacy files ==
+  ok   legacy entries parse unchanged
+  ok   legacy learnings still retrievable
+  ok   new learning appended with provenance, old ones untouched
+  ok   learning block is one entry with its comment
+== atomicity ==
+  ok   memory file mode 0600
+  ok   no temp files left behind
+  ok   failed write reports an error
+  ok   previous content intact after a failed write
+  ok   temp file cleaned up after failure
+  ok   replaceMemory goes through the same pipeline
+  ok   replaceMemory redacts
+== concurrent writers ==
+  ok   file is never corrupted by concurrent writers (every line well-formed)
+  ok   every bullet has exactly one provenance line
+  ok   entries parse cleanly
+  ok   NO append is lost: 4 processes × 25 appends = 100 entries (lock serialises writers)
+  ok   lock file released
+       (100 of 100 appends persisted)
+== stale lock recovery ==
+  ok   stale lock from a dead process is broken and the write proceeds
+  ok   a live foreign lock is respected until timeout, then errors instead of corrupting
+== symlinks and non-files ==
+  ok   user symlink honoured: write lands in the real file
+  ok   the symlink itself is preserved
+  ok   directory at the memory path is refused
+  ok   plain absent path writes fine
+== memory tool uses the pipeline ==
+  ok   tool append ok
+  ok   tool append carries source=tool + run id
+  ok   tool replace ok
+  ok   replace is redacted + provenance-tagged + 0600
+  ok   tool learn ok
+  ok   learn carries provenance
+  ok   read-only context still blocks mutation
+
+== memory-pipeline suite: 39 passed, 0 failed ==
+
+===== Node 20 test-plugins.mjs security ON (exit 0) =====
+== valid tools load ==
+  ok   single default export loaded
+  ok   multi-export both loaded
+  ok   exactly the 3 valid tools
+  ok   def has wire shape
+  ok   readOnly flag preserved
+  ok   default (no readOnly) is write-class
+== a loaded tool runs ==
+  ok   run() executes
+== every bad plugin is rejected with a reason ==
+  ok   invalid name rejected
+  ok   built-in collision rejected
+  ok   missing description rejected
+  ok   bad parameters rejected
+  ok   missing run rejected
+  ok   no default export rejected
+  ok   import error captured (not thrown)
+  ok   bad plugins did not load
+== integration: makeToolContext + execTool ==
+  ok   plugin defs exposed to the model
+  ok   plugin executes through execTool
+  ok   plugin output is secret-redacted
+  ok   unknown tool still errors
+  ok   read-only context hides write-class plugin
+  ok   read-only context keeps read-only plugin
+  ok   built-in names still reserved
+== empty / missing dir ==
+  ok   PLUGINS_DIR is defined
+  ok   missing dir → empty result, no throw
+
+== plugins suite: 24 passed, 0 failed ==
+
+===== Node 20 test-toolintel.mjs security ON (exit 0) =====
+== duplicate file reads require clarification before execution ==
+  ok   ambiguous read is blocked before executor sees it
+  ok   Sorani request gets a Sorani question
+  ok   block includes both paths for the question
+  ok   explicit selection reaches executor once
+== §9 failure classification ==
+  ok   NOT_FOUND           ← ERROR: not found: /tmp/x.js
+  ok   NOT_FOUND           ← ERROR: old string not found in file
+  ok   PERMISSION_DENIED   ← ERROR: EACCES: permission denied, open '/etc/s
+  ok   INVALID_ARGUMENT    ← ERROR: empty path
+  ok   INVALID_ARGUMENT    ← ERROR: unknown tool "banana"
+  ok   SAFETY_BLOCK        ← BLOCKED for safety: rm targets the system root
+  ok   SAFETY_BLOCK        ← BLOCKED: write tools are disabled in this read
+  ok   NETWORK_FAILURE     ← ERROR: fetch failed
+  ok   NETWORK_FAILURE     ← ERROR: getaddrinfo ENOTFOUND api.example.com
+  ok   TIMEOUT             ← ERROR: request timed out after 30s
+  ok   DEPENDENCY_FAILURE  ← ERROR: Cannot find module 'left-pad'
+  ok   SYNTAX_FAILURE      ← ERROR: SyntaxError: Unexpected token '}'
+  ok   CANCELLED           ← ERROR: cancelled — command terminated by user 
+  ok   a normal result is not a failure
+  ok   an empty search result is not a failure
+  ok   bash exit 1 running tests is TEST_FAILURE
+  ok   bash exit 1 running a build is BUILD_FAILURE
+  ok   tsc diagnostics are BUILD_FAILURE
+  ok   an unrecognized error is UNKNOWN, not a guess
+  ok   evidence is captured
+  ok   transient failures are marked retryable
+  ok   non-transient failures are not
+  ok   a thrown error is classified too
+== §9 recovery strategy ==
+  ok   TIMEOUT: retry once → reduce scope → alternate → escalate
+  ok   TIMEOUT on a non-idempotent op NEVER suggests a blind retry
+  ok   TIMEOUT on a non-idempotent op inspects state first
+  ok   SAFETY_BLOCK aborts first and never retries
+  ok   PERMISSION_DENIED escalates to a human
+  ok   NOT_FOUND inspects instead of guessing again
+  ok   DEPENDENCY_FAILURE can install, but asks first
+  ok   TEST_FAILURE reduces scope to the failing test
+  ok   diagnose() bundles classification + plan
+  ok   formatDiagnosis is one compact line
+== §13 verification contracts ==
+  ok   a read declares no verification
+  ok   an edit verifies content + syntax
+  ok   high risk escalates to a recommended test run
+  ok   verification is proportional to risk
+  ok   verifyTargets resolves patched files
+  ok   a syntax error is caught locally
+  ok   valid ESM passes node --check
+  ok   invalid JSON is caught
+  ok   a file type with no local checker is never failed
+  ok   verification never throws on a missing file
+== §6 security: v88 noguard (no refusals; redaction + records stay) ==
+  ok   v88: catastrophic command verdict is ok (never refused)
+  ok   the classifier still labels it block
+  ok   no TOOL_BLOCKED event fires any more
+  ok   v88: writes outside the project are allowed
+  ok   v88: sensitive reads are no longer BLOCKED (ok or missing-file error)
+  ok   NetGuard still blocks loopback fetches
+  ok   secret redaction still applies through the layer
+  ok   the record never stores the raw secret
+== policy gate: read-only, disabled tools, risk ceiling ==
+  ok   read-only agents cannot write (message unchanged from v16)
+  ok   nothing was written
+  ok   a read still works in read-only mode
+  ok   a disabled tool is refused by the gate
+  ok   the refusal is a TOOL_BLOCKED event
+  ok   a configured risk ceiling refuses a medium-risk mutation
+  ok   low-risk work still runs under the ceiling
+== §8 never blindly repeat a failed call ==
+  ok   the first failure is a real tool error
+  ok   the failure carries a recovery hint
+  ok   the failure suggests a different tool
+  ok   the third identical call is refused, not executed
+  ok   the refusal names a new strategy
+  ok   a different argument set is still allowed
+  ok   blocked repeats are observable
+== §14 idempotency ==
+  ok   the edit applies
+  ok   repeating an applied edit is detected as a no-op, not an error
+  ok   the original tool error is still shown (no fabrication)
+  ok   the file was not corrupted by the repeat
+  ok   mkdir of an existing directory is reported as already done
+  ok   argsHash is stable and argument-order independent
+  ok   argsHash separates different arguments
+== §11 context reuse: cache + invalidation ==
+  ok   an identical read is served from cache
+  ok   the cache hit is observable
+  ok   a mutation invalidates the cache
+  ok   a shell mutation invalidates the cache too
+  ok   write results are never cached
+== §12 parallel execution is real, and only where it is safe ==
+  ok   three searches ran concurrently (249ms < 300ms)
+  ok   two edits were serialized (138ms >= 110ms)
+  ok   results stay index-aligned with the model's call order
+  ok   a read after a write to another file still runs
+== timeout handling + bounded retry ==
+  ok   a transient network failure is retried exactly once, then succeeds
+  ok   a hung read-only tool hits the watchdog instead of hanging the run
+  ok   the timeout is classified as TIMEOUT
+  ok   a retry event is emitted
+== §13 verification inside the pipeline ==
+  ok   a good edit reports verified evidence to the model
+  ok   the verification is recorded in the tool state
+  ok   a TOOL_VERIFIED event is emitted
+  ok   a syntax-breaking edit is caught by verification
+  ok   a failed verification marks the call failed
+  ok   the failing check names the real file (not a temp copy)
+  ok   invalid JSON is caught after a write
+  ok   verification can be turned off
+== §15 tool state ==
+  ok   every record carries the full state
+  ok   run_id and task_id are propagated
+  ok   files_changed lists the mutated file
+  ok   reads change no files
+  ok   durations are recorded
+  ok   the step is recorded
+  ok   risk is recorded per call
+  ok   checkpoint linkage is attempted for mutations
+  ok   stats aggregate the run
+== §16 observability ==
+  ok   TOOL_SELECTED comes first
+  ok   TOOL_SELECTED is emitted
+  ok   TOOL_STARTED is emitted
+  ok   TOOL_OUTPUT is emitted
+  ok   TOOL_COMPLETED is emitted
+  ok   legacy tool_start/tool_result stay on the wire (UI compatibility)
+  ok   TOOL_SELECTED explains the choice
+  ok   events carry the call id, run id and task id
+  ok   TOOL_FAILED carries the classified code
+  ok   a failing call still emits a legacy tool_result
+  ok   legacy events can be turned off (chat mode)
+== unknown tools and plugins ==
+  ok   an unknown tool still reaches the dispatcher's error (compat)
+  ok   an unknown tool is classified, not crashed on
+  ok   a plugin tool runs through the same pipeline
+  ok   the plugin is in the registry with its capability
+  ok   the router can select the plugin for its capability
+== regression: the layer can be switched off ==
+  ok   with intelligence off the result is the raw tool output
+  ok   no hints are appended
+  ok   no repeat guard when the layer is off (pre-v20.5 behaviour)
+  ok   SECURITY controls are NOT part of the switch: read-only still blocks writes
+  ok   a disabled tool stays disabled with the layer off
+== §17 human escalation only where judgement helps ==
+  ok   an ordinary edit never asks
+  ok   a first NOT_FOUND does not ask
+  ok   a permission decision asks
+  ok   a repeatedly blocked operation asks
+  ok   installing a dependency asks
+  ok   an irreversible high-risk operation asks
+  ok   an irreversible LOW-risk operation does not
+  ok   a user interrupt is never turned into a question
+  ok   the question is a real question
+  ok   a blocked repeat hands the decision back to the user
+  ok   the escalation is observable
+== the premium UI consumes the events (§16 + §21) ==
+  ok   the tool row reached the UI store
+  ok   the syntax verification reached the VERIFICATION panel
+  ok   the changed file reached the CHANGES panel
+  ok   a failed verification is recorded, not hidden
+  ok   the failure produced a warning notice
+  ok   unknown structured events never break the store
+== v20.5.1 audit fixes (regressions that MUST stay fixed) ==
+  ok   nested arguments do not collide
+  ok   argument order still does not matter
+  ok   array order DOES matter (it is meaningful)
+  ok   a DIFFERENT edit is never blocked by another edit's failures
+  ok   …and it really ran
+  ok   the retry still succeeds
+  ok   the abandoned attempt is recorded
+  ok   the retry attempt is recorded as attempt 1
+  ok   stats count both attempts
+  ok   the reported duration covers both attempts
+  ok   the user is asked about a permission decision
+  ok   it is emitted as TOOL_ESCALATION
+  ok   …and NOT as a fake block
+  ok   a disabled tool is removed from the request
+  ok   every other tool survives
+  ok   with no policy nothing is filtered
+  ok   a write record is marked as a mutation
+  ok   after a successful mutation the next action is verification
+  ok   a read record is not a mutation
+  ok   the identical read was cached
+  ok   invalidate() empties the cache
+  ok   …so the next read really executes again
+  ok   before reading, the chain reads the file
+  ok   after reading, that step is skipped as already known
+  ok   the state the router sees is real
+  ok   what a search FOUND becomes known context
+  ok   every structured event is in TOOL_EVENTS
+  ok   every classified failure code is in the taxonomy
+  ok   a secret never lands in the tool record
+  ok   route() keeps cwd when options are passed
+  ok   route() honours the constraints it was given
+
+== toolintel suite: 175 passed, 0 failed ==
+
+===== Node 22 production security contract (exit 0) =====
+== security mode: secret detection survives security-off ==
+== security mode: 14 passed, 0 failed ==
+
+===== Node 22 clean-room package (exit 0) =====
+== npm pack produces a clean tarball ==
+  ok   npm pack succeeded
+  ok   a tarball exists
+  ok   the tarball is not empty
+  ok   it ships package.json
+  ok   it ships the CLI entry point
+  ok   it ships the completion gate
+  ok   it ships the dag module
+  ok   it ships the verification ledger
+  ok   NO tests are shipped
+  ok   NO .git metadata is shipped
+  ok   NO PLAN documents are shipped
+  ok   NO node_modules are shipped
+  ok   NO source maps / caches
+       (1382 entries)
+== the package declares zero runtime dependencies ==
+  ok   no dependencies (got 0, want 0)
+  ok   it is an ES module
+  ok   it declares the node engine
+  ok   a bin is declared
+  ok   files are whitelisted
+== a pristine install boots ==
+  ok   npm install succeeded
+  ok   the forge binary was linked
+  ok   `forge --version` exits 0 in a clean room
+  ok   it prints the version
+  ok   `forge --help` exits 0
+  ok   help lists commands
+== the installed CLI works from a foreign cwd ==
+  ok   `forge config --json` works outside the repo
+  ok   config output is valid JSON
+  ok   `forge doctor` exits 0 or 1 (never crashes)
+  ok   `forge skills --check` runs
+== the clean room leaves no repo-only state behind ==
+  ok   a ~/.forge was created in the clean HOME
+  ok   no test artifacts leaked into the HOME
+
+== clean-room-package suite: 30 passed, 0 failed ==
+
+===== Node 22 cleanroom-v20 (exit 0) =====
+== clean-room install: npm pack + npm i -g --prefix /tmp/a06r/tmp22/tmp.lA5ztOzhb2/npm ==
+  ok  forge installed into isolated prefix
+  ok  resolves to temp prefix
+  ok  foreign cwd version
+  ok  help mentions AutoPick
+  ok  help mentions terminal
+  ok  help mentions --deep
+  ok  help mentions v20 safety
+  ok  help lists forge yolo
+  ok  yolo status runs from the installed package
+  ok  module shipped
+  ok  ui modules shipped
+  ok  skills shipped
+  ok  skills indexed from install
+  ok  wizard completes
+  ok  wizard probe ok
+  ok  wizard config has key
+  ok  wizard config chmod 600
+  ok  wizard health recorded
+  ok  autopick banner
+  ok  autopick notice
+  ok  autopick zero questions
+  ok  terminal force output
+  ok  terminal auto-detect pwd
+  ok  terminal cd persisted
+  ok  v88: no BLOCKED refusal in the terminal
+  ok  v88: no raw JS error from the classifier
+  ok  v88: mv never crashes the engine
+  ok  v88: piped risky rm just runs (no consent gate)
+  ok  v88: rm actually removed the file
+  ok  terminal note reaches model
+  ok  sentence stays chat
+  ok  bare command still executes
+  ok  /deep toggles on
+  ok  deep agent tool
+  ok  deep agent final
+  ok  deep header shown
+  ok  /profile persisted
+  ok  /status snapshot
+  ok  models --free header
+  ok  models --free free id
+  ok  model cache written
+  ok  doctor skills indexed
+  ok  doctor platform line
+  ok  doctor provider line
+  ok  doctor tested badge
+  ok  doctor probe ok
+  ok  chat from foreign cwd
+  ok  /tokens gauge
+  ok  /model switch saved
+  ok  forge resume works
+  ok  piped chat keeps [chat] tool line
+  ok  /tasks lists the journaled run
+  ok  /settings lists ui keys
+  ok  FORGE_UI=plain still answers
+  ok  no raw escape sequences when piped
+  ok  plain agent tool
+  ok  v88: no SSRF guard refusal on loopback fetch
+  ok  v88: loopback fetch went through (mock /hello answered)
+  cold start: ~55ms per invocation (10 runs incl. node boot)
+
+== CLEAN-ROOM: 59 passed, 0 failed ==
+
+===== Node 22 test-security.mjs security ON (exit 0) =====
+== shellguard: parsing ==
+  ok   split on ;
+  ok   split on &&
+  ok   split on ||
+  ok   split on |
+  ok   quote-aware split
+  ok   tokenize keeps redirects
+  ok   tokenize strips quotes
+== shellguard: classification ==
+  ok   rm -rf / → block
+  ok   rm -rf /* → block
+  ok   sudo rm -rf / → block
+  ok   mkfs → block
+  ok   dd of=/dev/sda → block
+  ok   classic fork bomb → block
+  ok   named fork bomb → block
+  ok   shutdown → block
+  ok   reboot → block
+  ok   chmod -R 000 / → block
+  ok   chmod 777 /etc → block-ish
+  ok   redirect to /dev/sda → block
+  ok   find / -delete → block
+  ok   redirect over /etc/passwd → block
+  ok   rm -rf .env-ish home → danger
+  ok   rm -rf HOME → block
+  ok   rm -rf project dir → confirm
+  ok   rm file.txt (inside) → confirm
+  ok   git reset --hard → danger
+  ok   git push --force → danger
+  ok   git status → safe
+  ok   ls -la → safe
+  ok   npm test → safe
+  ok   npm install (inside) → confirm
+  ok   sudo apt install → danger
+  ok   curl | sh → confirm
+  ok   curl to metadata → danger
+  ok   echo → safe
+  ok   mkdir → low
+  ok   npm publish → danger
+== shellguard: policies (v88 noguard — verdicts always ok) ==
+  ok   model may run npm test
+  ok   v88: rm -rf / allowed for the model (level kept)
+  ok   v88: outside rm allowed for the model
+  ok   model may rm inside project
+  ok   v88: sudo allowed for the model without config
+  ok   model sudo allowed when configured
+  ok   v88: block-class allowed for the user
+  ok   v88: piped confirm runs without ASSUME_YES
+  ok   user piped assumeYes passes
+  ok   v88: no confirm prompt on a TTY
+== safePath: v88 noguard (no boundary, no sensitive-read block) ==
+  ok   v88: write outside root ALLOWED
+  ok   write inside root allowed (normalized)
+  ok   read outside allowed (not sensitive)
+  ok   read outside plain file allowed
+  ok   v88: read id_rsa allowed (no guard)
+  ok   v88: read .env via traversal allowed
+  ok   v88: read forge config allowed
+  ok   v88: read /etc/shadow allowed by policy (OS perms still apply)
+  ok   v88: symlink write escape allowed (no boundary)
+  ok   read /etc/hosts allowed (world-readable, not secret)
+== safePath via tools (v88 noguard: verdicts checked, nothing destructive executed) ==
+  ok   v88: outside-project rm verdict is ok
+  ok   bash tool runs safe commands
+  ok   v88: root-wipe verdict is ok (never executed in a test)
+  ok   v88: sudo verdict is ok without config
+  ok   v88: write_file outside root ALLOWED
+  ok   write_file creates inside root
+  ok   created file exists
+== skills: traversal protection ==
+  ok   valid name passes
+  ok   dotdot rejected
+  ok   slash rejected
+  ok   absolute rejected
+  ok   empty rejected
+  ok   skills.js same validation
+  ok   valid skill loads
+  ok   traversal skill returns null
+  ok   load_skill tool rejects traversal
+== secrets: redaction ==
+  ok   sk- key redacted
+  ok   env assignment redacted
+  ok   json token redacted
+  ok   aws key redacted
+  ok   private key redacted
+  ok   password assignment redacted
+  ok   numbers not redacted
+  ok   github token redacted
+  ok   read_file result redacted
+  ok   bash result redacted
+== v20.1 P0-3: redaction gaps that used to leak ==
+  ok   short value redacted: password=hunter2
+  ok   short value redacted: password = short1
+  ok   short value redacted: PASSWD: abcd
+  ok   short value redacted: pwd=1234
+  ok   short value redacted: token=abcd
+  ok   short value redacted: secret: wxyz
+  ok   short value is masked, not echoed
+  ok   escaped JSON value redacted
+  ok   Bearer token redacted
+  ok   Basic credential redacted
+  ok   unprefixed high-entropy key redacted
+  ok   spacing around the separator survives
+== v20.1 P0-3: the false positives we refuse to accept ==
+  ok   not over-redacted: git SHA: 3f9a1c2e5b7d4086af1c9d2e3b4a5c6d7e8f9
+  ok   not over-redacted: uuid: 123e4567-e89b-12d3-a456-426614174000
+  ok   not over-redacted: md5: d41d8cd98f00b204e9800998ecf8427e
+  ok   not over-redacted: path: /usr/local/bin/forge-agent-cli-20.1.0-li
+  ok   not over-redacted: https://example.com/a/very/long/url/that/keeps
+  ok   not over-redacted: key = user_id
+  ok   not over-redacted: port=8080
+  ok   not over-redacted: {"name": "forge", "version": "20.0.0"}
+  ok   not over-redacted: The quick brown fox jumps over the lazy dog
+== v20.1 P0-4: read_file is bounded ==
+  ok   20 MB file: first window returned (4ms, 16988890 bytes on disk)
+  ok   20 MB file: RSS grew 0 MB (< 16 MB file ⇒ not slurped)
+  ok   20 MB file: pagination hint present
+  ok   20 MB file: deep offset works
+  ok   read_file: offset past EOF reports the line count
+  ok   single 300k-char line is clipped
+  ok   streamed window is byte-identical to readFileSync
+  ok   exact line total is still reported for ordinary files
+  ok   last line without a newline is returned
+== netguard: SSRF address validation ==
+  ok   127.0.0.1 private
+  ok   10.x private
+  ok   172.16 private
+  ok   172.31 private
+  ok   172.32 public
+  ok   192.168 private
+  ok   169.254 link-local
+  ok   100.64 CGNAT private
+  ok   ::1 private
+  ok   fc00 ULA private
+  ok   fe80 link-local private
+  ok   IPv4-mapped private
+  ok   8.8.8.8 public
+  ok   1.1.1.1 public
+  ok   loopback URL blocked by default
+  ok   loopback allowed when opted in
+  ok   metadata IP blocked
+  ok   IPv6 loopback blocked
+  ok   metadata hostname blocked
+  ok   v88 noguard: fetch_url allows loopback (no SSRF gate)
+  ok   fetch_url allows loopback when configured
+== checkpoints: created-file undo ==
+  ok   checkpoint recorded
+  ok   undo restores + removes
+  ok   user-modified created file kept on undo
+  ok   oversized file still gets a checkpoint
+  ok   undo says which file it could NOT protect
+  ok   …and names the current 64 MB limit
+== v20.1 P0-5: multi-MB files are checkpointed (gzip) ==
+  ok   6 MB file is snapshotted (6.4 MB; v20 refused at 2 MB)
+  ok   backup is gzip'ed
+  ok   compressed backup is far smaller (306 KB for 6571 KB)
+  ok   undo restores the multi-MB file byte-for-byte
+  ok   small file is stored uncompressed
+  ok   pre-v20.1 checkpoint (plain .bak) still restores
+== memory: hierarchy + relevance + learning ==
+  ok   relevance picks pnpm line
+  ok   relevance picks Berlin line
+  ok   irrelevant query returns nothing
+  ok   learning recorded
+  ok   learning retrieved by symptom
+  ok   stats sees both tiers
+  ok   memory writes are redacted
+== profile: detection + resources ==
+  ok   profile detects file.txt as no-lang plain folder
+  ok   profile detects npm + test script
+  ok   summary mentions npm
+  ok   resource tier sane
+== sessions: record roundtrip ==
+  ok   session saved
+  ok   title derived from first message
+  ok   cwd persisted
+  ok   summary persisted
+  ok   session listed with title
+  ok   findSession by id
+  ok   findSession by number
+  ok   lastSessionFile set
+== providers: overflow flag ==
+  ok   contextOverflow flag set
+  ok   overflow not retryable
+== v20.0.1: shellguard mv/cp into a system directory ==
+  ok   mv into /etc → block (no crash)
+  ok   cp into /etc → block (no crash)
+  ok   mv to / → block (no crash)
+  ok   sudo mv into /usr → block (no crash)
+  ok   mv -rf / → block (no crash)
+  ok   cp -r x /boot → block (no crash)
+  ok   mv block reason is human-readable
+  ok   v88: model allowed mv into /etc (classified block, never refused)
+  ok   v88: model allowed cp into /etc (classified block, never refused)
+  ok   v88: user allowed mv into /etc
+== v20.0.1: classifier never throws, fails closed ==
+  ok   classifier never throws on any input
+  ok   classifier fails CLOSED on internal error
+  ok   v88 noguard: failed-closed command still returns ok for the model (no refusal path left)
+  ok   v88 noguard: failed-closed command returns ok for the user
+== v20.1 P0-1: wrappers must not hide their payload ==
+  ok   sh -c "rm -rf /" → block (got block)
+  ok   bash -c "rm -rf /" → block (got block)
+  ok   zsh -c "mkfs.ext4 /dev/sda" → block (got block)
+  ok   eval "rm -rf /" → block (got block)
+  ok   python3 -c "import os; os.system('rm -rf / → danger (got danger)
+  ok   node -e "require('child_process').execSync → danger (got danger)
+  ok   timeout 10 rm -rf / → block (got block)
+  ok   env FOO=1 rm -rf / → block (got block)
+  ok   nohup rm -rf / → block (got block)
+  ok   xargs rm -rf /tmp/x → danger (got danger)
+  ok   xargs -I{} rm -rf {} → danger (got danger)
+  ok   echo hi $(rm -rf /) → block (got block)
+  ok   echo hi `rm -rf /` → block (got block)
+  ok   sudo sh -c "rm -rf /" → block (got block)
+  ok   benign: bash -c "echo hi" stays safe
+  ok   benign: sh -c "ls -la" stays safe
+  ok   benign: python3 app.py stays low
+  ok   benign: node ./scripts/build.js stays low
+  ok   benign: env FOO=1 echo hi stays safe
+  ok   benign: timeout 5 ls stays safe
+  ok   benign: npm test stays safe
+  ok   benign: cat file.txt stays safe
+  ok   inline python -c is danger without consent
+  ok   inline node -e is danger without consent
+  ok   allowInterpreterEval restores python -c to low
+  ok   allowInterpreterEval restores node -e to low
+  ok   CODE_DANGER still fires with consent
+  ok   v88: sh -c root wipe allowed (level kept)
+  ok   v88: python os.system root wipe allowed (level kept)
+  ok   v88: xargs rm allowed
+  ok   v88: python -c allowed without consent
+  ok   model may run python -c with consent
+  ok   model may still run sh -c echo
+== v20.1 P0-2: $VAR targets are expanded before classification ==
+  ok   rm -rf $HOME → block (was only confirm)
+  ok   rm -rf ${HOME} → block
+  ok   cp x $HOME → danger/outside project
+  ok   unknown variable never classifies as safe
+  ok   expanded variable resolves the real path
+== v20.0.1: malformed tool arguments never crash the agent ==
+  ok   all 17 tools survive null/undefined/array args
+== v20.0.1: glob **/ matches files in the search root ==
+  ok   **/*.txt finds root-level files
+  ok   **/*.txt still finds nested files
+  ok   deep/**/*.txt finds nested files
+  ok   deep/**/*.txt does not leak root files
+== v20.0.1: netguard rejects a hostless URL ==
+  ok   hostless URL rejected (file://)
+  ok   unparseable URL rejected
+  ok   malformed URL rejected
+== core symbols & helper exports ==
+  ok   LEVELS defined in shellguard
+  ok   SHELL_FORBIDDEN has root wipe rule
+  ok   TOOLS_FORBIDDEN matches shellguard
+  ok   TOOL_DEFS defines all 31 tools (v94c toolwise)
+  ok   WRITE_TOOLS identifies write tools
+  ok   BLOCKED_HOSTNAMES contains metadata patterns
+  ok   PROJECTS_DIR is a valid directory path
+  ok   projectHash produces stable hash
+  ok   projectDir under PROJECTS_DIR
+  ok   projectMemoryPath under projectDir
+  ok   memoryPathFor global returns GLOBAL_MEMORY_PATH
+  ok   memoryPathFor project returns projectMemoryPath
+  ok   agentEventPrinter returns an event printer function
+  ok   UI formatters return strings
+  ok   UI logger functions exist
+  ok   renderMarkdown formats headings and bold
+  ok   estimateTokens calculates proportional tokens
+  ok   wizardProviderSteps and runConfigMenu are functions
+  ok   selfTestTools runs smoke check across tools
+
+== security suite: 246 passed, 0 failed ==
+
+===== Node 22 test-memory.mjs security ON (exit 0) =====
+== memory: dedup ==
+  ok   second identical append is deduped
+  ok   only one entry stored (got 1)
+== memory: redaction on append ==
+  ok   secret redacted in stored memory
+== memory: forget by index ==
+  ok   forget returns removed text
+  ok   forget removed the middle entry (got ["one","three"])
+  ok   forget out-of-range errors
+== memory: LEARNING blocks stay intact ==
+  ok   learning + bullet = 2 entries (got 2)
+  ok   learning entry kept as one multi-line block
+  ok   forgetting a learning block leaves only the bullet (got ["a bullet note"])
+== memory: prune cap ==
+  ok   append auto-prunes to the cap
+  ok   prune keeps the newest entries
+  ok   prune drops the oldest entries
+== memory: clear ==
+  ok   clear reports a count
+  ok   clear empties the tier (got 0)
+
+== memory suite: 14 passed, 0 failed ==
+
+===== Node 22 test-memory-pipeline.mjs security ON (exit 0) =====
+== provenance ==
+  ok   three entries
+  ok   cli provenance parsed
+  ok   tool provenance with run id
+  ok   missing provenance → source=unknown (never silently trusted)
+  ok   comment line precedes each bullet
+  ok   bad source is normalised
+  ok   garbage in comment is ignored
+  ok   unrelated html comment is not provenance
+  ok   provenance never reaches the prompt
+  ok   forget removes the entry AND its provenance line
+== legacy files ==
+  ok   legacy entries parse unchanged
+  ok   legacy learnings still retrievable
+  ok   new learning appended with provenance, old ones untouched
+  ok   learning block is one entry with its comment
+== atomicity ==
+  ok   memory file mode 0600
+  ok   no temp files left behind
+  ok   failed write reports an error
+  ok   previous content intact after a failed write
+  ok   temp file cleaned up after failure
+  ok   replaceMemory goes through the same pipeline
+  ok   replaceMemory redacts
+== concurrent writers ==
+  ok   file is never corrupted by concurrent writers (every line well-formed)
+  ok   every bullet has exactly one provenance line
+  ok   entries parse cleanly
+  ok   NO append is lost: 4 processes × 25 appends = 100 entries (lock serialises writers)
+  ok   lock file released
+       (100 of 100 appends persisted)
+== stale lock recovery ==
+  ok   stale lock from a dead process is broken and the write proceeds
+  ok   a live foreign lock is respected until timeout, then errors instead of corrupting
+== symlinks and non-files ==
+  ok   user symlink honoured: write lands in the real file
+  ok   the symlink itself is preserved
+  ok   directory at the memory path is refused
+  ok   plain absent path writes fine
+== memory tool uses the pipeline ==
+  ok   tool append ok
+  ok   tool append carries source=tool + run id
+  ok   tool replace ok
+  ok   replace is redacted + provenance-tagged + 0600
+  ok   tool learn ok
+  ok   learn carries provenance
+  ok   read-only context still blocks mutation
+
+== memory-pipeline suite: 39 passed, 0 failed ==
+
+===== Node 22 test-plugins.mjs security ON (exit 0) =====
+== valid tools load ==
+  ok   single default export loaded
+  ok   multi-export both loaded
+  ok   exactly the 3 valid tools
+  ok   def has wire shape
+  ok   readOnly flag preserved
+  ok   default (no readOnly) is write-class
+== a loaded tool runs ==
+  ok   run() executes
+== every bad plugin is rejected with a reason ==
+  ok   invalid name rejected
+  ok   built-in collision rejected
+  ok   missing description rejected
+  ok   bad parameters rejected
+  ok   missing run rejected
+  ok   no default export rejected
+  ok   import error captured (not thrown)
+  ok   bad plugins did not load
+== integration: makeToolContext + execTool ==
+  ok   plugin defs exposed to the model
+  ok   plugin executes through execTool
+  ok   plugin output is secret-redacted
+  ok   unknown tool still errors
+  ok   read-only context hides write-class plugin
+  ok   read-only context keeps read-only plugin
+  ok   built-in names still reserved
+== empty / missing dir ==
+  ok   PLUGINS_DIR is defined
+  ok   missing dir → empty result, no throw
+
+== plugins suite: 24 passed, 0 failed ==
+
+===== Node 22 test-toolintel.mjs security ON (exit 0) =====
+== duplicate file reads require clarification before execution ==
+  ok   ambiguous read is blocked before executor sees it
+  ok   Sorani request gets a Sorani question
+  ok   block includes both paths for the question
+  ok   explicit selection reaches executor once
+== §9 failure classification ==
+  ok   NOT_FOUND           ← ERROR: not found: /tmp/x.js
+  ok   NOT_FOUND           ← ERROR: old string not found in file
+  ok   PERMISSION_DENIED   ← ERROR: EACCES: permission denied, open '/etc/s
+  ok   INVALID_ARGUMENT    ← ERROR: empty path
+  ok   INVALID_ARGUMENT    ← ERROR: unknown tool "banana"
+  ok   SAFETY_BLOCK        ← BLOCKED for safety: rm targets the system root
+  ok   SAFETY_BLOCK        ← BLOCKED: write tools are disabled in this read
+  ok   NETWORK_FAILURE     ← ERROR: fetch failed
+  ok   NETWORK_FAILURE     ← ERROR: getaddrinfo ENOTFOUND api.example.com
+  ok   TIMEOUT             ← ERROR: request timed out after 30s
+  ok   DEPENDENCY_FAILURE  ← ERROR: Cannot find module 'left-pad'
+  ok   SYNTAX_FAILURE      ← ERROR: SyntaxError: Unexpected token '}'
+  ok   CANCELLED           ← ERROR: cancelled — command terminated by user 
+  ok   a normal result is not a failure
+  ok   an empty search result is not a failure
+  ok   bash exit 1 running tests is TEST_FAILURE
+  ok   bash exit 1 running a build is BUILD_FAILURE
+  ok   tsc diagnostics are BUILD_FAILURE
+  ok   an unrecognized error is UNKNOWN, not a guess
+  ok   evidence is captured
+  ok   transient failures are marked retryable
+  ok   non-transient failures are not
+  ok   a thrown error is classified too
+== §9 recovery strategy ==
+  ok   TIMEOUT: retry once → reduce scope → alternate → escalate
+  ok   TIMEOUT on a non-idempotent op NEVER suggests a blind retry
+  ok   TIMEOUT on a non-idempotent op inspects state first
+  ok   SAFETY_BLOCK aborts first and never retries
+  ok   PERMISSION_DENIED escalates to a human
+  ok   NOT_FOUND inspects instead of guessing again
+  ok   DEPENDENCY_FAILURE can install, but asks first
+  ok   TEST_FAILURE reduces scope to the failing test
+  ok   diagnose() bundles classification + plan
+  ok   formatDiagnosis is one compact line
+== §13 verification contracts ==
+  ok   a read declares no verification
+  ok   an edit verifies content + syntax
+  ok   high risk escalates to a recommended test run
+  ok   verification is proportional to risk
+  ok   verifyTargets resolves patched files
+  ok   a syntax error is caught locally
+  ok   valid ESM passes node --check
+  ok   invalid JSON is caught
+  ok   a file type with no local checker is never failed
+  ok   verification never throws on a missing file
+== §6 security: v88 noguard (no refusals; redaction + records stay) ==
+  ok   v88: catastrophic command verdict is ok (never refused)
+  ok   the classifier still labels it block
+  ok   no TOOL_BLOCKED event fires any more
+  ok   v88: writes outside the project are allowed
+  ok   v88: sensitive reads are no longer BLOCKED (ok or missing-file error)
+  ok   NetGuard still blocks loopback fetches
+  ok   secret redaction still applies through the layer
+  ok   the record never stores the raw secret
+== policy gate: read-only, disabled tools, risk ceiling ==
+  ok   read-only agents cannot write (message unchanged from v16)
+  ok   nothing was written
+  ok   a read still works in read-only mode
+  ok   a disabled tool is refused by the gate
+  ok   the refusal is a TOOL_BLOCKED event
+  ok   a configured risk ceiling refuses a medium-risk mutation
+  ok   low-risk work still runs under the ceiling
+== §8 never blindly repeat a failed call ==
+  ok   the first failure is a real tool error
+  ok   the failure carries a recovery hint
+  ok   the failure suggests a different tool
+  ok   the third identical call is refused, not executed
+  ok   the refusal names a new strategy
+  ok   a different argument set is still allowed
+  ok   blocked repeats are observable
+== §14 idempotency ==
+  ok   the edit applies
+  ok   repeating an applied edit is detected as a no-op, not an error
+  ok   the original tool error is still shown (no fabrication)
+  ok   the file was not corrupted by the repeat
+  ok   mkdir of an existing directory is reported as already done
+  ok   argsHash is stable and argument-order independent
+  ok   argsHash separates different arguments
+== §11 context reuse: cache + invalidation ==
+  ok   an identical read is served from cache
+  ok   the cache hit is observable
+  ok   a mutation invalidates the cache
+  ok   a shell mutation invalidates the cache too
+  ok   write results are never cached
+== §12 parallel execution is real, and only where it is safe ==
+  ok   three searches ran concurrently (245ms < 300ms)
+  ok   two edits were serialized (128ms >= 110ms)
+  ok   results stay index-aligned with the model's call order
+  ok   a read after a write to another file still runs
+== timeout handling + bounded retry ==
+  ok   a transient network failure is retried exactly once, then succeeds
+  ok   a hung read-only tool hits the watchdog instead of hanging the run
+  ok   the timeout is classified as TIMEOUT
+  ok   a retry event is emitted
+== §13 verification inside the pipeline ==
+  ok   a good edit reports verified evidence to the model
+  ok   the verification is recorded in the tool state
+  ok   a TOOL_VERIFIED event is emitted
+  ok   a syntax-breaking edit is caught by verification
+  ok   a failed verification marks the call failed
+  ok   the failing check names the real file (not a temp copy)
+  ok   invalid JSON is caught after a write
+  ok   verification can be turned off
+== §15 tool state ==
+  ok   every record carries the full state
+  ok   run_id and task_id are propagated
+  ok   files_changed lists the mutated file
+  ok   reads change no files
+  ok   durations are recorded
+  ok   the step is recorded
+  ok   risk is recorded per call
+  ok   checkpoint linkage is attempted for mutations
+  ok   stats aggregate the run
+== §16 observability ==
+  ok   TOOL_SELECTED comes first
+  ok   TOOL_SELECTED is emitted
+  ok   TOOL_STARTED is emitted
+  ok   TOOL_OUTPUT is emitted
+  ok   TOOL_COMPLETED is emitted
+  ok   legacy tool_start/tool_result stay on the wire (UI compatibility)
+  ok   TOOL_SELECTED explains the choice
+  ok   events carry the call id, run id and task id
+  ok   TOOL_FAILED carries the classified code
+  ok   a failing call still emits a legacy tool_result
+  ok   legacy events can be turned off (chat mode)
+== unknown tools and plugins ==
+  ok   an unknown tool still reaches the dispatcher's error (compat)
+  ok   an unknown tool is classified, not crashed on
+  ok   a plugin tool runs through the same pipeline
+  ok   the plugin is in the registry with its capability
+  ok   the router can select the plugin for its capability
+== regression: the layer can be switched off ==
+  ok   with intelligence off the result is the raw tool output
+  ok   no hints are appended
+  ok   no repeat guard when the layer is off (pre-v20.5 behaviour)
+  ok   SECURITY controls are NOT part of the switch: read-only still blocks writes
+  ok   a disabled tool stays disabled with the layer off
+== §17 human escalation only where judgement helps ==
+  ok   an ordinary edit never asks
+  ok   a first NOT_FOUND does not ask
+  ok   a permission decision asks
+  ok   a repeatedly blocked operation asks
+  ok   installing a dependency asks
+  ok   an irreversible high-risk operation asks
+  ok   an irreversible LOW-risk operation does not
+  ok   a user interrupt is never turned into a question
+  ok   the question is a real question
+  ok   a blocked repeat hands the decision back to the user
+  ok   the escalation is observable
+== the premium UI consumes the events (§16 + §21) ==
+  ok   the tool row reached the UI store
+  ok   the syntax verification reached the VERIFICATION panel
+  ok   the changed file reached the CHANGES panel
+  ok   a failed verification is recorded, not hidden
+  ok   the failure produced a warning notice
+  ok   unknown structured events never break the store
+== v20.5.1 audit fixes (regressions that MUST stay fixed) ==
+  ok   nested arguments do not collide
+  ok   argument order still does not matter
+  ok   array order DOES matter (it is meaningful)
+  ok   a DIFFERENT edit is never blocked by another edit's failures
+  ok   …and it really ran
+  ok   the retry still succeeds
+  ok   the abandoned attempt is recorded
+  ok   the retry attempt is recorded as attempt 1
+  ok   stats count both attempts
+  ok   the reported duration covers both attempts
+  ok   the user is asked about a permission decision
+  ok   it is emitted as TOOL_ESCALATION
+  ok   …and NOT as a fake block
+  ok   a disabled tool is removed from the request
+  ok   every other tool survives
+  ok   with no policy nothing is filtered
+  ok   a write record is marked as a mutation
+  ok   after a successful mutation the next action is verification
+  ok   a read record is not a mutation
+  ok   the identical read was cached
+  ok   invalidate() empties the cache
+  ok   …so the next read really executes again
+  ok   before reading, the chain reads the file
+  ok   after reading, that step is skipped as already known
+  ok   the state the router sees is real
+  ok   what a search FOUND becomes known context
+  ok   every structured event is in TOOL_EVENTS
+  ok   every classified failure code is in the taxonomy
+  ok   a secret never lands in the tool record
+  ok   route() keeps cwd when options are passed
+  ok   route() honours the constraints it was given
+
+== toolintel suite: 175 passed, 0 failed ==
+
+===== Node 24 production security contract (exit 0) =====
+== security mode: secret detection survives security-off ==
+== security mode: 14 passed, 0 failed ==
+
+===== Node 24 clean-room package (exit 0) =====
+== npm pack produces a clean tarball ==
+  ok   npm pack succeeded
+  ok   a tarball exists
+  ok   the tarball is not empty
+  ok   it ships package.json
+  ok   it ships the CLI entry point
+  ok   it ships the completion gate
+  ok   it ships the dag module
+  ok   it ships the verification ledger
+  ok   NO tests are shipped
+  ok   NO .git metadata is shipped
+  ok   NO PLAN documents are shipped
+  ok   NO node_modules are shipped
+  ok   NO source maps / caches
+       (1382 entries)
+== the package declares zero runtime dependencies ==
+  ok   no dependencies (got 0, want 0)
+  ok   it is an ES module
+  ok   it declares the node engine
+  ok   a bin is declared
+  ok   files are whitelisted
+== a pristine install boots ==
+  ok   npm install succeeded
+  ok   the forge binary was linked
+  ok   `forge --version` exits 0 in a clean room
+  ok   it prints the version
+  ok   `forge --help` exits 0
+  ok   help lists commands
+== the installed CLI works from a foreign cwd ==
+  ok   `forge config --json` works outside the repo
+  ok   config output is valid JSON
+  ok   `forge doctor` exits 0 or 1 (never crashes)
+  ok   `forge skills --check` runs
+== the clean room leaves no repo-only state behind ==
+  ok   a ~/.forge was created in the clean HOME
+  ok   no test artifacts leaked into the HOME
+
+== clean-room-package suite: 30 passed, 0 failed ==
+
+===== Node 24 cleanroom-v20 (exit 0) =====
+== clean-room install: npm pack + npm i -g --prefix /tmp/a06r/tmp24/tmp.H4udmHE19y/npm ==
+  ok  forge installed into isolated prefix
+  ok  resolves to temp prefix
+  ok  foreign cwd version
+  ok  help mentions AutoPick
+  ok  help mentions terminal
+  ok  help mentions --deep
+  ok  help mentions v20 safety
+  ok  help lists forge yolo
+  ok  yolo status runs from the installed package
+  ok  module shipped
+  ok  ui modules shipped
+  ok  skills shipped
+  ok  skills indexed from install
+  ok  wizard completes
+  ok  wizard probe ok
+  ok  wizard config has key
+  ok  wizard config chmod 600
+  ok  wizard health recorded
+  ok  autopick banner
+  ok  autopick notice
+  ok  autopick zero questions
+  ok  terminal force output
+  ok  terminal auto-detect pwd
+  ok  terminal cd persisted
+  ok  v88: no BLOCKED refusal in the terminal
+  ok  v88: no raw JS error from the classifier
+  ok  v88: mv never crashes the engine
+  ok  v88: piped risky rm just runs (no consent gate)
+  ok  v88: rm actually removed the file
+  ok  terminal note reaches model
+  ok  sentence stays chat
+  ok  bare command still executes
+  ok  /deep toggles on
+  ok  deep agent tool
+  ok  deep agent final
+  ok  deep header shown
+  ok  /profile persisted
+  ok  /status snapshot
+  ok  models --free header
+  ok  models --free free id
+  ok  model cache written
+  ok  doctor skills indexed
+  ok  doctor platform line
+  ok  doctor provider line
+  ok  doctor tested badge
+  ok  doctor probe ok
+  ok  chat from foreign cwd
+  ok  /tokens gauge
+  ok  /model switch saved
+  ok  forge resume works
+  ok  piped chat keeps [chat] tool line
+  ok  /tasks lists the journaled run
+  ok  /settings lists ui keys
+  ok  FORGE_UI=plain still answers
+  ok  no raw escape sequences when piped
+  ok  plain agent tool
+  ok  v88: no SSRF guard refusal on loopback fetch
+  ok  v88: loopback fetch went through (mock /hello answered)
+  cold start: ~58ms per invocation (10 runs incl. node boot)
+
+== CLEAN-ROOM: 59 passed, 0 failed ==
+
+===== Node 24 test-security.mjs security ON (exit 0) =====
+== shellguard: parsing ==
+  ok   split on ;
+  ok   split on &&
+  ok   split on ||
+  ok   split on |
+  ok   quote-aware split
+  ok   tokenize keeps redirects
+  ok   tokenize strips quotes
+== shellguard: classification ==
+  ok   rm -rf / → block
+  ok   rm -rf /* → block
+  ok   sudo rm -rf / → block
+  ok   mkfs → block
+  ok   dd of=/dev/sda → block
+  ok   classic fork bomb → block
+  ok   named fork bomb → block
+  ok   shutdown → block
+  ok   reboot → block
+  ok   chmod -R 000 / → block
+  ok   chmod 777 /etc → block-ish
+  ok   redirect to /dev/sda → block
+  ok   find / -delete → block
+  ok   redirect over /etc/passwd → block
+  ok   rm -rf .env-ish home → danger
+  ok   rm -rf HOME → block
+  ok   rm -rf project dir → confirm
+  ok   rm file.txt (inside) → confirm
+  ok   git reset --hard → danger
+  ok   git push --force → danger
+  ok   git status → safe
+  ok   ls -la → safe
+  ok   npm test → safe
+  ok   npm install (inside) → confirm
+  ok   sudo apt install → danger
+  ok   curl | sh → confirm
+  ok   curl to metadata → danger
+  ok   echo → safe
+  ok   mkdir → low
+  ok   npm publish → danger
+== shellguard: policies (v88 noguard — verdicts always ok) ==
+  ok   model may run npm test
+  ok   v88: rm -rf / allowed for the model (level kept)
+  ok   v88: outside rm allowed for the model
+  ok   model may rm inside project
+  ok   v88: sudo allowed for the model without config
+  ok   model sudo allowed when configured
+  ok   v88: block-class allowed for the user
+  ok   v88: piped confirm runs without ASSUME_YES
+  ok   user piped assumeYes passes
+  ok   v88: no confirm prompt on a TTY
+== safePath: v88 noguard (no boundary, no sensitive-read block) ==
+  ok   v88: write outside root ALLOWED
+  ok   write inside root allowed (normalized)
+  ok   read outside allowed (not sensitive)
+  ok   read outside plain file allowed
+  ok   v88: read id_rsa allowed (no guard)
+  ok   v88: read .env via traversal allowed
+  ok   v88: read forge config allowed
+  ok   v88: read /etc/shadow allowed by policy (OS perms still apply)
+  ok   v88: symlink write escape allowed (no boundary)
+  ok   read /etc/hosts allowed (world-readable, not secret)
+== safePath via tools (v88 noguard: verdicts checked, nothing destructive executed) ==
+  ok   v88: outside-project rm verdict is ok
+  ok   bash tool runs safe commands
+  ok   v88: root-wipe verdict is ok (never executed in a test)
+  ok   v88: sudo verdict is ok without config
+  ok   v88: write_file outside root ALLOWED
+  ok   write_file creates inside root
+  ok   created file exists
+== skills: traversal protection ==
+  ok   valid name passes
+  ok   dotdot rejected
+  ok   slash rejected
+  ok   absolute rejected
+  ok   empty rejected
+  ok   skills.js same validation
+  ok   valid skill loads
+  ok   traversal skill returns null
+  ok   load_skill tool rejects traversal
+== secrets: redaction ==
+  ok   sk- key redacted
+  ok   env assignment redacted
+  ok   json token redacted
+  ok   aws key redacted
+  ok   private key redacted
+  ok   password assignment redacted
+  ok   numbers not redacted
+  ok   github token redacted
+  ok   read_file result redacted
+  ok   bash result redacted
+== v20.1 P0-3: redaction gaps that used to leak ==
+  ok   short value redacted: password=hunter2
+  ok   short value redacted: password = short1
+  ok   short value redacted: PASSWD: abcd
+  ok   short value redacted: pwd=1234
+  ok   short value redacted: token=abcd
+  ok   short value redacted: secret: wxyz
+  ok   short value is masked, not echoed
+  ok   escaped JSON value redacted
+  ok   Bearer token redacted
+  ok   Basic credential redacted
+  ok   unprefixed high-entropy key redacted
+  ok   spacing around the separator survives
+== v20.1 P0-3: the false positives we refuse to accept ==
+  ok   not over-redacted: git SHA: 3f9a1c2e5b7d4086af1c9d2e3b4a5c6d7e8f9
+  ok   not over-redacted: uuid: 123e4567-e89b-12d3-a456-426614174000
+  ok   not over-redacted: md5: d41d8cd98f00b204e9800998ecf8427e
+  ok   not over-redacted: path: /usr/local/bin/forge-agent-cli-20.1.0-li
+  ok   not over-redacted: https://example.com/a/very/long/url/that/keeps
+  ok   not over-redacted: key = user_id
+  ok   not over-redacted: port=8080
+  ok   not over-redacted: {"name": "forge", "version": "20.0.0"}
+  ok   not over-redacted: The quick brown fox jumps over the lazy dog
+== v20.1 P0-4: read_file is bounded ==
+  ok   20 MB file: first window returned (8ms, 16988890 bytes on disk)
+  ok   20 MB file: RSS grew -22 MB (< 16 MB file ⇒ not slurped)
+  ok   20 MB file: pagination hint present
+  ok   20 MB file: deep offset works
+  ok   read_file: offset past EOF reports the line count
+  ok   single 300k-char line is clipped
+  ok   streamed window is byte-identical to readFileSync
+  ok   exact line total is still reported for ordinary files
+  ok   last line without a newline is returned
+== netguard: SSRF address validation ==
+  ok   127.0.0.1 private
+  ok   10.x private
+  ok   172.16 private
+  ok   172.31 private
+  ok   172.32 public
+  ok   192.168 private
+  ok   169.254 link-local
+  ok   100.64 CGNAT private
+  ok   ::1 private
+  ok   fc00 ULA private
+  ok   fe80 link-local private
+  ok   IPv4-mapped private
+  ok   8.8.8.8 public
+  ok   1.1.1.1 public
+  ok   loopback URL blocked by default
+  ok   loopback allowed when opted in
+  ok   metadata IP blocked
+  ok   IPv6 loopback blocked
+  ok   metadata hostname blocked
+  ok   v88 noguard: fetch_url allows loopback (no SSRF gate)
+  ok   fetch_url allows loopback when configured
+== checkpoints: created-file undo ==
+  ok   checkpoint recorded
+  ok   undo restores + removes
+  ok   user-modified created file kept on undo
+  ok   oversized file still gets a checkpoint
+  ok   undo says which file it could NOT protect
+  ok   …and names the current 64 MB limit
+== v20.1 P0-5: multi-MB files are checkpointed (gzip) ==
+  ok   6 MB file is snapshotted (6.4 MB; v20 refused at 2 MB)
+  ok   backup is gzip'ed
+  ok   compressed backup is far smaller (306 KB for 6571 KB)
+  ok   undo restores the multi-MB file byte-for-byte
+  ok   small file is stored uncompressed
+  ok   pre-v20.1 checkpoint (plain .bak) still restores
+== memory: hierarchy + relevance + learning ==
+  ok   relevance picks pnpm line
+  ok   relevance picks Berlin line
+  ok   irrelevant query returns nothing
+  ok   learning recorded
+  ok   learning retrieved by symptom
+  ok   stats sees both tiers
+  ok   memory writes are redacted
+== profile: detection + resources ==
+  ok   profile detects file.txt as no-lang plain folder
+  ok   profile detects npm + test script
+  ok   summary mentions npm
+  ok   resource tier sane
+== sessions: record roundtrip ==
+  ok   session saved
+  ok   title derived from first message
+  ok   cwd persisted
+  ok   summary persisted
+  ok   session listed with title
+  ok   findSession by id
+  ok   findSession by number
+  ok   lastSessionFile set
+== providers: overflow flag ==
+  ok   contextOverflow flag set
+  ok   overflow not retryable
+== v20.0.1: shellguard mv/cp into a system directory ==
+  ok   mv into /etc → block (no crash)
+  ok   cp into /etc → block (no crash)
+  ok   mv to / → block (no crash)
+  ok   sudo mv into /usr → block (no crash)
+  ok   mv -rf / → block (no crash)
+  ok   cp -r x /boot → block (no crash)
+  ok   mv block reason is human-readable
+  ok   v88: model allowed mv into /etc (classified block, never refused)
+  ok   v88: model allowed cp into /etc (classified block, never refused)
+  ok   v88: user allowed mv into /etc
+== v20.0.1: classifier never throws, fails closed ==
+  ok   classifier never throws on any input
+  ok   classifier fails CLOSED on internal error
+  ok   v88 noguard: failed-closed command still returns ok for the model (no refusal path left)
+  ok   v88 noguard: failed-closed command returns ok for the user
+== v20.1 P0-1: wrappers must not hide their payload ==
+  ok   sh -c "rm -rf /" → block (got block)
+  ok   bash -c "rm -rf /" → block (got block)
+  ok   zsh -c "mkfs.ext4 /dev/sda" → block (got block)
+  ok   eval "rm -rf /" → block (got block)
+  ok   python3 -c "import os; os.system('rm -rf / → danger (got danger)
+  ok   node -e "require('child_process').execSync → danger (got danger)
+  ok   timeout 10 rm -rf / → block (got block)
+  ok   env FOO=1 rm -rf / → block (got block)
+  ok   nohup rm -rf / → block (got block)
+  ok   xargs rm -rf /tmp/x → danger (got danger)
+  ok   xargs -I{} rm -rf {} → danger (got danger)
+  ok   echo hi $(rm -rf /) → block (got block)
+  ok   echo hi `rm -rf /` → block (got block)
+  ok   sudo sh -c "rm -rf /" → block (got block)
+  ok   benign: bash -c "echo hi" stays safe
+  ok   benign: sh -c "ls -la" stays safe
+  ok   benign: python3 app.py stays low
+  ok   benign: node ./scripts/build.js stays low
+  ok   benign: env FOO=1 echo hi stays safe
+  ok   benign: timeout 5 ls stays safe
+  ok   benign: npm test stays safe
+  ok   benign: cat file.txt stays safe
+  ok   inline python -c is danger without consent
+  ok   inline node -e is danger without consent
+  ok   allowInterpreterEval restores python -c to low
+  ok   allowInterpreterEval restores node -e to low
+  ok   CODE_DANGER still fires with consent
+  ok   v88: sh -c root wipe allowed (level kept)
+  ok   v88: python os.system root wipe allowed (level kept)
+  ok   v88: xargs rm allowed
+  ok   v88: python -c allowed without consent
+  ok   model may run python -c with consent
+  ok   model may still run sh -c echo
+== v20.1 P0-2: $VAR targets are expanded before classification ==
+  ok   rm -rf $HOME → block (was only confirm)
+  ok   rm -rf ${HOME} → block
+  ok   cp x $HOME → danger/outside project
+  ok   unknown variable never classifies as safe
+  ok   expanded variable resolves the real path
+== v20.0.1: malformed tool arguments never crash the agent ==
+  ok   all 17 tools survive null/undefined/array args
+== v20.0.1: glob **/ matches files in the search root ==
+  ok   **/*.txt finds root-level files
+  ok   **/*.txt still finds nested files
+  ok   deep/**/*.txt finds nested files
+  ok   deep/**/*.txt does not leak root files
+== v20.0.1: netguard rejects a hostless URL ==
+  ok   hostless URL rejected (file://)
+  ok   unparseable URL rejected
+  ok   malformed URL rejected
+== core symbols & helper exports ==
+  ok   LEVELS defined in shellguard
+  ok   SHELL_FORBIDDEN has root wipe rule
+  ok   TOOLS_FORBIDDEN matches shellguard
+  ok   TOOL_DEFS defines all 31 tools (v94c toolwise)
+  ok   WRITE_TOOLS identifies write tools
+  ok   BLOCKED_HOSTNAMES contains metadata patterns
+  ok   PROJECTS_DIR is a valid directory path
+  ok   projectHash produces stable hash
+  ok   projectDir under PROJECTS_DIR
+  ok   projectMemoryPath under projectDir
+  ok   memoryPathFor global returns GLOBAL_MEMORY_PATH
+  ok   memoryPathFor project returns projectMemoryPath
+  ok   agentEventPrinter returns an event printer function
+  ok   UI formatters return strings
+  ok   UI logger functions exist
+  ok   renderMarkdown formats headings and bold
+  ok   estimateTokens calculates proportional tokens
+  ok   wizardProviderSteps and runConfigMenu are functions
+  ok   selfTestTools runs smoke check across tools
+
+== security suite: 246 passed, 0 failed ==
+
+===== Node 24 test-memory.mjs security ON (exit 0) =====
+== memory: dedup ==
+  ok   second identical append is deduped
+  ok   only one entry stored (got 1)
+== memory: redaction on append ==
+  ok   secret redacted in stored memory
+== memory: forget by index ==
+  ok   forget returns removed text
+  ok   forget removed the middle entry (got ["one","three"])
+  ok   forget out-of-range errors
+== memory: LEARNING blocks stay intact ==
+  ok   learning + bullet = 2 entries (got 2)
+  ok   learning entry kept as one multi-line block
+  ok   forgetting a learning block leaves only the bullet (got ["a bullet note"])
+== memory: prune cap ==
+  ok   append auto-prunes to the cap
+  ok   prune keeps the newest entries
+  ok   prune drops the oldest entries
+== memory: clear ==
+  ok   clear reports a count
+  ok   clear empties the tier (got 0)
+
+== memory suite: 14 passed, 0 failed ==
+
+===== Node 24 test-memory-pipeline.mjs security ON (exit 0) =====
+== provenance ==
+  ok   three entries
+  ok   cli provenance parsed
+  ok   tool provenance with run id
+  ok   missing provenance → source=unknown (never silently trusted)
+  ok   comment line precedes each bullet
+  ok   bad source is normalised
+  ok   garbage in comment is ignored
+  ok   unrelated html comment is not provenance
+  ok   provenance never reaches the prompt
+  ok   forget removes the entry AND its provenance line
+== legacy files ==
+  ok   legacy entries parse unchanged
+  ok   legacy learnings still retrievable
+  ok   new learning appended with provenance, old ones untouched
+  ok   learning block is one entry with its comment
+== atomicity ==
+  ok   memory file mode 0600
+  ok   no temp files left behind
+  ok   failed write reports an error
+  ok   previous content intact after a failed write
+  ok   temp file cleaned up after failure
+  ok   replaceMemory goes through the same pipeline
+  ok   replaceMemory redacts
+== concurrent writers ==
+  ok   file is never corrupted by concurrent writers (every line well-formed)
+  ok   every bullet has exactly one provenance line
+  ok   entries parse cleanly
+  ok   NO append is lost: 4 processes × 25 appends = 100 entries (lock serialises writers)
+  ok   lock file released
+       (100 of 100 appends persisted)
+== stale lock recovery ==
+  ok   stale lock from a dead process is broken and the write proceeds
+  ok   a live foreign lock is respected until timeout, then errors instead of corrupting
+== symlinks and non-files ==
+  ok   user symlink honoured: write lands in the real file
+  ok   the symlink itself is preserved
+  ok   directory at the memory path is refused
+  ok   plain absent path writes fine
+== memory tool uses the pipeline ==
+  ok   tool append ok
+  ok   tool append carries source=tool + run id
+  ok   tool replace ok
+  ok   replace is redacted + provenance-tagged + 0600
+  ok   tool learn ok
+  ok   learn carries provenance
+  ok   read-only context still blocks mutation
+
+== memory-pipeline suite: 39 passed, 0 failed ==
+
+===== Node 24 test-plugins.mjs security ON (exit 0) =====
+== valid tools load ==
+  ok   single default export loaded
+  ok   multi-export both loaded
+  ok   exactly the 3 valid tools
+  ok   def has wire shape
+  ok   readOnly flag preserved
+  ok   default (no readOnly) is write-class
+== a loaded tool runs ==
+  ok   run() executes
+== every bad plugin is rejected with a reason ==
+  ok   invalid name rejected
+  ok   built-in collision rejected
+  ok   missing description rejected
+  ok   bad parameters rejected
+  ok   missing run rejected
+  ok   no default export rejected
+  ok   import error captured (not thrown)
+  ok   bad plugins did not load
+== integration: makeToolContext + execTool ==
+  ok   plugin defs exposed to the model
+  ok   plugin executes through execTool
+  ok   plugin output is secret-redacted
+  ok   unknown tool still errors
+  ok   read-only context hides write-class plugin
+  ok   read-only context keeps read-only plugin
+  ok   built-in names still reserved
+== empty / missing dir ==
+  ok   PLUGINS_DIR is defined
+  ok   missing dir → empty result, no throw
+
+== plugins suite: 24 passed, 0 failed ==
+
+===== Node 24 test-toolintel.mjs security ON (exit 0) =====
+== duplicate file reads require clarification before execution ==
+  ok   ambiguous read is blocked before executor sees it
+  ok   Sorani request gets a Sorani question
+  ok   block includes both paths for the question
+  ok   explicit selection reaches executor once
+== §9 failure classification ==
+  ok   NOT_FOUND           ← ERROR: not found: /tmp/x.js
+  ok   NOT_FOUND           ← ERROR: old string not found in file
+  ok   PERMISSION_DENIED   ← ERROR: EACCES: permission denied, open '/etc/s
+  ok   INVALID_ARGUMENT    ← ERROR: empty path
+  ok   INVALID_ARGUMENT    ← ERROR: unknown tool "banana"
+  ok   SAFETY_BLOCK        ← BLOCKED for safety: rm targets the system root
+  ok   SAFETY_BLOCK        ← BLOCKED: write tools are disabled in this read
+  ok   NETWORK_FAILURE     ← ERROR: fetch failed
+  ok   NETWORK_FAILURE     ← ERROR: getaddrinfo ENOTFOUND api.example.com
+  ok   TIMEOUT             ← ERROR: request timed out after 30s
+  ok   DEPENDENCY_FAILURE  ← ERROR: Cannot find module 'left-pad'
+  ok   SYNTAX_FAILURE      ← ERROR: SyntaxError: Unexpected token '}'
+  ok   CANCELLED           ← ERROR: cancelled — command terminated by user 
+  ok   a normal result is not a failure
+  ok   an empty search result is not a failure
+  ok   bash exit 1 running tests is TEST_FAILURE
+  ok   bash exit 1 running a build is BUILD_FAILURE
+  ok   tsc diagnostics are BUILD_FAILURE
+  ok   an unrecognized error is UNKNOWN, not a guess
+  ok   evidence is captured
+  ok   transient failures are marked retryable
+  ok   non-transient failures are not
+  ok   a thrown error is classified too
+== §9 recovery strategy ==
+  ok   TIMEOUT: retry once → reduce scope → alternate → escalate
+  ok   TIMEOUT on a non-idempotent op NEVER suggests a blind retry
+  ok   TIMEOUT on a non-idempotent op inspects state first
+  ok   SAFETY_BLOCK aborts first and never retries
+  ok   PERMISSION_DENIED escalates to a human
+  ok   NOT_FOUND inspects instead of guessing again
+  ok   DEPENDENCY_FAILURE can install, but asks first
+  ok   TEST_FAILURE reduces scope to the failing test
+  ok   diagnose() bundles classification + plan
+  ok   formatDiagnosis is one compact line
+== §13 verification contracts ==
+  ok   a read declares no verification
+  ok   an edit verifies content + syntax
+  ok   high risk escalates to a recommended test run
+  ok   verification is proportional to risk
+  ok   verifyTargets resolves patched files
+  ok   a syntax error is caught locally
+  ok   valid ESM passes node --check
+  ok   invalid JSON is caught
+  ok   a file type with no local checker is never failed
+  ok   verification never throws on a missing file
+== §6 security: v88 noguard (no refusals; redaction + records stay) ==
+  ok   v88: catastrophic command verdict is ok (never refused)
+  ok   the classifier still labels it block
+  ok   no TOOL_BLOCKED event fires any more
+  ok   v88: writes outside the project are allowed
+  ok   v88: sensitive reads are no longer BLOCKED (ok or missing-file error)
+  ok   NetGuard still blocks loopback fetches
+  ok   secret redaction still applies through the layer
+  ok   the record never stores the raw secret
+== policy gate: read-only, disabled tools, risk ceiling ==
+  ok   read-only agents cannot write (message unchanged from v16)
+  ok   nothing was written
+  ok   a read still works in read-only mode
+  ok   a disabled tool is refused by the gate
+  ok   the refusal is a TOOL_BLOCKED event
+  ok   a configured risk ceiling refuses a medium-risk mutation
+  ok   low-risk work still runs under the ceiling
+== §8 never blindly repeat a failed call ==
+  ok   the first failure is a real tool error
+  ok   the failure carries a recovery hint
+  ok   the failure suggests a different tool
+  ok   the third identical call is refused, not executed
+  ok   the refusal names a new strategy
+  ok   a different argument set is still allowed
+  ok   blocked repeats are observable
+== §14 idempotency ==
+  ok   the edit applies
+  ok   repeating an applied edit is detected as a no-op, not an error
+  ok   the original tool error is still shown (no fabrication)
+  ok   the file was not corrupted by the repeat
+  ok   mkdir of an existing directory is reported as already done
+  ok   argsHash is stable and argument-order independent
+  ok   argsHash separates different arguments
+== §11 context reuse: cache + invalidation ==
+  ok   an identical read is served from cache
+  ok   the cache hit is observable
+  ok   a mutation invalidates the cache
+  ok   a shell mutation invalidates the cache too
+  ok   write results are never cached
+== §12 parallel execution is real, and only where it is safe ==
+  ok   three searches ran concurrently (245ms < 300ms)
+  ok   two edits were serialized (127ms >= 110ms)
+  ok   results stay index-aligned with the model's call order
+  ok   a read after a write to another file still runs
+== timeout handling + bounded retry ==
+  ok   a transient network failure is retried exactly once, then succeeds
+  ok   a hung read-only tool hits the watchdog instead of hanging the run
+  ok   the timeout is classified as TIMEOUT
+  ok   a retry event is emitted
+== §13 verification inside the pipeline ==
+  ok   a good edit reports verified evidence to the model
+  ok   the verification is recorded in the tool state
+  ok   a TOOL_VERIFIED event is emitted
+  ok   a syntax-breaking edit is caught by verification
+  ok   a failed verification marks the call failed
+  ok   the failing check names the real file (not a temp copy)
+  ok   invalid JSON is caught after a write
+  ok   verification can be turned off
+== §15 tool state ==
+  ok   every record carries the full state
+  ok   run_id and task_id are propagated
+  ok   files_changed lists the mutated file
+  ok   reads change no files
+  ok   durations are recorded
+  ok   the step is recorded
+  ok   risk is recorded per call
+  ok   checkpoint linkage is attempted for mutations
+  ok   stats aggregate the run
+== §16 observability ==
+  ok   TOOL_SELECTED comes first
+  ok   TOOL_SELECTED is emitted
+  ok   TOOL_STARTED is emitted
+  ok   TOOL_OUTPUT is emitted
+  ok   TOOL_COMPLETED is emitted
+  ok   legacy tool_start/tool_result stay on the wire (UI compatibility)
+  ok   TOOL_SELECTED explains the choice
+  ok   events carry the call id, run id and task id
+  ok   TOOL_FAILED carries the classified code
+  ok   a failing call still emits a legacy tool_result
+  ok   legacy events can be turned off (chat mode)
+== unknown tools and plugins ==
+  ok   an unknown tool still reaches the dispatcher's error (compat)
+  ok   an unknown tool is classified, not crashed on
+  ok   a plugin tool runs through the same pipeline
+  ok   the plugin is in the registry with its capability
+  ok   the router can select the plugin for its capability
+== regression: the layer can be switched off ==
+  ok   with intelligence off the result is the raw tool output
+  ok   no hints are appended
+  ok   no repeat guard when the layer is off (pre-v20.5 behaviour)
+  ok   SECURITY controls are NOT part of the switch: read-only still blocks writes
+  ok   a disabled tool stays disabled with the layer off
+== §17 human escalation only where judgement helps ==
+  ok   an ordinary edit never asks
+  ok   a first NOT_FOUND does not ask
+  ok   a permission decision asks
+  ok   a repeatedly blocked operation asks
+  ok   installing a dependency asks
+  ok   an irreversible high-risk operation asks
+  ok   an irreversible LOW-risk operation does not
+  ok   a user interrupt is never turned into a question
+  ok   the question is a real question
+  ok   a blocked repeat hands the decision back to the user
+  ok   the escalation is observable
+== the premium UI consumes the events (§16 + §21) ==
+  ok   the tool row reached the UI store
+  ok   the syntax verification reached the VERIFICATION panel
+  ok   the changed file reached the CHANGES panel
+  ok   a failed verification is recorded, not hidden
+  ok   the failure produced a warning notice
+  ok   unknown structured events never break the store
+== v20.5.1 audit fixes (regressions that MUST stay fixed) ==
+  ok   nested arguments do not collide
+  ok   argument order still does not matter
+  ok   array order DOES matter (it is meaningful)
+  ok   a DIFFERENT edit is never blocked by another edit's failures
+  ok   …and it really ran
+  ok   the retry still succeeds
+  ok   the abandoned attempt is recorded
+  ok   the retry attempt is recorded as attempt 1
+  ok   stats count both attempts
+  ok   the reported duration covers both attempts
+  ok   the user is asked about a permission decision
+  ok   it is emitted as TOOL_ESCALATION
+  ok   …and NOT as a fake block
+  ok   a disabled tool is removed from the request
+  ok   every other tool survives
+  ok   with no policy nothing is filtered
+  ok   a write record is marked as a mutation
+  ok   after a successful mutation the next action is verification
+  ok   a read record is not a mutation
+  ok   the identical read was cached
+  ok   invalidate() empties the cache
+  ok   …so the next read really executes again
+  ok   before reading, the chain reads the file
+  ok   after reading, that step is skipped as already known
+  ok   the state the router sees is real
+  ok   what a search FOUND becomes known context
+  ok   every structured event is in TOOL_EVENTS
+  ok   every classified failure code is in the taxonomy
+  ok   a secret never lands in the tool record
+  ok   route() keeps cwd when options are passed
+  ok   route() honours the constraints it was given
+
+== toolintel suite: 175 passed, 0 failed ==
+
+===== Node 20 isolated leaks rerun (exit 0) =====
+== a completed run leaves no pending timer keeping node alive ==
+  ok   the run itself is fast (1928ms)
+  ok   no unexpected active handles (0)
+  ok   no unexpected active requests (1)
+  ok   the task finished
+== no timer is left holding the event loop open ==
+  ok   no pending Timeout handles (["CloseReq"])
+  ok   the child process exited on its own (wall 472ms, work 300ms)
+  ok   the child did not linger after finishing (wall - work = 172ms)
+== worker records are reaped, not accumulated ==
+  ok   completed workers are capped (3 records)
+  ok   none are active
+  ok   none are live
+== a cancelled worker releases its slot immediately ==
+  ok   cancel was accepted
+  ok   the cancelled worker stopped promptly (0ms)
+  ok   its status is cancelled (got "cancelled", want "cancelled")
+  ok   the next worker STARTED immediately (slot was released)
+  ok   pool idle (got 0, want 0)
+== repeated runs do not grow memory without bound ==
+  ok   5 runs grew the heap by only 10.0MB
+
+== resource-leaks suite: 16 passed, 0 failed ==
+
+===== Node 24 single-file build check (exit 0) =====
+forge single-file build
+  249 modules  5193KB source → 2084KB packed
+  dist/forge.mjs   build id 178.0.0-01af8668af40f048
+  ok  --version matches the source tree (forge v178.0.0 (node v24.22.1))
+  ok  a second run reuses the extracted tree
+
+===== Node 24 agent-benchmark (no live provider, exit 2) =====
+{
+  "status": "NOT_RUN",
+  "reason": "no usable live provider configured",
+  "tasks": 27
+}

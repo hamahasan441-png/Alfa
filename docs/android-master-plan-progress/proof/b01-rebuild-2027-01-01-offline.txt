@@ -1,0 +1,110 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:clean
+> Task :app:pilotInventory
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preOfflineDebugBuild UP-TO-DATE
+> Task :app:mergeOfflineDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateOfflineDebugResValues
+> Task :app:checkOfflineDebugAarMetadata
+> Task :app:mapOfflineDebugSourceSetPaths
+> Task :app:generateOfflineDebugResources
+> Task :app:createOfflineDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksOfflineDebug
+> Task :app:mergeOfflineDebugResources
+
+> Task :app:processOfflineDebugMainManifest
+/workspace/chats/71ee85a66da6914b63cfadf3/android/app/src/main/AndroidManifest.xml:3:5-87 Warning:
+	uses-permission#android.permission.INTERNET was tagged at AndroidManifest.xml:3 to remove other declarations but no other declaration present
+
+> Task :app:packageOfflineDebugResources
+> Task :app:parseOfflineDebugLocalResources
+> Task :app:processOfflineDebugManifest
+> Task :app:processOfflineDebugManifestForPackage
+> Task :app:javaPreCompileOfflineDebug
+> Task :app:mergeOfflineDebugShaders
+> Task :app:compileOfflineDebugShaders NO-SOURCE
+> Task :app:generateOfflineDebugAssets UP-TO-DATE
+> Task :app:mergeOfflineDebugAssets
+> Task :app:compressOfflineDebugAssets
+> Task :app:processOfflineDebugResources
+> Task :app:checkOfflineDebugDuplicateClasses
+> Task :app:desugarOfflineDebugFileDependencies
+> Task :app:mergeExtDexOfflineDebug
+> Task :app:mergeLibDexOfflineDebug
+> Task :app:mergeOfflineDebugJniLibFolders
+> Task :app:mergeOfflineDebugNativeLibs
+
+> Task :app:stripOfflineDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningOfflineDebug
+> Task :app:writeOfflineDebugAppMetadata
+> Task :app:writeOfflineDebugSigningConfigVersions
+> Task :app:preOfflineDebugAndroidTestBuild SKIPPED
+> Task :app:checkOfflineDebugAndroidTestAarMetadata
+> Task :app:generateOfflineDebugAndroidTestResValues
+> Task :app:mapOfflineDebugAndroidTestSourceSetPaths
+> Task :app:generateOfflineDebugAndroidTestResources
+> Task :app:mergeOfflineDebugAndroidTestResources
+> Task :app:processOfflineDebugAndroidTestManifest
+> Task :app:processOfflineDebugAndroidTestResources
+> Task :app:javaPreCompileOfflineDebugAndroidTest
+> Task :app:mergeOfflineDebugAndroidTestShaders
+> Task :app:compileOfflineDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateOfflineDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeOfflineDebugAndroidTestAssets
+> Task :app:compressOfflineDebugAndroidTestAssets
+> Task :app:checkOfflineDebugAndroidTestDuplicateClasses
+> Task :app:desugarOfflineDebugAndroidTestFileDependencies
+> Task :app:mergeExtDexOfflineDebugAndroidTest
+> Task :app:mergeLibDexOfflineDebugAndroidTest
+> Task :app:mergeOfflineDebugAndroidTestJniLibFolders
+> Task :app:mergeOfflineDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripOfflineDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningOfflineDebugAndroidTest
+> Task :app:writeOfflineDebugAndroidTestSigningConfigVersions
+> Task :app:preOfflineDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileOfflineDebugUnitTest
+> Task :app:extractProguardFiles
+> Task :app:compileOfflineDebugKotlin
+> Task :app:compileOfflineDebugJavaWithJavac NO-SOURCE
+> Task :app:dexBuilderOfflineDebug
+> Task :app:mergeOfflineDebugGlobalSynthetics
+> Task :app:processOfflineDebugJavaRes
+> Task :app:mergeProjectDexOfflineDebug
+> Task :app:bundleOfflineDebugClassesToCompileJar
+> Task :app:mergeOfflineDebugJavaResource
+> Task :app:packageOfflineDebug
+> Task :app:createOfflineDebugApkListingFileRedirect
+> Task :app:assembleOfflineDebug
+> Task :app:bundleOfflineDebugClassesToRuntimeJar
+> Task :app:compileOfflineDebugAndroidTestKotlin
+> Task :app:compileOfflineDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :app:dexBuilderOfflineDebugAndroidTest
+> Task :app:mergeOfflineDebugAndroidTestGlobalSynthetics
+> Task :app:processOfflineDebugAndroidTestJavaRes
+> Task :app:mergeOfflineDebugAndroidTestJavaResource
+> Task :app:mergeProjectDexOfflineDebugAndroidTest
+> Task :app:packageOfflineDebugAndroidTest
+> Task :app:createOfflineDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleOfflineDebugAndroidTest
+> Task :app:generateOfflineDebugAndroidTestLintModel
+> Task :app:generateOfflineDebugLintReportModel
+> Task :app:generateOfflineDebugUnitTestLintModel
+> Task :app:compileOfflineDebugUnitTestKotlin
+> Task :app:compileOfflineDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processOfflineDebugUnitTestJavaRes
+> Task :app:testOfflineDebugUnitTest
+> Task :app:lintAnalyzeOfflineDebugAndroidTest
+> Task :app:lintAnalyzeOfflineDebugUnitTest
+> Task :app:lintAnalyzeOfflineDebug
+
+> Task :app:lintReportOfflineDebug
+Wrote HTML report to file:///workspace/chats/71ee85a66da6914b63cfadf3/android/app/build/reports/lint-results-offlineDebug.html
+
+> Task :app:lintOfflineDebug
+
+BUILD SUCCESSFUL in 1m 30s
+78 actionable tasks: 78 executed

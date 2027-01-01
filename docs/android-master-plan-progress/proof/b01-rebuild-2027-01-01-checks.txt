@@ -1,0 +1,21 @@
+== runtime inventory compare ==
+cmp_exit=0
+== check-apk ==
+Signer #1 certificate SHA-256 digest: 248629758fef3a50d032f9703e9bf4b03655674d04b899d80268902558b7d693
+package: org.alfa.mobile.pilot
+permission: org.alfa.mobile.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='org.alfa.mobile.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+lib/arm64-v8a/libandroidx.graphics.path.so 41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6 align ['0x4000', '0x4000', '0x4000']
+APK SHA-256 001e44f2cc91a8bb3b41913f07fff4651c5a1cd00d0d857c8f8255d1fe4e47ab
+check_apk_exit=0
+== check-formats ==
+1000 exact round trips, fixture SHA-256 87c777e10feda655c635d9beb80e06a04eead91b44954befb1e282d4eaa2d566
+Stored and deflated ZIPs verified by Python, 8 files each
+check_formats_exit=0
+== adb ==
+Android Debug Bridge version 1.0.41
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+List of devices attached
+
+adb_devices_exit=0

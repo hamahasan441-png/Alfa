@@ -37,3 +37,4 @@ This folder holds the working ledger and proof for the [ALFA INFINITY PRIME plan
 - [B01 private documents and unresolved device checks](proof/b01-documents.md)
 - [B01 format matrix and byte-for-byte export checks](proof/b01-text-formats.md)
 - [B01 project isolation and ZIP round trips](proof/b01-projects.md)
+- [B01 host rebuild with pinned JDK 21 and Android SDK 35; device gate still blocked](proof/b01-rebuild-2027-01-01.md)
