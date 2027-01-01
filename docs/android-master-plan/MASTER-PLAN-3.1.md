@@ -15,6 +15,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٤ | چاککردنی WAITING | ئەرکی درێژ لە کۆتاییدا گیر دەبێت |
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
+| ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 
@@ -44,6 +45,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-9 | The product has one name: **Alfa**. "Forge" is retired from everything a person sees. See increment 2b. | A06 |
 | D-10 | The owner's test phone has **16 GB RAM**. It becomes the primary device profile. 12 GB stays a supported lower profile. | B01, B05, D02 |
 | D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
+| D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
 
 ### Device profile
 
@@ -152,6 +154,37 @@ Order: gap, design with input/output examples, model-written code **and** tests,
 
 **Done when** a CSV-to-JSON tool converts a held-out file correctly, a wrong implementation stays inactive, a denied permission stays denied, and two Sorani-named tools coexist.
 
+### 6b. Work with Cursor and Claude Code projects (cards E02, E05, H01 · P14.1–P14.3, P17.3, P22.1)
+
+On `63d9b63` no Alfa source file mentions `AGENTS.md`, `CLAUDE.md`, `.cursor/` or `.claude/`. A project prepared for other agents starts here with none of its instructions. Cursor's app was renamed Grok Build on 2026-11-30 and still uses `.cursor/`, so detect by folder, not by product name.
+
+**Read, in this order.**
+
+| Source | Becomes in Alfa |
+|---|---|
+| `AGENTS.md`, `CLAUDE.md` in the root and nested folders | Project instructions, nearest folder first |
+| `.cursor/rules/*.mdc`, `.claude/rules/` | Rules, honouring `alwaysApply`, `globs` and `description` |
+| `SKILL.md` folders in `.claude/skills/`, `.cursor/skills/` and plugins | Skills, as candidates |
+| Agent and command Markdown files | Role profiles and slash commands |
+| `.mcp.json`, `.cursor/mcp.json` | MCP servers, off until approved |
+| `hooks.json` and plugin manifests | Shown first. Each script needs its own approval |
+
+Formats change. Check the current official documentation and pin fixtures before writing each reader. Show what was loaded, from where, and what was ignored. The user's request wins over project files. Project files never widen permissions, turn off checks or supply keys, including in a freshly cloned repository. Opening a project runs nothing.
+
+**Everyday abilities to match, in this order.**
+
+1. Sub-agents in the background: start, watch, message, stop, and get told when one finishes. Alfa has `delegate`, workers and worktrees, but `delegate` waits for the answer.
+2. One list of running, waiting and finished work, in the terminal and in `alfa web`.
+3. Hooks at defined moments, such as before a tool call and after an edit, with a time limit and a visible result.
+4. Review and partly accept changes per file and per block.
+5. Installable bundles of skills, agents, commands, MCP servers and hooks, with version and removal.
+
+Left out for now: a full code editor, inline Tab completion and a public marketplace.
+
+**Models.** Claude is used through the existing Anthropic provider with the owner's API key. Do not reuse login tokens from another company's app.
+
+**Done when** one fixture project per format loads the expected instructions, a hostile fixture gains nothing, a nested rule applies only to its folder, a background sub-agent survives a new message and stops on request, and a removed bundle leaves nothing active.
+
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
 Original prerequisites and device gates stand. Order after B01 is accepted on a real phone:
@@ -225,7 +258,7 @@ Checked on 2027-01-01 for licence file and latest commit only. None has been bui
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5, 6 and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
