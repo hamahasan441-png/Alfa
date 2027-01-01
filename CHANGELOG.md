@@ -27,6 +27,11 @@ the same size class as the English text and 14 of 30 the same intent.
   undone. No model is inside. You connect a provider with your own key, kept in
   the phone's Keystore; until then it sends nothing. A second build has no
   internet permission and only a labelled sample.
+- **The app works in GitHub repositories**: a branch for every chat, a draft pull
+  request when you press the button, its checks, and repairs until they are green
+  (three at most). It never merges. Up to four chats work at once.
+- **Ultra and workflows in the app**: helpers that read, change and check side by
+  side, counted and limited, and ways of working that can be saved.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`
