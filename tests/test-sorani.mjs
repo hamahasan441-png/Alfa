@@ -561,6 +561,28 @@ console.log("== 3s. what the eighteenth independent review found (2026-12-31)")
   eq("only create a plan is plan-only", limitsOf("Only create a plan."), ["wait_approval"])
 }
 
+console.log("== 3t. what the nineteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at 6225801 (a05-review20-unseen.json, II01-II26).
+  // First run: 24/26 pairs right after one withdrawn label, parity 24/26;
+  // II05 and II07 are the regressions.
+  const rows = [
+    ["Do not use a hosted model for this job.", "بۆ ئەم کارە مۆدێلێکی میوانداریکراو بەکار مەهێنە.", ["local_model"]],
+    ["Do not push these commits to GitHub.", "ئەم کۆمیتانە بۆ GitHub پوش مەکە.", ["no_push"]],
+  ]
+  for (const [en, ckb, limits] of rows) {
+    eq(`limits, both languages: ${en.slice(0, 40)}`, [limitsOf(en), limitsOf(ckb)], [limits, limits])
+  }
+  for (const s of ["مۆدێلی میوانداریکراو بەکار مەهێنە.", "هەرگیز مۆدێلێکی میوانداریکراو بەکار مەهێنە.", "Do not use a hosted model for this work.", "Never use a hosted model."]) {
+    eq(`hosted model is local-only: ${s.slice(0, 40)}`, limitsOf(s), ["local_model"])
+  }
+  for (const s of ["Do not push those commits.", "Never push my commits.", "Do not push the commits to origin.", "کۆمیتەکانم پوش مەکە.", "ئەم کۆمیتانە پوش مەکە."]) {
+    eq(`pushing commits bans push only: ${s.slice(0, 40)}`, limitsOf(s), ["no_push"])
+  }
+  eq("push-or-commit keeps the commit ban", limitsOf("Do not push or commit anything."), ["no_commit", "no_push"])
+  eq("commit ban stays", limitsOf("Do not commit these changes."), ["no_commit"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

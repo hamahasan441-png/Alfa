@@ -188,6 +188,14 @@ the same size class as the English text and 14 of 30 the same intent.
   (`wait_approval`) in both languages, like "make a plan only"; the
   plan-only rule accepts `create` and the Sorani gloss "only create [first]
   plan" reaches it.
+- **Found by the nineteenth independent review** (26 reviewer-authored pairs
+  at `1e45b01`, 24/26 first run after one withdrawn label, parity 24/26, now
+  `tests/test-sorani.mjs` §3t): (II05) Sorani `میوانداریکراو` (hosted) is in
+  the lexicon, so `مۆدێلی میوانداریکراو بەکار مەهێنە.` → "do not use model
+  hosted." → `["local_model"]` like the English twin; (II07) "Do not push
+  these commits" bans push only — `goal-contract.js` no longer reads the
+  object "commits" of "push" as a commit ban ("do not push or commit" keeps
+  both); Sorani `کۆمیت` nouns gloss "commit(s)".
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

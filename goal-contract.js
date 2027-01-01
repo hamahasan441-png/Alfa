@@ -207,7 +207,10 @@ export function prohibitedCommands(objective = "") {
     // own exact rule (below), not a mention of "deploy"
     const prose = after.replace(/`[^`]*`/g, " ")
     if (/\bpush(?:es|ing|ed)?\b(?!\s+notifications?)/i.test(prose)) add("push", "push to a remote", source, /^git\s+(?:-C\s+\S+\s+)?push\b/)
-    if (/\bcommit(?:s|ting|ted)?\b/i.test(prose) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(prose)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
+    // "commits" as the object of push is not a commit ban: "Do not push these
+    // commits" bans push only. "push or commit" keeps the commit ban.
+    const notPushed = prose.replace(/\bpush(?:es|ing|ed)?\s+(?:(?:these|those|the|my|our|your|this|that|any|all|their|its|his|her|some|recent|old|new|local|upstream)\s+)*commits?\b/gi, " ")
+    if (/\bcommit(?:s|ting|ted)?\b/i.test(notPushed) && !/\b(?:secrets?|credentials?|keys?|tokens?|passwords?|node_modules|binar\w*|large files?|generated)\b|\.env\b/i.test(notPushed)) add("commit", "commit", source, /^git\s+(?:-C\s+\S+\s+)?commit\b/)
     if (/\bpublish(?:es|ing|ed)?\b/i.test(prose)) add("publish", "publish a package", source, /^(?:(?:npm|yarn|pnpm|bun)\s+publish\b|cargo\s+publish\b|twine\s+upload\b|poetry\s+publish\b|gem\s+push\b)/)
     if (/\b(?:add|install)(?:s|ing|ed)?\b[^.;]{0,40}\b(?:dependenc|packages?|librar|deps\b|modules?\b)/i.test(prose)) add("dependencies", "add a dependency", source, PKG_ADD)
     // Strategic Core §21 / Robot §21: two SEMANTIC prohibitions with a
