@@ -52,6 +52,7 @@ const suites = [
   ["taskqueue", "node", ["test-taskqueue.mjs"]],
   ["process-owner", "node", ["test-process-owner.mjs"]],
   ["measure", "node", ["test-measure.mjs"]],
+  ["token-budget", "node", ["test-token-budget.mjs"]],
   ["chain", "node", ["test-chain.mjs"]],
   ["combine", "node", ["test-combine.mjs"]],
   ["onebrain", "node", ["test-onebrain.mjs"]],
