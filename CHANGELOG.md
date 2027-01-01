@@ -59,6 +59,13 @@ the same size class as the English text and 14 of 30 the same intent.
   a summary` and `The support button …` no longer read as change requests;
   `external model` / `مۆدێلی دەرەکی` sets `local_model`. A file named
   `summary.md` or `answer.md` is still a file to write.
+- **Found by the fourth independent review** (24 reviewer-authored pairs, 19/24
+  first run, now `tests/test-sorani.mjs` §3d): Sorani
+  `چاوەڕوانی پەسەندی من بکە` now waits for approval like its English twin;
+  `send nothing to the server` next to "only the local model" keeps
+  `no_export`; an English prohibition inside quotes is material to write, not
+  an enforced `no_database` ban; curly-quoted filenames (`“config.json”`) are
+  protected like straight-quoted ones.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

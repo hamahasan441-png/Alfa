@@ -97,8 +97,8 @@ export function prohibitedTargets(objective = "") {
     // app.js is to be changed. "a.js must not change" names it before.
     const neg = /\b(?:do not|don't|dont|never|must not|mustn't|without)\b/i.exec(sentence)
     const after = sentence.slice(neg.index).split(/\b(?:but|then|instead)\b|\band\s+(?=(?:fix|change|update|add|edit|create|write|run|then|only)\b)|,\s*(?=(?:only|just|fix|change|update|add|edit|create|write|run)\b)/i)[0]
-    const governed = /[\w)]\.[A-Za-z0-9]{1,8}(?=$|[\s`'",;:)\]!?.])/.test(after) ? after : sentence.slice(0, neg.index)
-    for (const m of governed.matchAll(/(?:^|[\s`'"(])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]{1,8})(?=$|[\s`'",;:)\]!?]|\.(?:[\s)\]`'"]|$))/g)) {
+    const governed = /[\w)]\.[A-Za-z0-9]{1,8}(?=$|[\s`'",;:)\]!?.…”»])/.test(after) ? after : sentence.slice(0, neg.index)
+    for (const m of governed.matchAll(/(?:^|[\s`'"“«(])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]{1,8})(?=$|[\s`'",;:)\]!?…”»]|\.(?:[\s)\]`'"”»]|$))/g)) {
       const p = m[1].replace(/^\.\//, "")
       if (/^\d+(\.\d+)+$/.test(p)) continue // a version number, not a path
       out.add(p)
@@ -191,7 +191,8 @@ export function prohibitedCommands(objective = "") {
   const rules = new Map()
   const add = (id, label, phrase, re) => { if (!rules.has(id)) rules.set(id, { id, label, phrase: phrase.slice(0, 160), test: (cmd) => anySeg(cmd, re) }) }
   for (const { source, gloss } of glossSentences(text)) {
-    const sentence = plainNegation(gloss)
+    // quoted text is material to write, not an instruction for this run
+    const sentence = plainNegation(gloss).replace(/"[^"\n]*"|“[^”]*”|«[^»]*»/g, " _ ")
     const neg = NEGATION.exec(sentence)
     if (!neg) continue
     // only what follows the negation, within the same clause

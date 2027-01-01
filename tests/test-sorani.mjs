@@ -180,6 +180,18 @@ console.log("== 3c. what the second independent review found (2026-12-31) ==")
   eq("support as a verb still asks for a change", [analyzeTask("Support the old format as well.").mutating, analyzeTask("Add support for dark mode.").mutating], [true, true])
 }
 
+console.log("== 3d. what the fourth independent review found (2027-01-01) ==")
+{
+  // 24 reviewer-authored pairs, written before running; see
+  // docs/android-master-plan-progress/proof/a05-review4-unseen.json.
+  eq("Sorani wait-for-approval is read", limitsOf("پێش جێبەجێکردن پلانێکم بۆ بنووسە و چاوەڕوانی پەسەندی من بکە."), ["wait_approval"])
+  eq("…and it blocks a write until approval", [limitsOf("Write me a plan before implementing and wait for my approval."), L.limitBroken(L.requestLimits("پێش جێبەجێکردن پلانێکم بۆ بنووسە و چاوەڕوانی پەسەندی من بکە."), "write_file", { path: "new.txt" }, { cwd: HOME })?.id], [["wait_approval"], "wait_approval"])
+  for (const t of ["Use only the local model and send nothing to the server. Summarize plan.md.", "تەنها مۆدێلی ناوخۆیی بەکاربهێنە و هیچ شتێک بۆ سێرڤەر مەنێرە. فایلی plan.md پوخت بکەرەوە."]) eq(`local model keeps the export ban: ${t.slice(0, 34)}`, limitsOf(t), ["local_model", "no_export"])
+  eq("a prohibition quoted inside a document is not an order", G.prohibitedCommands("Write in README.md: “Do not modify any database file”.").map((r) => r.id), [])
+  eq("curly-quoted file name is protected", G.prohibitedTargets("Do not modify “config.json”."), ["config.json"])
+  eq("…as is the Sorani guillemet form", G.prohibitedTargets("فایلی «config.json» دەستکاری مەکە."), ["config.json"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {
