@@ -16,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 
-internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS, TRADING, LOCAL_AI }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +55,8 @@ internal fun Alfa(desk: Desk) {
         // Everything was replaced: no screen keeps what it showed before.
         key(desk.epoch) {
             val kept = rememberSaveableStateHolder()
+            var localQuestion by remember { mutableStateOf("") }
+            LaunchedEffect(screen) { if (screen != Screen.LOCAL_AI) localQuestion = "" }
             kept.SaveableStateProvider(screen) {
                 when (screen) {
                     Screen.CHAT -> ChatScreen(desk, go)
@@ -66,6 +68,8 @@ internal fun Alfa(desk: Desk) {
                     Screen.FLOWS -> FlowsScreen(desk, go, back)
                     Screen.EXAM -> ExamScreen(desk, back)
                     Screen.SKILLS -> SkillsScreen(desk, go, back)
+                    Screen.TRADING -> TradingScreen(desk, back) { localQuestion = it; go(Screen.LOCAL_AI) }
+                    Screen.LOCAL_AI -> LocalModelScreen(localQuestion, back)
                     Screen.SERVERS -> ServersScreen(desk, back)
                 }
             }

@@ -56,6 +56,7 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "calculate" -> Icons.sum
     "now" -> Icons.clock
     "open_page" -> Icons.globe
+    "backtest_csv" -> Icons.chart
     "run_code" -> Icons.code
     "use_skill", "find_ability" -> Icons.spark
     "add_ability" -> Icons.plus
@@ -73,6 +74,7 @@ internal fun Block.Did.title(l: Lang): String {
         "write_file" -> if (run) l.of("دەنووسێت", "Writing") else l.of("نووسی", "Wrote")
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
+        "backtest_csv" -> if (run) l.of("ستراتیژی تاقی دەکاتەوە", "Testing strategy") else l.of("تاقیکردنەوەی ستراتیژی", "Strategy simulation")
         "run_code" -> if (run) l.of("بەرنامەکە کار پێ دەکات", "Running") else l.of("کاری پێ کرد", "Ran")
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")

@@ -52,8 +52,11 @@ def check(apk, package):
     print(perms.strip())
     with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as work:
         native = [n for n in z.namelist() if n.endswith(".so")]
-        require(native == ["lib/arm64-v8a/libandroidx.graphics.path.so"], "Review native inventory")
+        require(sorted(native) == ["lib/arm64-v8a/libandroidx.graphics.path.so", "lib/arm64-v8a/liblitertlm_jni.so"], "Review native inventory")
         require(not any(n.lower().endswith(".gguf") for n in z.namelist()), "Bundled GGUF")
+        require(not any(n.lower().endswith(".litertlm") for n in z.namelist()), "Bundled model")
+        for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt"):
+            require(len(z.read("assets/licenses/" + name)) > 0, "Missing " + name)
         for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "Superpowers-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
         skills = [n for n in z.namelist() if re.fullmatch(r"assets/skills/[a-z0-9-]+/SKILL\.md", n)]

@@ -13,6 +13,7 @@ dependencyResolutionManagement {
                 includeGroupByRegex("androidx\\..*")
                 includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("com\\.google\\.android.*")
+                includeGroup("com.google.ai.edge.litertlm")
             }
         }
         mavenCentral()
@@ -30,4 +31,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Alfa"
-include(":app")
+include(":app", ":phonemodel")

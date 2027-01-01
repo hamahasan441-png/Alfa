@@ -6,13 +6,56 @@ side by side:
 
 | Build | Package | Network | Answers |
 |---|---|---|---|
-| `connected` | `org.alfa.mobile` | internet permission | from a provider you connect |
-| `offline` | `org.alfa.mobile.pilot` | no internet permission | labelled samples only |
+| `connected` | `org.alfa.mobile` | internet permission | connected provider and optional on-device AI |
+| `offline` | `org.alfa.mobile.pilot` | no internet permission | sample chat and optional on-device AI |
 
 **There is no model inside either app.** The connected app asks a provider you
 choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
-Mistral, xAI, or your own compatible server (Ollama, LM Studio). Until you add
-one, nothing is sent anywhere.
+Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download.
+
+## Trading Studio and on-device AI · Android 0.9.0
+
+Open **Trading Studio** in the drawer. Both builds work without a server or a model.
+Start with the 480 synthetic hourly candles or use **Change data** to import
+one CSV of 32–10,000 closed candles, at most 2 MiB. The header is
+`timestamp,open,high,low,close,volume`. Supply increasing UTC open times
+(ISO instants, Unix seconds or milliseconds), positive prices and nonnegative
+volumes. Use equally spaced bars without gaps. Split sessions with market
+closures before importing. A new series replaces the previous private copy.
+Selecting the sample removes it. In the connected build only, BTC/USDT and
+ETH/USDT fetch one public hourly Binance Spot snapshot after confirmation.
+There is no background feed, broker login or order placement.
+
+- **Backtest** uses the signal on a closed bar and enters at the next open.
+  Pick EMA 9/21, RSI 14 recovery or a 20-bar Donchian breakout. Long and short
+  positions are simulated with a 1× notional cap. Set fees and slippage per side.
+  Stops take priority if the bar reaches both levels. The last bar closes any
+  remaining position. The one-series simulation omits financing, borrowing and
+  order-book depth. The risk budget does not bound losses through a price gap.
+  Export the ledger as CSV or share the summary. Drawdown uses closing equity.
+  With six or more trades, 250 seeded bootstrap samples of net trade outcomes
+  give an illustrative 95th percentile drawdown.
+- **Research** compares three rolling windows with normal and doubled costs.
+  The optional nine-rule challenge selects on the first 70% of history, then
+  checks one frozen rule on the last 30%. Repeated tuning on this series
+  invalidates the independence of the final test. No result predicts profit.
+- **Paper** advances one or twenty bars at a time, or to the end. Three strategies
+  share an account equally. Daily, weekly and peak drawdown limits pause entries
+  at 2%, 5% and 10%. The saved replay cursor rebuilds state from the series.
+  Changing settings resets it. Open positions are marked to market.
+- The engineering agent can use `backtest_csv` on a CSV in its current project
+  with default settings. It cannot read the separate Studio import through that
+  tool. The summary goes to the chat provider during tool use.
+- **On-device AI** in the drawer uses FOT's separate-process LiteRT-LM bridge.
+  Import a trusted ARM64-compatible `.litertlm` model, preferably with its
+  publisher's SHA-256. Start with CPU. GPU support depends on the device.
+  There are no bundled weights. This text assistant has no tool or order access.
+  **Ask local AI** prepares a report for review before you send it locally.
+  Its chat is temporary. Imported models and series are outside project backups.
+
+The trading code adapts Foxtrader revision `64a81ea` and FOT revision `8b5295ab`.
+The two paths use the same fills and costs in Alfa. They do not reproduce the
+full source apps or deploy FOT's overnight research service.
 
 ## Chat
 
@@ -356,7 +399,7 @@ Use JDK 21, Linux Android SDK Platform 35, Build Tools 35.0.0, GNU readelf
 and Python 3. Set ANDROID_HOME and JAVA_HOME and put the JDK on PATH.
 Gradle 8.11.1, AGP 8.9.1 and Kotlin 2.1.20 are pinned. The app builds no
 native source. NDK 27.2.12479018 is reserved. No CMake task is configured.
-The only packaged native object comes from AndroidX graphics-path.
+The two packaged native libraries are AndroidX graphics-path and LiteRT-LM JNI.
 
 Run from this directory. The first dependency fetch requires a connection.
 Once cached, repeat with `--offline` before the task names.

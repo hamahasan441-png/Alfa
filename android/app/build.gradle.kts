@@ -17,8 +17,8 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.8.1"
+        versionCode = 10
+        versionName = "0.9.0"
         ndk { abiFilters += "arm64-v8a"; if (providers.gradleProperty("alfa.emulator").isPresent) abiFilters += "x86_64" }
     }
     flavorDimensions += "access"
@@ -44,6 +44,7 @@ val engine = configurations.create("engine") { isCanBeConsumed = false }
 val pyodide = "314.0.8"
 val libraries = rootProject.file("python-libraries.txt").readLines().filter { it.isNotBlank() }
 dependencies {
+    implementation(project(":phonemodel"))
     engine("npm:pyodide:$pyodide@tgz")
     engine("npm:amaro:1.3.0@tgz")
     libraries.forEach { engine("pyodide-library:${it.removeSuffix(".whl")}:$pyodide@whl") }
@@ -99,12 +100,17 @@ androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(en
 
 // Resolve original runtime artifacts, before dexing and resource merging.
 tasks.register("pilotInventory") {
-    val runtime = configurations.named("offlineDebugRuntimeClasspath")
+    // Include external dependencies of local libraries, excluding their generated classes.
+    fun external(c: Configuration) = c.incoming.artifactView {
+        componentFilter { it is org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+    }.artifacts
+    val artifacts = listOf(external(configurations.getByName("offlineDebugRuntimeClasspath")), external(engine))
     val output = layout.buildDirectory.file("reports/pilot-runtime.sha256")
     outputs.file(output)
-    inputs.files(runtime, engine)
+    inputs.files(artifacts.map { it.artifactFiles })
     doLast {
-        val lines = (runtime.get().resolvedConfiguration.resolvedArtifacts + engine.resolvedConfiguration.resolvedArtifacts).map { item ->
+        val lines = artifacts.flatMap { it.artifacts }.map { item ->
+            val module = item.id.componentIdentifier as org.gradle.api.artifacts.component.ModuleComponentIdentifier
             val digest = MessageDigest.getInstance("SHA-256")
             item.file.inputStream().buffered().use { source ->
                 val buffer = ByteArray(65536)
@@ -115,7 +121,7 @@ tasks.register("pilotInventory") {
                 }
             }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
-            "$hash  ${item.moduleVersion.id}  ${item.file.name}"
+            "$hash  ${module.displayName}  ${item.file.name}"
         }
         output.get().asFile.apply {
             parentFile.mkdirs()
