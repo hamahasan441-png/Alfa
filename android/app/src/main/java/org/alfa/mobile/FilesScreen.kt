@@ -77,5 +77,5 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
     }
     if (naming) Ask(t("پرۆژەی نوێ", "New project"), "", { naming = false }, limit = 40) { name -> run { desk.projects.create(now!!, name.trim(), emptyList()) } }
     deleting?.let { e -> Confirm(t("ئەم فایلە بسڕێتەوە؟", "Delete this file?"), e.path, t("بسڕەوە", "Delete"), true, { deleting = null }) { run { desk.projects.library(now!!).remove(e) } } }
-    view?.let { (e, text) -> FileView(e.path, text) { view = null } }
+    view?.let { (e, text) -> CompositionLocalProvider(LocalBench provides remember(now) { desk.bench(Talk("", now?.id ?: DEFAULT_PROJECT.id)) }) { FileView(e.path, text) { view = null } } }
 }

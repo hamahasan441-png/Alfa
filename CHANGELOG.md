@@ -32,6 +32,9 @@ the same size class as the English text and 14 of 30 the same intent.
   (three at most). It never merges. Up to four chats work at once.
 - **Ultra and workflows in the app**: helpers that read, change and check side by
   side, counted and limited, and ways of working that can be saved.
+- **The app runs code**: Python with its usual libraries and pytest, JavaScript,
+  TypeScript, and whole pages that it clicks through, with their errors and a
+  picture. All of it on the phone, without a network, on copies of the files.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

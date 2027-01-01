@@ -215,6 +215,7 @@ private fun PermitCard(p: Permit) {
                 Icon(if (deleting) Icons.trash else Icons.edit, null, Modifier.size(20.dp), tint = if (deleting) palette.error else palette.accent)
                 Text(when (p.call.name) {
                     Toolbox.DELETE.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بسڕێتەوە", "Alfa wants to delete this file")
+                    Toolbox.RUN.name -> l.of("ئەلفا دەیەوێت ئەم بەرنامەیە کار پێ بکات و فایلەکانی لە پرۆژەکەدا هەڵبگرێت", "Alfa wants to run this program and save the files it writes")
                     Toolbox.EDIT.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بگۆڕێت", "Alfa wants to edit this file")
                     else -> if (p.before == null) l.of("ئەلفا دەیەوێت ئەم فایلە دروست بکات", "Alfa wants to create this file") else l.of("ئەلفا دەیەوێت ئەم فایلە بنووسێتەوە", "Alfa wants to rewrite this file")
                 }, style = MaterialTheme.typography.titleSmall)
@@ -232,8 +233,9 @@ private fun PermitCard(p: Permit) {
         val after = when (p.call.name) {
             Toolbox.EDIT.name -> if (runCatching { p.call.args.get("all").asBoolean }.getOrDefault(false)) before.replace(arg("old"), arg("new")) else before.replaceFirst(arg("old"), arg("new"))
             Toolbox.DELETE.name -> before
+            Toolbox.RUN.name -> arg("code").ifEmpty { before }
             else -> arg("text")
         }
-        FileView(p.about, after, if (deleting || p.before == null) null else before) { look = false }
+        FileView(p.about, after, if (deleting || p.before == null || p.call.name == Toolbox.RUN.name) null else before) { look = false }
     }
 }

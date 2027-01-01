@@ -18,6 +18,18 @@ https://github.com/google/error-prone
 Vazirmatn font (Saber Rastikerdar and contributors), SIL Open Font License 1.1
 https://github.com/rastikerdar/vazirmatn
 
+What runs code on the phone (assets/run):
+
+Pyodide 314.0.8 (Pyodide contributors and Mozilla), Mozilla Public License 2.0, unchanged.
+Its source: https://github.com/pyodide/pyodide/tree/314.0.8
+Python 3.14 inside it (Python Software Foundation), PSF License Agreement
+https://www.python.org/downloads/source/
+The Python libraries are the unchanged files of that Pyodide release. Each .whl file in
+assets/run/py is a ZIP archive that holds the library's own license. They are listed in
+python-libraries.txt of the app repository.
+Amaro 1.3.0 (Node.js contributors), MIT License, with SWC (swc contributors), Apache License 2.0
+https://github.com/nodejs/amaro   https://github.com/swc-project/swc
+
 The Apache License, Version 2.0 and the font's license are included here.
 The app repository contains the resolved dependency list and build instructions.
 No user models or model weights are distributed with this app.

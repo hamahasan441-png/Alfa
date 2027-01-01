@@ -77,6 +77,8 @@ internal sealed interface Block {
     data class Thought(val text: String) : Block
     data class Did(val id: String, val name: String, val about: String, val out: String = "", val state: State = State.RUNNING) : Block
     data class Now(val role: Role) : Block
+    /** Pictures a program drew, or how a page looked. */
+    data class Shots(val files: List<String>) : Block
     data class Question(val text: String, val choices: List<String>) : Block
     data class Team(val id: String, val title: String, val members: List<Member>) : Block
 }
@@ -113,6 +115,7 @@ internal data class Turn(
     val ultra: Boolean = false, val flow: String = ""
 ) {
     val busy get() = end == End.RUNNING
+    val shots get() = blocks.flatMap { if (it is Block.Shots) it.files else emptyList() }
     val answer get() = (blocks.lastOrNull { it is Block.Said } as? Block.Said)?.text.orEmpty()
 }
 
@@ -176,6 +179,7 @@ private fun Block.encode() = when (this) {
     is Block.Thought -> json("thought" to text)
     is Block.Did -> json("did" to name, "id" to id, "about" to about, "out" to out, "state" to state)
     is Block.Now -> json("now" to role)
+    is Block.Shots -> json("shots" to files)
     is Block.Question -> json("question" to text, "choices" to choices)
     is Block.Team -> json("team" to title.ifEmpty { " " }, "id" to id, "members" to members.map { m -> m.job.encode().apply { m.state?.let { addProperty("state", it.name) }; addProperty("out", m.out); m.good?.let { addProperty("good", it) }; addProperty("used", m.used); addProperty("steps", m.steps) } })
 }
@@ -183,6 +187,7 @@ internal fun Job.encode() = json("name" to name, "sort" to sort, "role" to role,
 internal fun job(o: JsonObject) = Job(o.text("name"), o.one("sort", Sort.READ), o.text("role"), o.text("ask"))
 private fun block(o: JsonObject): Block = when {
     o.has("did") -> Block.Did(o.text("id"), o.text("did"), o.text("about"), o.text("out"), o.one("state", State.FAILED))
+    o.has("shots") -> Block.Shots(o.texts("shots"))
     o.has("thought") -> Block.Thought(o.text("thought"))
     o.has("now") -> Block.Now(o.one("now", Role.WORKER))
     o.has("team") -> Block.Team(o.text("id"), o.text("team").trim(), o.list("members").map { m ->

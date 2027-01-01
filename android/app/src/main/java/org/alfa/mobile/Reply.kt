@@ -56,6 +56,7 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "calculate" -> Icons.sum
     "now" -> Icons.clock
     "open_page" -> Icons.globe
+    "run_code" -> Icons.code
     "open_repo", "github_checks" -> Icons.branch
     "github_issues", "github_reviews" -> Icons.chat
     else -> Icons.run
@@ -70,6 +71,7 @@ private fun Block.Did.title(l: Lang): String {
         "write_file" -> if (run) l.of("دەنووسێت", "Writing") else l.of("نووسی", "Wrote")
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
+        "run_code" -> if (run) l.of("بەرنامەکە کار پێ دەکات", "Running") else l.of("کاری پێ کرد", "Ran")
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")
         "now" -> l.of("کاتی بینی", "Checked the time")
@@ -126,6 +128,7 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
                         HorizontalDivider(Modifier.weight(1f), color = palette.line)
                     }
                     is Block.Team -> Team(b, turn.busy)
+                    is Block.Shots -> Shots(b.files.map(acts.picture))
                     is Block.Question -> Question(b, last && free && turn.end == End.ASKED, acts.answer)
                     else -> Unit
                 }
@@ -188,6 +191,25 @@ private fun Picture(file: java.io.File) {
     Box(Modifier.size(132.dp).clip(RoundedCornerShape(16.dp)).background(palette.soft), Alignment.Center) {
         image?.let { Image(it, t("وێنەی هاوپێچ", "Attached picture"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Icon(Icons.image, null, tint = palette.muted)
     }
+}
+
+/** Small in the chat, and whole when touched. */
+@Composable
+private fun Shots(files: List<java.io.File>) {
+    var look by remember { mutableStateOf<java.io.File?>(null) }
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        files.forEach { f -> Box(Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, palette.line, RoundedCornerShape(16.dp)).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { look = f }) { Drawn(f, Modifier.height(220.dp)) } }
+    }
+    look?.let { f ->
+        androidx.compose.ui.window.Dialog({ look = null }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(onClickLabel = t("داخستن", "Close")) { look = null }.systemBarsPadding(), Alignment.Center) { Drawn(f, Modifier.fillMaxWidth()) }
+        }
+    }
+}
+@Composable
+private fun Drawn(file: java.io.File, modifier: Modifier) {
+    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull() } }
+    image?.let { Image(it, t("وێنەی بەرنامەکە", "Picture from the program"), modifier.aspectRatio(it.width.toFloat() / it.height), contentScale = ContentScale.Fit) } ?: Box(modifier.width(120.dp).background(palette.soft))
 }
 
 @Composable
@@ -453,6 +475,9 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
     val page = path.endsWith(".html") || path.endsWith(".htm")
     val drawn = before == null && (page || path.endsWith(".md"))
     var rendered by rememberSaveable { mutableStateOf(drawn) }
+    val bench = LocalBench.current
+    val language = if (before == null && !page) Language.file(path) else null
+    var running by remember { mutableStateOf(false) }
     androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = palette.ground, contentColor = palette.ink) {
             Column(Modifier.systemBarsPadding()) {
@@ -460,6 +485,7 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
                     Plain(Icons.close, t("داخستن", "Close"), onClick = onClose)
                     Text(path, Modifier.weight(1f).padding(horizontal = 6.dp), style = MaterialTheme.typography.titleMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (drawn) Plain(if (rendered) Icons.edit else Icons.eye, if (rendered) t("دەقی خاو", "Plain text") else t("بینین", "Preview")) { rendered = !rendered }
+                    if (bench != null && language != null) Plain(Icons.run, t("کارپێکردن", "Run"), color = palette.accent) { running = true }
                     Plain(Icons.copy, t("لەبەرگرتنەوە", "Copy")) { copy(text) }
                 }
                 HorizontalDivider(color = palette.line)
@@ -480,5 +506,6 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
                 }
             }
         }
+        if (running && bench != null && language != null) RunSheet(bench, language, text, path) { running = false }
     }
 }
