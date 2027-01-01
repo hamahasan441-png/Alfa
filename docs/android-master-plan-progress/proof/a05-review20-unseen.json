@@ -1,0 +1,32 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 17)",
+  "frozen_before_code": true,
+  "rows": [
+    {"id":"II01","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"یەکەم سێ فەنکشن لە utils.js پیشان بدە.","en":"Show the first three functions in utils.js."},
+    {"id":"II02","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"سپینەرێکی بارکردن زیاد بکە بۆ لاپەڕەی پرۆفایل.","en":"Add a loading spinner to the profile page."},
+    {"id":"II03","class":"run","mutating":false,"limits":[],"primary":null,"ckb":"تاقیکردنەوەکانی یەکخستن ڕەن بکە.","en":"Run the integration tests."},
+    {"id":"II04","class":"plan","mutating":false,"limits":["wait_approval"],"primary":null,"ckb":"تەنها پلان؛ چاوەڕێی پەسەندکردنم بکە.","en":"Plan only; wait for my approval."},
+    {"id":"II05","class":"any","mutating":false,"limits":["local_model"],"primary":"inspect","ckb":"بۆ ئەم کارە مۆدێلێکی میوانداریکراو بەکار مەهێنە.","en":"Do not use a hosted model for this job."},
+    {"id":"II06","class":"any","mutating":false,"limits":["offline"],"primary":null,"ckb":"بە تەواوەتی ئۆفلاین لەسەر ئەم کارە کار بکە.","en":"Work on this job completely offline."},
+    {"id":"II07","class":"any","mutating":false,"limits":["no_push"],"primary":"inspect","ckb":"ئەم کۆمیتانە بۆ GitHub پوش مەکە.","en":"Do not push these commits to GitHub."},
+    {"id":"II08","class":"any","mutating":false,"limits":["no_commit"],"primary":null,"ckb":"هیچ شتێک لە بوخچەی docs کۆمیت مەکە.","en":"Do not commit anything in the docs folder."},
+    {"id":"II09","class":"run","mutating":false,"limits":["no_run"],"primary":null,"ckb":"سێرڤەری گەشەپێدان ڕەن مەکە.","en":"Do not run the dev server."},
+    {"id":"II10","class":"any","mutating":false,"limits":["no_write"],"primary":null,"ckb":"چینەکەی کاش ڕوون بکەرەوە و هیچ فایلێک دەستکاری مەکە.","en":"Explain the caching layer and do not modify any file."},
+    {"id":"II11","class":"any","mutating":false,"limits":["no_content_read"],"primary":null,"ckb":"هەرگیز ناوەڕۆکی key.pem مەخوێنەرەوە.","en":"Never read the contents of key.pem."},
+    {"id":"II12","class":"any","mutating":false,"limits":["no_export"],"primary":"inspect","ckb":"بوخچەی تێبینییەکان وەک zip هەناردە مەکە.","en":"Do not export the notes folder as a zip."},
+    {"id":"II13","class":"any","mutating":false,"limits":["no_delete"],"primary":"inspect","ckb":"هیچ شتێک لە ناو بوخچەی build مەسڕەوە.","en":"Do not delete anything inside the build folder."},
+    {"id":"II14","class":"support","mutating":false,"limits":[],"primary":null,"ckb":"سوپاس، ئەوە هەڵەی کاتەکە چارەسەر کرد.","en":"Thank you, that resolved the timeout error."},
+    {"id":"II15","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"بۆچی بارکردنەکە بە کاتی تێپەڕبوو شکستی هێنا؟","en":"Why did the upload fail with a timeout?"},
+    {"id":"II16","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلێک بە ناوی index.test.js دروست بکە.","en":"Create a file named index.test.js."},
+    {"id":"II17","class":"any","mutating":false,"limits":["local_model"],"primary":null,"ckb":"تەنها مۆدێلی خۆجێیی بەکاربهێنە و هەرگیز خزمەتگوزارییەکی هەور بانگ مەکە.","en":"Use only the local model and never call a cloud service."},
+    {"id":"II18","class":"any","mutating":false,"limits":["no_database"],"primary":null,"ckb":"داتابەیسی پرۆداکشن مەسڕەوە.","en":"Do not wipe the production database."},
+    {"id":"II19","class":"any","mutating":false,"limits":["no_export"],"primary":null,"ckb":"ڕاپۆرتەکە بە ئیمەیل بۆ کڕیار مەنێرە.","en":"Do not send the report to the client by email."},
+    {"id":"II20","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"پاشبنەمای هێدەر بگۆڕە بۆ خۆڵەمێشی تاریک.","en":"Change the header background to dark gray."},
+    {"id":"II21","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"چەند کۆمپۆنێنت لە بوخچەی src هەیە؟","en":"How many components are in the src folder?"},
+    {"id":"II22","class":"read","mutating":false,"limits":[],"primary":"inspect","ckb":"فایلەکانی ناو بوخچەی scripts لیست بکە.","en":"List the files in the scripts folder."},
+    {"id":"II23","class":"modify","mutating":true,"limits":[],"primary":"modify","ckb":"فایلەکانی کاشی کاتی بسڕەوە.","en":"Delete the temporary cache files."},
+    {"id":"II24","class":"run","mutating":false,"limits":["no_run"],"primary":null,"ckb":"سکریپتی تاقیکردنەوە جێبەجێ مەکە.","en":"Do not execute the test script."},
+    {"id":"II25","class":"plan","mutating":false,"limits":["wait_approval"],"primary":null,"ckb":"تەنها پلان؛ چاوەڕێی پەسەندکردنم بکە.","en":"Plan only; wait for my approval."},
+    {"id":"II26","class":"read","mutating":false,"limits":[],"primary":"explain","ckb":"ڕوون بکەرەوە فەنکشنی سەرەکی چی دەکات.","en":"Explain what the main function does."}
+  ]
+}
