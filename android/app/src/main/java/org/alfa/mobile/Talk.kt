@@ -81,7 +81,7 @@ internal sealed interface Block {
     data class Did(val id: String, val name: String, val about: String, val out: String = "", val state: State = State.RUNNING) : Block
     data class Now(val role: Role) : Block
     /** Pictures a program drew, or how a page looked. */
-    data class Shots(val files: List<String>) : Block
+    data class Shots(val files: List<String>, /** A closer look that helped the model, not something made for the person. */ val quiet: Boolean = false) : Block
     data class Question(val text: String, val choices: List<String>) : Block
     /** A round of a goal. held null: still at work. back: it made things worse, so its changes were taken back. */
     data class Round(val number: Int, val held: Int? = null, val all: Int = 0, val back: Boolean = false) : Block
@@ -129,17 +129,29 @@ internal data class Turn(
     /** Many helpers and the deepest thinking, or the saved workflow with this name. */
     val ultra: Boolean = false, val flow: String = "", val skill: String = "", val goal: Goal? = null,
     /** Whether changed programs were run after their last change, and ended well. null: none were changed, or none can run. */
-    val tried: Boolean? = null
+    val tried: Boolean? = null,
+    /** What it waits for at this moment. */
+    val pause: Pause? = null,
+    /** The system closed the app in the middle of it. */
+    val cut: Boolean = false,
+    /** What was attached, as the model got it, until the turn is through. */
+    val given: List<Part> = emptyList(),
+    /** Marks of calls that leave the phone and have begun. */
+    val sent: List<String> = emptyList()
 ) {
     val busy get() = end == End.RUNNING
     val shots get() = blocks.flatMap { if (it is Block.Shots) it.files else emptyList() }
+    /** Of these, what was made for the person. */
+    val made get() = blocks.flatMap { if (it is Block.Shots && !it.quiet) it.files else emptyList() }
     val answer get() = (blocks.lastOrNull { it is Block.Said } as? Block.Said)?.text.orEmpty()
 }
 
 /** One conversation. The project is fixed when it begins: each project has its own chats. */
 internal data class Talk(
     val id: String, val project: String, val title: String = "", val named: Boolean = false, val pinned: Boolean = false,
-    val at: Long = 0, val draft: String = "", val turns: List<Turn> = emptyList()
+    val at: Long = 0, val draft: String = "", val turns: List<Turn> = emptyList(),
+    /** The beginning of a long chat, in short. The turns themselves all stay. */
+    val digest: Digest? = null
 ) {
     val head get() = Head(id, project, title, pinned, at, turns.size)
     val busy get() = turns.lastOrNull()?.busy == true
@@ -196,7 +208,7 @@ private fun Block.encode() = when (this) {
     is Block.Thought -> json("thought" to text)
     is Block.Did -> json("did" to name, "id" to id, "about" to about, "out" to out, "state" to state)
     is Block.Now -> json("now" to role)
-    is Block.Shots -> json("shots" to files)
+    is Block.Shots -> json("shots" to files, "quiet" to quiet)
     is Block.Question -> json("question" to text, "choices" to choices)
     is Block.Round -> json("round" to number, "all" to all, "back" to back).also { o -> held?.let { o.addProperty("held", it) } }
     is Block.Team -> json("team" to title.ifEmpty { " " }, "id" to id, "members" to members.map { m -> m.job.encode().apply { m.state?.let { addProperty("state", it.name) }; addProperty("out", m.out); m.good?.let { addProperty("good", it) }; addProperty("used", m.used); addProperty("steps", m.steps); if (m.model.isNotEmpty()) addProperty("model", m.model) } })
@@ -205,7 +217,7 @@ internal fun Job.encode() = json("name" to name, "sort" to sort, "role" to role,
 internal fun job(o: JsonObject) = Job(o.text("name"), o.one("sort", Sort.READ), o.text("role"), o.text("ask"))
 private fun block(o: JsonObject): Block = when {
     o.has("did") -> Block.Did(o.text("id"), o.text("did"), o.text("about"), o.text("out"), o.one("state", State.FAILED))
-    o.has("shots") -> Block.Shots(o.texts("shots"))
+    o.has("shots") -> Block.Shots(o.texts("shots"), o.yes("quiet"))
     o.has("thought") -> Block.Thought(o.text("thought"))
     o.has("now") -> Block.Now(o.one("now", Role.WORKER))
     o.has("team") -> Block.Team(o.text("id"), o.text("team").trim(), o.list("members").map { m ->
@@ -234,7 +246,8 @@ private fun Turn.encode() = json(
     "notes" to notes.map { n -> json("mine" to n.mine, "parts" to n.parts.map { it.encode() }, "raw" to n.raw, "by" to n.by) },
     "end" to end, "trouble" to trouble?.let { json("kind" to it.kind, "say" to it.say) },
     "in" to used.input, "out" to used.output, "guessed" to used.guessed, "read" to used.read, "written" to used.written, "cost" to used.cost, "part" to used.part, "millis" to millis, "sample" to sample,
-    "ultra" to ultra, "flow" to flow, "skill" to skill, "goal" to goal?.encode(), "tried" to tried?.let { if (it) "yes" else "no" }
+    "ultra" to ultra, "flow" to flow, "skill" to skill, "goal" to goal?.encode(), "tried" to tried?.let { if (it) "yes" else "no" },
+    "cut" to cut, "given" to given.map { it.encode() }, "sent" to sent
 )
 private fun turn(o: JsonObject): Turn {
     val end = o.one("end", End.STOPPED)
@@ -251,16 +264,17 @@ private fun turn(o: JsonObject): Turn {
         (o.get("trouble") as? JsonObject)?.let { Trouble(it.one("kind", Trouble.Kind.OTHER), it.text("say")) },
         Used(o.long("in"), o.long("out"), o.yes("guessed"), o.long("read"), o.long("written"), (o.get("cost") as? JsonPrimitive)?.asDouble, o.yes("part")), o.long("millis"), o.yes("sample"), o.yes("ultra"), o.text("flow"), o.text("skill"),
         // When the app was closed in the middle of a round, nobody has tried the files as they are now.
-        (o.get("goal") as? JsonObject)?.let(::goal)?.let { if (stopped) it.stale() else it }, o.text("tried").let { if (it.isEmpty()) null else it == "yes" }
+        (o.get("goal") as? JsonObject)?.let(::goal)?.let { if (stopped) it.stale() else it }, o.text("tried").let { if (it.isEmpty()) null else it == "yes" },
+        cut = stopped || o.yes("cut"), given = o.list("given").map(::part), sent = o.texts("sent")
     )
 }
 
 internal fun Talk.encode(): String = json(
     "title" to title, "named" to named, "pinned" to pinned, "at" to at, "project" to project, "count" to turns.size,
-    "draft" to draft, "turns" to turns.map { it.encode() }
+    "draft" to draft, "digest" to digest?.let { json("text" to it.text, "upto" to it.upto) }, "turns" to turns.map { it.encode() }
 ).toString()
 
 internal fun decodeTalk(id: String, text: String): Talk {
     val o = JsonParser.parseString(text).asJsonObject
-    return Talk(id, o.text("project"), o.text("title"), o.yes("named"), o.yes("pinned"), o.long("at"), o.text("draft"), o.list("turns").map(::turn))
+    return Talk(id, o.text("project"), o.text("title"), o.yes("named"), o.yes("pinned"), o.long("at"), o.text("draft"), o.list("turns").map(::turn), (o.get("digest") as? JsonObject)?.let { Digest(it.text("text"), it.text("upto")) })
 }

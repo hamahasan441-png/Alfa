@@ -38,7 +38,10 @@ class MainActivity : ComponentActivity() {
     }
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); opened(intent) }
     /** A notice leads back to the chat it is about. */
-    private fun opened(intent: android.content.Intent?) { intent?.getStringExtra("chat")?.takeIf { it.isNotEmpty() }?.let { Desk.of(this).go(it) } }
+    private fun opened(intent: android.content.Intent?) {
+        intent?.let { receive(this, Desk.of(this), it) }
+        intent?.getStringExtra("chat")?.takeIf { it.isNotEmpty() }?.let { Desk.of(this).go(it) }
+    }
     override fun onStart() { super.onStart(); Working.visible = true }
     override fun onStop() { super.onStop(); Working.visible = false; Desk.of(this).keepDraft() }
 }

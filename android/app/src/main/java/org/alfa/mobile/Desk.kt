@@ -26,7 +26,10 @@ import java.util.concurrent.TimeoutException
 
 /** A file change or a delete that waits for the person. */
 /** far: the tool of a server that is asked for, and always: the person no longer wants to be asked about it. */
-internal class Permit(val call: Part.Call, val about: String, val before: String?, private val reply: CompletableFuture<Boolean>, val far: Far? = null, val offer: Gain? = null, val always: () -> Unit = {}) {
+internal class Permit(val call: Part.Call, val about: String, val before: String?, private val reply: CompletableFuture<Boolean>, val far: Far? = null, val offer: Gain? = null,
+    /** A picture that would cost money, and the pictures that would be sent for it. */
+    val quote: Quote? = null, /** It may have been done already, just before the app was closed. */ val twice: Boolean = false, val always: () -> Unit = {}) {
+    val id: String = UUID.randomUUID().toString()
     fun answer(yes: Boolean) { reply.complete(yes) }
 }
 
@@ -40,8 +43,8 @@ internal class Run(talk: Talk) {
     var job: Job? = null
 }
 
-/** What the phone is told while chats work: one began, one needs the person, one ended. */
-internal enum class Moment { START, WAITS, DONE }
+/** What the phone is told while chats work: one began, one needs the person, one got its answer, one ended. */
+internal enum class Moment { START, WAITS, ANSWERED, DONE }
 
 /** A repository chat as it stands: its branch, what GitHub does not have yet, and how the checks are going. */
 internal data class Standing(
@@ -71,7 +74,10 @@ internal class Desk(
     /** The skills that came with the app: folder name to SKILL.md. */
     private val shipped: () -> Map<String, String> = { emptyMap() },
     private val talkTo: (Gatepass) -> Mcp = { Mcp(it, ::jpeg) },
-    private val registry: Registry = Registry()
+    private val registry: Registry = Registry(),
+    val studio: Darkroom = Darkroom(), private val painterOf: (Link) -> Painter = ::Painter,
+    /** How long a chat waits for a connection or a busy provider. */
+    private val rest: Rest = PATIENT
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -121,6 +127,8 @@ internal class Desk(
     val shown: Talk get() = runs[open.id]?.talk ?: open
     val permit: Permit? get() = runs[open.id]?.permits?.firstOrNull()
     fun busy(id: String) = id in runs
+    /** Something goes on without the person. */
+    val active get() = runs.values.any { it.permits.isEmpty() }
     /** As many chats work as may work at once. */
     val full get() = runs.size >= RUNS
     fun repo(project: String) = repoList.find { it.id == project }
@@ -139,6 +147,7 @@ internal class Desk(
             val kept = heads.map { it.id }.toSet() + open.id
             withContext(Dispatchers.IO) { runCatching { repos.tidy(kept) } }
             look(open)
+            runCatching { wake() }.onFailure(Faults::note)
             loaded = true
             withContext(Dispatchers.IO) { runCatching { backup.drop() } }
         }
@@ -188,6 +197,22 @@ internal class Desk(
     fun helper(sort: Sort, model: String?) = choose(choices.copy(helpers = if (model == null) choices.helpers - sort else choices.helpers + (sort to model)))
     suspend fun keyed(): List<Provider> = withContext(Dispatchers.IO) { PROVIDERS.filter { if (it.own) choices.server.isNotBlank() else vault.get(it.id) != null } }
 
+    /** Who makes pictures, and with which model. null: nobody can, or the person wants none made. */
+    fun painting(c: Choices = choices): Pair<Provider, String>? {
+        if (c.painter == NOBODY) return null
+        fun of(id: String, model: String) = provider(id)?.takeIf { link(it, model) != null }?.let { it to model }
+        return c.painter.takeIf { it.isNotEmpty() }?.let { of(it.substringBefore('|'), it.substringAfter('|')) }
+            ?: (listOf(c.provider) + PAINTERS.keys).firstNotNullOfOrNull { id -> PAINTERS[id]?.let { of(id, it) } }
+    }
+    private fun painter(c: Choices) = painting(c)?.let { (p, model) -> link(p, model) }?.let(painterOf)
+    fun paintWith(model: String) = choose(choices.copy(painter = model))
+    /** The models of one provider that make pictures. */
+    suspend fun painters(p: Provider): List<Offer> = withContext(Dispatchers.IO) { painterOf(link(p, PAINTERS[p.id]!!) ?: throw Trouble(Trouble.Kind.KEY)).models(Halt()) }
+
+    /** Pictures as providers get them. The same few are asked for again with every step. */
+    private val views = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ByteArray>) = size > 16 }
+    private fun view(name: String): ByteArray? = synchronized(views) { views[name] } ?: runCatching { studio.view(chats.picture(name).readBytes()) }.getOrNull()?.also { synchronized(views) { views[name] = it } }
+
     /** Tries a key by asking for the list of models. Nothing is kept unless that works. */
     suspend fun connect(p: Provider, key: String?, server: String): List<Offer> = withContext(Dispatchers.IO) {
         val base = address(if (p.own) server else p.base) ?: throw Trouble(Trouble.Kind.OTHER, "address")
@@ -227,6 +252,14 @@ internal class Desk(
     }
 
     private fun show(talk: Talk) { files = emptyList(); photos = emptyList(); flow = null; skill = null; fresh = fresh - talk.id; open = talk; look(talk); prefs.edit().putString("open", talk.id).apply() }
+
+    /** What another app shared waits in a new chat until the person sends it. */
+    fun receive(context: Context, text: String, from: List<android.net.Uri>) { scope.launch { receive(text, withContext(Dispatchers.IO) { from.mapNotNull { runCatching { studio.read(context, it) }.getOrNull() } }) } }
+    fun receive(text: String, pictures: List<ByteArray>) {
+        if (shown.turns.isNotEmpty()) { keepDraft(); show(blank(open.project)) }
+        if (text.length > ASK_LIMIT) files = files + Attached("text.txt", text.take(200_000)) else if (text.isNotEmpty()) draft(listOf(shown.draft, text).filter { it.isNotBlank() }.joinToString("\n").take(ASK_LIMIT))
+        photos = (photos + pictures).take(PHOTOS)
+    }
 
     fun draft(text: String) { open = open.copy(draft = text); runs[open.id]?.let { it.talk = it.talk.copy(draft = text) } }
 
@@ -331,6 +364,30 @@ internal class Desk(
         notes?.edit()?.apply { all["draft"]?.take(DRAFT_LIMIT)?.let { putString("text", it) } ?: remove("text") }?.commit()
     }
 
+    // ---- work that was cut off -----------------------------------------------------
+
+    /** Chats at work, so that the next start of the app finds what the system cut off: id, tries, and when the last one began. */
+    private fun going(): Map<String, Pair<Int, Long>> = prefs.getString("going", "").orEmpty().lines().mapNotNull { x -> x.split(' ').takeIf { it.size == 3 }?.let { it[0] to ((it[1].toIntOrNull() ?: 9) to (it[2].toLongOrNull() ?: 0)) } }.toMap()
+    private fun going(id: String, tries: Int?) = prefs.edit().putString("going", (if (tries == null) going() - id else going() + (id to (tries to System.currentTimeMillis()))).entries.joinToString("\n") { "${it.key} ${it.value.first} ${it.value.second}" }).apply()
+
+    /** Goes on with them. What closes the app again and again, or is long past, waits for the person instead. */
+    private suspend fun wake() {
+        for ((id, last) in going()) {
+            val (tries, at) = last
+            val now = System.currentTimeMillis()
+            val talk = withContext(Dispatchers.IO) { runCatching { chats.open(id) }.getOrNull() }
+            val turn = talk?.turns?.lastOrNull()
+            val loops = if (now - at > 5 * 60_000) 0 else tries
+            if (turn == null || !turn.cut || turn.sample || !ready || loops >= 3 || now - at > 24 * 3_600_000L) { going(id, null); continue }
+            allowed = allowed + id
+            again(talk, turn, on = true, tries = loops + 1)
+        }
+    }
+    /** Goes on with the last message of the chat from the step where it stopped. */
+    fun goOn() { val t = shown.turns.lastOrNull()?.takeIf { it.end in Agent.BROKEN && !it.sample } ?: return; again(shown, t, on = true) }
+    private fun again(talk: Talk, t: Turn, on: Boolean, tries: Int = 0, mode: Mode = t.mode) = send(t.ask, emptyList(), emptyList(), mode, t.sample, replace = true, flow = t.flow.takeIf { it.isNotEmpty() }?.let { name -> (flows + builtIn(Lang.KU) + builtIn(Lang.EN)).find { it.name == name } },
+        into = talk, skill = skills.find { it.name == t.skill }, on = on, tries = tries)
+
     // ---- a turn -----------------------------------------------------------------
 
     /** The chat waits for a yes before its first words go to a provider. */
@@ -343,15 +400,17 @@ internal class Desk(
     /** sample: run the built-in sample instead of a model. replace: answer the last message again. into: the chat it belongs to. */
     fun send(
         text: String, files: List<Attached> = this.files, pictures: List<ByteArray> = photos, mode: Mode = choices.mode, sample: Boolean = false, replace: Boolean = false,
-        flow: Flow? = this.flow, into: Talk = shown, goal: Goal? = null, skill: Skill? = this.skill
+        flow: Flow? = this.flow, into: Talk = shown, goal: Goal? = null, skill: Skill? = this.skill,
+        /** Goes on with the last turn instead of beginning it again. */
+        on: Boolean = false, tries: Int = 0
     ): Job? {
         val ask = text.trim().take(ASK_LIMIT)
         val id = into.id
         if (moving != null || id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
-        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal, skill) }; return null }
+        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal, skill, on, tries) }; return null }
         // Another message may be half written while this one comes from a button.
         if (files === this.files && pictures === photos) { this.files = emptyList(); photos = emptyList(); this.flow = null; this.skill = null }
-        val typed = text.trim() == into.draft.trim()
+        val typed = !on && text.trim() == into.draft.trim()
         val now = System.currentTimeMillis()
         val last = into.turns.lastOrNull().takeIf { replace }
         val before = if (last != null) into.turns.dropLast(1) else into.turns
@@ -361,7 +420,7 @@ internal class Desk(
         val asked = into.turns.lastOrNull()?.takeIf { goal == null && !replace && mode == Mode.GOAL && it.end == End.ASKED }?.let { t ->
             t.goal?.let { g -> g.copy(text = g.text + "\n\n" + (t.blocks.lastOrNull { it is Block.Question } as? Block.Question)?.text.orEmpty() + "\n" + ask) }
         }
-        val first = Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
+        val first = if (on && last != null) last.copy(end = End.RUNNING, trouble = null, cut = false, changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
             changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), skill = skill?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
@@ -369,6 +428,7 @@ internal class Desk(
         // Earlier messages are read from the running chat: a file of theirs may have been put back meanwhile.
         fun talk(t: Turn) = run.talk.let { it.copy(turns = it.turns.dropLast(1) + t) }
         runs = runs + (id to run)
+        if (!sample) going(id, tries)
         if (id == open.id) prefs.edit().putString("open", id).apply()
         if (choices.background && !sample) working(Moment.START, awake, run.talk)
         val chosen = choices
@@ -381,37 +441,45 @@ internal class Desk(
                     val brain = if (sample) Demo(chosen.lang) else brainOf(link() ?: throw Trouble(Trouble.Kind.KEY))
                     start = first.copy(model = brain.name, pictures = first.pictures + pictures.map(chats::keep))
                     disk.withLock { chats.save(talk(start)) }
-                    last?.shots?.forEach { runCatching { chats.picture(it).delete() } }
+                    if (!on) last?.shots?.forEach { runCatching { chats.picture(it).delete() } }
                     val repo = repos.find(into.project)
                     val project = projects.find(into.project)
-                    val shelf = if (repo == null) projects.library(project) else prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = listOf(b)); update(start) }
+                    val shelf = if (repo == null) projects.library(project) else start.blocks.let { was -> patiently(rest, run.halt, { p -> start = start.copy(pause = p); update(start) }) { prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = was + b); update(start) } } }
                     val place = repo?.let { "Your tools work on the files of the GitHub repository ${it.name}, on a branch that belongs to this chat and began at ${(shelf as Branch).work.from}. Nothing reaches GitHub until the person sends it with a button, so never say that something was pushed or that a pull request was opened. Keep to the repository's own ways; an AGENTS.md, CLAUDE.md or CONTRIBUTING.md tells how it is built and tested." }.orEmpty()
                     val web = if (chosen.web && !sample) PublicWeb(run.halt) else null
+                    // The pictures of a try that is now made again are gone.
+                    val gallery = Gallery(before.flatMap { it.pictures + it.shots } + start.pictures + start.shots, studio, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, chats::keep, if (sample) null else painter(chosen))
                     val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
-                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf))
+                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf), gallery,
+                        if (sample || !chosen.recall) null else Archive(chats, into.project, id))
                     // A message sent again keeps exactly what the model was given the first time.
-                    val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
+                    val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
+                    val input = if (on && last?.given?.isNotEmpty() == true) last.given else old +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
                     val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
+                    start = start.copy(given = input)
                     var saved = System.nanoTime()
-                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep,
-                        team = { sort -> if (sample) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() }) { t ->
+                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box), guide, ::view, flow, keep = gallery::keep,
+                        team = { sort -> if (sample) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() },
+                        rest = if (sample) HASTY else rest, digest = into.digest, digested = { d -> scope.launch { if (runs[id] === run) run.talk = run.talk.copy(digest = d) } },
+                        firm = { t -> if (!sample) runCatching { chats.save(talk(t)) } }) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
                         if (System.nanoTime() - saved > 4_000_000_000L) { saved = System.nanoTime(); runCatching { chats.save(talk(t)) } }
                     }
                     // Helpers that finished before a stop are not asked again.
-                    if (last != null && last.end in setOf(End.STOPPED, End.FAILED, End.LIMIT)) agent.reuse(last)
-                    agent.run(start, before, input, run.halt)
+                    if (last != null && last.end in Agent.BROKEN) { agent.reuse(last); start = start.copy(sent = last.sent) }
+                    agent.run(start, before, input, run.halt, on)
                 } catch (e: Stopped) { start.copy(end = End.STOPPED)
                 } catch (e: Trouble) { start.copy(end = End.FAILED, trouble = e)
-                } catch (e: Exception) { start.copy(end = End.FAILED, trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
-            }.let { t -> t.copy(blocks = t.blocks.map { if (it is Block.Did && it.state == State.RUNNING) it.copy(state = State.FAILED) else it }) }
+                } catch (e: Exception) { start.copy(end = End.FAILED, trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)).also { Faults.note(e) } }
+            }.let { t -> t.copy(pause = null, cut = false) }.let { t -> t.copy(blocks = t.blocks.map { if (it is Block.Did && it.state == State.RUNNING) it.copy(state = State.FAILED) else it }) }
             run.talk = talk(done)
             disk.withLock { val end = run.talk; withContext(Dispatchers.IO) { runCatching { chats.save(end) } } }
             val end = run.talk
             if (open.id == id) open = end else fresh = fresh + id
             runs = runs - id
+            going(id, null)
             if (chosen.background && !sample) working(Moment.DONE, awake, end)
             look(end)
             refresh()
@@ -441,7 +509,7 @@ internal class Desk(
     private fun halt(id: String) { runs[id]?.let { r -> r.halt.stop(); r.permits.forEach { it.answer(false) }; r.permits = emptyList() } }
 
     /** Answers the last message again, in the mode and level chosen now. */
-    fun again(mode: Mode = choices.mode) { val t = shown.turns.lastOrNull() ?: return; send(t.ask, emptyList(), emptyList(), mode, t.sample, replace = true, flow = t.flow.takeIf { it.isNotEmpty() }?.let { name -> (flows + builtIn(Lang.KU) + builtIn(Lang.EN)).find { it.name == name } }, skill = skills.find { it.name == t.skill }) }
+    fun again(mode: Mode = choices.mode) { val t = shown.turns.lastOrNull() ?: return; again(shown, t, false, mode = mode) }
 
     /** Goes on with a goal that was not proven, with its conditions and what is known, and with new limits. */
     fun further(turn: Turn) { turn.goal?.let { send(lang.of("لەسەر ئامانجەکە بەردەوام بە.", "Go on with the goal."), emptyList(), emptyList(), Mode.GOAL, flow = null, skill = null, goal = it.stale()) } }
@@ -452,9 +520,18 @@ internal class Desk(
         val at = from.turns.indexOfFirst { it.id == turn.id }
         if (at < 0) return
         if (at == 0) { scope.launch { show(blank(from.project).copy(draft = turn.ask)) }; return }
-        // Pictures belong to one chat's files, so the copy keeps only the words.
-        val copy = blank(from.project).copy(title = from.title, draft = turn.ask, turns = from.turns.take(at).map { it.copy(pictures = emptyList(), notes = it.notes.map { n -> n.copy(parts = n.parts.filter { p -> p !is Part.Picture }) }) })
-        store(then = { show(copy) }) { repos.copy(from.id, copy.id); chats.save(copy) }
+        // Each chat deletes its own pictures, so the copy gets copies of them.
+        val copy = blank(from.project).copy(title = from.title, draft = turn.ask)
+        store(then = { go(copy.id) }) {
+            val names = HashMap<String, String>()
+            fun mine(old: String) = names.getOrPut(old) { runCatching { chats.keep(chats.picture(old).readBytes()) }.getOrDefault("") }
+            fun mine(all: List<String>) = all.map(::mine).filter { it.isNotEmpty() }
+            repos.copy(from.id, copy.id)
+            chats.save(copy.copy(digest = from.digest?.takeIf { d -> from.turns.indexOfFirst { it.id == d.upto } in 0 until at }, turns = from.turns.take(at).map { t ->
+                t.copy(given = emptyList(), pictures = mine(t.pictures), blocks = t.blocks.map { if (it is Block.Shots) it.copy(files = mine(it.files)) else it },
+                    notes = t.notes.map { n -> n.copy(parts = n.parts.mapNotNull { p -> if (p is Part.Picture) mine(p.file).takeIf { it.isNotEmpty() }?.let { Part.Picture(it) } else p }) })
+            }))
+        }
     }
 
     /** One of the month's limits is reached. */
@@ -474,27 +551,31 @@ internal class Desk(
     private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean, box: Toolbox) = object : Gate {
         private val here = java.util.concurrent.atomic.AtomicLong()
         private val until = if (c.minutes > 0 && run.talk.turns.last().mode == Mode.GOAL) System.nanoTime() + c.minutes * 60_000_000_000L else 0
-        override fun allow(call: Part.Call, about: String, halt: Halt): Boolean {
+        override fun allow(call: Part.Call, about: String, halt: Halt) = allow(call, about, halt, false)
+        override fun again(call: Part.Call, about: String, halt: Halt) = allow(call, about, halt, box.far(call.name)?.ability?.reads != true)
+        private fun allow(call: Part.Call, about: String, halt: Halt, twice: Boolean): Boolean {
             val away = box.far(call.name)
             val offer = if (call.name == Toolbox.ADDER.name) box.offer(call) ?: return false else null
-            if (offer != null) { /* whatever is chosen for files, this is always asked */ }
-            else if (away != null) { if (free(away)) return true }
+            val quote = if (call.name == Toolbox.PAINT.name) box.gallery?.quotes?.get(call.id) ?: return false else null
+            if (offer != null || quote != null) { /* whatever is chosen for files, this is always asked */ }
+            else if (away != null) { if (!twice && free(away)) return true }
             else if (call.name == Toolbox.REMEMBER.name || c.ask == Ask.NEVER || c.ask == Ask.DELETE && call.name != Toolbox.DELETE.name) return true
             val reply = CompletableFuture<Boolean>()
-            val before = if (away != null || offer != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
-            val permit = Permit(call, about, before, reply, away, offer) { away?.let(::trust) }
+            val before = if (away != null || offer != null || quote != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
+            val permit = Permit(call, about, before, reply, away, offer, quote, twice) { away?.let(::trust) }
             scope.launch { run.permits = run.permits + permit; if (c.background && run.permits.size == 1) working(Moment.WAITS, awake, run.talk) }
             try {
                 while (true) { halt.check(); try { return reply.get(200, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { } }
-            } finally { scope.launch { run.permits = run.permits - permit } }
+            } finally { scope.launch { run.permits = run.permits - permit; if (c.background) working(if (run.permits.isEmpty()) Moment.ANSWERED else Moment.WAITS, awake, run.talk) } }
         }
         override fun spend(used: Used) {
             if (sample) return
             // Checked before every request, so the last answer may go a little past a limit.
             val so = here.addAndGet(used.all)
-            if (used.all == 0L && c.cap > 0 && so >= c.cap * 1000L) throw Trouble(Trouble.Kind.CAP)
-            if (used.all == 0L && until != 0L && System.nanoTime() > until) throw Trouble(Trouble.Kind.TIME)
-            if (used.all > 0) count(used)
+            val asks = used.all == 0L && used.cost == null
+            if (asks && c.cap > 0 && so >= c.cap * 1000L) throw Trouble(Trouble.Kind.CAP)
+            if (asks && until != 0L && System.nanoTime() > until) throw Trouble(Trouble.Kind.TIME)
+            if (!asks) count(used)
             else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
         }
     }
@@ -791,6 +872,8 @@ internal class Desk(
         following[id] = job to h
         job.start()
     }
+    /** From a notice. False when nothing waits under that name any more. */
+    fun answer(chat: String, permit: String, yes: Boolean): Boolean = runs[chat]?.permits?.find { it.id == permit }?.let { it.answer(yes); true } ?: false
     fun unfollow(id: String) { following[id]?.second?.stop() }
 
     companion object {
@@ -801,8 +884,8 @@ internal class Desk(
         @Volatile private var one: Desk? = null
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
-                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
-                    shipped = { shipped(app.assets) })
+                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app).also { Faults.watch(app, File(app.noBackupFilesDir, "faults.txt")) }, working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
+                    shipped = { shipped(app.assets) }, studio = Darkroom(app))
             }.also { one = it }
         }
     }

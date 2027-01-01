@@ -78,6 +78,61 @@ full source apps or deploy FOT's overnight research service.
   a whole-file write is refused when the file changed since that chat read it.
 - Pictures and text files can be attached. HTML files have a preview with no
   network, files or other pages.
+- **Earlier chats.** When you speak of something from before, Alfa can look into
+  other chats of the same project, and of no other. Settings can switch it off.
+- **Work goes on.** See [below](#work-that-goes-on).
+
+## Pictures
+
+**Seeing.** Up to ten pictures with a message, from the gallery, the camera, or
+shared from another app. The phone keeps them at up to 3072 pixels and sends
+the model a smaller copy. When something is too small to read, the model asks
+for a part of it, and the app enlarges that part from the large one. The model of
+the chat must be one that can see.
+
+**Changing, on the phone.** `edit_picture` and `join_pictures` need no network and
+no provider, and the picture you gave is never changed: cut, turn, mirror, straighten
+a page that was photographed at an angle, resize, light and colours, a page as a clean
+scan, sharpen, hide a part, take away one plain colour, round corners, margins,
+text, lines and shapes, one picture on another, and several side by side. Text is
+set in Vazirmatn, so Sorani letters join as they should.
+
+**Making, by a provider.** `make_picture` has a new picture made, or changes what one
+shows. It uses your own key for OpenRouter, OpenAI, Gemini or xAI; choose the model under
+*Making pictures* in settings, or switch it off. Before anything is sent the app
+shows the words, the pictures that would go along, the provider and the estimated price for
+each quality, and waits for your yes. That holds whatever you chose for files. When only a
+part is to change, the app itself keeps everything outside it as it was. A request that may
+have been paid for is never repeated by the app.
+
+Every picture can be enlarged, saved to the phone, shared, or taken into the next message.
+
+## Work that goes on
+
+| What happens | What Alfa does |
+|---|---|
+| The connection is lost | waits up to about two hours and asks the same step again |
+| The provider is busy | tries for about ten minutes |
+| An answer breaks off | asks for it again, three times at most |
+| Android closes the app | goes on from the step it had reached, when there is a connection or when you open the app |
+| The chat becomes too long for the model | the model writes a summary of the beginning, kept with the chat. Your messages all stay |
+
+- *Auto*, *Agent*, *Plan* and *Ultra* go on step by step. *Chat* answers again. A goal goes
+  on with its conditions, and *Meta* and workflows begin again with the files and the helpers'
+  results as they are.
+- A call to a server that ran while the app was closed may or may not have happened. The
+  model is told so, and the same call is not made again without asking you, even if you
+  had allowed that tool for good.
+- After three closings in quick succession, after a day, or after a restart of the phone until
+  you open the app, nothing begins by itself. The chat then has a *Go on* button. So has a turn
+  that you stopped or that failed.
+- Android gives an app in the background limited time, about ten minutes in one piece once it
+  was closed, so long work may advance in parts. A forced stop ends it until you open the app.
+- A question about a file, or a new picture that sends none of yours, can be answered with Yes
+  or No in the notification, after unlocking the phone. For anything else you open the app to see it first.
+
+**Error record**, in settings under *About*: the kinds of errors and the places in the app's code, with
+no messages, chats, files or keys. It leaves the phone only when you share it.
 
 ## Running code
 
@@ -277,7 +332,8 @@ Your message, the chat so far, and what the model reads from the project go to
 the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made in chats on a
 repository, when you bring in a skill, and when Alfa looks for one. Then its search words go to GitHub and to
 `registry.modelcontextprotocol.io`, without your message; *Find skills and tools* in settings stops that. In settings this is automatic, asked for each
-chat, or never. The monthly token limit (5 million until you change it) stops
+chat, or never. A picture goes to the provider that makes pictures only after your yes to that very
+request. The monthly token limit (5 million until you change it) stops
 further requests. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
 
@@ -288,7 +344,8 @@ network. For Claude models on `api.anthropic.com`, the request lets Anthropic
 answer with another of its models when a safety check declines.
 
 With *Work in the background* on, a long turn goes on while another app is open,
-with a notification. If Android ends the app, the turn is marked as stopped.
+with a notification. If Android ends the app, the turn goes on later, as described
+under [Work that goes on](#work-that-goes-on).
 
 ### Where things are
 
@@ -297,7 +354,9 @@ providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
 `Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
 tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), `Market.kt` finds, checks and adds them, and `Servers.kt`
-speaks the Model Context Protocol. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
+speaks the Model Context Protocol. `Pictures.kt` holds the
+pictures of a chat, `Darkroom.kt` changes them, `Painter.kt` has them made, and `Photos.kt` shows them. `Steady.kt` is waiting,
+summing up and going on, `Archive.kt` looks into earlier chats, and `Faults.kt` is the error record. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
 ## Files and draft

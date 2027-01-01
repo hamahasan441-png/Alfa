@@ -4,8 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,18 +33,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import androidx.compose.ui.semantics.Role as Kind
-
-/** Small enough for every provider, upright, and without the place and time a photo carries. */
-internal fun readPicture(context: Context, uri: Uri): ByteArray {
-    val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
-        val long = maxOf(info.size.width, info.size.height)
-        if (long > 1568) d.setTargetSize(maxOf(1, info.size.width * 1568 / long), maxOf(1, info.size.height * 1568 / long))
-        d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-    }
-    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
-}
 
 private const val FILES = 5
 
@@ -71,7 +58,18 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     var adding by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    fun full(): Boolean = (desk.files.size + desk.photos.size >= FILES).also { if (it) error = l.of("زۆرترین ${l.num(FILES)} هاوپێچ.", "At most $FILES attachments.") }
+    fun full(): Boolean = (desk.files.size >= FILES).also { if (it) error = l.of("زۆرترین ${l.num(FILES)} فایل.", "At most $FILES files.") }
+    /** Read one after another, since a photo is large until it is reduced. */
+    fun take(uris: List<Uri>, then: () -> Unit = {}) = scope.launch {
+        error = ""
+        for (uri in uris) {
+            if (desk.photos.size >= PHOTOS) { error = l.of("زۆرترین ${l.num(PHOTOS)} وێنە.", "At most $PHOTOS pictures."); break }
+            withContext(Dispatchers.IO) { runCatching { desk.studio.read(context, uri) } }
+                .onSuccess { desk.photos = desk.photos + listOf(it) }
+                .onFailure { error = l.of("وێنەکە نەخوێندرایەوە.", "The picture could not be read.") }
+        }
+        then()
+    }
 
     val file = rememberLauncherForActivityResult(StartActivityForResult()) { r ->
         val uri = r.data?.data
@@ -82,12 +80,11 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 .onFailure { error = ((it as? DocumentError)?.problem ?: Problem.TEXT).message(l) }
         }
     }
-    val photo = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null && !full()) scope.launch {
-            withContext(Dispatchers.IO) { runCatching { readPicture(context, uri) } }
-                .onSuccess { desk.photos = desk.photos + listOf(it); error = "" }
-                .onFailure { error = l.of("وێنەکە نەخوێندرایەوە.", "The picture could not be read.") }
-        }
+    val photo = rememberLauncherForActivityResult(PickMultipleVisualMedia(PHOTOS)) { take(it) }
+    // The system may close the app while the camera is open, so the name outlives it.
+    var shot by rememberSaveable { mutableStateOf("") }
+    val camera = rememberLauncherForActivityResult(TakePicture()) { ok ->
+        if (shot.isNotEmpty()) { val (at, uri) = shotAt(context, shot); shot = ""; if (ok) take(listOf(uri)) { at.delete() } else at.delete() }
     }
     val notify = rememberLauncherForActivityResult(RequestPermission()) { }
     val mine = desk.busy(talk.id)
@@ -171,7 +168,8 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
         Small(t("هەر مۆدێلێک نزیکترین ئاستی خۆی بەکاردێنێت. هەندێک مۆدێل ئاستیان نییە.", "Each model uses the nearest level it has. Some models have none."), Modifier.padding(14.dp))
     }
     if (adding) Sheet(t("زیادکردن بۆ پەیام", "Add to your message"), { adding = false }) {
-        Option(t("وێنە", "Picture"), t("لە گەلەرییەوە", "From your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
+        Option(t("کامێرا", "Camera"), t("وێنەیەک بگرە", "Take a photo"), Icons.camera) { adding = false; shot = "shot-${System.currentTimeMillis()}.jpg"; runCatching { camera.launch(shotAt(context, shot).second) }.onFailure { shot = ""; error = l.of("کامێرا نەکرایەوە.", "The camera did not open.") } }
+        Option(t("وێنە", "Pictures"), t("یەک یان چەند دانە لە گەلەرییەوە", "One or several from your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
         Option(t("فایلی دەق یان کۆد", "Text or code file"), t("لە مۆبایلەکەتەوە", "From your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent()) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
         Option(t("فایلی پرۆژە", "Project file"), desk.names[talk.project]?.let { if (talk.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else it }.orEmpty(), Icons.folder) { adding = false; choosing = true }
         if (desk.connected) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
@@ -218,6 +216,7 @@ private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
 @Composable
 private fun PermitCard(p: Permit) {
     if (p.offer != null) return OfferCard(p, p.offer)
+    if (p.quote != null) return PaintCard(p, p.quote)
     val l = lang
     var look by remember(p) { mutableStateOf(false) }
     fun arg(key: String) = p.call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
@@ -234,6 +233,7 @@ private fun PermitCard(p: Permit) {
                 }, style = MaterialTheme.typography.titleSmall)
             }
             Text(p.about, style = MaterialTheme.typography.bodyMedium.said, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (p.twice) Small(t("ئەپەکە داخرا کاتێک هەمان کار دەکرا. ڕەنگە پێشتر کرابێت.", "The app was closed while this same call ran. It may have been done already."))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ p.answer(true) }, shape = RoundedCornerShape(14.dp), colors = if (deleting) ButtonDefaults.buttonColors(palette.error, palette.onError) else ButtonDefaults.buttonColors()) { Text(t("ڕێگە بدە", "Allow")) }
                 OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "Don't allow")) }

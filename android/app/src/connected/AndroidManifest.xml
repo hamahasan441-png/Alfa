@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android asks for it before work may be taken up again once there is a connection. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Plain http is refused in address() except inside the person's own network,
          where a home server such as Ollama has no certificate. Android cannot
          express that rule for address ranges, so the code keeps it. -->
@@ -15,5 +17,10 @@
             android:name=".WorkService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".LaterService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".AnswerReceiver" android:exported="false" />
     </application>
 </manifest>

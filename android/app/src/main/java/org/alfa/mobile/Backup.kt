@@ -150,7 +150,7 @@ internal class Backup(private val root: File) {
         private val PARTS = listOf("chats", "memory", "library", "projects", "flows", "exams", "skills", "servers", "repos")
         private const val ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
         private val PLACES = Regex(
-            "chats/$ID\\.(json|jpg)|memory/(default|$ID)\\.txt|library/($ID\\.[A-Za-z0-9_-]+)|projects/(selected|$ID/title|$ID/$ID\\.[A-Za-z0-9_-]+)|" +
+            "chats/$ID\\.(json|jpg|png)|memory/(default|$ID)\\.txt|library/($ID\\.[A-Za-z0-9_-]+)|projects/(selected|$ID/title|$ID/$ID\\.[A-Za-z0-9_-]+)|" +
                 "(flows/own|exams/list|servers/list|skills/[a-z0-9][a-z0-9-]{0,63})\\.json|repos/(list\\.json|packs/[0-9a-f]{40,64}\\.zip|work/$ID/(work\\.json|$ID\\.txt))"
         )
         /** Only what the app itself would write, at the place where it would write it. */

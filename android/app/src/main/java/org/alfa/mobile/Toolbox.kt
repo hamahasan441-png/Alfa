@@ -16,13 +16,15 @@ internal class Tool(val name: String, val say: String, val needs: List<String>, 
     }
 }
 
-private fun field(type: String, say: String) = JsonObject().apply { addProperty("type", type); addProperty("description", say) }
+private fun field(type: String, say: String) = JsonObject().apply { addProperty("type", type); if (say.isNotEmpty()) addProperty("description", say) }
 
 /** What a tool gives back: the model's text, the change it made, and what the screen shows. */
 internal class Outcome(val text: String, val error: Boolean = false, val change: Change? = null, val short: String = "",
     /** Files a program left, to be written while the files are held. Gives the outcome that counts. */
     val keep: (() -> Outcome)? = null, private val more: List<Change> = emptyList(),
-    val pictures: List<ByteArray> = emptyList()
+    val pictures: List<ByteArray> = emptyList(),
+    /** Pictures that only help the model to see. used: what a provider counted for them. */
+    val quiet: Boolean = false, val used: Used? = null
 ) { val changes get() = listOfNotNull(change) + more }
 
 /** Reaches the web. Absent unless the person switched it on. */
@@ -41,15 +43,18 @@ internal interface Forge {
 /** Alfa's own abilities. They stay inside the files of one chat, kept in the app's private storage. */
 internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null,
     /** Ways of working that are switched on, and what servers of the person offer. */
-    skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null) {
+    skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null, val gallery: Gallery? = null, private val archive: Archive? = null) {
     @Volatile var skills = skills; private set
     /** Tools that came with a server which was added in this turn. */
     @Volatile var gained = emptyList<Far>(); private set
     /** Each file as this agent last knew it. Another chat may be working on the same project. */
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
-    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER)
+    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
+        (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS)
     fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
+    /** Tools for pictures, once a chat that began without any has one. */
+    fun sight(now: List<Tool>) = if (now.isEmpty()) now else SIGHT.filter { it !in now && has(it) }
     /** The server behind a tool, when it is not one of the app's own. */
     fun far(name: String) = (far + gained).find { it.tool.name == name }
     /** What the person is shown before something is added, and why it cannot be shown yet. */
@@ -57,13 +62,30 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     fun unready(call: Part.Call): Outcome? = if (call.broken || ADDER.needs.any { call.word(it).isEmpty() }) run(call) else market!!.unready(call.word("link"), call.word("how"))?.let(::fail)
     private fun Part.Call.word(key: String) = args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty().trim()
     /** The same files and abilities for a helper, which knows only what it has read itself. It does not add new ones. */
-    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained)
+    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained, gallery = gallery, archive = archive)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
         fun s(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-        return listOf("path", "query", "url", "expression", "text", "question", "number", "code", "name", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
+        return listOf("path", "query", "url", "expression", "text", "question", "prompt", "chat", "number", "code", "name", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
     }
+
+    /** What a picture would cost, before the person is asked and anything of it is sent. */
+    fun quote(call: Part.Call, halt: Halt): Outcome? = try {
+        if (call.broken) run(call) else { gallery!!.quotes[call.id] = gallery.quote(call.args, halt); null }
+    } catch (e: Refuse) { fail(e.message!!) } catch (e: Trouble) { fail("${gallery!!.painter!!.title} did not answer: ${e.say.ifBlank { e.kind.name }} No picture was made.") }
+
+    /** Has the picture made that the person said yes to. */
+    fun paint(call: Part.Call, halt: Halt): Outcome = try { gallery!!.paint(gallery.quotes.remove(call.id)!!, halt) }
+        catch (e: Refuse) { fail(e.message!!) }
+        catch (e: java.io.IOException) { fail("What came back was not a picture.") }
+        catch (e: Trouble) {
+            fail(when (e.kind) {
+                Trouble.Kind.REFUSED -> "The provider declined to make this picture: ${e.say.ifBlank { "no reason was given" }}. Do not try to get around its rules; tell the person."
+                Trouble.Kind.MONEY -> "The person's account at ${gallery!!.painter!!.title} has no credit for this: ${e.say} Tell them."
+                else -> "${gallery!!.painter!!.title} did not make the picture: ${e.say.ifBlank { e.kind.name }} Tell the person; do not try again without being asked."
+            })
+        }
 
     fun run(call: Part.Call, halt: Halt = Halt(), hear: (String) -> Unit = {}): Outcome {
         val away = far(call.name)
@@ -246,6 +268,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 memory.add(project, text("text"))
                 Outcome("Remembered for this project.")
             }
+            CHATS -> Outcome(text("chat").trim().let { c -> if (c.isEmpty()) archive!!.search(text("query")) else archive!!.read(c, int("page", 1)) })
             SKILL -> {
                 val s = skills.find { it.name == text("name") } ?: throw Refuse("There is no skill named ${text("name")}. There are: ${skills.joinToString { it.name }}.")
                 val file = text("file").trim().removePrefix("./")
@@ -259,6 +282,9 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 market.skills().let { skills = it }
                 out
             }
+            LOOK -> gallery!!.look(o)
+            TOUCH -> gallery!!.edit(o)
+            JOIN -> gallery!!.join(o)
             NOW -> Outcome(ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm z", java.util.Locale.ENGLISH)))
             SUM -> Outcome("${text("expression")} = ${calculate(text("expression"))}", short = calculate(text("expression")))
             FIND -> Outcome(web!!.search(text("query")))
@@ -290,6 +316,8 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val EDIT = Tool("edit_file", "Replace exact text in a file. old must occur once unless all is true.", listOf("path", "old", "new"),
             mapOf("path" to field("string", "Relative path"), "old" to field("string", "Exact text that is there now"), "new" to field("string", "Text to put in its place"), "all" to field("boolean", "Replace every occurrence")), changes = true)
         val DELETE = Tool("delete_file", "Delete a file. Only when the request needs it.", listOf("path"), mapOf("path" to field("string", "Relative path")), changes = true)
+        val CHATS = Tool("search_chats", "Look into the person's earlier chats of this project, when they speak of something from before, or when it would help to know what was decided. Give words that would stand in such a chat, in the language they write in; without any you get the latest chats. To read a chat, give its name in chat.", emptyList(),
+            mapOf("query" to field("string", ""), "chat" to field("string", "The name in brackets from a search"), "page" to field("integer", "For a long chat, from 1")))
         val SKILL = Tool("use_skill", "Open one of your skills: proven advice for one kind of work. Open it before you begin such work, once.", listOf("name"),
             mapOf("name" to field("string", "Name from the list of skills"), "file" to field("string", "A further file of the skill, when its text sends you there")))
         val FINDER = Tool("find_ability", "Look for an ability that you lack: a skill (expert advice, sometimes with programs) or an MCP server (live tools). Give query, or link, or link and file. Nothing is added.", emptyList(),
@@ -362,6 +390,30 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 addProperty("additionalProperties", false)
             })
         }
+        private fun some(vararg all: String) = JsonArray().apply { all.forEach { add(it) } }
+        private fun names(say: String) = field("array", say).apply { add("items", JsonObject().apply { addProperty("type", "string") }) }
+        private val PART = mapOf("left" to field("number", "Percent of the width"), "top" to field("number", "Percent of the height"), "right" to field("number", "Percent of the width"), "bottom" to field("number", "Percent of the height"))
+        val LOOK = Tool("look_closer", "See a picture of this chat again, or a part of it enlarged. Pictures reach you reduced and the phone keeps them larger, so use this whenever writing, numbers, faces of a clock, a stamp or any other detail is not perfectly clear, instead of guessing. Take a long page in overlapping bands from top to bottom. The name of a picture stands before it.", listOf("picture"),
+            mapOf("picture" to field("string", "Its name")) + PART + mapOf("turn" to field("integer", "Degrees clockwise: 90, 180 or 270 when it lies on its side"), "clear" to field("boolean", "Even light and sharper, for faint or shadowed writing")))
+        val TOUCH = Tool("edit_picture", "Change a picture of this chat on the phone itself: free, exact, nothing leaves the phone, and the picture given stays as it was. Steps are done in order. Places are percent from the upper left corner of the picture as it is at that step; without them a step is for the whole picture. do is one of:\n" +
+            "crop (left, top, right, bottom; or ratio such as 1:1 or 35:45, around that part) · turn (by: degrees clockwise, such as 90 or -2.5) · flip (way: side or down) · flatten (corners: a page photographed at an angle) · resize (width and height in pixels, or one of them; with both, fit: cover, inside or stretch)\n" +
+            "colors (brightness, contrast, saturation, warmth from -100 to 100; look: grey, sepia or negative; also for a part) · auto (even light) · scan (a photo of paper becomes a clean white page; grey: true without colour) · sharpen (by: 0 to 200)\n" +
+            "hide (a part; way: fill, blur or pixels. For secrets only fill is safe) · clear (makes one colour see-through; color, by: 0 to 100 how near, way: edges for a background or everywhere for the paper of a signature) · round (by: percent) · margin (by: percent, or ratio; color, or blur for the picture itself behind it)\n" +
+            "text (text inside a part, made smaller until it fits; size: percent of the height, color, outline, background, bold, align: center, start or end, at: middle, top or bottom). Kurdish and Arabic are written correctly · draw (shape: box, oval, line or arrow from left, top to right, bottom; color, line: thickness in percent, fill) · place (picture on top, in a part; fit: inside or cover, opacity)\n" +
+            "You see the result: look at it, and change the steps from the first picture again if something is off.", listOf("picture", "steps"), mapOf("picture" to field("string", "Its name"),
+            "steps" to rows("", listOf("do"), mapOf("do" to field("string", "").apply { add("enum", some("crop", "turn", "flip", "flatten", "resize", "colors", "auto", "scan", "sharpen", "hide", "clear", "round", "margin", "text", "draw", "place")) }) +
+                listOf("left", "top", "right", "bottom", "by", "width", "height", "brightness", "contrast", "saturation", "warmth", "size", "line", "opacity").associateWith { field("number", "") } +
+                listOf("ratio", "fit", "way", "look", "color", "outline", "background", "text", "align", "at", "shape", "picture").associateWith { field("string", "") } + listOf("grey", "bold", "fill").associateWith { field("boolean", "") } +
+                mapOf("corners" to field("array", "x, y of the upper left, upper right, lower right and lower left corner").apply { add("items", JsonObject().apply { addProperty("type", "number") }) }))))
+        val JOIN = Tool("join_pictures", "Put 2 to 12 pictures of this chat together into one, on the phone: side by side, one under another, or as a grid.", listOf("pictures"), mapOf("pictures" to names("Their names, in order"),
+            "layout" to field("string", "").apply { add("enum", some("row", "column", "grid")) }, "gap" to field("number", "Space between them, 0 to 20; 2 unless given"), "color" to field("string", "Behind them; white unless given"), "words" to names("A short text under each, such as before and after")))
+        val PAINT = Tool("make_picture", "Have a new picture made by the person's own provider, or one of this chat changed in what it shows: something added or taken away, another background, style or light. It costs money, and the person sees your prompt and the price and decides first. What edit_picture can do (cropping, colours, exact writing, hiding, joining) do there instead. " +
+            "Write the prompt in English and in full: subject, setting, composition, light, style, colours, and every word that is to stand in the picture in quotation marks. Say what must stay the same when you change a picture. Makers of pictures often misspell Kurdish: for Kurdish writing leave a calm area free and write it there with edit_picture.", listOf("prompt"), mapOf(
+            "prompt" to field("string", "The whole description"), "shape" to field("string", "Width to height. Without it: square, or as the first picture given").apply { add("enum", JsonArray().apply { Painter.SHAPES.keys.forEach { add(it) } }) },
+            "pictures" to names("Names of up to 8 pictures of this chat to change, or to take people, things or style from. They are sent to that provider"),
+            "only" to JsonObject().apply { addProperty("type", "object"); addProperty("description", "With one picture: change nothing outside this part. The app itself keeps the rest exactly"); add("properties", JsonObject().apply { PART.forEach { (k, v) -> add(k, v.deepCopy()) } }); add("required", some("left", "top", "right", "bottom")); addProperty("additionalProperties", false) },
+            "clear" to field("boolean", "A see-through background, for a logo or sticker")), changes = true)
+        private val SIGHT = listOf(LOOK, TOUCH, JOIN)
         val PROOFS = Tool("set_proofs", "Set the conditions that prove the goal. The app runs each program itself on the project's files, now and after every round, and nobody who does the work can change them. You get how each one stands now. Send the whole list again to replace it.", listOf("proofs"), mapOf(
             "proofs" to rows("One to twelve conditions that together mean the goal is reached", listOf("text"), mapOf("text" to field("string", "What must hold, in the person's language, in one short sentence")) + PROGRAM)))
         val WAYS = Tool("try_ways", "Have two or three helpers solve the same hard part in different ways, each on a copy of the files of its own. The app runs your program on every copy. You get what each one changed and whether its copy passed. Nothing reaches the project until you call keep_way.", listOf("title", "ask", "ways"), mapOf(
@@ -370,7 +422,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true

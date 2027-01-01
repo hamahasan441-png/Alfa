@@ -49,6 +49,12 @@ the same size class as the English text and 14 of 30 the same intent.
   of MCP servers that are used only after your yes.
 - **The app finds skills and MCP servers itself**: it searches, the app checks what it
   found, you give the last yes, and it uses it in the same turn with its own note on how.
+- **The app works with pictures**: several at once, from the camera or another app, and a
+  closer look at small print; editing on the phone itself, with Sorani text; and making or
+  changing them with your own OpenRouter, OpenAI, Gemini or xAI key, after you have seen the price.
+- **The app's work goes on** after a lost connection or when Android closed it, without
+  repeating a server's call unasked. Long chats are summed up instead of losing their beginning,
+  earlier chats can be searched, and some questions can be answered from the notification.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

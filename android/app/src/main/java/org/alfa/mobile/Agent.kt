@@ -9,6 +9,8 @@ internal interface Gate {
     fun allow(call: Part.Call, about: String, halt: Halt): Boolean
     /** Before every request. Throws Trouble(LIMIT) when the month's tokens are used up. */
     fun spend(used: Used)
+    /** The same call may have gone through just before the app was closed, so it is asked about whatever was chosen. */
+    fun again(call: Part.Call, about: String, halt: Halt): Boolean = allow(call, about, halt)
 }
 
 /** place: where the files are, when it is not a project kept in the app. */
@@ -26,6 +28,11 @@ internal class Agent(
     /** Who answers for a helper of each kind. */
     private val team: (Sort) -> Brain = { brain.another() },
     private val trials: Trials = Trials(),
+    private val rest: Rest = HASTY,
+    /** What the chat's beginning was summed up to, and who keeps a newer summary. */
+    private val digest: Digest? = null, private val digested: (Digest) -> Unit = {},
+    /** Writes the turn down at once: what comes next cannot be taken back. */
+    private val firm: (Turn) -> Unit = {},
     private val show: (Turn) -> Unit
 ) {
     @Volatile private lateinit var turn: Turn
@@ -44,18 +51,26 @@ internal class Agent(
         if (now || t - shown > 50_000_000) { shown = t; show(turn) }
     }
 
-    fun run(start: Turn, before: List<Turn>, input: List<Part>, halt: Halt): Turn {
+    private fun firmly() = firm(turn)
+    private fun pause(p: Pause?) = set { it.copy(pause = p) }
+
+    /** on: the turn goes on from where it was cut off, instead of beginning again. */
+    fun run(start: Turn, before: List<Turn>, input: List<Part>, halt: Halt, on: Boolean = false): Turn {
         turn = start
+        mayBe = start.sent.toSet()
+        given = input
+        if (on) pickUp()
         start.changes.forEach(trials::changed)
         val from = System.nanoTime()
         val end = try {
-            work(before, input, halt)
+            work(before, halt)
         } catch (e: Stopped) { End.STOPPED
         } catch (e: Trouble) { set { it.copy(trouble = e) }; if (e.spent) End.LIMIT else End.FAILED
-        } catch (e: Exception) { set { it.copy(trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }; End.FAILED }
+        } catch (e: Exception) { set { it.copy(trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }; Faults.note(e); End.FAILED }
         set { t ->
             t.copy(
-                end = end, millis = (System.nanoTime() - from) / 1_000_000,
+                end = end, millis = start.millis + (System.nanoTime() - from) / 1_000_000, pause = null, cut = false,
+                given = if (end in BROKEN) t.given else emptyList(), sent = if (end in BROKEN) t.sent else emptyList(),
                 tried = if (!box.has(Toolbox.RUN) || t.changes.none { c -> c.after != null && Language.file(c.path) != null }) null else !untried(),
                 blocks = t.blocks.map { if (it is Block.Did && it.state == State.RUNNING) it.copy(state = State.FAILED) else it }
                     .filterNot { it is Block.Said && it.text.isBlank() || it is Block.Thought && it.text.isBlank() }
@@ -64,18 +79,22 @@ internal class Agent(
         return turn
     }
 
-    private fun work(before: List<Turn>, input: List<Part>, halt: Halt): End {
+    private var earlier = emptyList<Turn>()
+    private fun work(before: List<Turn>, halt: Halt): End {
+        earlier = before
+        // What was attached and asked, and what is known of a first try.
+        val input = given
         if (helper != null) return help(helper, input, halt)
-        val history = history(before)
-        if (flow != null) return flow(flow, history, input, halt)
-        if (turn.mode == Mode.GOAL) return goal(history, input, halt)
-        if (turn.ultra && turn.mode != Mode.CHAT) return ultra(history, input, halt)
+        past = recall(before, halt)
+        if (flow != null) return flow(flow, input, halt)
+        if (turn.mode == Mode.GOAL) return goal(input, halt)
+        if (turn.ultra && turn.mode != Mode.CHAT) return ultra(input, halt)
         return when (turn.mode) {
-            Mode.CHAT -> loop(history + Note(false, input), emptyList(), CHAT, 1, halt, keep = true)
-            Mode.AUTO -> loop(history + Note(false, input), box.tools(true), AUTO, 30, halt, keep = true)
-            Mode.PLAN -> loop(history + Note(false, input), box.tools(false), PLANNING, 20, halt, keep = true)
-            Mode.AGENT -> finish(history, input, WORKING, 60, halt)
-            Mode.META -> meta(history, input, halt)
+            Mode.CHAT -> loop(past + Note(false, input), emptyList(), CHAT, 1, halt, keep = true)
+            Mode.AUTO -> loop(opening(input), box.tools(true), AUTO, 30, halt, keep = true)
+            Mode.PLAN -> loop(opening(input), box.tools(false), PLANNING, 20, halt, keep = true)
+            Mode.AGENT -> finish(input, WORKING, 60, halt)
+            Mode.META -> meta(input, halt)
             Mode.GOAL -> End.DONE
         }
     }
@@ -109,8 +128,8 @@ internal class Agent(
         }
         set { it.copy(blocks = it.blocks + Block.Team(id, title, jobs.map { j -> Member(j) })) }
         if (apart == null && jobs.any { it.sort == Sort.WRITE }) unchecked = true
-        // What is written to a copy that may be thrown away needs nobody's permission.
-        val door = if (apart == null) gate else object : Gate { override fun allow(call: Part.Call, about: String, halt: Halt) = true; override fun spend(used: Used) = gate.spend(used) }
+        // What is written to a copy that may be thrown away needs nobody's permission. What is paid for or leaves the phone does.
+        val door = if (apart == null) gate else object : Gate { override fun allow(call: Part.Call, about: String, halt: Halt) = if (call.name == Toolbox.PAINT.name || box.far(call.name) != null) gate.allow(call, about, halt) else true; override fun again(call: Part.Call, about: String, halt: Halt) = gate.again(call, about, halt); override fun spend(used: Used) = gate.spend(used) }
         val troubles = java.util.concurrent.ConcurrentLinkedQueue<Trouble>()
         val pool = java.util.concurrent.Executors.newFixedThreadPool(TOGETHER)
         try {
@@ -120,11 +139,12 @@ internal class Agent(
                 val who = team(job.sort)
                 update(i) { it.copy(state = State.RUNNING, model = if (who.name == turn.model) "" else who.name) }
                 val one = Agent(who, apart?.get(i) ?: box.another(), door, guide, picture, helper = job.sort, keep = keep, trials = if (apart == null) trials else Trials(),
-                    changed = { c -> if (apart == null) { set { it.copy(changes = merge(it.changes, c)) }; changed(c) } }) { t ->
+                    changed = { c -> if (apart == null) { set { it.copy(changes = merge(it.changes, c)) }; changed(c) } },
+                    rest = rest, firm = { h -> set { it.copy(sent = (it.sent + h.sent).distinct()) }; firmly() }) { t ->
                     val did = t.blocks.filterIsInstance<Block.Did>()
-                    update(i, now = false) { it.copy(used = t.used.all, steps = did.size, now = did.lastOrNull { d -> d.state == State.RUNNING }) }
+                    update(i, now = false) { it.copy(used = t.used.all, steps = did.size, now = t.pause?.let { Block.Did("", "wait", "") } ?: did.lastOrNull { d -> d.state == State.RUNNING }) }
                 }
-                val done = one.run(Turn(turn.id, job.ask, turn.at, Mode.AGENT, level, who.name), emptyList(), listOf(Part.Text(job.ask)), halt)
+                val done = one.run(Turn(turn.id, job.ask, turn.at, Mode.AGENT, level, who.name, sent = mayBe.toList()), emptyList(), listOf(Part.Text(job.ask)), halt)
                 val good = done.end == End.DONE
                 done.trouble?.let(troubles::add)
                 val words = one.verdict?.second ?: one.said().ifBlank { done.trouble?.let { it.title(Lang.EN) + " " + it.say }.orEmpty() }
@@ -142,11 +162,10 @@ internal class Agent(
     private fun tell(all: List<Member>) = all.joinToString("\n\n") { m -> "## ${m.job.name} (${m.job.sort.name.lowercase()}): ${if (m.state != State.DONE) "did not finish" else when (m.good) { null -> "done"; true -> "right"; false -> "NOT right" }}\n${m.out.ifBlank { "(no report)" }}" }
 
     /** The model itself splits the work, decides what runs side by side, and has it checked. */
-    private fun ultra(history: List<Note>, input: List<Part>, halt: Halt): End {
+    private fun ultra(input: List<Part>, halt: Halt): End {
         val plan = turn.mode == Mode.PLAN
         val tools = box.tools(!plan) + Toolbox.HELPERS + if (plan) emptyList() else apart()
-        val from = history.size
-        var notes = history + Note(false, input)
+        var notes = opening(input)
         if (plan) return loop(notes, tools, ULTRA_PLAN, 30, halt, keep = true)
         repeat(3) { round ->
             val end = loop(notes, tools, ULTRA + if (guide.ways) APART else "", 60, halt, keep = true)
@@ -159,14 +178,14 @@ internal class Agent(
                     (if (loose) "Files were changed after the last check. Have helpers of kind check look at the result, then finish." else "") +
                     (if (raw) "\n${untold()} Have them run, with their tests, and repair what fails." else "")
             )))
-            notes = notes.take(from) + turn.notes + more
+            notes = past + turn.notes + more
             set { it.copy(notes = it.notes + more) }
         }
         return End.DONE
     }
 
     /** A saved workflow: its phases in order, the jobs of a phase side by side. */
-    private fun flow(f: Flow, history: List<Note>, input: List<Part>, halt: Halt): End {
+    private fun flow(f: Flow, input: List<Part>, halt: Halt): End {
         val words = input.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
         val l = guide.lang
         var known = ""
@@ -186,7 +205,7 @@ internal class Agent(
             if (all.any { it.state != State.DONE || it.good == false }) end = End.UNSURE
             known = (known + "\n\n" + tell(all)).trim().takeLast(40_000)
         }
-        val last = loop(history + Note(false, input + Part.Text("\n\nHelpers of the workflow \"${f.name}\" have finished. Their reports:\n$known\n\nFiles changed: ${turn.changes.joinToString { it.path }.ifEmpty { "none" }}")), box.tools(false) - setOf(Toolbox.PLAN, Toolbox.ASK), FINAL, 12, halt, keep = true)
+        val last = loop(past + Note(false, input + Part.Text("\n\nHelpers of the workflow \"${f.name}\" have finished. Their reports:\n$known\n\nFiles changed: ${turn.changes.joinToString { it.path }.ifEmpty { "none" }}")), box.tools(false) - setOf(Toolbox.PLAN, Toolbox.ASK), FINAL, 12, halt, keep = true)
         return if (last == End.DONE) end else last
     }
 
@@ -214,9 +233,9 @@ internal class Agent(
     private var proven: List<Change>? = null
     private var sets = 0
 
-    private fun goal(history: List<Note>, input: List<Part>, halt: Halt): End {
+    private fun goal(input: List<Part>, halt: Halt): End {
         fun old() = turn.goal != null && turn.changes != proven
-        return try { reach(history, input, halt) } catch (e: Trouble) {
+        return try { reach(input, halt) } catch (e: Trouble) {
             // Trying the conditions costs no tokens, so the person learns how far it came.
             if (old()) { if (e.spent && turn.goal!!.proofs.isNotEmpty()) measure(halt) else stale() }
             throw e
@@ -227,13 +246,13 @@ internal class Agent(
     private fun stale() = set { it.copy(goal = it.goal?.stale()) }
     private fun stage(s: Stage) = set { it.copy(goal = it.goal?.copy(stage = s)) }
 
-    private fun reach(history: List<Note>, input: List<Part>, halt: Halt): End {
-        fun start(more: String) = history + Note(false, input + Part.Text("\n\n" + more))
+    private fun reach(input: List<Part>, halt: Halt): End {
+        fun start(more: String) = past + Note(false, input + Part.Text("\n\n" + more))
         if (turn.goal == null) set { it.copy(goal = Goal(it.ask)) }
         if (turn.goal!!.proofs.isEmpty()) {
             val tools = box.tools(false) + Toolbox.PROOFS + Toolbox.HELPERS
             stage(Stage.PLAN)
-            var end = loop(history + Note(false, input), tools, AIM, 30, halt, keep = false)
+            var end = loop(past + Note(false, input), tools, AIM, 30, halt, keep = false)
             if (end != End.DONE && end != End.LIMIT) return end
             // A plain question needs an answer and no conditions.
             if (turn.goal!!.proofs.isEmpty() && turn.plan.isEmpty() && end == End.DONE && sets == 0) { set { it.copy(goal = null) }; return End.DONE }
@@ -438,12 +457,98 @@ internal class Agent(
         }
     }
 
+    // ---- work that is not lost -----------------------------------------------------------------
+
+    /** Everything the model knows from before this turn. */
+    private var past = emptyList<Note>()
+    private var given = emptyList<Part>()
+    /** Calls of an earlier life of this turn, of which nobody knows how they ended. */
+    private var mayBe = emptySet<String>()
+    private var resumed = false
+    private fun opening(input: List<Part>) = past + if (resumed) turn.notes else listOf(Note(false, input))
+
+    /**
+     * After the app was closed, or the turn broke off. Where the model's own steps were kept it goes on with them;
+     * a way of working in phases begins again, and what its helpers finished is taken as it is.
+     */
+    private fun pickUp() {
+        reuse(turn)
+        val steps = turn.notes.isNotEmpty() && flow == null && turn.mode in setOf(Mode.AUTO, Mode.AGENT, Mode.PLAN)
+        if (!steps) {
+            if (turn.changes.isNotEmpty()) given = given + Part.Text("\n\n(An earlier try at this was cut off. These files were changed in it: ${turn.changes.joinToString { it.path }}. Look at them before you do their work again.)")
+            set { it.copy(notes = emptyList(), plan = emptyList(), blocks = if (it.goal?.proofs?.isNotEmpty() == true) it.blocks else it.blocks.filter { b -> b is Block.Shots }) }
+            return
+        }
+        resumed = true
+        val last = turn.notes.last()
+        // What was said without being finished is said again.
+        val blocks = if (last.mine && last.calls.isEmpty()) turn.blocks else turn.blocks.dropLastWhile { it is Block.Said || it is Block.Thought }
+        val found = turn.blocks.filterIsInstance<Block.Did>().filter { it.out.isNotEmpty() && it.state in setOf(State.DONE, State.REFUSED) }.associateBy { it.id }
+        val team = (turn.blocks.lastOrNull { it is Block.Team } as? Block.Team)?.members.orEmpty().filter { it.state == State.DONE }
+        val notes = whole(turn.notes) { c ->
+            found[c.id]?.let { Part.Result(c.id, c.name, it.out, it.state == State.REFUSED) } ?: Part.Result(c.id, c.name, if (c.name == Toolbox.HELPERS.name) "The app was closed while helpers worked." + (if (team.isEmpty()) " None of them had finished." else " These had finished:\n\n${tell(team)}") + "\n\nGive the others their jobs again. A job given in the same words as one that finished is not done twice."
+                else "The app was closed while this ran. It may or may not have happened. Look how things stand before you do it again.", true)
+        }
+        set { it.copy(blocks = blocks, notes = notes + Note(false, listOf(Part.Text("(This turn broke off: the app was closed, the connection was lost, or it was stopped. Now you go on with the same request. What is above really happened. Go on from where you stopped, without repeating what is done and without a new introduction. If all of it was done, finish with your answer.)")))) }
+    }
+
+    /** Earlier turns. What no longer fits is summed up once, kept with the chat, and not simply forgotten. */
+    private fun recall(before: List<Turn>, halt: Halt): List<Note> {
+        val at = digest?.let { d -> before.indexOfFirst { it.id == d.upto } } ?: -1
+        val old = digest?.takeIf { at >= 0 }
+        val left = before.drop(at + 1)
+        if (fits(left) == left.size) return old?.notes.orEmpty() + history(left)
+        // Well under the limit, so that it is not done again for every message.
+        val cut = left.size - fits(left, ROOM / 3).coerceAtLeast(1)
+        if (cut <= 0) return old?.notes.orEmpty() + history(left)
+        val sum = Digest(condense(old?.text.orEmpty(), history(left.take(cut), Int.MAX_VALUE), halt), left[cut - 1].id)
+        digested(sum)
+        return sum.notes + history(left.drop(cut))
+    }
+
+    /** A rolling summary by the model of the chat. Where that fails, the app shortens by itself. */
+    private fun condense(old: String, notes: List<Note>, halt: Halt): String {
+        val lines = told(notes)
+        pause(Pause.DIGEST)
+        try {
+            var most = 60_000
+            while (most >= 15_000) try {
+                var text = old
+                // The start and the end matter more than what lies between, when there is no end to it.
+                val all = chunks(lines, most).let { if (it.size <= 12) it else it.take(3) + it.takeLast(9) }
+                for (part in all) {
+                    gate.spend(Used())
+                    val ask = Note(false, listOf(Part.Text("The memory so far:\n${text.ifEmpty { "(none)" }}\n\nThe next part of the conversation:\n<conversation>\n$part\n</conversation>")))
+                    val a = patiently(rest, halt, { pause(it ?: Pause.DIGEST) }) { brain.answer(Request(DIGESTER, listOf(ask), emptyList(), Level.FAST, { null }), halt) { } }
+                    gate.spend(a.used)
+                    set { it.copy(used = it.used + a.used) }
+                    if (a.why == Why.REFUSED || a.note.text.isBlank()) return bare(old, lines)
+                    text = a.note.text.take(20_000)
+                }
+                return text
+            } catch (e: Trouble) { if (e.kind == Trouble.Kind.LONG) most /= 2 else if (e.spent || e.kind == Trouble.Kind.LIMIT || e.again) throw e else return bare(old, lines) }
+            return bare(old, lines)
+        } finally { pause(null) }
+    }
+
+    /** The model cannot take any more: what was said and done becomes a summary, and the request stays word for word. */
+    private fun squeeze(notes: List<Note>, keep: Boolean, before: List<Turn>, halt: Halt): List<Note> {
+        val own = notes.last { n -> !n.mine && n.parts.none { it is Part.Result } }
+        val at = notes.indexOfLast { it === own }
+        val sum = Digest(condense("", notes.take(at) + notes.drop(at + 1), halt), before.lastOrNull()?.id.orEmpty())
+        past = sum.notes
+        if (before.isNotEmpty()) digested(sum)
+        val ask = own.parts.filterNot { it in given }.let { more -> given + more }
+        val next = Note(false, ask + Part.Text("\n\n(Your memory of this chat was just shortened. Where the summary says that a part of this request is done, go on after it; read files again where you need their exact words.)"))
+        if (keep) set { it.copy(notes = listOf(next)) }
+        return past + next
+    }
+
     private val level get() = if (turn.ultra) maxOf(turn.level, Level.DEEPER) else turn.level
 
     /** Works until the model is done and its own plan has nothing open. */
-    private fun finish(history: List<Note>, input: List<Part>, how: String, steps: Int, halt: Halt): End {
-        val mine = history.size
-        var notes = history + Note(false, input)
+    private fun finish(input: List<Part>, how: String, steps: Int, halt: Halt): End {
+        var notes = opening(input)
         repeat(3) { round ->
             val end = loop(notes, box.tools(true), how, steps, halt, keep = true)
             val open = turn.plan.filter { it.state != State.DONE }
@@ -453,21 +558,21 @@ internal class Agent(
                 if (open.isEmpty()) null else "Your plan still has open steps:\n" + open.joinToString("\n") { "- " + it.text } + "\nFinish them, or update the plan and say plainly what could not be done.",
                 if (raw) "${untold()} Run them, with their tests if there are any, and repair what fails. If they cannot run here, say so." else null
             ).joinToString("\n"))))
-            notes = notes.take(mine) + turn.notes + more
+            notes = past + turn.notes + more
             set { it.copy(notes = it.notes + more) }
         }
         return End.DONE
     }
 
     /** Three roles, one after another: one plans, one does the work, one who did neither checks it. */
-    private fun meta(history: List<Note>, input: List<Part>, halt: Halt): End {
+    private fun meta(input: List<Part>, halt: Halt): End {
         val ask = input.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
         set { it.copy(blocks = it.blocks + Block.Now(Role.PLANNER)) }
-        var end = loop(history + Note(false, input), box.tools(false) - Toolbox.PLAN, PLANNER, 15, halt, keep = false)
+        var end = loop(past + Note(false, input), box.tools(false) - Toolbox.PLAN, PLANNER, 15, halt, keep = false)
         if (end != End.DONE) return end
         val plan = turn.answer
         set { it.copy(blocks = it.blocks + Block.Now(Role.WORKER)) }
-        end = finish(history, input + Part.Text("\n\nA planner has read the project and suggests:\n$plan"), WORKING, 60, halt)
+        end = finish(input + Part.Text("\n\nA planner has read the project and suggests:\n$plan"), WORKING, 60, halt)
         repeat(3) { round ->
             if (end != End.DONE && end != End.UNSURE) return end
             set { it.copy(blocks = it.blocks + Block.Now(Role.CHECKER)) }
@@ -481,7 +586,7 @@ internal class Agent(
             if (round == 2) return End.UNSURE
             set { it.copy(blocks = it.blocks + Block.Now(Role.WORKER)) }
             val fix = Note(false, listOf(Part.Text("A checker read the files and found:\n$say\nFix what is right in this, then finish with a short report.")))
-            val notes = history + turn.notes + fix
+            val notes = past + turn.notes + fix
             set { it.copy(notes = it.notes + fix) }
             end = loop(notes, box.tools(true), WORKING, 40, halt, keep = true)
         }
@@ -498,6 +603,7 @@ internal class Agent(
         val notes = start.toMutableList()
         val system = system(how, tools)
         var cut = 0
+        var squeezed = 0
         fun add(n: Note) { notes += n; if (keep) set { it.copy(notes = it.notes + n) } }
         // The request itself belongs to the chat's memory as well.
         if (keep && turn.notes.lastOrNull() != notes.last()) set { it.copy(notes = it.notes + notes.last()) }
@@ -507,8 +613,21 @@ internal class Agent(
             if (last) add(Note(false, listOf(Part.Text("You have used all the steps of this turn. Use no more tools. Say in a few sentences what is done and what is still open."))))
             gate.spend(Used())
             // A server that the person just let in is there from the next step on.
-            val now = if (Toolbox.ADDER in tools) tools + box.gained.map { it.tool } else tools
-            val answer = who.answer(Request(system, notes, now, level, picture), halt, ::hear)
+            val now = tools + (if (Toolbox.ADDER in tools) box.gained.map { it.tool } else emptyList()) + (if (last) emptyList() else box.sight(tools))
+            val shown = turn.blocks
+            val answer = try {
+                patiently(rest, halt, { p ->
+                    // Half an answer is not left standing beside the whole one.
+                    set { it.copy(blocks = if (p != null) shown else it.blocks, pause = p) }
+                    if (p == null) gate.spend(Used())
+                }) { who.answer(Request(system, notes.toList(), now, level, picture), halt, ::hear) }
+            } catch (e: Trouble) {
+                if (e.kind != Trouble.Kind.LONG || squeezed++ == 2) throw e
+                set { it.copy(blocks = shown) }
+                val less = squeeze(notes, keep, earlier, halt)
+                notes.clear(); notes += less
+                continue
+            }
             gate.spend(answer.used)
             set { it.copy(used = it.used + answer.used) }
             if (answer.note.parts.isNotEmpty()) add(answer.note)
@@ -559,7 +678,7 @@ internal class Agent(
         fun done(o: Outcome, state: State = if (o.error) State.FAILED else State.DONE): Part.Result {
             block { it.copy(out = o.text.take(SHOW), state = state) }
             val files = o.pictures.take(4).mapNotNull { runCatching { keep(it) }.getOrNull() }
-            if (files.isNotEmpty()) { shots += files.map { Part.Picture(it) }; set { it.copy(blocks = it.blocks + Block.Shots(files)) } }
+            if (files.isNotEmpty()) { shots += files.map { Part.Picture(it) }; set { it.copy(blocks = it.blocks + Block.Shots(files, o.quiet)) } }
             return Part.Result(call.id, call.name, o.text, o.error)
         }
         val tool = tools.find { it.name == call.name } ?: return done(Outcome("There is no tool named ${call.name} here.", error = true))
@@ -591,11 +710,25 @@ internal class Agent(
             halt.check()
             return done(box.run(call, halt))
         }
+        if (tool == Toolbox.PAINT) {
+            box.quote(call, halt)?.let { return done(it) }
+            try {
+                if (!(if (mark(call) in mayBe) gate.again(call, about, halt) else gate.allow(call, about, halt))) return done(Outcome("The person did not want this picture made. Do not ask for it again; go on without it, or ask what they would like instead.", error = true), State.REFUSED)
+                halt.check()
+                gate.spend(Used())
+                begin(call)
+                val o = box.paint(call, halt)
+                o.used?.let { u -> gate.spend(u); set { it.copy(used = it.used + u) } }
+                return done(o).also { firmly() }
+            } finally { box.gallery?.quotes?.remove(call.id) }
+        }
         if (box.far(call.name) != null) {
             // What leaves the phone for a server cannot be taken back, so its own rule decides, not the one for files.
-            if (!call.broken && !gate.allow(call, about, halt)) return done(Outcome("The person did not allow this. Do not try it again in another way; go on without it or ask them.", error = true), State.REFUSED)
+            val twice = mark(call) in mayBe
+            if (!call.broken && !(if (twice) gate.again(call, about, halt) else gate.allow(call, about, halt))) return done(Outcome("The person did not allow this. Do not try it again in another way; go on without it or ask them.", error = true), State.REFUSED)
             halt.check()
-            return done(box.run(call, halt))
+            begin(call)
+            return done(box.run(call, halt)).also { firmly() }
         }
         val changes = Toolbox.changes(tool, call)
         if (changes && tools.none { it.changes }) return done(Outcome("Nothing may be changed here. Run it without keep.", error = true))
@@ -604,7 +737,7 @@ internal class Agent(
         halt.check()
         // Written and noted as one act: two agents may be changing the same file.
         fun noted(o: Outcome) = o.also { o.changes.forEach(::note) }
-        if (tool.changes) return done(synchronized(box.shelf.lock) { noted(box.run(call)) })
+        if (tool.changes) { firmly(); return done(synchronized(box.shelf.lock) { noted(box.run(call)) }).also { firmly() } }
         // A program may take minutes, so nothing is held while it runs; only its files are written as one act.
         val from = trials.now()
         val o = box.run(call, halt) { s -> set(now = false) { t ->
@@ -613,8 +746,11 @@ internal class Agent(
         } }
         fun arg(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         if (tool == Toolbox.RUN && !o.error && trials.about(arg("path"), arg("code"))) trials.ran(from)
-        return done(o.keep?.let { keep -> synchronized(box.shelf.lock) { noted(keep()) } } ?: o)
+        return done(o.keep?.let { keep -> synchronized(box.shelf.lock) { noted(keep()) } } ?: o).also { if (o.keep != null) firmly() }
     }
+
+    /** From here on nobody can say that this did not happen. */
+    private fun begin(call: Part.Call) { set { it.copy(sent = (it.sent + mark(call)).distinct()) }; firmly() }
 
     private var pressed = false
     private fun note(c: Change) {
@@ -701,32 +837,46 @@ internal class Agent(
          * private thinking, is only valid inside the turn that made it, so it is left out here.
          * When a chat grows long, its oldest turns keep only what was asked and answered.
          */
-        internal fun history(turns: List<Turn>, room: Int = ROOM): List<Note> {
-            // What a provider declined is not sent again with every later message.
-            val kept = turns.filter { !it.sample && it.trouble?.kind != Trouble.Kind.REFUSED }
-                        val brief = kept.map { t ->
+        internal fun history(turns: List<Turn>, room: Int = ROOM): List<Note> = recent(turns, room).flatten()
+        private fun recent(turns: List<Turn>, room: Int): List<List<Note>> {
+            val kept = sayable(turns)
+            // A picture costs as much as a long text, so only the newest are shown again. Any other can be looked at by its name.
+            val seen = kept.flatMap { it.pictures }.takeLast(SEEN_AGAIN).toSet() + kept.lastOrNull()?.made.orEmpty().takeLast(4)
+            fun names(say: String, all: List<String>) = if (all.isEmpty()) "" else "\n($say: ${all.joinToString { it.label }})"
+            val brief = kept.map { t ->
                 val words = t.notes.lastOrNull { it.mine && it.text.isNotBlank() }?.text
                     ?: t.blocks.lastOrNull { it is Block.Said && it.text.isNotBlank() || it is Block.Question }?.let { if (it is Block.Said) it.text else (it as Block.Question).text } ?: "(no answer)"
                 val files = if (t.changes.isEmpty()) "" else "\n(Files changed: ${t.changes.joinToString { it.path }})"
-                listOf(Note(false, listOf(Part.Text(t.ask.ifEmpty { "(See what was attached.)" }))), Note(true, listOf(Part.Text(words + files))))
+                listOf(Note(false, listOf(Part.Text(t.ask.ifEmpty { "(See what was attached.)" } + names("Pictures sent", t.pictures)))), Note(true, listOf(Part.Text(words + files + names("Pictures made", t.made)))))
             }
             // A turn that never reached an answer, or only its planner did, has no notes of its own to repeat.
-            val full = kept.mapIndexed { i, t -> if (t.notes.none { it.mine }) brief[i] else whole(t.notes.map { n -> n.copy(raw = null, by = "", parts = if (n.parts.any { it is Part.Result }) n.parts.filter { it !is Part.Picture } else n.parts) }) }
+            val full = kept.mapIndexed { i, t -> if (t.notes.none { it.mine }) brief[i] else whole(t.notes.map { n -> n.copy(raw = null, by = "", parts = n.parts.map { if (it is Part.Picture && it.file !in seen) Part.Text("(Picture ${it.file.label} stood here.)") else it }) }) }
             val out = ArrayDeque<List<Note>>()
-            var size = 0
+            var size = 0L
             for (i in kept.indices.reversed()) {
                 val next = if (size + weigh(full[i]) <= room / 2) full[i] else brief[i]
                 size += weigh(next)
                 if (size > room) break
                 out.addFirst(next)
             }
-            return out.flatten()
+            return out
         }
+        /** How many of the newest turns history can hold. */
+        private fun fits(turns: List<Turn>, room: Int = ROOM): Int {
+            val kept = sayable(turns)
+            val n = recent(turns, room).size
+            return if (n == kept.size) turns.size else if (n == 0) 0 else turns.size - turns.indexOf(kept[kept.size - n])
+        }
+        // What a provider declined is not sent again with every later message.
+        private fun sayable(turns: List<Turn>) = turns.filter { !it.sample && it.trouble?.kind != Trouble.Kind.REFUSED }
         private const val ROOM = 300_000
+        /** Ends after which a turn can go on from where it was. */
+        internal val BROKEN = setOf(End.STOPPED, End.FAILED, End.LIMIT)
+        private const val SEEN_AGAIN = 16
         private fun weigh(notes: List<Note>) = notes.sumOf { n -> n.parts.sumOf { p -> when (p) { is Part.Text -> p.text.length; is Part.Result -> p.text.length; is Part.Call -> p.args.toString().length; is Part.Picture -> 5000 } } }
 
         /** Every call needs its result, also when the turn was stopped between the two, and a turn ends with an answer. */
-        private fun whole(notes: List<Note>): List<Note> {
+        private fun whole(notes: List<Note>, unknown: (Part.Call) -> Part.Result = { Part.Result(it.id, it.name, "The turn was stopped before this ran.", true) }): List<Note> {
             val out = mutableListOf<Note>()
             var lost = emptyList<Part>()
             for ((i, n) in notes.withIndex()) {
@@ -736,7 +886,7 @@ internal class Agent(
                 if (!n.mine || n.calls.isEmpty()) continue
                 val next = notes.getOrNull(i + 1)?.takeIf { !it.mine }
                 val have = next?.parts?.filterIsInstance<Part.Result>()?.map { it.id }.orEmpty().toSet()
-                lost = n.calls.filter { it.id !in have }.map { Part.Result(it.id, it.name, "The turn was stopped before this ran.", true) }
+                lost = n.calls.filter { it.id !in have }.map(unknown)
                 if (next == null && lost.isNotEmpty()) { out += Note(false, lost); lost = emptyList() }
             }
             return out
