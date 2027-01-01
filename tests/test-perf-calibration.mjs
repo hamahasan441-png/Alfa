@@ -157,7 +157,7 @@ console.log("== an uncalibrated side falls back to raw — and says so ==")
   ok("no drift", c.host === null)
   eq("verdicts are the raw ones", verdicts(c), verdicts(comparePerf(strip(run(1)), strip(run(1.3)))))
   ok("the note says the baseline predates calibration", /predates host calibration/.test(c.hostNote ?? ""), c.hostNote)
-  ok("…and names the fix", /forge perf --save/.test(c.hostNote ?? ""))
+  ok("…and names the fix", /alfa perf --save/.test(c.hostNote ?? ""))
   ok("the report prints the note", /note: the baseline predates/.test(formatComparison(c)))
   ok("the current side missing is named differently", /this run was not calibrated/.test(comparePerf(run(1), strip(run(1))).hostNote ?? ""))
   const v0 = run(1); v0.calibration = { ...v0.calibration, v: CALIBRATION_VERSION + 1 }

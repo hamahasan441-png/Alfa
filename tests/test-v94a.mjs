@@ -205,7 +205,7 @@ console.log("== I. package + documentation truth ==")
   const chatSrc = fs.readFileSync(new URL("../chat.js", here), "utf8")
   ok("ADV: /tools is dynamic (no hardcoded count)", /toolCount\(\)/.test(chatSrc))
   const read = (p) => fs.readFileSync(new URL(p, here), "utf8")
-  ok("ADV: inner README claims v94", /v94/.test(read("../README.md")))
+  ok("ADV: the v94 release notes are kept (in the CHANGELOG since the README was rewritten)", /^## .*94\.0\.0/m.test(read("../CHANGELOG.md")))
   // v140: legacy PACKAGE_INFO.txt is optional in the shipped-root layout.
   // If a parent fixture exists, it must agree with the canonical version;
   // otherwise do not fail the release for an intentionally absent legacy file.
@@ -216,7 +216,7 @@ console.log("== I. package + documentation truth ==")
   } else {
     ok("ADV: legacy PACKAGE_INFO.txt is optional", true)
   }
-  ok("ADV: root README claims the current version + 30 tools", new RegExp(pkg.version.replace(/\./g, "\\.")).test(fs.readFileSync(new URL("../README.md", import.meta.url), "utf8")) && /30 tools/.test(fs.readFileSync(new URL("../README.md", import.meta.url), "utf8")))
+  ok("ADV: root README names the current version and the real number of tools", new RegExp(pkg.version.replace(/\./g, "\\.")).test(fs.readFileSync(new URL("../README.md", import.meta.url), "utf8")) && new RegExp(`\\b${(await import("../tools.js")).toolCount()} tools`).test(fs.readFileSync(new URL("../README.md", import.meta.url), "utf8")))
 }
 function eqv(name, got, want) { ok(`${name} (got ${JSON.stringify(got)})`, got === want) }
 

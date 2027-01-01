@@ -53,6 +53,7 @@ try {
     const b = G.parseBudget("2h 30m, 500k tokens, $3, battery 20%")
     ok("every kind of limit is read", b.ms === 9000e3 && b.tokens === 500000 && b.costUsd === 3 && b.battery === 20 && !b.error, JSON.stringify(b))
     ok("a limit it cannot read is refused, not ignored", /not a limit/.test(G.parseBudget("2h, lots").error) && /at least one/.test(G.parseBudget("").error) && /more than zero/.test(G.parseBudget("0h").error))
+    ok("a $ limit the shell swallowed is refused, not dropped", ["2h, ", "2h, , battery 20%"].every((t) => /single quotes/.test(G.parseBudget(t).error)))
     ok("a $ limit stops when the price is unknown", /not known/.test(G.spentLimit({ limits: { costUsd: 1 }, spent: { costUsd: 0, unpriced: true } })))
   }
 

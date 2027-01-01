@@ -1,7 +1,7 @@
 /**
  * Alfa — goal mode: work until it is proven done (plan 3.1, increment 5).
  *
- *   alfa goal "<objective>" --done "<proof>" --budget "2h, 500k tokens, $3, battery 20%"
+ *   alfa goal "<objective>" --done "<proof>" --budget '2h, 500k tokens, $3, battery 20%'
  *
  * The proof is a command; it passes when the goal is reached. Each cycle is a
  * real `alfa agent` (understand, plan, act, test, critique) in its own git
@@ -40,8 +40,10 @@ const one = (s, n = 200) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0,
 /** "2h, 500k tokens, $3, battery 20%" → { ms, tokens, costUsd, battery }, or { error }. */
 export function parseBudget(text) {
   const out = { ms: null, tokens: null, costUsd: null, battery: null }
-  const parts = String(text ?? "").split(/[,;+]|\band\b/i).map((s) => s.trim()).filter(Boolean)
-  for (const p of parts) {
+  const parts = String(text ?? "").split(/[,;+]|\band\b/i).map((s) => s.trim())
+  // Between double quotes a shell turns "$3" into nothing: a limit that was typed must not vanish.
+  if (parts.length > 1 && parts.includes("")) return { ...out, error: `a limit is empty — in a shell, write the budget between single quotes: '2h, $3'` }
+  for (const p of parts.filter(Boolean)) {
     let m
     if ((m = /^(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:\$|usd|dollars?))$/i.exec(p))) out.costUsd = Number(m[1] ?? m[2])
     else if ((m = /^(\d+(?:\.\d+)?)\s*([km])?\s*(?:tok|tokens?)$/i.exec(p))) out.tokens = Math.round(Number(m[1]) * ({ k: 1e3, m: 1e6 }[m[2]?.toLowerCase()] ?? 1))

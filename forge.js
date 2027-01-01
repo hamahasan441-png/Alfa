@@ -3467,7 +3467,7 @@ async function main() {
     }
     // v174: bench + selfaudit → one ranked list; `--run` hands the top item to
     // forge's own agent in a throwaway worktree, and keeps the change only as
-    // a commit on a alfa/improve-… branch when the gate passes on the CHANGED
+    // a commit on an alfa/improve-… branch when the gate passes on the CHANGED
     // code. Never merged, pushed or applied to this checkout.
     case "project": case "add": case "bundles": case "remove": case "work": case "changes": case "sdk":
       await (await import("./projectcmds.js")).runProjectCommand(cmd, { flags, positional, config, json: JSON_OUT, emitJson, say: { ok, info, err }, color: { bold, dim, green, yellow, red, cyan } })
@@ -3487,7 +3487,7 @@ async function main() {
       const fail = (why) => { if (JSON_OUT) emitJson({ error: why }); else err(why); process.exit(1) }
       for (const f of ["done", "budget", "resume", "check"]) if (flags[f] !== undefined && (typeof flags[f] !== "string" || !flags[f].trim())) return fail(`--${f} needs a value`)
       const text = positional.slice(1).join(" ").trim()
-      if (!text && !flags.resume) return fail('usage: alfa goal "<objective>" --done "<command>" [--budget "2h, 500k tokens, $3, battery 20%"]\n       alfa goal --resume <id> ["<answer or hint>"] [--budget "<more>"]   ·   alfa goal --list')
+      if (!text && !flags.resume) return fail('usage: alfa goal "<objective>" --done "<command>" [--budget \'2h, 500k tokens, $3, battery 20%\']\n       alfa goal --resume <id> ["<answer or hint>"] [--budget "<more>"]   ·   alfa goal --list')
       let limits = null
       if (flags.budget || !flags.resume) { limits = G.parseBudget(flags.budget ?? G.DEFAULT_BUDGET); if (limits.error) return fail(limits.error) }
       const cfg = await onboardIfMissing(config)
@@ -3843,7 +3843,7 @@ ${bold("usage")}
   ${cyan('alfa ask "summarize git log"')} quick one-shot answer ${dim('(or: echo q | alfa ask)')}
   ${cyan('alfa chat -m "hi"')}           one-shot chat        ${dim("--continue = resume last session")}
   ${cyan('alfa resume <n|id>')}          resume a saved session (messages + cwd + usage)
-  ${cyan('alfa agent "fix the bug"')}    coding agent — auto-uses all 22 tools (bash, files, images, browser, web, git views, memory, sub-agents)
+  ${cyan('alfa agent "fix the bug"')}    coding agent — uses what the task needs (bash, files, images, browser, web, git views, memory, sub-agents)
   ${cyan('alfa agent --auto "task"')}    force the orchestrator ${dim("(plan → workers → verify; bigger tasks get it by default)")}
   ${cyan('alfa agent --single "task"')}  force the single loop ${dim("(ALFA_RUN_MODE=single|meta|auto, or agent.autonomous in config)")}
   ${cyan('alfa agent --tries 3 "task"')}  up to 3 attempts in separate worktrees; the first that passes your tests is applied ${dim('(--check "cmd", --parallel N, --keep-tries)')}
@@ -3862,7 +3862,7 @@ ${bold("usage")}
   ${cyan("alfa onboard")}                setup wizard (provider → model → API key → verify, saved at every step)
   ${cyan("alfa config")}                 interactive config menu (add provider / model / key / test)
   ${cyan("alfa config show|path|get|set|unset")}
-  ${cyan("alfa doctor")}                 connectivity + latency check   ${dim("--all = every provider  --tools = self-test all 22 tools")}
+  ${cyan("alfa doctor")}                 connectivity + latency check   ${dim("--all = every provider  --tools = self-test every tool")}
   ${cyan("alfa sessions")}               list saved conversations ${dim("(--search \"text\" to find one; store auto-capped at 300)")}
   ${cyan("alfa skills [--check]")}        list skills, or --check to validate them (names, descriptions, links)
   ${cyan("alfa skill download <url>")}    download a skill to <data>/skill-downloads (CANDIDATE only — DOWNLOAD ≠ VERIFY)
@@ -3898,8 +3898,8 @@ ${bold("usage")}
   ${cyan("alfa sdk")}                     the SDKs this project asks for ${dim("(install <name[@version]> | update | remove <name> | check [-- command])")}
   ${cyan("alfa work")}                    everything running, waiting and finished here ${dim("(--all --json)")}
   ${cyan("alfa changes [file]")}          what the last run changed, block by block ${dim("(changes drop <file> [1,3] | changes keep [file] [2])")}
-  ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget \"2h, 500k tokens, $3, battery 20%\" · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}
-  ${cyan("alfa improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to Alfa's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as a alfa/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
+  ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget '2h, 500k tokens, $3, battery 20%' · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}
+  ${cyan("alfa improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to Alfa's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as an alfa/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
   ${cyan("alfa redteam [dir] --scope <f>")} AUTHORIZED, read-only weakness scan of your OWN code/config ${dim("(--init-scope writes a template; --limit N, --json)  local files only — no network, no exploits; needs a signed scope file")}
   ${cyan("alfa eval --compare p/m,…")}   Alfa's model vs other models on the SAME hidden-test tasks ${dim("(model locked; ranked by solved, then false completions, then tokens; gaps inside the noise margin are TOO CLOSE TO CALL)")}
   ${cyan("alfa eval")}                   CODING ABILITY — real agent, real broken repos, HIDDEN tests ${dim("(--list, --task <id>, --json)  needs a live model; reports FALSE COMPLETIONS")}

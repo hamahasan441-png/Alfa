@@ -63,7 +63,7 @@ echo "== forge E2E (v19) =="
 # The version lives in package.json and version.js reads it; the check now
 # derives the expectation the same way, and still proves the CLI reports it.
 VER=$(node -e "console.log(JSON.parse(require(\"fs\").readFileSync(\"$FORGE_DIR/package.json\",\"utf8\")).version)")
-out=$($F version 2>&1); check "forge version" "$out" "forge v$VER"
+out=$($F version 2>&1); check "forge version" "$out" "Alfa v$VER"
 
 # 1. config
 out=$($F config set activeProvider mock 2>&1); check "config set provider" "$out" "saved"
@@ -103,7 +103,7 @@ check "doctor shows model" "$out" "mock-mini"
 # 9. missing key → clear guidance
 $F config set providers.mock.apiKey "" >/dev/null 2>&1
 out=$($F chat -m "hi" 2>&1 </dev/null); check "missing key guidance" "$out" "no provider configured"
-check "onboarding hint" "$out" "forge onboard"
+check "onboarding hint" "$out" "alfa onboard"
 
 # 10. bad key → provider error surfaced with fix hint
 $F config set providers.mock.apiKey wrong-key >/dev/null 2>&1
@@ -145,7 +145,7 @@ out=$(printf 'hello\n/retry\n/exit\n' | $F chat 2>&1)
 n=$(echo "$out" | grep -c "Hello from mock!")
 if [ "${n:-0}" -ge 2 ]; then PASS=$((PASS+1)); echo "  ok  chat /retry regenerates"
 else FAIL=$((FAIL+1)); echo "  FAIL chat /retry regenerates (got $n answers)"; fi
-check "banner names the real version" "$out" "forge v$VER"
+check "banner names the real version" "$out" "Alfa v$VER"
 
 # 18. chat /export writes markdown transcript
 mkdir -p "$T/work"
@@ -228,7 +228,7 @@ check "chat inline final streamed" "$out" "TOOL RESULT RECEIVED"
 # added `github` and the literal 29 went stale)
 out=$(printf '/tools\n/exit\n' | $F chat 2>&1)
 NTOOLS=$(node -e 'import(process.argv[1]).then(m=>console.log(m.TOOL_DEFS.length))' "$FORGE_DIR/tools.js")
-check "/tools lists tools" "$out" "forge tools ($NTOOLS)"
+check "/tools lists tools" "$out" "alfa tools ($NTOOLS)"
 check "/tools shows glob" "$out" "glob_files"
 check "/tools shows apply_patch" "$out" "apply_patch"
 
@@ -292,7 +292,7 @@ check "git_status branch line" "$out" "git ##"
 # this assertion keeps the "untracked visible" intent via an entry that fits,
 # and separately pins the fence end-to-end.
 check "git_status untracked seen" "$out" "multi.txt"
-check "git_status result rides the v98 content fence" "$out" "forge tool result: git_status"
+check "git_status result rides the v98 content fence" "$out" "alfa tool result: git_status"
 
 # 38. parallel read tools in one round (both results arrive, in order)
 out=$($F agent --cwd "$T/work" "USE_TWO_READS read both files" 2>&1 </dev/null)
@@ -400,7 +400,7 @@ check "config menu probe ok" "$out" "connection OK"
 
 # 49. AutoPick: bare `forge` (non-TTY) starts instantly with ZERO questions
 out=$(printf '' | FORGE_CONFIG="$ONB" FORGE_HOME="$T/home2" $F 2>&1)
-check "autopick banner" "$out" "forge v$VER"
+check "autopick banner" "$out" "Alfa v$VER"
 check "autopick provider" "$out" "provider: custom"
 check "autopick notice" "$out" "auto-picked"
 check_absent "autopick zero questions" "$out" "Working models"
@@ -732,7 +732,7 @@ check "overflow retry succeeded" "$out" "Hello from mock!"
 
 # 87. /status + /profile
 out=$(printf '/status\n/exit\n' | $F chat 2>&1)
-check "/status header" "$out" "forge status"
+check "/status header" "$out" "Alfa status"
 # v122 audit: this used to grep for "safety:", the one line that claimed
 # "NO GUARDS (v88 noguard)" — true of the shell, false of the governor and the
 # critique. /status now prints one labelled line per layer; the check asserts

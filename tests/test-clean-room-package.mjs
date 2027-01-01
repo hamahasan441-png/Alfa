@@ -74,11 +74,14 @@ console.log("== a pristine install boots ==")
 
   const version = spawnSync(bin, ["--version"], { encoding: "utf8", cwd: TMP, env: { ...process.env, FORGE_HOME: CLEAN_HOME }, timeout: 30000 })
   ok("`forge --version` exits 0 in a clean room", version.status === 0)
-  ok("it prints the version", /forge v\d+\.\d+\.\d+/.test(version.stdout ?? ""))
+  ok("it prints the version", /Alfa v\d+\.\d+\.\d+/.test(version.stdout ?? ""))
 
   const help = spawnSync(bin, ["--help"], { encoding: "utf8", cwd: TMP, env: { ...process.env, FORGE_HOME: CLEAN_HOME }, timeout: 30000 })
   ok("`forge --help` exits 0", help.status === 0)
-  ok("help lists commands", /usage|usage:/i.test(strip(help.stdout ?? "")) && strip(help.stdout ?? "").includes("forge agent"))
+  ok("help lists commands", /usage|usage:/i.test(strip(help.stdout ?? "")) && strip(help.stdout ?? "").includes("alfa agent"))
+
+  const alfa = spawnSync(path.join(path.dirname(bin), "alfa"), ["--version"], { encoding: "utf8", cwd: TMP, env: { ...process.env, FORGE_HOME: CLEAN_HOME }, timeout: 30000 })
+  ok("`alfa` is linked too and prints the same", alfa.status === 0 && alfa.stdout === version.stdout)
 }
 
 console.log("== the installed CLI works from a foreign cwd ==")

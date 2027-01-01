@@ -193,7 +193,7 @@ export function formatPlan(items, { suite = null, audit = null } = {}) {
   })
   lines.push("", "  alfa improve --run            hand item 1 to Alfa's own agent, in a throwaway worktree; --run N does N, planned again after each kept one",
     "  alfa improve --run --item ID  pick one",
-    "  a change is kept only if the gate passes, as a commit on a alfa/improve-… branch — never merged for you")
+    "  a change is kept only if the gate passes, as a commit on an alfa/improve-… branch — never merged for you")
   return lines.join("\n")
 }
 

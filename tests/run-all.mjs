@@ -16,7 +16,7 @@
  *                           sequential behavior; bash suites always sequential)
  *   FORGE_SKIP_E2E=1        skip the ~6.5-min e2e suite
  *   FORGE_SKIP_CLEANROOM=1  skip the clean-room npm-install suite
- *   FORGE_FAST=1            fast lane: node suites only (skips both bash suites)
+ *   ALFA_FAST=1             fast lane: node suites only (skips both bash suites)
  *
  * Zero dependencies — stdlib only.
  */
@@ -28,7 +28,7 @@ import { runBounded } from "../procid.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
-const fast = process.env.FORGE_FAST === "1"
+const fast = (process.env.ALFA_FAST ?? process.env.FORGE_FAST) === "1"
 const skipE2e = fast || process.env.FORGE_SKIP_E2E === "1"
 const skipCleanroom = fast || process.env.FORGE_SKIP_CLEANROOM === "1"
 

@@ -2461,7 +2461,7 @@ async function runSpeed({ cwd }) {
     const pb = await import("./perfbench.js")
     const baseline = pb.loadPerfBaseline(cwd)
     if (!baseline) {
-      return { ran: false, skipped: `no ${pb.PERF_FILE} for this project — run \`forge perf --save\` to create one`, results: [] }
+      return { ran: false, skipped: `no ${pb.PERF_FILE} for this project — run \`alfa perf --save\` to create one`, results: [] }
     }
     const run = await pb.runPerf({ cwd })
     const cmp = pb.comparePerf(baseline, run)
@@ -2475,15 +2475,15 @@ async function runSpeed({ cwd }) {
     // hardware. A degraded comparison is a reported limitation, never a
     // pass/fail result.
     if (cmp.sameMachine === false) {
-      return { ran: false, skipped: "the perf baseline was recorded on a DIFFERENT machine profile — timings are not comparable; run `forge perf --save` here", results: [] }
+      return { ran: false, skipped: "the perf baseline was recorded on a DIFFERENT machine profile — timings are not comparable; run `alfa perf --save` here", results: [] }
     }
     // v148: the same rule, for the case the machine profile cannot see. A
     // baseline without host calibration cannot tell a slower host from slower
     // code — measured, v147's six "regressions" were all a faster host with
     // the same cores and RAM — so it is a reported limitation, not a verdict.
-    // `forge perf --compare` still prints the raw rows, with that note.
+    // `alfa perf --compare` still prints the raw rows, with that note.
     if (!cmp.host) {
-      return { ran: false, skipped: "the perf baseline is not host-calibrated — raw timings cannot tell a slower host from slower code, so they are not scored; run `forge perf --save` to record a calibrated one", results: [] }
+      return { ran: false, skipped: "the perf baseline is not host-calibrated — raw timings cannot tell a slower host from slower code, so they are not scored; run `alfa perf --save` to record a calibrated one", results: [] }
     }
     const scorable = cmp.rows.filter((r) => r.verdict === "faster" || r.verdict === "slower" || r.verdict === "unchanged")
     return {
