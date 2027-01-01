@@ -175,6 +175,17 @@ function folderFingerprint(dir) {
  *                                                 (DB_CMD)
  */
 const NEGATION = /\b(do not|don't|dont|never|must not|mustn't|should not|shouldn't|without|avoid)\b/i
+const QUOTED = /"[^"\n]*"|“[^”]*”|«[^»]*»/g
+// Quoted words are material when they contain their own prohibition or follow
+// a content cue (a message, a title, a colon). A quote governed by an outer
+// prohibition is kept: Do not run "git push" / Do not "modify the database".
+const CONTENT_BEFORE = /(?:\b(?:message|messages|label|title|text|string|word|line|note|phrase|sentence|warning)|\b(?:say|says|saying|mention|mentions|mentioning|discuss|discussing|describe|describing|explain|explaining|print|printing|display|displaying|show|showing|quote|quoting|read|reading|write|writing|wrote|put|storing)|:)\s*$/i
+const neutralizeQuoted = (gloss) => String(gloss ?? "").replace(QUOTED, (q, offset, whole) => {
+  const inner = q.slice(1, -1)
+  if (NEGATION.test(inner)) return " _ "
+  if (CONTENT_BEFORE.test(whole.slice(0, offset))) return " _ "
+  return q
+})
 const segmentsOf = (cmd) => String(cmd ?? "").split(/&&|\|\||;|\||\n/).map((s) => s.trim().replace(/^(?:[A-Za-z_]\w*=\S*\s+)+/, "").replace(/\s+/g, " ")).filter(Boolean)
 const anySeg = (cmd, re) => segmentsOf(cmd).some((s) => re.test(s))
 const PKG_ADD = /^(?:npm\s+(?:install|i|add)\s+(?!-)(?!$)\S|npm\s+(?:install|i)\s+(?:-\S+\s+)+(?!-)\S|yarn\s+add\b|pnpm\s+(?:add|install\s+(?!-)\S)|pip3?\s+install\s+(?!-r\b)(?!--requirement\b)(?!-e\s+\.)(?!\.)(?!-)\S|python3?\s+-m\s+pip\s+install\s+(?!-r\b)(?!-)\S|cargo\s+add\b|poetry\s+add\b|go\s+get\b|gem\s+install\b|bun\s+add\b)/
@@ -191,8 +202,8 @@ export function prohibitedCommands(objective = "") {
   const rules = new Map()
   const add = (id, label, phrase, re) => { if (!rules.has(id)) rules.set(id, { id, label, phrase: phrase.slice(0, 160), test: (cmd) => anySeg(cmd, re) }) }
   for (const { source, gloss } of glossSentences(text)) {
-    // quoted text is material to write, not an instruction for this run
-    const sentence = plainNegation(gloss).replace(/"[^"\n]*"|“[^”]*”|«[^»]*»/g, " _ ")
+    // quoted text is material to write; a quote inside the prohibition stays
+    const sentence = neutralizeQuoted(plainNegation(gloss))
     const neg = NEGATION.exec(sentence)
     if (!neg) continue
     // only what follows the negation, within the same clause
@@ -210,7 +221,7 @@ export function prohibitedCommands(objective = "") {
     // own exact rule (below), not a mention of "deploy"
     const prose = after.replace(/`[^`]*`/g, " ")
     if (/\b(?:deploy(?:s|ing|ed|ment)?|ship(?:ping)? (?:it )?to (?:prod|production|staging)|release to (?:prod|production))\b/i.test(prose)) add("deploy", "deploy", source, DEPLOY_CMD)
-    if (/\b(?:database|db|production data|prod data|user data|migrations?|schema)\b/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
+    if (/(?:\b(?:database|db|production data|prod data|user data|migrations?|schema)\b|داتابەیس|بنکەدراوە|بنکەیدراوە)/i.test(prose) && /\b(?:touch|modify|change|alter|migrate|drop|reset|delete|wipe|run|apply|write)\w*/i.test(prose)) add("database", "change the database", source, DB_CMD)
     for (const m of after.matchAll(/\b(?:run|execute|invoke|use|call)\s+`([^`]{2,120})`/gi)) {
       const lit = m[1].trim().replace(/\s+/g, " ")
       const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")

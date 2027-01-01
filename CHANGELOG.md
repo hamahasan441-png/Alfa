@@ -65,7 +65,7 @@ the same size class as the English text and 14 of 30 the same intent.
   `send nothing to the server` next to "only the local model" keeps
   `no_export`; an English prohibition inside quotes is material to write, not
   an enforced `no_database` ban; curly-quoted filenames (`“config.json”`) are
-  protected like straight-quoted ones.
+  protected like straight-quoted ones. A fifth review caught that stripping every quoted span also dropped `Do not run "git push"` and `Do not "modify the database"`; quoted spans are now masked only when they hold their own prohibition or follow a content cue, with Sorani twins pinned in `tests/test-sorani.mjs` §3d.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

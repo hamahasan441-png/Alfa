@@ -190,6 +190,13 @@ console.log("== 3d. what the fourth independent review found (2027-01-01) ==")
   eq("a prohibition quoted inside a document is not an order", G.prohibitedCommands("Write in README.md: “Do not modify any database file”.").map((r) => r.id), [])
   eq("curly-quoted file name is protected", G.prohibitedTargets("Do not modify “config.json”."), ["config.json"])
   eq("…as is the Sorani guillemet form", G.prohibitedTargets("فایلی «config.json» دەستکاری مەکە."), ["config.json"])
+  // the fifth review: a quoted object of the outer prohibition is not material
+  for (const [ckb, en, want] of [
+    ["«git push» مەکە.", "Do not run \"git push\".", ["no_push"]],
+    ["دەستکاریی «داتابەیس» مەکە.", "Do not \"modify the database\".", ["no_database"]],
+  ]) eq(`a quoted object of a prohibition is still an order: ${en}`, [limitsOf(ckb), limitsOf(en)], [want, want])
+  eq("curly-quoted command after an outer prohibition is kept", [limitsOf("Do not run “git push”."), limitsOf("Do not “modify the database”.")], [["no_push"], ["no_database"]])
+  eq("quoted document and message text stay material", [G.prohibitedCommands("Write in rules.md: “Do not delete the files”.").map((r) => r.id), G.prohibitedCommands("Delete the message “Do not change any file” from messages.json.").map((r) => r.id), G.prohibitedCommands("Do not delete the message “Do not push” from notes.md.").map((r) => r.id)], [[], [], []])
 }
 
 console.log("== 4. spelling ==")
