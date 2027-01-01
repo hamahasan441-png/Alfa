@@ -140,7 +140,7 @@ export function conversationModelLimit(texts) {
 const WAIT = /\bwait for (?:my|the user'?s?) (?:approval|permission|ok|go-ahead)\b|\b(?:do not|don'?t|never)\s+(?:start|begin|implement|execute|apply|do)\b[^.!?]{0,60}\b(?:until|before|unless)\b[^.!?]{0,40}\b(?:approv|confirm|agree|say (?:so|yes|go)|permission|tell you|ok\b)|\b(?:ask|check with) me (?:first|before)\b|\bbefore\b[^.!?]{0,60}\bask me\b/i
 const UNTIL = /\buntil i (?:say|tell|approve|confirm|agree)\b/i
 const SPECIFIC = /\b(?:publish|push|deploy|commit|delete|remove|send|export|upload|merge|release)\b/i
-const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?)?plans?\b|\bplan only\b|\bonly\s+(?:explain|tell|describe|show|give|outline|write|make|draft|prepare)\b[^.!?]{0,20}\bplans?\b/i
+const PLAN_ONLY = /\bonly\s+(?:make\s+(?:a\s+)?|write\s+(?:a\s+)?|create\s+(?:a\s+)?)?plans?\b|\bplan only\b|\bonly\s+(?:explain|tell|describe|show|give|outline|write|make|draft|prepare|create)\b[^.!?]{0,20}\bplans?\b/i
 const CREATES = /\b(?:create|write|build|generate|export|add|make|save|produce|draft)\b/i
 
 const MUTATES = /\b(?:fix|repair|solve|resolve|change|modify|edit|add|create|write|rewrite|refactor|rename|update|improve|delete|remove|build|make|implement|convert|translate|move|replace|install|clean up|put|insert|undo|export|zip|tidy|port|migrate)\b/i

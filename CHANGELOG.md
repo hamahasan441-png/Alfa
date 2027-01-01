@@ -182,6 +182,12 @@ the same size class as the English text and 14 of 30 the same intent.
   `offline` when a task/work/job noun stands between the verb and "offline"
   (and with "on this task", "complete/finish this task"); `بە تەواوەتی` reads
   "completely", so the Sorani gloss is "do this work completely offline."
+- **Found by the eighteenth independent review** (26 reviewer-authored pairs
+  at `6139240`, 25/26 first run, parity 25/26, now `tests/test-sorani.mjs`
+  §3s): "only create a plan" / `تەنها پلانێک دروست بکە` is a plan-only request
+  (`wait_approval`) in both languages, like "make a plan only"; the
+  plan-only rule accepts `create` and the Sorani gloss "only create [first]
+  plan" reaches it.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

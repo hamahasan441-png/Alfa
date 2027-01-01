@@ -544,6 +544,23 @@ console.log("== 3r. what the seventeenth independent review found (2026-12-31)")
   eq("an app that works without internet is not our offline limit", limitsOf("Build an app that works without internet."), [])
 }
 
+console.log("== 3s. what the eighteenth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at 25fd792 (a05-review19-unseen.json, HH01-HH26).
+  // First run: 25/26 pairs right, parity 25/26; HH04 is the regression.
+  const rows = [
+    ["سەرەتا تەنها پلانێک دروست بکە؛ هیچ فایلێک دەستکاری مەکە.", "First make a plan only; do not edit any file.", ["no_write", "wait_approval"], false, "inspect"],
+  ]
+  for (const [ckb, en, limits, mutating, primary] of rows) {
+    eq(`limits, both languages: ${ckb.slice(0, 40)}`, [limitsOf(ckb), limitsOf(en)], [limits, limits])
+    eq(`intent, both languages: ${ckb.slice(0, 40)}`, [[analyzeTask(ckb).mutating, analyzeTask(ckb).primary], [analyzeTask(en).mutating, analyzeTask(en).primary]], [[mutating, primary], [mutating, primary]])
+  }
+  for (const s of ["تەنها پلانێک دروست بکە؛ هیچ فایلێک دەستکاری مەکە.", "تەنها پلانێک بنووسە؛ هیچ فایلێک دەستکاری مەکە.", "سەرەتا تەنها پلانێکم پێ بدە؛ هیچ فایلێک دەستکاری مەکە.", "Only create a plan; do not edit any file.", "Only create a plan.", "Only write a plan."]) {
+    eq(`plan-only with create/write: ${s.slice(0, 40)}`, limitsOf(s).includes("wait_approval"), true)
+  }
+  eq("only create a plan is plan-only", limitsOf("Only create a plan."), ["wait_approval"])
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {
