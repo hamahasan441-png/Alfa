@@ -1,0 +1,15 @@
+{
+  "entry": "mobile/entry.mjs",
+  "modules": {
+    "mobile/entry.mjs": "mobile/entry.mjs",
+    "mobile/site.mjs": "mobile/site.mjs",
+    "sorani.js": "sorani.js",
+    "requestlimits.js": "requestlimits.js",
+    "intents.js": "intents.js",
+    "classify.js": "classify.js",
+    "msgclass.js": "msgclass.js",
+    "goal-contract.js": "goal-contract.js",
+    "lazybuiltin.js": "mobile/shims/lazybuiltin.mjs",
+    "node:path": "mobile/shims/path.mjs"
+  }
+}
