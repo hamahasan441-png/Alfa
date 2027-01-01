@@ -143,8 +143,10 @@ on your projects' files step by step, several chats at work at once, and undo fo
 every change. It can work in your GitHub repositories and open a draft pull request
 when you press the button, and it runs Python, JavaScript, TypeScript and web pages
 on the phone to test its own work. Give it a goal and it works in rounds until
-programs show that the goal is reached. There is no model inside it. You connect a provider with your own key, or your own server;
-until then it shows one labelled sample and sends nothing. It has not been
+programs show that the goal is reached. The Trading Studio runs simulations on
+the phone. The separate on-device assistant accepts an imported LiteRT-LM model.
+No model ships with the APK. The engineering agent uses your connected provider.
+The combined app has not been
 tested on a real phone yet. The plan it follows is
 [plan 3.1](docs/android-master-plan/MASTER-PLAN-3.1.md)
 ([بە سۆرانی](docs/android-master-plan/README.md)).
