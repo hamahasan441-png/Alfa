@@ -118,7 +118,7 @@ console.log("== the report and the exit code agree about what a regression IS ==
   eq("the guard lanes are named once", [...GUARD_LANES].sort(), [LANE.CAPABILITY, LANE.DISCIPLINE, LANE.SPEED].sort())
   eq("the programme lane never guards the exit code", GUARD_LANES.has(LANE.PROGRAMME), false)
   const faked = {
-    version: "t", name: "FORGE-SUITE", passed: 1, failed: 1, total: 2, score: 50,
+    version: "t", name: "ALFA-SUITE", passed: 1, failed: 1, total: 2, score: 50,
     regressed: false, regressions: [], notYet: 0, ms: 1,
     lanes: { [LANE.AUTONOMY]: { ran: true, passed: 0, total: 1, score: 0 } },
     results: [{ id: "eval-x", name: "x", lane: LANE.AUTONOMY, how: HOW.EXERCISED, ok: false, note: "" }],
@@ -187,13 +187,13 @@ console.log("== `forge bench` exits 0 while the programme lane is open ==")
   // "not yet" never sets the exit code
   const r = await run(["bench", "--lane", "programme"])
   eq("forge bench exits 0 while programme cases are still open", r.code, 0)
-  ok("…and prints the combined score", /FORGE-SUITE v.*score/.test(r.out), r.out.slice(0, 120))
+  ok("…and prints the combined score", /ALFA-SUITE v.*score/.test(r.out), r.out.slice(0, 120))
   ok("…and shows the programme lane's standing", /programme\s+\s*\d+\//.test(r.out), r.out.slice(0, 200))
   ok("…and only that lane is reported", !/capability\s+\d/.test(r.out), r.out.slice(0, 200))
 
   const full = await run(["bench"])
   ok("the default run names every lane", /capability/.test(full.out) && /programme/.test(full.out), full.out.slice(0, 200))
-  ok("…and is the combined report", /FORGE-SUITE/.test(full.out))
+  ok("…and is the combined report", /ALFA-SUITE/.test(full.out))
 
   // A mistyped lane ran NOTHING and reported total 0, score 0, regressed
   // false, exit 0 — a typo that reads as a clean benchmark.
@@ -208,8 +208,8 @@ console.log("== `forge bench` exits 0 while the programme lane is open ==")
   ok("…and says what to pass instead", /--lane needs at least one lane name/.test(`${empty.out}${empty.errOut}`), `${empty.out}${empty.errOut}`.slice(0, 160))
 
   const c = await run(["bench", "--cases"])
-  ok("forge bench --cases still reports the original FORGE-BENCH format",
-    /FORGE-BENCH v.*score/.test(c.out), c.out.slice(0, 120))
+  ok("forge bench --cases still reports the original ALFA-BENCH format",
+    /ALFA-BENCH v.*score/.test(c.out), c.out.slice(0, 120))
 }
 
 console.log("== the composed harnesses are reused, not reimplemented (§36) ==")

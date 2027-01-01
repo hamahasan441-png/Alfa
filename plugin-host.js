@@ -66,7 +66,7 @@ const { pluginFile, grants } = JSON.parse(process.argv[2] || "{}")
 const bare = (s) => String(s).replace(/^node:/, "")
 
 function deny(what) {
-  const e = new Error(`plugin capability denied: ${what} (declare it in the plugin's "capabilities" and grant it in ~/.forge/config.json tools.pluginGrants)`)
+  const e = new Error(`plugin capability denied: ${what} (declare it in the plugin's "capabilities" and grant it in Alfa's config.json tools.pluginGrants)`)
   e.code = "ERR_PLUGIN_CAPABILITY"
   throw e
 }
@@ -112,7 +112,7 @@ export function initialize(list) { allowed = new Set(list) }
 const bare = (s) => String(s).replace(/^node:/, "")
 function gate(spec) {
   if (isBuiltin(spec) && !allowed.has(bare(spec))) {
-    const e = new Error("plugin capability denied: " + spec + " (declare it in the plugin capabilities and grant it in ~/.forge/config.json tools.pluginGrants)")
+    const e = new Error("plugin capability denied: " + spec + " (declare it in the plugin capabilities and grant it in Alfa's config.json tools.pluginGrants)")
     e.code = "ERR_PLUGIN_CAPABILITY"
     throw e
   }
@@ -247,7 +247,7 @@ async function handle(msg) {
       let result = typeof r === "string" ? r : JSON.stringify(r ?? null)
       if (typeof result !== "string") result = String(result)
       if (result.length > MAX_RESULT) result = result.slice(0, MAX_RESULT) + `\n... (plugin output truncated at ${MAX_RESULT} chars)`
-      send({ op: "call", id, result })
+      send({ op: "call", id, result, json: typeof r !== "string" })
     } catch (e) {
       send({ op: "call", id, error: `${e?.code === "ERR_PLUGIN_CAPABILITY" || e?.code === "ERR_ACCESS_DENIED" ? "capability denied: " : ""}${String(e?.message ?? e).slice(0, 300)}` })
     }

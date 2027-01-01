@@ -15,8 +15,8 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     flavorDimensions += "access"
@@ -34,6 +34,8 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.3.2")
     implementation("androidx.compose.ui:ui:1.7.8")
     implementation("com.google.code.gson:gson:2.11.0")
+    // Only the @Preview annotation, for the editor. Nothing of it goes into the app.
+    compileOnly("androidx.compose.ui:ui-tooling-preview:1.7.8")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.8")

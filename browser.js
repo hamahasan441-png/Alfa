@@ -106,7 +106,7 @@ export function detectBrowser(opts = {}) {
   if (!binary) {
     return {
       available: false, kind: "none", binary: null,
-      hint: "install chromium or agent-browser, or set FORGE_BROWSER",
+      hint: "install chromium or agent-browser, or set ALFA_BROWSER",
     }
   }
   if (looksLikeAgent(binary)) return { available: true, kind: "agent-browser", binary, hint: "agent-browser CLI" }
@@ -149,7 +149,7 @@ export async function validateTarget(raw, ctx = {}) {
   try { host = new URL(url).hostname } catch { return { ok: false, error: "ERROR: malformed URL" } }
   const pinned = await assertFetchableUrl(url, { allowPrivate: !!ctx.fetchPrivateUrls })
   if (!pinned.ok) {
-    return { ok: false, error: `BLOCKED (SSRF guard): ${pinned.reason}. If this is an intentional local UI, set tools.fetchPrivateUrls: true or FORGE_ALLOW_PRIVATE_URLS=1.` }
+    return { ok: false, error: `BLOCKED (SSRF guard): ${pinned.reason}. If this is an intentional local UI, set tools.fetchPrivateUrls: true or ALFA_ALLOW_PRIVATE_URLS=1.` }
   }
   return { ok: true, url, kind: "http", host }
 }

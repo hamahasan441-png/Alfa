@@ -389,7 +389,7 @@ export function recoveryPlan(code, opts = {}) {
     case FAILURE.RUNTIME_FAILURE:
       add(STRATEGY.INSPECT_FIRST, "read the stack: uncaught exceptions are rarely fixed by retrying", true)
       add(STRATEGY.REDUCE_SCOPE, "reproduce with the smallest input that throws", true)
-      add(STRATEGY.ESCALATE, "if the crash is in forge itself, stop patching the project", true)
+      add(STRATEGY.ESCALATE, "if the crash is in Alfa itself, stop patching the project", true)
       break
     case FAILURE.INTEGRATION_FAILURE:
       add(STRATEGY.INSPECT_FIRST, "the contract between two systems drifted — read both sides", true)
@@ -550,7 +550,7 @@ export function formatDiagnosis(d) {
   if (!d || !d.failed) return ""
   const first = d.plan?.strategies?.[0]
   const second = d.plan?.strategies?.[1]
-  const parts = [`[forge] failure=${d.code}${d.providerClass ? `(${d.providerClass})` : ""}`]
+  const parts = [`[alfa] failure=${d.code}${d.providerClass ? `(${d.providerClass})` : ""}`]
   if (first) parts.push(`recovery: ${first.action} (${first.why})`)
   if (second) parts.push(`then: ${second.action}`)
   return parts.join(" • ")

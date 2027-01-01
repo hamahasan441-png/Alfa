@@ -79,7 +79,7 @@ export function yoloState(config = {}, env = process.env) {
 
   // where the verdict came from — printed by `forge yolo` / `/status` so the
   // operator never has to guess which of four switches won
-  const source = explicit !== null ? (explicit ? "env FORGE_YOLO" : "env FORGE_YOLO=0")
+  const source = explicit !== null ? (explicit ? "env ALFA_YOLO" : "env ALFA_YOLO=0")
     : persisted !== null ? (persisted ? "tools.yolo" : "tools.yolo=false")
       : yolo ? "defaults (tools.unrestricted && tools.autoApprove)" : "tools.unrestricted/autoApprove off"
 
@@ -100,7 +100,7 @@ export function yoloState(config = {}, env = process.env) {
   // which, and never saying how to undo it. Same shape as the v120 stale
   // `retry.connectMs`: an old default outliving the release that changed it.
   const blockedBy = []
-  if (explicit === false) blockedBy.push("env FORGE_YOLO")
+  if (explicit === false) blockedBy.push("env ALFA_YOLO")
   else if (persisted === false) blockedBy.push("tools.yolo")
   else if (!yolo) {
     if (!unrestricted) blockedBy.push("tools.unrestricted")
@@ -119,8 +119,8 @@ export function yoloState(config = {}, env = process.env) {
     pinnedOn,
     // the exact command, because "set the flag" is not an instruction
     fix: blockedBy.length
-      ? (blockedBy[0] === "env FORGE_YOLO" ? "unset FORGE_YOLO   (or: FORGE_YOLO=1)" : "forge yolo on")
-      : pinnedOn.length ? `forge config set ${pinnedOn[0]} auto` : null,
+      ? (blockedBy[0] === "env ALFA_YOLO" ? "unset ALFA_YOLO   (or: ALFA_YOLO=1)" : "alfa yolo on")
+      : pinnedOn.length ? `alfa config set ${pinnedOn[0]} auto` : null,
     // the historical switches, resolved the same way every caller used to
     unrestricted,
     autoApprove,
@@ -247,7 +247,7 @@ export function formatYolo(state = {}) {
   lines.push(`    ${"delivery consent:".padEnd(22)}${state.deliverUnattended ? "never pauses — gitship runs the tier you enabled" : "pauses to ask (WAITING_FOR_USER)"}`)
   lines.push(`    ${"".padEnd(22)}gitship.* still decides WHETHER to ship — it ships "off" by default`)
   lines.push(`    ${"completion evidence:".padEnd(22)}${state.requireCompletionEvidence === false ? "waived — an unproven finish reports COMPLETED_UNVERIFIED, never COMPLETED" : "required — writes need a covering check"}`)
-  lines.push(`    ${"sandbox:".padEnd(22)}${yn(state.sandbox)} — orthogonal to YOLO; arm it with \`forge yolo on --sandbox\``)
+  lines.push(`    ${"sandbox:".padEnd(22)}${yn(state.sandbox)} — orthogonal to YOLO; arm it with \`alfa yolo on --sandbox\``)
   lines.push("  never turned off by YOLO (defence against other people's code, not friction for you)")
   for (const [name, where, why] of NEVER_YOLO) lines.push(`    ${name.padEnd(27)}${String(where).padEnd(34)}${why}`)
   lines.push("  kept for correctness, not permission — these never gate YOUR decision")

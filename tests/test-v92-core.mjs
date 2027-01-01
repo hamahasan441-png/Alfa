@@ -29,7 +29,7 @@ process.chdir(WORK)
 fs.mkdirSync(path.join(WORK, "src"), { recursive: true })
 fs.writeFileSync(path.join(WORK, "src", "calc.js"), "export function add(a, b) { return a + b }\n")
 fs.writeFileSync(path.join(WORK, "src", "app.js"), "import { add } from './calc.js'\nexport function total(xs) { return xs.reduce(add, 0) }\n")
-fs.writeFileSync(path.join(WORK, "src", "calc.test.js"), "import { test } from 'node:test'\nimport { add } from './calc.js'\ntest('add', () => {})\n")
+fs.writeFileSync(path.join(WORK, "src", "calc.test.js"), "import { test } from 'node:test'\nimport { add } from './calc.js'\nimport { total } from './app.js'\ntest('add', () => {})\n")
 fs.writeFileSync(path.join(WORK, "legacy.cob"), "IDENTIFICATION DIVISION.\n")
 
 let PASS = 0, FAIL = 0

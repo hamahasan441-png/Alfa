@@ -63,7 +63,7 @@ const asked = (raw) => plainNegation(matchingCopy(raw)).replace(/\b(?:do not|don
 const STALE_MS = 14 * 24 * 60 * 60 * 1000
 
 const AMBIGUOUS = [
-  /\bmake (it|this|forge|the (app|code|system)) (smarter|better|faster|nicer|cleaner)\b/i,
+  /\bmake (it|this|alfa|forge|the (app|code|system)) (smarter|better|faster|nicer|cleaner)\b/i,
   /\bimprove\b/i,
   /\bfix (it|this|that)\b/i,
   /\bdo the (right|needful) thing\b/i,
@@ -224,7 +224,7 @@ export function createUserModel() {
     const inferredIntent = intentHypos[0]
       ? belief(intentHypos[0].goal, BELIEF.INFERRED, { source: "intent-hypotheses", confidence: intentHypos[0].confidence })
       : belief("", BELIEF.UNKNOWN, { source: "none" })
-    const highImpact = irreversible || /\barchitect|redesign|rewrite|migrat|production\b/i.test(wanted) || /\bmake forge\b|\bforge itself\b/i.test(copy)
+    const highImpact = irreversible || /\barchitect|redesign|rewrite|migrat|production\b/i.test(wanted) || /\bmake (?:alfa|forge)\b|\b(?:alfa|forge) itself\b/i.test(copy)
     understanding = {
       explicitIntent,
       inferredIntent,

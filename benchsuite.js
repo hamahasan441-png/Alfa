@@ -1,5 +1,5 @@
 /**
- * forge — FORGE-SUITE: one score, several lanes (v129, zero dependencies)
+ * forge — ALFA-SUITE: one score, several lanes (v129, zero dependencies)
  *
  * WHY THIS EXISTS
  *
@@ -2461,7 +2461,7 @@ async function runSpeed({ cwd }) {
     const pb = await import("./perfbench.js")
     const baseline = pb.loadPerfBaseline(cwd)
     if (!baseline) {
-      return { ran: false, skipped: `no ${pb.PERF_FILE} for this project — run \`forge perf --save\` to create one`, results: [] }
+      return { ran: false, skipped: `no ${pb.PERF_FILE} for this project — run \`alfa perf --save\` to create one`, results: [] }
     }
     const run = await pb.runPerf({ cwd })
     const cmp = pb.comparePerf(baseline, run)
@@ -2475,15 +2475,15 @@ async function runSpeed({ cwd }) {
     // hardware. A degraded comparison is a reported limitation, never a
     // pass/fail result.
     if (cmp.sameMachine === false) {
-      return { ran: false, skipped: "the perf baseline was recorded on a DIFFERENT machine profile — timings are not comparable; run `forge perf --save` here", results: [] }
+      return { ran: false, skipped: "the perf baseline was recorded on a DIFFERENT machine profile — timings are not comparable; run `alfa perf --save` here", results: [] }
     }
     // v148: the same rule, for the case the machine profile cannot see. A
     // baseline without host calibration cannot tell a slower host from slower
     // code — measured, v147's six "regressions" were all a faster host with
     // the same cores and RAM — so it is a reported limitation, not a verdict.
-    // `forge perf --compare` still prints the raw rows, with that note.
+    // `alfa perf --compare` still prints the raw rows, with that note.
     if (!cmp.host) {
-      return { ran: false, skipped: "the perf baseline is not host-calibrated — raw timings cannot tell a slower host from slower code, so they are not scored; run `forge perf --save` to record a calibrated one", results: [] }
+      return { ran: false, skipped: "the perf baseline is not host-calibrated — raw timings cannot tell a slower host from slower code, so they are not scored; run `alfa perf --save` to record a calibrated one", results: [] }
     }
     const scorable = cmp.rows.filter((r) => r.verdict === "faster" || r.verdict === "slower" || r.verdict === "unchanged")
     return {
@@ -2627,7 +2627,7 @@ export function summarizeSuite(lanes, { discipline = null, ms = 0 } = {}) {
 
   return {
     version: VERSION,
-    name: "FORGE-SUITE",
+    name: "ALFA-SUITE",
     discipline: discipline ?? null,
     passed,
     failed: total - passed,
@@ -2648,7 +2648,7 @@ export function formatSuite(summary, { json = false } = {}) {
   if (json) return JSON.stringify(summary, null, 2)
   const lines = []
   const slice = summary.discipline ? `  [discipline: ${Array.isArray(summary.discipline) ? summary.discipline.join(",") : summary.discipline}]` : ""
-  lines.push(`FORGE-SUITE v${summary.version}  ${summary.passed}/${summary.total}  score ${summary.score}%  ${summary.ms}ms${slice}`)
+  lines.push(`ALFA-SUITE v${summary.version}  ${summary.passed}/${summary.total}  score ${summary.score}%  ${summary.ms}ms${slice}`)
   for (const [name, s] of Object.entries(summary.lanes)) {
     if (!s.ran) { lines.push(`  ${name.padEnd(11)} SKIPPED  ${s.skipped ?? ""}`); continue }
     lines.push(`  ${name.padEnd(11)} ${String(s.passed).padStart(3)}/${String(s.total).padEnd(3)}  ${s.score}%`)

@@ -156,7 +156,7 @@ export function addItem(task, { file, mode = "auto", repo = null, base = null, p
  */
 function unverifiedOwner(it) {
   const pid = [[it.runner_pid, it.runner_birth], [it.agent_pid, it.agent_birth]].find(([p, b]) => p && ownerAlive(p, b) && !ownerKnown(p, b))?.[0]
-  return pid ? `process ${pid} is running, but forge cannot tell whether it is still this item's (the record does not say when it started). Look at it (ps -p ${pid}); if it is not forge, run: forge queue release ${it.id}` : null
+  return pid ? `process ${pid} is running, but Alfa cannot tell whether it is still this item's (the record does not say when it started). Look at it (ps -p ${pid}); if it is not Alfa, run: alfa queue release ${it.id}` : null
 }
 
 /**
@@ -167,7 +167,7 @@ export function releaseItem(ref, { file, alive = ownerAlive, known = ownerKnown 
   return tx(file ?? queuePath(), (q) => {
     if (String(ref ?? "").trim() === "runner") { // no item is running, only the queue's own claim is left
       if (!q.runner) return { ok: false, why: "no runner holds this queue" }
-      if (alive(q.runner.pid, q.runner.birth) && known(q.runner.pid, q.runner.birth)) return { ok: false, why: `the runner (pid ${q.runner.pid}) is running and is verified as forge — stop it first (Ctrl+C)` }
+      if (alive(q.runner.pid, q.runner.birth) && known(q.runner.pid, q.runner.birth)) return { ok: false, why: `the runner (pid ${q.runner.pid}) is running and is verified as Alfa — stop it first (Ctrl+C)` }
       const pid = q.runner.pid
       q.runner = null
       return { ok: true, runner: pid }
@@ -177,10 +177,10 @@ export function releaseItem(ref, { file, alive = ownerAlive, known = ownerKnown 
     const it = q.items[i]
     if (it.status !== ITEM_STATUS.RUNNING) return { ok: false, why: `that item is ${it.status}, not running — nothing to release` }
     for (const [pid, birth, who] of [[it.runner_pid, it.runner_birth, "runner"], [it.agent_pid, it.agent_birth, "agent"]]) {
-      if (pid && alive(pid, birth) && known(pid, birth)) return { ok: false, why: `that item's ${who} (pid ${pid}) is running and is verified as forge — stop it first` }
+      if (pid && alive(pid, birth) && known(pid, birth)) return { ok: false, why: `that item's ${who} (pid ${pid}) is running and is verified as Alfa — stop it first` }
     }
     const runner = it.runner_pid
-    Object.assign(it, { status: ITEM_STATUS.INTERRUPTED, finished_at: Date.now(), runner_pid: undefined, runner_birth: undefined, agent_pid: undefined, agent_birth: undefined, attempt: undefined, unverified: undefined, note: "released by you: its process could not be identified — part of its work may be on disk; `forge queue retry` re-runs it" })
+    Object.assign(it, { status: ITEM_STATUS.INTERRUPTED, finished_at: Date.now(), runner_pid: undefined, runner_birth: undefined, agent_pid: undefined, agent_birth: undefined, attempt: undefined, unverified: undefined, note: "released by you: its process could not be identified — part of its work may be on disk; `alfa queue retry` re-runs it" })
     if (q.runner && q.runner.pid === runner && !known(q.runner.pid, q.runner.birth)) q.runner = null
     return { ok: true, item: { ...it } }
   })
@@ -233,7 +233,7 @@ export function reconcileQueue({ file, alive = ownerAlive } = {}) {
           it.note = `the runner stopped, but its agent (pid ${it.agent_pid}) is still running — left RUNNING until it exits`
           continue
         }
-        Object.assign(it, { status: ITEM_STATUS.INTERRUPTED, finished_at: Date.now(), unverified: undefined, note: "the runner stopped while this was running — part of its work may be on disk; `forge queue retry` re-runs it" })
+        Object.assign(it, { status: ITEM_STATUS.INTERRUPTED, finished_at: Date.now(), unverified: undefined, note: "the runner stopped while this was running — part of its work may be on disk; `alfa queue retry` re-runs it" })
         n++
       } else if (it.status === ITEM_STATUS.RUNNING) {
         it.unverified = unverifiedOwner(it) ?? undefined
@@ -275,7 +275,7 @@ export function claimWorkerItem({ env = process.env, pid = process.pid } = {}) {
 }
 
 /** Default item runner: a `forge agent` child that writes a result file. */
-export function spawnAgentItem(item, { cwd = process.cwd(), resultFile, forgeJs = path.join(here, "forge-boot.js"), stdio = "inherit", env = process.env, onSpawn = null, queueFile = null } = {}) {
+export function spawnAgentItem(item, { cwd = process.cwd(), resultFile, forgeJs = path.join(here, "alfa.js"), stdio = "inherit", env = process.env, onSpawn = null, queueFile = null } = {}) {
   const args = [forgeJs]
   if (item.repo) {
     // a repo item: its own clone and work branch (reporun.js) — `cwd` is not used
@@ -402,7 +402,7 @@ export async function runQueue({ file, runItem = spawnAgentItem, stopOnFail = fa
     if (q.runner && q.runner.pid !== process.pid && alive(q.runner.pid, q.runner.birth)) {
       const it = q.items.find((x) => x.status === ITEM_STATUS.RUNNING && x.runner_pid === q.runner.pid)
       const doubt = ownerKnown(q.runner.pid, q.runner.birth) ? null : it ? unverifiedOwner(it)
-        : `process ${q.runner.pid} holds this queue, but forge cannot tell whether it is still a runner. Look at it (ps -p ${q.runner.pid}); if it is not forge, run: forge queue release runner`
+        : `process ${q.runner.pid} holds this queue, but Alfa cannot tell whether it is still a runner. Look at it (ps -p ${q.runner.pid}); if it is not Alfa, run: alfa queue release runner`
       return { ok: false, why: `another queue runner is already working here (pid ${q.runner.pid})${doubt ? ` — or not: ${doubt}` : ""}` }
     }
     q.runner = { pid: process.pid, birth: birthMark(), started_at: Date.now(), parallel: width }

@@ -811,7 +811,7 @@ export function bridgeAgentEvent(store, ev, bctx = createBridgeContext()) {
       break
     case "ORIGIN_CLASSIFIED":
       emit({ type: "ORIGIN_CLASSIFIED", origin: ev.origin, why: ev.why, code: ev.code })
-      if (ev.origin === "FORGE") emit({ type: "NOTICE", level: "warn", text: `origin FORGE — ${String(ev.why || "").slice(0, 100)}` })
+      if (ev.origin === "ALFA" || ev.origin === "FORGE") /* an older run's record */ emit({ type: "NOTICE", level: "warn", text: `origin ALFA — ${String(ev.why || "").slice(0, 100)}` })
       break
     case "REVIEW_STARTED":
       emit({ type: "REVIEW_STARTED", class: ev.class })

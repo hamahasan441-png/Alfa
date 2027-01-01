@@ -90,7 +90,7 @@ console.log("== authorPlugin writes project-local isolated mjs ==")
   ok("no childProcess true", !/childProcess\s*:\s*true/.test(src))
   ok("playbook is JSON", /const PLAYBOOK = \{/.test(src))
   ok("repair is in JSON", src.includes("Authorization header"))
-  ok("forbids kernel edits", /Do not edit forge kernel files/.test(src))
+  ok("forbids kernel edits", /Do not edit Alfa kernel files/.test(src))
   ok("forbids assumeYes", /Do not flip assumeYes/.test(src))
   ok("mode is 0600-class", (fs.statSync(r.path).mode & 0o777) <= 0o644)
   const again = authorPlugin({

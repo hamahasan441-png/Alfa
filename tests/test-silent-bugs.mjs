@@ -63,7 +63,7 @@ console.log("== 5. the command palette renders when it overflows ==")
 console.log("== 8. a setting forge does not read is said ==")
 {
   const { configKeyWarning } = await import("../config.js")
-  ok("a typo in a known section, with the fix", /"retry\.conectMs" is not a setting forge reads — did you mean "retry\.connectMs"\?/.test(configKeyWarning("retry.conectMs") ?? ""), configKeyWarning("retry.conectMs"))
+  ok("a typo in a known section, with the fix", /"retry\.conectMs" is not a setting Alfa reads — did you mean "retry\.connectMs"\?/.test(configKeyWarning("retry.conectMs") ?? ""), configKeyWarning("retry.conectMs"))
   ok("a typo'd section, with the fix", /did you mean "retry\.connectMs"/.test(configKeyWarning("retyr.connectMs") ?? ""), configKeyWarning("retyr.connectMs"))
   for (const k of ["retry.connectMs", "failover", "ui.dock", "agent.verifyNudge", "providers.seekai.model", "tools.pluginGrants.jira.network", "mcp.servers.x.command", "agent.maxSteps"]) {
     ok(`a real key is not flagged: ${k}`, configKeyWarning(k) === null, configKeyWarning(k))

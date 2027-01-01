@@ -23,6 +23,7 @@ import { matchingCopy } from "./sorani.js"
 import { conversationModelLimit } from "./requestlimits.js"
 import { modelScopeReason, withModelScope } from "./modelscope.js"
 import { loadBuiltin } from "./lazybuiltin.js"
+import { resolveThinking, isDeepLevel, outputRoomFor } from "./thinking.js"
 import { saveSession, loadSession, sessionsForCwd, projectSessionFile } from "./sessions.js"
 import { describeFileIsolated, MAX_TEXT_CHARS } from "./docextract.js"
 
@@ -206,7 +207,7 @@ export function chatHistory(messages, { max = MAX_HISTORY, maxChars = MAX_HISTOR
  * @param o.cwd          the project
  * @param o.stream       providers.streamChatResilient (injectable)
  * @param o.systemPrompt (config, opts) → string — chat.js chatSystemPrompt
- * @param o.runAgentTurn ({ task, deep, onEvent, signal }) → { res, mode }
+ * @param o.runAgentTurn ({ task, thinking, onEvent, signal }) → { res, mode }
  * @param o.gitStatus    async (cwd) → Map(path → status) | null
  */
 export function createWebChat(o) {
@@ -276,7 +277,7 @@ export function createWebChat(o) {
     return withModelScope(modelScopeReason(o.config, conversationModelLimit([...said, message?.text])), () => answer(message, sinks))
   }
 
-  async function answer({ id, text, attachments = [], mode = "auto", deep = false }, { onEvent = () => {}, signal = null } = {}) {
+  async function answer({ id, text, attachments = [], mode = "auto", thinking = null }, { onEvent = () => {}, signal = null } = {}) {
     let s = read(id)
     if (!s) {
       // a conversation the page started (create) and has not saved yet, or a
@@ -306,11 +307,13 @@ export function createWebChat(o) {
     try {
       if (decided.mode === "chat") {
         const history = chatHistory(s.messages)
+        const { level } = resolveThinking({ config: o.config, level: thinking })
+        const deep = isDeepLevel(level)
         const system = await o.systemPrompt(o.config, { toolsEnabled: false, deep, query: clean.slice(0, 400) })
         const wire = [{ role: "system", content: system }, ...history, { role: "user", content: user.content }]
         let cut = false, dropped = false
         for await (const ev of o.stream(
-          { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, maxTokens: deep ? 16384 : 8192, deep, signal, connectMs: o.config?.retry?.connectMs, firstByteMs: o.config?.retry?.firstByteMs },
+          { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, maxTokens: outputRoomFor(level) ?? 8192, thinking: level, signal, connectMs: o.config?.retry?.connectMs, firstByteMs: o.config?.retry?.firstByteMs },
           { attempts: o.config?.retry?.attempts ?? 3, backoffMs: o.config?.retry?.backoffMs ?? 1500, onRetry: (r) => onEvent({ type: "notice", text: `retrying (${r.attempt}/${r.attempts})…` }) },
         )) {
           if (ev.type === "text") { reply.text += ev.text; onEvent({ type: "delta", text: ev.text }) }
@@ -339,7 +342,7 @@ export function createWebChat(o) {
         let wsDir = cwd
         let before = await o.gitStatus?.(cwd).catch(() => null)
         const out = await o.runAgentTurn({
-          task, deep, signal,
+          task, thinking, signal,
           onWorkspace: async (dir, why) => {
             if (!dir || path.resolve(dir) === path.resolve(cwd)) return
             wsDir = path.resolve(dir)
@@ -391,11 +394,11 @@ export function createWebChat(o) {
     if (format === "json") return { filename: `${base}.json`, type: "application/json", body: JSON.stringify({ id: s.id, title, model: s.model ?? null, exportedAt: new Date().toISOString(), messages: msgs, modelMessages: s.messages }, null, 2) }
     if (format === "html") {
       const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]))
-      const body = msgs.map((m) => `<section class="${m.role}"><h3>${m.role === "user" ? "You" : "Forge"} <small>${esc(when(m.at))}${m.mode ? ` · ${esc(m.mode)}` : ""}</small></h3>${(m.attachments ?? []).map((a) => `<div class="att">📎 ${esc(a.name)} (${esc(a.kind)})</div>`).join("")}<div class="text">${esc(m.text)}</div>${(m.files ?? []).length ? `<div class="files">files changed: ${m.files.map((f) => esc(f.path)).join(", ")}</div>` : ""}</section>`).join("\n")
+      const body = msgs.map((m) => `<section class="${m.role}"><h3>${m.role === "user" ? "You" : "Alfa"} <small>${esc(when(m.at))}${m.mode ? ` · ${esc(m.mode)}` : ""}</small></h3>${(m.attachments ?? []).map((a) => `<div class="att">📎 ${esc(a.name)} (${esc(a.kind)})</div>`).join("")}<div class="text">${esc(m.text)}</div>${(m.files ?? []).length ? `<div class="files">files changed: ${m.files.map((f) => esc(f.path)).join(", ")}</div>` : ""}</section>`).join("\n")
       return { filename: `${base}.html`, type: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 16px;color:#1b1b1b}h1{font-size:22px}section{border-top:1px solid #ddd;padding:12px 0}h3{margin:0 0 6px;font-size:14px}small{color:#777;font-weight:400}.text{white-space:pre-wrap}.att,.files{color:#555;font-size:13px}.user h3{color:#2f5fb3}@media print{body{margin:0}}</style><h1>${esc(title)}</h1>\n${body}` }
     }
     const md = [`# ${title}`, "", ...msgs.flatMap((m) => [
-      `### ${m.role === "user" ? "You" : "Forge"}${m.at ? ` · ${when(m.at)}` : ""}${m.mode ? ` · ${m.mode}` : ""}`, "",
+      `### ${m.role === "user" ? "You" : "Alfa"}${m.at ? ` · ${when(m.at)}` : ""}${m.mode ? ` · ${m.mode}` : ""}`, "",
       ...(m.attachments ?? []).map((a) => `> 📎 ${a.name} (${a.kind})`), (m.attachments ?? []).length ? "" : null,
       m.text ?? "", "",
       ...((m.files ?? []).length ? [`_files changed: ${m.files.map((f) => f.path).join(", ")}_`, ""] : []),

@@ -91,13 +91,13 @@ console.log("== 3. lifecycle: commit lands with trailers, only the run's files =
   ok("foreign dirty file still uncommitted", /^\?\? foreign\.js/m.test(status), status)
   ok("run file committed", !/src-run\.js/m.test(status), status)
   const log = git(["log", "-1", "--pretty=%B"]).out
-  ok("subject carries the objective", /forge: add the run module/.test(log), log)
-  ok("Forge-Task-Id trailer", /Forge-Task-Id: task-98/.test(log), log)
-  ok("Forge-Run trailer", /Forge-Run: run-1/.test(log), log)
+  ok("subject carries the objective", /Alfa: add the run module/.test(log), log)
+  ok("Alfa-Task-Id trailer", /Alfa-Task-Id: task-98/.test(log), log)
+  ok("Alfa-Run trailer", /Alfa-Run: run-1/.test(log), log)
   ok("9-check gate referenced in body", /9-check completion gate/.test(log), log)
-  ok("identity fallback reported", /fallback identity forge-agent/.test(ship.identity ?? ""), JSON.stringify(ship.identity))
+  ok("identity fallback reported", /fallback identity alfa-agent/.test(ship.identity ?? ""), JSON.stringify(ship.identity))
   const author = git(["log", "-1", "--pretty=%an <%ae>"]).out.trim()
-  eq("fallback identity used in the commit (repo identity unset)", author, "forge-agent <forge@local>")
+  eq("fallback identity used in the commit (repo identity unset)", author, "alfa-agent <alfa@local>")
   ok("foreign dirty files listed, not touched", Array.isArray(ship.foreignDirtyFiles) && ship.foreignDirtyFiles.includes("foreign.js"), JSON.stringify(ship.foreignDirtyFiles))
   ok("no PR artifact by default (branch off, push off — text only on ship)", typeof ship.prPath === "string" || ship.prPath === null)
 }
@@ -140,9 +140,9 @@ console.log("== 5. ask-mode consent gate ==")
     ask: () => ({ ok: true }),
   })
   ok("approved ask commits", approved.shipped === true, JSON.stringify(approved))
-  ok("branch auto bookmarks (never checkout)", approved.branch === "forge/task-ask3", JSON.stringify(approved.branch))
-  const branches = git(["branch", "--list", "forge/task-ask3"]).out
-  ok("bookmark branch exists at the commit", /forge\/task-ask3/.test(branches), branches)
+  ok("branch auto bookmarks (never checkout)", approved.branch === "alfa/task-ask3", JSON.stringify(approved.branch))
+  const branches = git(["branch", "--list", "alfa/task-ask3"]).out
+  ok("bookmark branch exists at the commit", /alfa\/task-ask3/.test(branches), branches)
   const head = git(["rev-parse", "--abbrev-ref", "HEAD"]).out.trim()
   ok("the user's checkout was never switched", head === "master" || head === "main", head)
 }

@@ -87,7 +87,7 @@ console.log("== planAcquire prefers mapped tests over web ==")
   ok("query is the test", /pay\.test\.js/.test(mapped?.query || ""), JSON.stringify(mapped))
   ok("not web_search", mapped?.tool !== "web_search")
   const skill = planAcquire(gap, {
-    skills: [{ name: "forge-api", desc: "API" }],
+    skills: [{ name: "alfa-api", desc: "API" }],
     world: { files: [] },
     blast: b,
   })

@@ -231,7 +231,7 @@ private fun ProjectDialog(
                         TextButton(onClick = { inspected = if (inspected == file) null else file }) {
                             Text("${file.path} • ${file.text.toByteArray().size} بایت")
                         }
-                        if (inspected == file) Text(file.text)
+                        if (inspected == file) Text(file.text, style = LocalTextStyle.current.said)
                     }
                 }
             }

@@ -198,7 +198,7 @@ try {
     ok("…the single loop, the orchestrator and every worker role, each with why", j?.single?.trace?.length > 0 && j?.orchestrator?.model === "alpha/gpt-4o-mini" && j?.roles?.length === 5 && j.roles.every((x) => x.trace.length > 0), JSON.stringify(j).slice(0, 400))
     ok("…and nothing ran: no task, no session written", !fs.existsSync(path.join(H, "tasks")) && !fs.existsSync(path.join(H, "sessions")))
     const none = spawnSync(process.execPath, [path.join(ROOT, "forge.js"), "route"], { cwd: WORK, encoding: "utf8", env: { PATH: process.env.PATH, HOME: H, FORGE_HOME: H, NO_COLOR: "1" } })
-    ok("with no task it says how to use it", none.status === 1 && /usage: forge route/.test(none.stderr + none.stdout))
+    ok("with no task it says how to use it", none.status === 1 && /usage: alfa route/.test(none.stderr + none.stdout))
     // audit F3: --model is an explicit choice — the router keeps it
     const pinned = spawnSync(process.execPath, [path.join(ROOT, "forge.js"), "route", LIGHT, "--model", "gpt-4o", "--json"], { cwd: WORK, encoding: "utf8", env: { PATH: process.env.PATH, HOME: H, FORGE_HOME: H, NO_COLOR: "1" } })
     let pj = null

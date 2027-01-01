@@ -40,7 +40,7 @@ const FILTER = /(?:^|\s)(?:-t|-g|-k|-m|-o|-x|-f|--(?:grep|fgrep|invert|testNameP
 const readText = (f) => { try { return fs.readFileSync(f, "utf8") } catch { return "" } }
 
 /** The simple commands a test command comes down to, or null when it cannot be followed. */
-function resolveScript(command, cwd, depth = 0) {
+export function resolveScript(command, cwd, depth = 0) {
   const text = String(command ?? "").trim()
   if (!text || depth > 3 || /\|\||[;|`\n]|\$\(|(^|[^&])&([^&]|$)/.test(text.replace(/\d?>&\d/g, ""))) return null
   const out = []
@@ -85,6 +85,57 @@ function runsFile(cmd, file, cwd) {
   return true
 }
 
+/** file → the files that import it. */
+function importersOf(g) {
+  const importers = new Map()
+  for (const e of g.edges ?? []) if (e.kind === "IMPORT") { const l = importers.get(posix(e.to)); if (l) l.push(posix(e.from)); else importers.set(posix(e.to), [posix(e.from)]) }
+  return importers
+}
+
+/** Languages whose tests see the code beside them without importing it. */
+const SAME_PACKAGE = /\.(?:go|java|kt|kts|cs|swift|scala|rs)$/
+/** Names that say nothing about a file. */
+const GENERIC = new Set(["index", "main", "mod", "__init__", "utils", "util", "lib", "core", "app", "types", "test", "config", "common", "base"])
+
+/** Does this test's text speak of `file`? (A test that starts a program names it, and imports nothing.) */
+function mentions(text, file) {
+  const base = path.posix.basename(file), stem = base.replace(/\.[^.]+$/, "")
+  const word = (w) => new RegExp(`(?:^|[^\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text)
+  return word(base) || (stem.length > 3 && !GENERIC.has(stem.toLowerCase()) && word(stem))
+}
+
+/**
+ * Is this focused test about THIS change?
+ * { related: true | false | null, tests, why } — false only when the test
+ * files the command names are known and none of them loads, sits beside (in a
+ * language where that is enough) or speaks of any changed file; null when the
+ * command does not show which files it runs.
+ */
+export function testRelation({ cwd = process.cwd(), command = "", files = [], graph = null } = {}) {
+  const unknown = { related: null, tests: [], why: "" }
+  try {
+    const code = [...new Set(files.map(posix))].filter((f) => f && !PROSE.test(f))
+    if (!code.length) return unknown
+    const steps = resolveScript(command, cwd) ?? [String(command)]
+    const tests = [...new Set(steps.flatMap((s) => s.split(/[\s|;&]+/)).map((w) => posix(w.replace(/^['"]|['"]$/g, "").replace(/::.*$/, ""))))]
+      .map((w) => (path.isAbsolute(w) ? posix(path.relative(cwd, w)) : w))
+      .filter((w) => /\.\w+$/.test(w) && !w.startsWith("..") && isTestFile(w) && fs.existsSync(path.join(cwd, w)))
+    if (!tests.length) return unknown
+    const importers = importersOf(graph ?? buildCrossGraph(cwd))
+    const named = new Set(tests)
+    for (const f of code) {
+      const seen = new Set([f]), queue = [f]
+      while (queue.length) { const cur = queue.pop(); if (named.has(cur)) return { related: true, tests: [cur], why: `${cur} loads ${f}` }; for (const n of importers.get(cur) ?? []) if (!seen.has(n)) { seen.add(n); queue.push(n) } }
+    }
+    for (const t of tests) {
+      const text = readText(path.join(cwd, t)).slice(0, 512 * 1024)
+      const f = code.find((c) => (SAME_PACKAGE.test(c) && path.posix.dirname(c) === path.posix.dirname(t)) || mentions(text, c))
+      if (f) return { related: true, tests: [t], why: `${t} is about ${f}` }
+    }
+    return { related: false, tests, why: `${tests.slice(0, 2).join(", ")} passed, but nothing in ${tests.length === 1 ? "it" : "them"} loads ${code.slice(0, 3).join(", ")}` }
+  } catch { return unknown }
+}
+
 /**
  * { covers, tests, uncovered, why }. Never throws; a doubt is `covers: false`.
  * `graph` is injectable for tests.
@@ -98,8 +149,7 @@ export function suiteCoversChange({ cwd = process.cwd(), command = "", output = 
     const out = String(output ?? "")
     if (/^\s*(?:#|ℹ)\s*(?:tests|pass)\s+0\s*$/m.test(out) || /\bno tests? (?:found|ran|files)\b/i.test(out)) return no("the run executed no test", code)
     const g = graph ?? buildCrossGraph(cwd)
-    const importers = new Map()
-    for (const e of g.edges ?? []) if (e.kind === "IMPORT") { const l = importers.get(posix(e.to)); if (l) l.push(posix(e.from)); else importers.set(posix(e.to), [posix(e.from)]) }
+    const importers = importersOf(g)
     const steps = resolveScript(command, cwd)
     const ran = new Map()
     const wasRun = (t) => {

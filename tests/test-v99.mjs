@@ -355,8 +355,8 @@ console.log("== 6. reach: mcpcatalog + skillregistry ==")
   ok("every listed example is a raw SKILL.md URL",
     sr.SKILL_REPOS.every((r) => r.examples.every((e) => e.url.startsWith("https://raw.githubusercontent.com/") && e.url.endsWith("/SKILL.md"))))
   ok("the list as a whole offers plenty", sr.SKILL_REPOS.reduce((n, r) => n + r.examples.length, 0) >= 10)
-  const hits = sr.searchSkills("debug", [{ name: "forge-debug", desc: "reproduce and isolate a bug" }, { name: "pdf", desc: "documents" }])
-  ok("local search ranks the match first", hits.length >= 1 && hits[0].name === "forge-debug")
+  const hits = sr.searchSkills("debug", [{ name: "alfa-debug", desc: "reproduce and isolate a bug" }, { name: "pdf", desc: "documents" }])
+  ok("local search ranks the match first", hits.length >= 1 && hits[0].name === "alfa-debug")
   ok("local search drops non-matches", !hits.some((h) => h.name === "pdf"))
   ok("empty query → no results (honest)", sr.searchSkills("", [{ name: "x" }]).length === 0)
   // v147: this required obra/superpowers to rank FIRST for "testing". It only

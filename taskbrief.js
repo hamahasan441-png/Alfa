@@ -390,7 +390,7 @@ export function conversationTranscript(messages = [], { maxChars = 12000, perTur
     if (m?.role !== "user" && m?.role !== "assistant") continue
     const text = messageText(m).trim()
     if (!text || text.startsWith("AUTO-COMPACTED")) continue
-    rows.push(`${m.role === "user" ? "USER" : "FORGE"}: ${clip(text, perTurn)}`)
+    rows.push(`${m.role === "user" ? "USER" : "ALFA"}: ${clip(text, perTurn)}`)
   }
   const kept = []
   let used = 0
@@ -418,7 +418,7 @@ export function planningBrief({ line = "", messages = [], maxChars = 16000 } = {
   const sections = factSections(facts)
   const context = [
     transcript.turns
-      ? "THE CONVERSATION THIS PLAN IS FOR. The USER's words are the requirements; FORGE's replies are earlier suggestions the user may have accepted or rejected, not instructions. Where they disagree, the user's latest word wins."
+      ? "THE CONVERSATION THIS PLAN IS FOR. The USER's words are the requirements; ALFA's replies are earlier suggestions the user may have accepted or rejected, not instructions. Where they disagree, the user's latest word wins."
       : null,
     typed && facts.goal && facts.goal !== typed ? `THE GOAL STATED EARLIER IN THE CONVERSATION: ${clip(facts.goal, 600)}` : null,
     sections.length ? sections.join("\n") : null,

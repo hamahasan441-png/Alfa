@@ -38,9 +38,9 @@ console.log("== 1. the planning brief is the conversation ==")
   const b = T.planningBrief({ messages: CONVO })
   ok("the objective is the goal the conversation stated", /CSV to JSON/.test(b.objective) && !b.underspecified, b.objective)
   ok("what was required reaches the planner", /REQUIRED:.*--pretty/.test(b.context) && /stream/.test(b.context), b.context)
-  ok("the conversation itself reaches the planner, forge's replies included", /USER: I need a CLI/.test(b.context) && /FORGE: Sure\. Should it stream/.test(b.context))
+  ok("the conversation itself reaches the planner, Alfa's replies included", /USER: I need a CLI/.test(b.context) && /ALFA: Sure\. Should it stream/.test(b.context))
   ok("…labelled: the user's words are the requirements, forge's are suggestions", /USER's words are the requirements/.test(b.context))
-  ok("the conversation reads oldest first", b.context.indexOf("USER: I need a CLI") < b.context.indexOf("FORGE: Sure") && b.context.indexOf("FORGE: Sure") < b.context.indexOf("USER: and it must support a --pretty flag"))
+  ok("the conversation reads oldest first", b.context.indexOf("USER: I need a CLI") < b.context.indexOf("ALFA: Sure") && b.context.indexOf("ALFA: Sure") < b.context.indexOf("USER: and it must support a --pretty flag"))
   ok("tool traffic and compaction markers are left out", !/SECRET-TOOL-OUTPUT/.test(b.context) && !/AUTO-COMPACTED/.test(b.context))
   ok("the summary counts what was carried", /turn\(s\)/.test(b.summary) && /the goal/.test(b.summary) && /requirement/.test(b.summary), b.summary)
 
@@ -164,7 +164,7 @@ console.log("== 4. piped chat: talk, /plan, /plan go ==")
   const plansDir = path.join(work, ".forge", "plans")
   const saved = fs.existsSync(plansDir) ? fs.readdirSync(plansDir).map((f) => fs.readFileSync(path.join(plansDir, f), "utf8")) : []
   ok("the plan is saved where `forge plan apply` finds it", saved.length === 1 && /# Plan: I need a CLI/.test(saved[0]) && /PLAN-MARK-7731/.test(saved[0]) && /must stream/.test(saved[0]), `${saved.length} saved`)
-  ok("…and chat says where", /saved \.forge\/plans\/.+\.md — forge plan apply /.test(out))
+  ok("…and chat says where", /saved \.forge\/plans\/.+\.md — alfa plan apply /.test(out))
   fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(work, { recursive: true, force: true })
 }
 

@@ -60,7 +60,7 @@ console.log("== osc.js has real callers, not just exports ==")
   ok("...lazily, not at module scope", !/^import .*from "\.\/osc\.js"/m.test(forge))
   ok("...memoized so a long run imports it once", /_osc \?\?= await import/.test(forge))
   ok("fileLink has a caller", /fileLink\(path\.resolve/.test(forge))
-  ok("notify has a caller", /notify\(`forge — \$\{verdict\}`/.test(forge))
+  ok("notify has a caller", /notify\(`Alfa — \$\{verdict\}`/.test(forge))
   // The cheap check must come FIRST, or a short run pays the import anyway.
   ok("the elapsed-time gate precedes the import",
     /if \(elapsed < UNATTENDED_RUN_MS\) return\s*\n\s*const \{ notify \} = await loadOsc\(\)/.test(forge))

@@ -335,11 +335,11 @@ export function restoreTransactional(checkpointId, { cwd = null } = {}) {
         drift.external++
         drift.externallyModified.push(f.path)
         protectedFiles.add(f.path)
-        result.notes.push(`DRIFT: ${path.basename(f.path)} was modified by something forge cannot attribute (SHA ≠ snapshot and ≠ forge's post-write seal) — KEPT, not overwritten; restore it deliberately if that external work is disposable`)
+        result.notes.push(`DRIFT: ${path.basename(f.path)} was modified by something Alfa cannot attribute (SHA ≠ snapshot and ≠ Alfa's post-write seal) — KEPT, not overwritten; restore it deliberately if that external work is disposable`)
       } else {
         drift.unattributed++
         drift.unattributedPaths.push(f.path)
-        result.notes.push(`DRIFT (unattributed): ${path.basename(f.path)} changed since the snapshot and no forge post-write seal exists — reverting per the checkpoint's purpose, but the change is reported, never silent`)
+        result.notes.push(`DRIFT (unattributed): ${path.basename(f.path)} changed since the snapshot and no Alfa post-write seal exists — reverting per the checkpoint's purpose, but the change is reported, never silent`)
       }
     }
     result.phases.drift = drift
@@ -495,7 +495,7 @@ function restoreOne(c) {
       if (fs.existsSync(f.path) && f.sha && f.postSha) {
         const cur = fullFileHash(f.path)
         if (cur && cur.sha !== f.sha && cur.sha !== f.postSha) {
-          notes.push(`kept ${path.basename(f.path)} — modified by an external process since the checkpoint (SHA matches neither the snapshot nor forge's post-write seal); restoring would destroy unattributable work`)
+          notes.push(`kept ${path.basename(f.path)} — modified by an external process since the checkpoint (SHA matches neither the snapshot nor Alfa's post-write seal); restoring would destroy unattributable work`)
           continue
         }
       }

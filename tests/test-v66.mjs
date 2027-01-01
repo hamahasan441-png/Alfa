@@ -127,7 +127,7 @@ console.log("== CANDIDATE learn fails; VERIFIED extracts; thin fails ==")
 console.log("== CLI/TUI wired; compose never fetches ==")
 {
   const forgeSrc = fs.readFileSync(path.join(FORGE, "forge.js"), "utf8")
-  ok("CLI learn", /forge skill learn/.test(forgeSrc) && /runLearn/.test(forgeSrc))
+  ok("CLI learn", /alfa skill learn/.test(forgeSrc) && /runLearn/.test(forgeSrc))
   const chatSrc = fs.readFileSync(path.join(FORGE, "chat.js"), "utf8")
   ok("TUI /skill learn", /\/skill learn/.test(chatSrc) && /sub === "learn"/.test(chatSrc))
   const composeSrc = fs.readFileSync(path.join(FORGE, "compose.js"), "utf8")

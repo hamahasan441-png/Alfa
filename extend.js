@@ -78,7 +78,7 @@ export function formatPluginMjs({ name, description, task, repair, files = [], c
     command: redact(String(command || "")).slice(0, 80),
   }
   return [
-    "/** forge learned plugin — isolated, read-only, no capabilities. Do not edit the kernel. */",
+    "/** Alfa learned plugin — isolated, read-only, no capabilities. Do not edit the kernel. */",
     `const PLAYBOOK = ${JSON.stringify(playbook, null, 2)}`,
     "export default {",
     "  name: PLAYBOOK.tool,",
@@ -94,7 +94,7 @@ export function formatPluginMjs({ name, description, task, repair, files = [], c
     "    ]",
     '    if (PLAYBOOK.files.length) lines.push("Files: " + PLAYBOOK.files.join(", "))',
     '    if (PLAYBOOK.command) lines.push("Verify (do not invent a toolchain): " + PLAYBOOK.command)',
-    '    lines.push("Do not edit forge kernel files. Do not flip assumeYes.")',
+    '    lines.push("Do not edit Alfa kernel files. Do not flip assumeYes.")',
     '    return lines.join("\\n")',
     "  },",
     "}",
@@ -338,7 +338,7 @@ export function formatPlaybookMd(book, name = "") {
   if (book.command) {
     lines.push("", "## Verify", `Recommended (do not invent a toolchain): \`${String(book.command).slice(0, 80)}\``)
   }
-  lines.push("", "Do not edit forge kernel files. Do not flip assumeYes.")
+  lines.push("", "Do not edit Alfa kernel files. Do not flip assumeYes.")
   return lines.join("\n") + "\n"
 }
 

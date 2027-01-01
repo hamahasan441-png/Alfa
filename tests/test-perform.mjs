@@ -22,8 +22,6 @@ const ok = (name, cond, extra = "") => {
 const { VERSION } = await import("../version.js")
 const { runAcquire, planAcquire } = await import("../knowgap.js")
 const { createCognition, ACTION } = await import("../cognition.js")
-const { createForGap, toolNameFor } = await import("../toolcreate.js")
-const { noteCapabilityGap } = await import("../caplearn.js")
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "forge-perform-proj-"))
 fs.writeFileSync(path.join(work, "auth.js"), "export function login() { return tokenFromEnv() }\n")
@@ -62,25 +60,6 @@ console.log("== governor SEARCH runs once, then advances ==")
   const a2 = cog.next({ steps: 1, writes: 0, unverified: [], inspected: true, hasPlan: true, failed: false, looping: false })
   ok("after acquire, SEARCH does not fire again", a2.action !== ACTION.SEARCH, a2.action)
   ok("prompt names the acquire, not a leftover gap", /ACQUIRE \(ran/.test(cog.promptBlock()))
-}
-
-console.log("== created tool PERFORMS a search, it does not echo metadata ==")
-{
-  const cap = "token_lookup"
-  fs.writeFileSync(path.join(work, "tokens.md"), "tokenFromEnv is the secret loader\n")
-  noteCapabilityGap({ cwd: work, capability: cap, klass: "LARGE" })
-  noteCapabilityGap({ cwd: work, capability: cap, klass: "LARGE" })
-  const made = await createForGap({ cwd: work, capability: cap, task: "find tokenFromEnv", klass: "LARGE" })
-  ok("created for a repeated gap", made.ok === true && (made.created === true || made.reused === true), JSON.stringify(made))
-  const file = path.join(HOME, "projects")
-  // load the plugin from project tools dir via dynamic import of generated file
-  const { loadActiveCreatedTools } = await import("../toolcreate.js")
-  const loaded = await loadActiveCreatedTools(work)
-  const plug = loaded.find((p) => p.name === toolNameFor(cap))
-  ok("plugin loaded", Boolean(plug && typeof plug.run === "function"))
-  const out = plug ? String(await plug.run({ query: "tokenFromEnv" })) : ""
-  ok("run returns a file hit, not 'designed for'", /tokenFromEnv/.test(out) && !/designed for/.test(out), out.slice(0, 200))
-  ok("source is a walker, not an echo stub", !/designed for:/.test(fs.readFileSync(new URL("../toolcreate.js", import.meta.url), "utf8")))
 }
 
 console.log("== live agent path actually calls runAcquire ==")

@@ -16,7 +16,7 @@
  *                           sequential behavior; bash suites always sequential)
  *   FORGE_SKIP_E2E=1        skip the ~6.5-min e2e suite
  *   FORGE_SKIP_CLEANROOM=1  skip the clean-room npm-install suite
- *   FORGE_FAST=1            fast lane: node suites only (skips both bash suites)
+ *   ALFA_FAST=1             fast lane: node suites only (skips both bash suites)
  *
  * Zero dependencies — stdlib only.
  */
@@ -28,7 +28,7 @@ import { runBounded } from "../procid.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
-const fast = process.env.FORGE_FAST === "1"
+const fast = (process.env.ALFA_FAST ?? process.env.FORGE_FAST) === "1"
 const skipE2e = fast || process.env.FORGE_SKIP_E2E === "1"
 const skipCleanroom = fast || process.env.FORGE_SKIP_CLEANROOM === "1"
 
@@ -52,6 +52,9 @@ const suites = [
   ["taskqueue", "node", ["test-taskqueue.mjs"]],
   ["process-owner", "node", ["test-process-owner.mjs"]],
   ["measure", "node", ["test-measure.mjs"]],
+  ["token-budget", "node", ["test-token-budget.mjs"]],
+  ["send-less", "node", ["test-send-less.mjs"]],
+  ["thinking", "node", ["test-thinking.mjs"]],
   ["chain", "node", ["test-chain.mjs"]],
   ["combine", "node", ["test-combine.mjs"]],
   ["onebrain", "node", ["test-onebrain.mjs"]],
@@ -187,6 +190,14 @@ const suites = [
   ["strategic-gaps", "node", ["test-strategic-gaps.mjs"]],
   ["step-replan", "node", ["test-step-replan.mjs"]],
   ["portable-data", "node", ["test-portable-data.mjs"]],
+  ["one-name", "node", ["test-one-name.mjs"]],
+  ["finish-honestly", "node", ["test-finish-honestly.mjs"]],
+  ["goal", "node", ["test-goal.mjs"]],
+  ["toolmake", "node", ["test-toolmake.mjs"]],
+  ["projectfiles", "node", ["test-projectfiles.mjs"]],
+  ["subagents", "node", ["test-subagents.mjs"]],
+  ["bundle", "node", ["test-bundle.mjs"]],
+  ["sdk", "node", ["test-sdk.mjs"]],
   ["prices", "node", ["test-prices.mjs"]],
   ["fresh-task", "node", ["test-fresh-task.mjs"]],
   ["tries", "node", ["test-tries.mjs"]],

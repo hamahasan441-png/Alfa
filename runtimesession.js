@@ -456,7 +456,7 @@ export function createRuntimeSession({ cwd = process.cwd(), mgr } = {}) {
         continue
       }
       if (alive) {
-        out.push({ name: e.name, pid: e.pid, verdict: "orphan-owned", note: "forge-owned process still alive after a crash/restart" })
+        out.push({ name: e.name, pid: e.pid, verdict: "orphan-owned", note: "Alfa-owned process still alive after a crash/restart" })
         if (kill) {
           try { process.kill(-Number(e.pgid ?? e.pid), "SIGTERM"); out[out.length - 1].killed = "SIGTERM sent to the process group" } catch { out[out.length - 1].killed = "signal failed (already dying?)" }
           changed = true

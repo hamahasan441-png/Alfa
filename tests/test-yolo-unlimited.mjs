@@ -140,7 +140,7 @@ console.log("== the status screen tells the truth about all three ==")
   ok("it says delivery never pauses", /never pauses/.test(text))
   ok("it says gitship still decides whether to ship", /still decides WHETHER to ship/.test(text))
   ok("it says an unproven finish is COMPLETED_UNVERIFIED", /COMPLETED_UNVERIFIED/.test(text))
-  ok("it names the sandbox pairing command", /forge yolo on --sandbox/.test(text))
+  ok("it names the sandbox pairing command", /alfa yolo on --sandbox/.test(text))
 }
 
 // ---------------------------------------------------------------------------

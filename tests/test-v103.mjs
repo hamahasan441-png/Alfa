@@ -69,7 +69,7 @@ console.log("== 3. the resolver separates runtime from target ==")
 
   const self = resolveWorkspace({ cwd: forge, task: "Improve Forge itself: fix the router" })
   ok("cwd is forge + task SAYS forge → no conflict", self.conflict === null)
-  ok("and the model is told it is editing the agent's own code", /working ON forge itself/.test(formatWorkspace(self)))
+  ok("and the model is told it is editing the agent's own code", /working ON Alfa itself/.test(formatWorkspace(self)))
 
   const explicit = resolveWorkspace({ cwd: forge, task: "Build a REST API", explicit: WORK })
   eq("an explicit target wins over the working directory", explicit.targetWorkspace, fs.realpathSync(WORK) === WORK ? WORK : path.resolve(WORK))
@@ -167,7 +167,7 @@ console.log("== 4. the REAL agent path: the reproduction, and its counter-cases 
   const stray = await runInForge("Build a REST API for my project", "v103_probe_api.js", "// api\n")
   cleanup("v103_probe_api.js")
   eq("the run stops before any tool", stray.res.status, "INCOMPLETE")
-  ok("and asks which project, naming forge's own tree", /forge's own source/.test(stray.res.reason ?? stray.res.text ?? ""), stray.res.reason ?? stray.res.text)
+  ok("and asks which project, naming Alfa's own tree", /Alfa's own source/.test(stray.res.reason ?? stray.res.text ?? ""), stray.res.reason ?? stray.res.text)
   ok("the model was not called", stray.sys === "")
   ok("no project file was created in forge", !fs.existsSync(path.join(FORGE, "v103_probe_api.js")))
 

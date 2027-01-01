@@ -51,10 +51,10 @@ console.log("== planAcquire cheapest source ==")
 {
   eq("known is null", planAcquire({ ...GAP, status: STATUS.KNOWN, learn: false }), null)
   eq("skip is null", planAcquire({ id: "ui", status: STATUS.SKIPPABLE, learn: false }), null)
-  const skill = planAcquire(GAP, { skills: [{ name: "forge-api", desc: "HTTP APIs" }] })
+  const skill = planAcquire(GAP, { skills: [{ name: "alfa-api", desc: "HTTP APIs" }] })
   eq("skill method", skill?.method, METHOD.SKILL)
   eq("skill tool", skill?.tool, "load_skill")
-  eq("skill query", skill?.query, "forge-api")
+  eq("skill query", skill?.query, "alfa-api")
   eq("skill cost 1", skill?.cost, 1)
   ok("skill then glob or grep", skill?.then && (skill.then.tool === "glob_files" || skill.then.tool === "grep_files"), JSON.stringify(skill))
   const repo = planAcquire(GAP, { skills: [], world: { files: ["src/payments.js"] } })
@@ -80,10 +80,10 @@ console.log("== detectGaps attaches learn ==")
   ok("learn is web without local evidence", none.learn.some((l) => l.method === METHOD.WEB), JSON.stringify(none.learn))
   const withSkill = detectGaps(PAY, {
     klass: TASK_CLASS.LARGE,
-    skills: [{ name: "forge-api", desc: "HTTP APIs" }],
+    skills: [{ name: "alfa-api", desc: "HTTP APIs" }],
     world: { files: [] },
   })
-  ok("skill beats web", withSkill.learn.some((l) => l.method === METHOD.SKILL && l.query === "forge-api"), JSON.stringify(withSkill.learn))
+  ok("skill beats web", withSkill.learn.some((l) => l.method === METHOD.SKILL && l.query === "alfa-api"), JSON.stringify(withSkill.learn))
   ok("payment itself is not web", withSkill.learn.filter((l) => l.id === "payment").every((l) => l.method !== METHOD.WEB), JSON.stringify(withSkill.learn))
   const withFile = detectGaps(PAY, {
     klass: TASK_CLASS.LARGE,
@@ -99,7 +99,7 @@ console.log("== detectGaps attaches learn ==")
 console.log("== persist stores method, not pages ==")
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "forge-v55-p-"))
-  const g = detectGaps(PAY, { klass: TASK_CLASS.LARGE, skills: [{ name: "forge-api" }], world: { files: [] } })
+  const g = detectGaps(PAY, { klass: TASK_CLASS.LARGE, skills: [{ name: "alfa-api" }], world: { files: [] } })
   persistGaps(dir, g, { task: PAY + " https://evil.example/secret" })
   const raw = fs.readFileSync(gapStatsPath(dir), "utf8")
   ok("no url dumped", !/evil\.example/.test(raw))
@@ -116,7 +116,7 @@ console.log("== compose snapshot [learn], never fetches ==")
   fs.writeFileSync(path.join(dir, "util.js"), "export const x = 1\n")
   const c = compose(PAY, {
     cwd: dir, includePlugins: false, klass: TASK_CLASS.LARGE,
-    skillsIndex: [{ name: "forge-api", desc: "HTTP APIs with validation" }, { name: "gift-evaluator", desc: "gifts" }],
+    skillsIndex: [{ name: "alfa-api", desc: "HTTP APIs with validation" }, { name: "gift-evaluator", desc: "gifts" }],
   })
   ok("compose learn nonempty", (c.gaps?.learn || []).length > 0, JSON.stringify(c.gaps?.learn))
   const block = formatCompose(c)
@@ -135,7 +135,7 @@ console.log("== formatSteer LEARN is additive ==")
   const withLearn = formatSteer({
     gaps: {
       gaps: [{ id: "payment", impact: "CRITICAL", status: "UNKNOWN", learn: true }],
-      learn: [{ id: "payment", method: "skill", tool: "load_skill", query: "forge-api", then: { tool: "glob_files" } }],
+      learn: [{ id: "payment", method: "skill", tool: "load_skill", query: "alfa-api", then: { tool: "glob_files" } }],
     },
   })
   ok("LEARN line", /LEARN:/.test(withLearn) && /load_skill/.test(withLearn), withLearn)

@@ -87,7 +87,7 @@ export function createTerminal({
   let status = null // string | null
   let hint = [] // completion candidate rows
   let palette = null // { items, query, sel, rows } — command palette overlay
-  let prompt = "forge > "
+  let prompt = "Alfa > "
   let contPrompt = "... "
   let active = false // raw-mode interactive session running
   let visible = true // live region drawn (false while an external program owns the screen)

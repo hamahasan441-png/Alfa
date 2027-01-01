@@ -18,7 +18,7 @@ import { writeStateFile } from "./securefs.js"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { resolveDataDir, chooseDataDir, keysFilePath, collectKeys, withoutKeys, keysToTree, readKeysFile, keysFileBody } from "./datadir.js"
+import { resolveDataDir, chooseDataDir, keysFilePath, legacyKeysFilePath, collectKeys, withoutKeys, keysToTree, readKeysFile, keysFileBody } from "./datadir.js"
 export { resolveDataDir }
 
 /** How this process chose its data folder: { dir, source, fallback }. */
@@ -28,7 +28,9 @@ export const DEFAULT_DIR = DATA_DIR_CHOICE.dir
 export const USER_CONFIG_PATH = process.env.FORGE_CONFIG || path.join(DEFAULT_DIR, "config.json")
 /** Where provider API keys live, or null when they stay in the config file. */
 export const KEYS_PATH = keysFilePath()
-export const PROJECT_CONFIG_NAME = "forge.config.json"
+export const PROJECT_CONFIG_NAME = "alfa.config.json"
+/** The same file under its old name: used when there is no new one. */
+export const OLD_PROJECT_CONFIG_NAME = "forge.config.json"
 export const SESSIONS_DIR = path.join(DEFAULT_DIR, "sessions")
 
 /**
@@ -76,6 +78,9 @@ export function defaultConfig() {
     agent: {
       maxSteps: b.maxSteps, timeoutSec: b.timeoutSec, maxToolOutput: b.maxToolOutput, maxToolCalls: b.maxToolCalls,
       delegateTimeoutSec: b.delegateTimeoutSec, maxParallelSubAgents: b.maxParallelSubAgents,
+      // the command that checks your project, when Alfa cannot tell it from the
+      // project itself ("make check"). Alfa runs it, and its pass is evidence.
+      check: "",
       // v21 autonomous orchestration: autonomous runs through the meta
       // controller (segment loop, DAG, model strategy, workers, resources,
       // verification ledger, recovery). maxSteps remains the PER-SEGMENT safety
@@ -114,7 +119,7 @@ export function defaultConfig() {
     // decision untouched. Privileged: never settable from a project config.
     // v122.1.1: development/test may explicitly set tools.securityMode="off";
     // production is fail-closed to ON by security-mode.js.
-    tools: { securityMode: "auto", yolo: null, unrestricted: true, autoApprove: true, searchUrl: "", allowOutsideProject: false, allowSudo: false, assumeYes: false, allowNetworkUpload: false, fetchPrivateUrls: false, allowInterpreterEval: false, allowNewPlugins: false, intelligence: true, verify: true, cache: true, maxRisk: "critical", explainRouting: true, disabled: [], deprecated: [], experimental: true, pluginGrants: {}, vision: true, browser: true },
+    tools: { securityMode: "auto", yolo: null, unrestricted: true, autoApprove: true, searchUrl: "", allowOutsideProject: false, allowSudo: false, assumeYes: false, allowNetworkUpload: false, fetchPrivateUrls: false, allowInterpreterEval: false, allowNewPlugins: false, makeTools: false, intelligence: true, verify: true, cache: true, maxRisk: "critical", explainRouting: true, disabled: [], deprecated: [], experimental: true, pluginGrants: {}, vision: true, browser: true },
     // v122: the cognitive authority layer and the pre-edit critique keep their
     // ANALYSIS under YOLO and lose only their VETO. "auto" = enforce when YOLO
     // is off; "always" = freeze tools / block doomed edits even in YOLO (the
@@ -211,9 +216,9 @@ function deepMerge(base, over) {
 // ---------------------------------------------------------------------------
 
 /** tools.* switches that only the user-level config (or env) may set. */
-const PRIVILEGED_TOOL_KEYS = ["unrestricted", "autoApprove", "yolo", "allowSudo", "assumeYes", "allowOutsideProject", "fetchPrivateUrls", "allowNetworkUpload", "allowInterpreterEval", "allowNewPlugins", "mcp", "lsp", "plugins", "pluginGrants", "maxRisk", "intelligence", "verify", "contentFence"]
+const PRIVILEGED_TOOL_KEYS = ["unrestricted", "autoApprove", "yolo", "allowSudo", "assumeYes", "allowOutsideProject", "fetchPrivateUrls", "allowNetworkUpload", "allowInterpreterEval", "allowNewPlugins", "makeTools", "mcp", "lsp", "plugins", "pluginGrants", "maxRisk", "intelligence", "verify", "contentFence"]
 /** top-level sections a project file may not touch at all. */
-const PRIVILEGED_SECTIONS = ["mcp", "lsp", "providers", "activeProvider", "retrieval", "gitship", "governor", "critique", "chain"]
+const PRIVILEGED_SECTIONS = ["hooks", "sdk", "mcp", "lsp", "providers", "activeProvider", "retrieval", "gitship", "governor", "critique", "chain"]
 
 /**
  * Strip everything a project-local config is not allowed to set.
@@ -234,6 +239,8 @@ export function sanitizeProjectConfig(proj) {
   } else if ("tools" in out && out.tools !== undefined) {
     dropped.push("tools"); delete out.tools
   }
+  // a command Alfa runs by itself is the user's to name, not the project's
+  if (out.agent && typeof out.agent === "object" && "check" in out.agent) { out.agent = { ...out.agent }; dropped.push("agent.check"); delete out.agent.check }
   // a project may not point the search tool at an arbitrary URL that then
   // receives the model's queries (exfil channel)
   if (out.tools && "searchUrl" in out.tools) { dropped.push("tools.searchUrl"); delete out.tools.searchUrl }
@@ -249,7 +256,7 @@ export function loadConfig(explicitPath) {
   // provider API keys first, so a key still written in config.json (an older
   // forge, or a hand edit) wins — it moves to the keys file on the next save
   if (KEYS_PATH && !explicitPath) {
-    const k = readKeysFile(KEYS_PATH)
+    const k = readKeysFile(KEYS_PATH, legacyKeysFilePath())
     if (Object.keys(k.keys).length) { cfg = deepMerge(cfg, keysToTree(k.keys)); sources.push(KEYS_PATH) }
   }
   const userCfg = explicitPath ? readJson(explicitPath) : readJson(USER_CONFIG_PATH)
@@ -258,7 +265,8 @@ export function loadConfig(explicitPath) {
     sources.push(userPath)
   }
 
-  const projPath = path.join(process.cwd(), PROJECT_CONFIG_NAME)
+  const projName = fs.existsSync(path.join(process.cwd(), PROJECT_CONFIG_NAME)) ? PROJECT_CONFIG_NAME : OLD_PROJECT_CONFIG_NAME
+  const projPath = path.join(process.cwd(), projName)
   const projRaw = readJson(projPath)
   if (projRaw) {
     const { cfg: projCfg, dropped } = sanitizeProjectConfig(projRaw)
@@ -266,12 +274,12 @@ export function loadConfig(explicitPath) {
       cfg = deepMerge(cfg, projCfg)
       sources.push(projPath)
     }
-    for (const k of dropped) ignored.push(`${PROJECT_CONFIG_NAME}: "${k}" ignored — only ~/.forge/config.json may set it`)
+    for (const k of dropped) ignored.push(`${projName}: "${k}" ignored — only Alfa's own config.json may set it`)
   }
 
   if (process.env.FORGE_PROVIDER && !cfg.activeProvider) {
     cfg.activeProvider = process.env.FORGE_PROVIDER
-    sources.push("env:FORGE_PROVIDER")
+    sources.push("env:ALFA_PROVIDER")
   }
   return { config: cfg, sources, ignored }
 }
@@ -386,12 +394,12 @@ export function configKeyWarning(key, { defaults = defaultConfig(), sourceDir = 
   if (!topKnown) {
     const options = [...new Set([...Object.keys(defaults), ...[...reads].filter((r) => !r.includes("."))])]
     const n = near(top, options)
-    return `"${top}" is not a setting forge reads${n ? ` — did you mean "${[n, ...parts.slice(1)].join(".")}"?` : ""} (saved anyway)`
+    return `"${top}" is not a setting Alfa reads${n ? ` — did you mean "${[n, ...parts.slice(1)].join(".")}"?` : ""} (saved anyway)`
   }
   const section = defaults[top]
   if (sub === undefined || !isMap(section) || !Object.keys(section).length) return null // a leaf, or a user-keyed map
   if (sub in section || reads.has(`${top}.${sub}`)) return null
   const options = [...new Set([...Object.keys(section), ...[...reads].filter((r) => r.startsWith(`${top}.`)).map((r) => r.slice(top.length + 1))])]
   const n = near(sub, options)
-  return `"${top}.${sub}" is not a setting forge reads${n ? ` — did you mean "${[top, n, ...parts.slice(2)].join(".")}"?` : ""} (saved anyway)`
+  return `"${top}.${sub}" is not a setting Alfa reads${n ? ` — did you mean "${[top, n, ...parts.slice(2)].join(".")}"?` : ""} (saved anyway)`
 }

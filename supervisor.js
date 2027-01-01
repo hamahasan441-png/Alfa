@@ -16,7 +16,7 @@ import { resourceProfile, isAndroid, readAvailableMB } from "./profile.js"
 import { withStateFileLock } from "./securefs.js"
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
-const FORGE = path.join(ROOT, "forge-boot.js") // Phase 4: the boot shim (compile cache)
+const FORGE = path.join(ROOT, "alfa.js") // Phase 4: the boot shim (compile cache)
 const MAX_RESTARTS = Math.max(0, Number(process.env.FORGE_SUPERVISOR_MAX_RESTARTS || 3))
 const BASE_BACKOFF_MS = Math.max(250, Number(process.env.FORGE_SUPERVISOR_BACKOFF_MS || 1500))
 const MIN_FREE_MB = Math.max(256, Number(process.env.FORGE_SUPERVISOR_MIN_FREE_MB || 700))
@@ -90,13 +90,13 @@ export function supervisorPolicy({ restarts = 0, profile = resourceProfile(), av
 
 /**
  * The flags of the crashed command that must survive a resume: who answers
- * (--provider/--model), how hard (--deep), how much it may do (--yolo), and
+ * (--provider/--model), how hard (--think, --deep), how much it may do (--yolo), and
  * where the harness reads the outcome (--result-json). The task itself comes
  * from the task record, so the objective is not repeated.
  */
 export function carriedFlags(args = []) {
   const out = []
-  const VALUE = new Set(["--provider", "--model", "--result-json"])
+  const VALUE = new Set(["--provider", "--model", "--think", "--result-json"])
   const BOOL = new Set(["--deep", "--yolo"])
   for (let i = 0; i < args.length; i++) {
     const a = String(args[i])
@@ -203,7 +203,7 @@ export async function supervise(argv, { cwd = process.cwd(), env = process.env, 
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const result = await supervise(process.argv.slice(2))
-  if (result.exhausted) console.error(`forge supervisor: restart budget exhausted after ${result.restarts} restart(s); last=${result.reason}`)
-  else if (result.restarts) console.error(`forge supervisor: recovered after ${result.restarts} restart(s); final=${result.reason}`)
+  if (result.exhausted) console.error(`Alfa supervisor: restart budget exhausted after ${result.restarts} restart(s); last=${result.reason}`)
+  else if (result.restarts) console.error(`Alfa supervisor: recovered after ${result.restarts} restart(s); final=${result.reason}`)
   process.exit(result.ok ? 0 : 1)
 }

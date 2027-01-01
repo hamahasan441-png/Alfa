@@ -2,7 +2,26 @@
 
 B01 development build for an arm64 phone, Android 10 (API 29) or later.
 Temporary package ID `org.alfa.mobile.pilot`. This is a private debug app.
-It lets you edit one Sorani draft, explicitly save it to private preferences
+
+The app opens on the chat screen of the agreed design
+(`docs/android-master-plan/design`), in Sorani, right to left, light or dark:
+
+- **Chat**: five modes, five thinking levels and a runtime choice. Every reply
+  is a sample, carries the label «نموونە» and comes from text inside the app.
+  A request without a sample is told that no model is connected, and which mode
+  and runtime it would use. Stop, plan-then-carry-out and the memory strip follow
+  the rules in `Chat.kt`, which the real chat will keep.
+- **Settings**: models, providers, phone, agents and more, over sample data.
+  Nothing there connects, asks for a key or starts a model. Three parts are real:
+  the look, clearing the chat, and the phone test, which times one processor
+  core, memory copies and the screen, not a model.
+- **Files and draft**: real, and described below. Open it from the chat's menu.
+
+Mode, thinking level, runtime and look are kept in private preferences. The chat
+and the sample settings survive rotation and a system restart of the process, and
+are gone once the app is closed for good.
+
+The files screen lets you edit one Sorani draft, explicitly save it to private preferences
 or discard it with confirmation. Save replaces the previous draft. The
 editor accepts up to 8,000 UTF-16 code units. Unsaved edits can be lost
 when the process stops. Preferences are sandboxed, without app-level encryption.
@@ -125,7 +144,9 @@ An initial checksum snapshot records the resolved downloads from the configured
 repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.
 See `app/gradle.lockfile`, `gradle/verification-metadata.xml`,
-`pilot-runtime.sha256` and `app/src/main/assets/notices/`. Keep dependency
+`pilot-runtime.sha256` and `app/src/main/assets/notices/`. The font is Vazirmatn
+33.003 under the SIL Open Font License. `ui-tooling-preview` is compile-only, for
+the editor's previews, and is not packaged. Keep dependency
 updates separate and inspect changed origins, licenses and hashes.
 
 ## Device gate
@@ -142,12 +163,17 @@ adb shell getconf PAGE_SIZE
 ./gradlew :app:connectedOfflineDebugAndroidTest
 ```
 
-Check the connected test report for skips. The Compose test covers recreation,
+Check the connected test report for skips. The chat tests cover the label on
+every reply, recreation, stop, plan and carry out, and the kept look. The Compose test covers recreation,
 explicit save, fresh activity, cancelled deletion and confirmed deletion.
 The library test needs an empty library and exercises a restored choice
 and preview. Additional tests cover a local content provider, picker
 intents and cancellation of an invalid export across rotation.
-Manually import one Sorani sample per format, cancel and repeat with
+In the chat, run each of the four samples, stop one half way, and check the
+label «نموونە» on every reply. Repeat with the phone on its side, with the
+largest system text, in the dark look and with TalkBack. Run the phone test in
+settings three times and note the numbers and the heat.
+Open the files screen from the menu. Manually import one Sorani sample per format, cancel and repeat with
 confirmation. Export and verify exact UTF-8 content. Check a provider
 that denies read-back, a changed suffix and a CSV formula-like field. Check invalid UTF-8,
 oversize input and picker cancellation preserve the draft. Save two copies

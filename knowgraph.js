@@ -116,7 +116,7 @@ function buildKnowledgeGraph({ cwd, maxFiles }) {
       name: pkgName(cwd),
       languages,
       frameworks: [], // honest: the deterministic floor cannot infer frameworks; the understand-anything skill can
-      description: "Deterministic floor knowledge graph built by forge (knowwise) from the world-model extractors — no LLM, no network. A richer graph can be authored on top with the understand skill.",
+      description: "Deterministic floor knowledge graph built by Alfa (knowwise) from the world-model extractors — no LLM, no network. A richer graph can be authored on top with the understand skill.",
       analyzedAt: new Date().toISOString(),
       gitCommitHash: "",
       generator: GENERATOR,

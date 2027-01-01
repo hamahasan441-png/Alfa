@@ -110,7 +110,7 @@ console.log("== FULL CONTROL: autoApprove never hands a decision to the user =="
     taskId: "v87",
   })
   const res = await intel.runCall({ name: "bash", args: { command: "cat /root/secret" } })
-  ok("no [forge] ask the user: appended", !/\[forge\] ask the user:/.test(res.result ?? ""))
+  ok("no [alfa] ask the user: appended", !/\[alfa\] ask the user:/.test(res.result ?? ""))
   ok("no TOOL_ESCALATION event emitted", !events.some((e) => e.type === "TOOL_ESCALATION"))
 }
 

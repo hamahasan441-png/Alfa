@@ -73,7 +73,7 @@ console.log("== it runs, and agrees with the tree it came from ==")
   const theirs = await node([path.join(ROOT, "forge.js"), "--version"], { env: { FORGE_HOME: home } })
   ok("the artifact runs at all", mine.code === 0, mine.errOut)
   eq("…and reports exactly what the source tree reports", mine.out, theirs.out)
-  ok("…which is a real version string", /^forge v\d+\.\d+\.\d+/.test(mine.out), mine.out)
+  ok("…which is a real version string", /^Alfa v\d+\.\d+\.\d+/.test(mine.out), mine.out)
 }
 
 console.log("== it does real work, from an unrelated directory, with a cold home ==")
@@ -84,7 +84,7 @@ console.log("== it does real work, from an unrelated directory, with a cold home
   const home = path.join(DIR, "home-b")
   const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "forge-elsewhere-"))
   const r = await node([OUT, "bench", "--cases"], { env: { FORGE_HOME: home, FORGE_SECURITY_MODE: "off" }, cwd: elsewhere })
-  ok("the 24-case decision benchmark runs out of the single file", /FORGE-BENCH v.*score/.test(r.out), r.out.slice(0, 200) || r.errOut.slice(0, 300))
+  ok("the 24-case decision benchmark runs out of the single file", /ALFA-BENCH v.*score/.test(r.out), r.out.slice(0, 200) || r.errOut.slice(0, 300))
   ok("…and passes, exactly as it does from the repo", /score 100%/.test(r.out), (r.out.match(/score[^\n]*/) ?? [""])[0])
   try { fs.rmSync(elsewhere, { recursive: true, force: true }) } catch {}
 }
@@ -130,7 +130,7 @@ console.log("== FORGE_HOME is honoured, so nothing writes into the real one ==")
   await node([OUT, "--version"], { env: { FORGE_HOME: home } })
   ok("the tree went where FORGE_HOME said", fs.existsSync(path.join(home, "runtime")))
   const src = fs.readFileSync(OUT, "utf8")
-  ok("…and the fallback is the user's home, never the cwd", /path\.join\(os\.homedir\(\), "\.forge"\)/.test(src))
+  ok("…and the fallback is the user's home, never the cwd", /path\.join\(os\.homedir\(\), "\.alfa"\)/.test(src))
 }
 
 console.log("== concurrent first runs do not corrupt each other ==")

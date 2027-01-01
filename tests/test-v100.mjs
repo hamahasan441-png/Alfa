@@ -1052,7 +1052,7 @@ console.log("== 31. a skill zip is accepted wherever a skill is given ==")
 
   ok("an empty list is not an error", (await acquireSkills([])).length === 0)
   ok("the report names the NEXT command instead of dead-ending",
-    /Next:\s+forge skill verify /.test(dl.formatDownloadReport(r)), dl.formatDownloadReport(r).slice(-160))
+    /Next:\s+alfa skill verify /.test(dl.formatDownloadReport(r)), dl.formatDownloadReport(r).slice(-160))
   ok("and still says downloads are untrusted", /DOWNLOAD ≠ VERIFY/.test(dl.formatDownloadReport(r)))
   process.env.FORGE_HOME = prevHome
 }

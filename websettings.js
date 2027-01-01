@@ -9,9 +9,10 @@
  * An API key is never sent back to the page — only whether one is set and its
  * last four characters.
  */
-import { CATALOG, getCatalog, buildProvider, listModels } from "./providers.js"
+import { CATALOG, getCatalog, buildProvider, listModels, listedThinking } from "./providers.js"
 import { saveConfig, setPath } from "./config.js"
 import { WEB_MODES } from "./webchat.js"
+import { parseLevel, resolveThinking, thinkingFor, THINKING_LEVELS } from "./thinking.js"
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,40}$/
 
@@ -22,6 +23,14 @@ const NAME = /^[a-z0-9][a-z0-9_-]{0,40}$/
  */
 export function createWebSettings({ config, providerRef, save = saveConfig, version = null } = {}) {
   const hint = (k) => (k ? `…${String(k).slice(-4)}` : null)
+
+  /** The saved level ("auto": decided per task) and what this model offers. */
+  function thinkingNow(p) {
+    const t = resolveThinking({ config, deep: config.web?.deep === true })
+    const level = t.pinned || t.level ? t.level : "auto"
+    const at = (l) => thinkingFor({ protocol: p?.protocol, baseUrl: p?.baseUrl, model: p?.model, level: l, listed: p ? listedThinking(p) : null })
+    return { level, levels: THINKING_LEVELS, offered: at("high").offered, note: level === "auto" ? "" : at(level).note }
+  }
 
   function get() {
     const p = providerRef.get()
@@ -45,6 +54,7 @@ export function createWebSettings({ config, providerRef, save = saveConfig, vers
       providers,
       catalog: CATALOG.map((c) => ({ name: c.name, label: c.label, models: c.models ?? [], keyUrl: c.keyUrl ?? null, needsKey: c.needsKey !== false })),
       web: { defaultMode: WEB_MODES.includes(config.web?.defaultMode) ? config.web.defaultMode : "auto", deep: config.web?.deep === true },
+      thinking: thinkingNow(p),
       failover: config.failover === true,
       tries: Number(config.agent?.tries) || 1,
     }
@@ -115,6 +125,15 @@ export function createWebSettings({ config, providerRef, save = saveConfig, vers
       if (body.web.deep != null) next.web.deep = body.web.deep === true
       touched.push("web")
     }
+    if (body.thinking != null) {
+      const level = parseLevel(body.thinking)
+      if (!level) return { ok: false, error: `thinking must be one of ${THINKING_LEVELS.join(", ")}, auto` }
+      if (level === "auto") delete next.agent.thinking
+      else next.agent.thinking = level
+      delete next.web.deep // the older on/off of the same thing
+      delete process.env.FORGE_THINKING // the page's choice is the newer one
+      touched.push("thinking")
+    }
     if (body.failover != null) { next.failover = body.failover === true; touched.push("failover") }
     if (body.tries != null) {
       const n = Number(body.tries)
@@ -129,8 +148,8 @@ export function createWebSettings({ config, providerRef, save = saveConfig, vers
     const replaceIn = (target, src) => { for (const k of Object.keys(target)) if (!(k in src)) delete target[k]; Object.assign(target, src) }
     config.providers ??= {}
     replaceIn(config.providers, next.providers)
-    if (touched.includes("web")) { config.web ??= {}; replaceIn(config.web, next.web) }
-    if (touched.includes("tries")) { config.agent ??= {}; replaceIn(config.agent, next.agent) }
+    if (touched.includes("web") || touched.includes("thinking")) { config.web ??= {}; replaceIn(config.web, next.web) }
+    if (touched.includes("tries") || touched.includes("thinking")) { config.agent ??= {}; replaceIn(config.agent, next.agent) }
     if (touched.includes("active")) config.activeProvider = next.activeProvider
     if (touched.includes("failover")) config.failover = next.failover
     save(config)

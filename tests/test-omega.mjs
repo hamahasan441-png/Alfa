@@ -217,7 +217,7 @@ console.log("== Ω kernel ==")
   ok("kernel escalates a looping repair", k.nextRepair().action === "escalate")
   const smallPlan = k.planFor("add a log line")
   ok("kernel synthesises SMALL plan", Array.isArray(smallPlan) && smallPlan.length === 3)
-  ok("banner keeps forge v prefix", omegaBanner("23.0.0").startsWith("forge v23.0.0"))
+  ok("banner keeps Alfa v prefix", omegaBanner("23.0.0").startsWith("Alfa v23.0.0"))
 }
 
 console.log("== Ω repair experiment carries the concrete failure site ==")
@@ -277,7 +277,7 @@ console.log("== Ω HUD is width-safe ==")
     const lines = renderOmegaPanel(s, w, o)
     const wide = lines.filter((l) => displayWidth(l) > w)
     ok(`HUD @${w} never overflows (${lines.length} lines)`, wide.length === 0, wide[0])
-    ok(`HUD @${w} has content`, lines.some((l) => /FORGE/.test(stripAnsi(l))))
+    ok(`HUD @${w} has content`, lines.some((l) => /ALFA/.test(stripAnsi(l))))
   }
   const arabic = renderOmegaPanel({ ...s, task: { ...s.task, title: "إصلاح مهلة المصادقة" } }, 40, o)
   ok("Arabic title does not overflow 40", arabic.every((l) => displayWidth(l) <= 40))

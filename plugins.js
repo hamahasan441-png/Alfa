@@ -117,9 +117,9 @@ function forbiddenGrantPath(abs, pluginDir) {
   const real = (() => { try { return fs.realpathSync(abs) } catch { return abs } })()
   if (real === path.parse(real).root) return "the filesystem root"
   if (real === home) return "the whole home directory"
-  if (pathInside(real, DEFAULT_DIR) || pathInside(DEFAULT_DIR, real)) return "forge's own state directory (~/.forge)"
-  if (pathInside(real, path.join(home, ".forge")) || pathInside(path.join(home, ".forge"), real)) return "forge's own state directory (~/.forge)"
-  if (KEYS_PATH && (pathInside(real, path.dirname(KEYS_PATH)) || pathInside(path.dirname(KEYS_PATH), real))) return "forge's provider-keys folder"
+  if (pathInside(real, DEFAULT_DIR) || pathInside(DEFAULT_DIR, real)) return "Alfa's own state directory"
+  for (const d of [".alfa", ".forge"]) if (pathInside(real, path.join(home, d)) || pathInside(path.join(home, d), real)) return "Alfa's own state directory"
+  if (KEYS_PATH && (pathInside(real, path.dirname(KEYS_PATH)) || pathInside(path.dirname(KEYS_PATH), real))) return "Alfa's provider-keys folder"
   if (pluginDir && (pathInside(real, pluginDir) || pathInside(pluginDir, real))) return "the plugin directory itself"
   for (const d of [".ssh", ".aws", ".gnupg", ".kube", ".docker", ".config/gcloud"]) if (pathInside(real, path.join(home, d))) return `credentials (~/${d})`
   return null
@@ -299,7 +299,9 @@ class PluginWorker {
     clearTimeout(p.timer)
     if (msg.op === "probe") return msg.ok ? p.resolve(Array.isArray(msg.tools) ? msg.tools : []) : p.reject(new Error(String(msg.error ?? "probe failed")))
     if (msg.error !== undefined) return p.reject(new Error(String(msg.error)))
-    p.resolve(typeof msg.result === "string" ? msg.result : String(msg.result ?? ""))
+    const text = typeof msg.result === "string" ? msg.result : String(msg.result ?? "")
+    if (!p.raw) return p.resolve(text)
+    try { p.resolve({ value: msg.json === true ? JSON.parse(text) : text }) } catch { p.reject(new Error("the answer is too large to read")) }
   }
 
   _failAll(err) {
@@ -307,7 +309,7 @@ class PluginWorker {
     this.pending.clear()
   }
 
-  _send(key, payload, timeoutMs, onTimeout) {
+  _send(key, payload, timeoutMs, onTimeout, raw = false) {
     return new Promise((resolve, reject) => {
       if (!this.chan) return reject(new Error(`plugin ${this.file} is not running`))
       const timer = setTimeout(() => {
@@ -315,7 +317,7 @@ class PluginWorker {
         onTimeout?.()
         reject(new Error(`plugin ${this.file} timed out after ${timeoutMs}ms — process terminated`))
       }, timeoutMs)
-      this.pending.set(key, { resolve, reject, timer })
+      this.pending.set(key, { resolve, reject, timer, raw })
       try { this.chan.write(JSON.stringify(payload) + "\n") } catch (e) { clearTimeout(timer); this.pending.delete(key); reject(e) }
     })
   }
@@ -325,13 +327,13 @@ class PluginWorker {
     return this._send("probe", { op: "probe" }, PROBE_TIMEOUT_MS, () => this.kill())
   }
 
-  async call(name, args, ctx, timeoutMs) {
+  async call(name, args, ctx, timeoutMs, raw = false) {
     await this.start()
     const id = this.nextId++
     // a timeout terminates the process: a plugin stuck in a loop cannot keep
     // running (and cannot keep the CPU) after the agent gave up on it. The next
     // call starts a fresh process.
-    return this._send(id, { op: "call", id, name, args, ctx }, timeoutMs, () => this.kill())
+    return this._send(id, { op: "call", id, name, args, ctx }, timeoutMs, () => this.kill(), raw)
   }
 
   kill() {
@@ -342,6 +344,23 @@ class PluginWorker {
     this.inbuf = ""
     if (c) { try { c.kill("SIGKILL") } catch {} }
   }
+}
+
+/**
+ * One plugin file in its own isolated process, for a caller that holds the
+ * grants itself (toolcreate.js). Same boundary as every other plugin: what it
+ * declares ∩ what is granted. `call` resolves to { value } with its real type.
+ */
+export async function openPluginFile(full, { cwd = process.cwd(), grants = {} } = {}) {
+  if (!PLUGIN_ISOLATION_AVAILABLE) throw new Error(`this Node (${process.version}) cannot isolate a tool; upgrade to Node 20.16 or 22`)
+  const pluginDir = path.dirname(path.resolve(full)), f = path.basename(full)
+  const prober = new PluginWorker(f, full, resolveGrants(f, {}, {}, { cwd, pluginDir }), { cwd })
+  let tools
+  try { tools = await prober.probe() } finally { prober.kill() }
+  const c = tools.map((t) => t.capabilities ?? {})
+  const declared = { network: c.some((x) => x.network), childProcess: c.some((x) => x.childProcess), read: c.flatMap((x) => x.read ?? []), write: c.flatMap((x) => x.write ?? []), env: c.flatMap((x) => x.env ?? []) }
+  const w = new PluginWorker(f, full, resolveGrants(f, declared, grants, { cwd, pluginDir }), { cwd })
+  return { tools, call: (name, args, timeoutMs = DEFAULT_CALL_TIMEOUT_MS) => w.call(name, args, { cwd }, timeoutMs, true), close: () => w.kill() }
 }
 
 // ---------------------------------------------------------------------------

@@ -406,7 +406,7 @@ export function renderHeader(state, width, o) {
   const stateSeg = o.a11y ? `STATE: ${st}` : paint(kind, `${stateSymbol(st, o)} ${st}`, o)
   const pctSeg = prog && !["READY", "COMPLETED", "FAILED", "CANCELLED"].includes(st) ? ` ${prog.pct}%` : ""
   const modeSeg = paint(state.mode === "agent" ? "active" : "info", MODE_LABEL[state.mode] || String(state.mode || "CHAT").toUpperCase(), o)
-  const must = [o.th.bold("FORGE"), modeSeg]
+  const must = [o.th.bold("ALFA"), modeSeg]
   const optional = []
   if (state.task?.id) optional.push(o.th.muted(shortRun(state.task.id)))
   const core = stateSeg + pctSeg
@@ -834,7 +834,7 @@ export function renderCancel(phase, info = {}, width, o) {
 
 export function renderRecovery(run, width, o, { startup = false } = {}) {
   const out = []
-  out.push(o.th.warn(`${mark("warn", o)} ${startup ? "FORGE RECOVERY — an interrupted task was found" : "INTERRUPTED TASK"}`))
+  out.push(o.th.warn(`${mark("warn", o)} ${startup ? "ALFA RECOVERY — an interrupted task was found" : "INTERRUPTED TASK"}`))
   out.push("")
   const row = (k, v) => { if (v !== undefined && v !== null && v !== "") out.push(fitS(`  ${padRight(k, 18)} ${v}`, width - 1, o)) }
   row("Run", shortRun(run.runId) + (run.startedAt ? o.th.muted(`  started ${fmtTime(run.startedAt)}`) : ""))
@@ -862,7 +862,7 @@ export function renderRecovery(run, width, o, { startup = false } = {}) {
 
 export function renderIdle(info, width, o) {
   const out = []
-  out.push(o.th.bold("FORGE") + o.th.muted(`  v${info.version || ""}`))
+  out.push(o.th.bold("ALFA") + o.th.muted(`  v${info.version || ""}`))
   out.push("")
   out.push("Ready.")
   out.push("")
@@ -917,7 +917,7 @@ export function renderErrorBlock(err, width, o) {
   if (err.summary) { out.push(""); out.push(...wrapAnsi(err.summary, width - 1)) }
   if (err.cause) { out.push(""); out.push(o.th.muted("Root cause:")); out.push(...wrapAnsi(err.cause, width - 1)) }
   if (err.actions?.length) {
-    out.push(""); out.push(o.th.muted("Forge:"))
+    out.push(""); out.push(o.th.muted("Alfa:"))
     for (const a of err.actions) out.push(fitS(`${o.sym.bullet} ${a}`, width - 1, o))
   }
   if (err.hasDetails) out.push(o.th.muted(`  /details for the full output`))
@@ -1008,7 +1008,7 @@ export function renderOmegaPanel(state, width, o) {
   const boxed = w >= 48 && !o.ascii && !o.a11y
   const inner = boxed ? Math.max(8, w - 2) : Math.max(8, w - 1)
   const project = state.cwd ? tildify(state.cwd).split(/[\\/]/).filter(Boolean).pop() : ""
-  const title = `FORGE ∞${project ? `  project: ${project}` : ""}`
+  const title = `ALFA ∞${project ? `  project: ${project}` : ""}`
   const task = state.task?.title || ""
   const klass = state.omega?.class ? String(state.omega.class) : ""
   const plan = Array.isArray(state.plan) ? state.plan : []

@@ -102,7 +102,7 @@ console.log("== 3. the agent: output cut off at the token limit ==")
   ok("…the model was asked to continue where it stopped", /Continue exactly where it stopped/.test(JSON.stringify(text.seen[1]?.messages ?? [])))
   ok("…and the run said so", text.events.some((e) => e.type === "info" && /reached the output-token limit — asking the model to continue \(1 of 2\)/.test(e.text)))
   const forever = await agentRun([answer("a", "length"), answer("b", "length"), answer("c", "length")])
-  ok("continuing is bounded, and a still-cut answer is flagged", forever.seen.length === 3 && /^abc\n\n\(forge: this answer reached the output-token limit 3 times and may be incomplete\)$/.test(forever.r?.text ?? ""), JSON.stringify(forever.r?.text))
+  ok("continuing is bounded, and a still-cut answer is flagged", forever.seen.length === 3 && /^abc\n\n\(alfa: this answer reached the output-token limit 3 times and may be incomplete\)$/.test(forever.r?.text ?? ""), JSON.stringify(forever.r?.text))
 }
 
 console.log("== 4. a gateway's own error page is retried; a wrong URL is not ==")

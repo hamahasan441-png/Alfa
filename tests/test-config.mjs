@@ -33,7 +33,7 @@ console.log("== config paths honor FORGE_HOME ==")
 ok("DEFAULT_DIR is the isolated home", DEFAULT_DIR === HOME)
 ok("USER_CONFIG_PATH sits under it", USER_CONFIG_PATH.startsWith(HOME))
 ok("SESSIONS_DIR sits under it", SESSIONS_DIR.startsWith(HOME))
-ok("PROJECT_CONFIG_NAME is the project file name", PROJECT_CONFIG_NAME === "forge.config.json")
+ok("PROJECT_CONFIG_NAME is the project file name", PROJECT_CONFIG_NAME === "alfa.config.json")
 
 console.log("== defaultConfig / save / load round-trip ==")
 {

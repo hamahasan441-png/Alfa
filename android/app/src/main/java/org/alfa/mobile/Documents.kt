@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -98,7 +99,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     }
     val question = state?.pending
     val enabled = !saving && state != null && !busy && question == null && export == null
-    TextButton(enabled = !busy, onClick = { expanded = !expanded }) {
+    FilledTonalButton({ expanded = !expanded }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = RoundedCornerShape(16.dp)) {
         Text(if (expanded) "داخستنی فایلەکان" else "فایلەکان • هاوردە و هەناردە")
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -113,7 +114,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
         }
     )
     if (expanded) {
-        Text("فایلی دەقی UTF-8 • تا $LIMIT یەکەی UTF-16", style = MaterialTheme.typography.titleMedium)
+        Text("فایلی دەقی UTF-8 • تا ${fa(LIMIT)} یەکەی UTF-16", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = enabled, onClick = {
                 status = ""
@@ -181,7 +182,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("گۆڕانکارییە هەڵنەگیراوەکان لەدەست دەچن.")
                 Text("${value.format} • UTF-8 • ${value.text.toByteArray().size} بایت")
-                Text(value.text)
+                Text(value.text, style = LocalTextStyle.current.said)
             } },
             confirmButton = { TextButton(enabled = !saving && value.text.isNotBlank(), onClick = {
                 suggested = value.format

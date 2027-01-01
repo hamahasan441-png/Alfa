@@ -31,6 +31,7 @@ import path from "node:path"
 import { execFile } from "node:child_process"
 import { saveUpload, findUpload, MAX_UPLOAD_BYTES } from "./webchat.js"
 import { mimeFor } from "./docextract.js"
+import { parseLevel } from "./thinking.js"
 
 const MAX_BODY = 64 * 1024
 const MAX_CHAT_BODY = 512 * 1024
@@ -373,7 +374,7 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
       res.on("close", () => { if (!res.writableEnded) ac.abort() })
       const write = (ev) => { try { res.write(JSON.stringify(ev) + "\n") } catch { } }
       try {
-        await chat.send({ id: String(body.id ?? ""), text: String(body.text ?? "").slice(0, 200_000), attachments: Array.isArray(body.attachments) ? body.attachments.map(String) : [], mode: String(body.mode ?? "auto"), deep: body.deep === true }, { onEvent: write, signal: ac.signal })
+        await chat.send({ id: String(body.id ?? ""), text: String(body.text ?? "").slice(0, 200_000), attachments: Array.isArray(body.attachments) ? body.attachments.map(String) : [], mode: String(body.mode ?? "auto"), thinking: parseLevel(body.thinking) ?? (body.deep === true ? "high" : null) }, { onEvent: write, signal: ac.signal })
       } catch (e) { write({ type: "error", error: String(e?.message ?? e).slice(0, 400) }) }
       finally { chatTurn = null; try { res.end() } catch { } }
       return true
@@ -409,6 +410,17 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
       const abs = projectFile(url.searchParams.get("path"))
       if (!abs) return send(res, 404, { error: "no such file in this project" }), true
       return sendPath(res, path.basename(abs), abs, mimeFor(abs)), true
+    }
+    if (p === "/api/work" && m === "GET") {
+      const { listWork } = await import("./worklist.js")
+      return send(res, 200, { items: await listWork(cwd) }), true
+    }
+    if (p === "/api/work/stop" && m === "POST") {
+      // only what runs in this process: a background sub-agent of this page's work
+      const b = await readBody(req)
+      const { stopSub } = await import("./subagents.js")
+      const r = await stopSub(String(b.id ?? ""))
+      return send(res, r?.ok === false ? 404 : 200, r?.ok === false ? { error: r.error } : { ok: true, state: r.state }), true
     }
     if (p === "/api/changes" && m === "GET") return send(res, 200, await (diff ?? (() => gitDiffOf(cwd)))()), true
     if ((p === "/api/changes.patch" || p === "/api/changes.zip") && m === "GET") {
@@ -463,7 +475,7 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
 export function pageHtml({ token }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>forge workspace</title>
+<title>Alfa workspace</title>
 <style>
 :root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e3e2dc;--accent:#2f5bd3;--ok:#1f7a3f;--fail:#b3261e;--warn:#9a6a00;--add:#e6f4ea;--del:#fdecea;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#121211;--panel:#1b1b19;--ink:#ecebe6;--muted:#9a9993;--line:#2c2b28;--accent:#7d9cff;--ok:#5cc184;--fail:#ff8a80;--warn:#e6b450;--add:#16301f;--del:#3a1a18}}
@@ -488,7 +500,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0}
 .answer{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .files li{display:flex;gap:8px}.empty{color:var(--muted)}
 </style></head><body>
-<header><b>forge</b><span id="where" class="meta"></span><span id="status" class="pill">idle</span><span id="mode" class="pill" hidden></span><span id="model" class="meta"></span></header>
+<header><b>Alfa</b><span id="where" class="meta"></span><span id="status" class="pill">idle</span><span id="mode" class="pill" hidden></span><span id="model" class="meta"></span></header>
 <main>
 <section aria-label="Task and queue">
 <h2>Task</h2>

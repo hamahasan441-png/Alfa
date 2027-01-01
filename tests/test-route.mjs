@@ -119,7 +119,7 @@ console.log("== gaps recommend install, they do not auto-connect ==")
 {
   const recs = recommendForGaps({ task: "github pull requests", gaps: ["github"], limit: 3 })
   ok("recommendations come back", recs.length >= 1, JSON.stringify(recs.slice(0, 2)))
-  ok("an MCP rec is an explicit add", recs.some((r) => r.kind === "mcp" && /forge mcp add/.test(r.how)))
+  ok("an MCP rec is an explicit add", recs.some((r) => r.kind === "mcp" && /alfa mcp add/.test(r.how)))
   ok("format names the constraint", /not installed/.test(formatRecommendations(recs)))
 }
 

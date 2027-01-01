@@ -127,7 +127,7 @@ const CATALOG = [
   {
     id: XID.ESCALATE, kind: XKIND.ESCALATE, mutating: false, forced: true,
     uncertainty: 1, diagnostic: 1, impact: 1, reliability: 5, cost: 1, risk: 1, time: 1,
-    instruction: "Escalate: do not patch the project around a forge/tool/origin failure.",
+    instruction: "Escalate: do not patch the project around an Alfa or tool failure.",
     for: ALL,
   },
   {

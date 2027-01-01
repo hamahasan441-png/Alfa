@@ -252,7 +252,7 @@ export function samplingEnabled(config = null) {
 export function clientMeta(protocolVersion, capabilities = null) {
   return {
     [`${META}protocolVersion`]: String(protocolVersion),
-    [`${META}clientInfo`]: { name: "forge", version: VERSION },
+    [`${META}clientInfo`]: { name: "alfa", version: VERSION },
     [`${META}clientCapabilities`]: capabilities ?? clientCapabilities(),
   }
 }
@@ -333,7 +333,7 @@ export async function listRoots(cwd = process.cwd()) {
  */
 export async function handleSampling(params, { config = null, name = "?", signal = null } = {}) {
   if (!samplingEnabled(config)) {
-    throw new Error(`MCP server "${name}" asked forge to run a model completion, but sampling is off — enable it with \`forge config set mcp.sampling true\` (it spends your tokens on the server's behalf)`)
+    throw new Error(`MCP server "${name}" asked Alfa to run a model completion, but sampling is off — enable it with \`alfa config set mcp.sampling true\` (it spends your tokens on the server's behalf)`)
   }
   const { buildProvider, chatOnce } = await import("./providers.js")
   const provider = buildProvider(config, config?.activeProvider)
@@ -466,7 +466,7 @@ async function handleUrlElicitation(params, { name = "?" } = {}) {
   // The server's message first, clearly attributed and sanitized; then the
   // url, built from the PARSED form so nothing the server wrote can reach the
   // terminal as anything but text.
-  const shown = [`${message} — forge will open:`, ...describeUrl(checked)].join("\n")
+  const shown = [`${message} — Alfa will open:`, ...describeUrl(checked)].join("\n")
   const agreed = await askUntrusted(shown, { source: `MCP server "${name}"` })
   if (agreed === null) return { action: ELICIT_ACTION.CANCEL }
   if (!/^y(es)?$/i.test(agreed)) return { action: ELICIT_ACTION.DECLINE }
@@ -559,7 +559,7 @@ export async function serveServerRequest(msg, { cwd, config, name = "?" } = {}) 
     if (msg.method === "elicitation/create" && canAsk()) {
       return { result: await handleElicitation(msg.params, { name }) }
     }
-    return { error: { code: -32601, message: `forge does not implement "${msg.method}"` } }
+    return { error: { code: -32601, message: `Alfa does not implement "${msg.method}"` } }
   } catch (e) {
     return { error: { code: -32603, message: String(e?.message ?? e).slice(0, 300) } }
   }
@@ -584,7 +584,7 @@ export async function fulfilInputRequests(requests, ctx = {}) {
     // and gets the loud error below rather than a polite `cancel`. Answering
     // an undeclared capability would teach servers to ask anyway.
     else if (method === "elicitation/create" && canAsk()) out[key] = await handleElicitation(req?.params, ctx)
-    else throw new Error(`MCP server "${ctx.name ?? "?"}" asked for "${method || "an unnamed capability"}", which forge never declared`)
+    else throw new Error(`MCP server "${ctx.name ?? "?"}" asked for "${method || "an unnamed capability"}", which Alfa never declared`)
   }
   return out
 }
@@ -897,7 +897,7 @@ class McpClient {
       // user enables it) on this transport, so declaring them is honest — and
       // an undeclared capability is one a server may never ask for.
       capabilities: this.clientCaps,
-      clientInfo: { name: "forge", version: VERSION },
+      clientInfo: { name: "alfa", version: VERSION },
     })
     this.serverInfo = init?.serverInfo ?? null
     this.capabilities = init?.capabilities ?? null
@@ -935,7 +935,7 @@ class McpClient {
       const offered = e.data?.supported ?? e.data?.supportedVersions
       const picked = pickProtocolVersion(offered)
       if (!picked) {
-        throw new Error(`MCP server "${this.name}" speaks ${JSON.stringify(offered ?? [])}; forge speaks ${MODERN_PROTOCOL_VERSION} and ${PROTOCOL_VERSION}`)
+        throw new Error(`MCP server "${this.name}" speaks ${JSON.stringify(offered ?? [])}; Alfa speaks ${MODERN_PROTOCOL_VERSION} and ${PROTOCOL_VERSION}`)
       }
       this.protocolVersion = picked
       res = await this._request("server/discover", {}, { timeoutMs: probeMs, meta: clientMeta(picked, this.clientCaps) })
@@ -1102,7 +1102,7 @@ class McpHttpClient {
       "content-type": "application/json",
       // both response shapes are acceptable to us
       accept: "application/json, text/event-stream",
-      "user-agent": `forge-agent/${VERSION}`,
+      "user-agent": `alfa-agent/${VERSION}`,
       ...resolveMcpHeaders(this.extraHeaders, process.env, this.name),
       ...extra,
     }
@@ -1218,7 +1218,7 @@ class McpHttpClient {
     const initParams = (withStream) => ({
       protocolVersion: PROTOCOL_VERSION,
       capabilities: withStream ? this.clientCaps : {},
-      clientInfo: { name: "forge", version: VERSION },
+      clientInfo: { name: "alfa", version: VERSION },
     })
     let init
     // V5: a server already known to speak HTTP+SSE is not asked to POST
@@ -1557,7 +1557,7 @@ class McpHttpClient {
       const endpoint = opened ? await this._awaitSseEndpoint() : null
       if (!endpoint) throw new Error(`MCP server "${this.name}": the SSE stream could not be re-opened`)
       const init = await this._sseRpc("initialize", {
-        protocolVersion: PROTOCOL_VERSION, capabilities: this.clientCaps, clientInfo: { name: "forge", version: VERSION },
+        protocolVersion: PROTOCOL_VERSION, capabilities: this.clientCaps, clientInfo: { name: "alfa", version: VERSION },
       }, { reconnecting: true })
       this.serverInfo = init?.serverInfo ?? this.serverInfo
       try { await this._sseRpc("notifications/initialized", {}, { notify: true, reconnecting: true }) } catch { /* best effort */ }
@@ -1663,7 +1663,7 @@ class McpHttpClient {
       const offered = e.data?.supported ?? e.data?.supportedVersions
       const picked = pickProtocolVersion(offered)
       if (!picked) {
-        throw new Error(`MCP server "${this.name}" speaks ${JSON.stringify(offered ?? [])}; forge speaks ${MODERN_PROTOCOL_VERSION} and ${PROTOCOL_VERSION}`)
+        throw new Error(`MCP server "${this.name}" speaks ${JSON.stringify(offered ?? [])}; Alfa speaks ${MODERN_PROTOCOL_VERSION} and ${PROTOCOL_VERSION}`)
       }
       this.protocolVersion = picked
       res = await this._rpc("server/discover", {}, { timeoutMs: probeMs, meta: clientMeta(picked, this.clientCaps) })
@@ -2193,7 +2193,7 @@ export function preflightServer(name, spec, env = process.env) {
   const problems = []
   const s = spec && typeof spec === "object" ? spec : {}
   if (s.url) {
-    if (!/^https?:\/\//i.test(String(s.url))) problems.push({ kind: "bad_url", message: `url is not http(s): ${String(s.url).slice(0, 80)}`, fix: `forge config set mcp.servers.${name}.url https://…` })
+    if (!/^https?:\/\//i.test(String(s.url))) problems.push({ kind: "bad_url", message: `url is not http(s): ${String(s.url).slice(0, 80)}`, fix: `alfa config set mcp.servers.${name}.url https://…` })
   } else if (s.command) {
     const cmd = expandHomePath(String(s.command))
     if (!commandOnPath(cmd, env)) {
@@ -2201,14 +2201,14 @@ export function preflightServer(name, spec, env = process.env) {
       problems.push({ kind: "missing_command", message: `"${cmd}" is not on PATH`, fix: hint })
     }
   } else {
-    problems.push({ kind: "no_target", message: "has neither a command nor a url", fix: `forge mcp remove ${name}` })
+    problems.push({ kind: "no_target", message: "has neither a command nor a url", fix: `alfa mcp remove ${name}` })
   }
   const missingEnv = (bindings, where) => {
     for (const [key, b] of Object.entries(bindings && typeof bindings === "object" ? bindings : {})) {
       if (!b || typeof b !== "object" || Array.isArray(b)) continue
       const envName = typeof b.env === "string" ? b.env.trim() : ""
       if (envName && b.required === true && (env?.[envName] === undefined || env?.[envName] === "")) {
-        problems.push({ kind: "missing_env", message: `needs ${envName} (${where} ${key})`, fix: `export ${envName}=…  before starting forge` })
+        problems.push({ kind: "missing_env", message: `needs ${envName} (${where} ${key})`, fix: `export ${envName}=…  before starting Alfa` })
       }
     }
   }
@@ -2220,20 +2220,20 @@ export function preflightServer(name, spec, env = process.env) {
 /** One readable line for a preflight that failed. */
 export function preflightLine(name, pf) {
   const p = pf.problems[0]
-  const more = pf.problems.length > 1 ? ` (+${pf.problems.length - 1} more — forge mcp doctor)` : ""
+  const more = pf.problems.length > 1 ? ` (+${pf.problems.length - 1} more — alfa mcp doctor)` : ""
   return `${name}: not started — ${p.message}; fix: ${p.fix}${more}`
 }
 
 /** Sort a live connection failure into something a person can act on. */
 export function classifyMcpFailure(message) {
   const m = String(message ?? "")
-  if (/\bHTTP 40[13]\b|needs authorization|invalid_token|unauthori[sz]ed/i.test(m)) return { kind: "auth", fix: "sign in or add a token to this server's headers (forge config set mcp.servers.<name>.headers.Authorization …)" }
+  if (/\bHTTP 40[13]\b|needs authorization|invalid_token|unauthori[sz]ed/i.test(m)) return { kind: "auth", fix: "sign in or add a token to this server's headers (alfa config set mcp.servers.<name>.headers.Authorization …)" }
   if (/ENOENT|could not launch|not on PATH/i.test(m)) return { kind: "missing_command", fix: "install the server's program or fix its command" }
-  if (/requires environment variable|needs \w+ in the environment/i.test(m)) return { kind: "missing_env", fix: "export the variable before starting forge" }
-  if (/timed out|timeout|did not answer/i.test(m)) return { kind: "timeout", fix: "the server is slow or hung — try forge mcp test <name>, or raise mcp.servers.<name>.timeoutMs" }
+  if (/requires environment variable|needs \w+ in the environment/i.test(m)) return { kind: "missing_env", fix: "export the variable before starting Alfa" }
+  if (/timed out|timeout|did not answer/i.test(m)) return { kind: "timeout", fix: "the server is slow or hung — try alfa mcp test <name>, or raise mcp.servers.<name>.timeoutMs" }
   if (/exited \(/i.test(m)) return { kind: "crashed", fix: "the server stopped at start-up — its own message above says why (often a missing key or account setup)" }
   if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|network/i.test(m)) return { kind: "unreachable", fix: "check the url and your network" }
-  return { kind: "error", fix: "run forge mcp test <name> for the full error" }
+  return { kind: "error", fix: "run alfa mcp test <name> for the full error" }
 }
 
 /**
@@ -2245,7 +2245,7 @@ export async function doctorServers(config, { only = null, timeoutMs = 15000, co
   const all = Object.entries(config?.mcp?.servers ?? {}).filter(([n, sp]) => sp && typeof sp === "object" && (!only || n === only))
   const results = await Promise.all(all.map(async ([name, spec]) => {
     const transport = spec.url ? "http" : "stdio"
-    if (spec.disabled === true) return { name, transport, ok: null, stage: "config", kind: "disabled", message: "disabled in config", fix: `forge config set mcp.servers.${name}.disabled false` }
+    if (spec.disabled === true) return { name, transport, ok: null, stage: "config", kind: "disabled", message: "disabled in config", fix: `alfa config set mcp.servers.${name}.disabled false` }
     const pf = preflightServer(name, spec, env)
     if (!pf.ok) return { name, transport, ok: false, stage: "preflight", kind: pf.problems[0].kind, message: pf.problems.map((p) => p.message).join("; "), fix: pf.problems[0].fix, problems: pf.problems }
     const t0 = Date.now()

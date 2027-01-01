@@ -525,11 +525,11 @@ export function paceText({ perMinute, remembered = false, learnedAt = null, rais
 function hintFor(status, providerName, affordableTokens = null) {
   const cat = providerName ? getCatalog(providerName) : null
   const keyHint = cat?.keyUrl ? ` get a valid key: ${cat.keyUrl}` : ""
-  const setLine = providerName ? ` forge config set providers.${providerName}.apiKey <KEY>` : " /key"
+  const setLine = providerName ? ` alfa config set providers.${providerName}.apiKey <KEY>` : " /key"
   if (status === 401 || status === 403) return ` — API key rejected (${providerName ?? "provider"}).${keyHint} fix:${setLine}`
-  if (status === 404) return ` — model or URL not found on ${providerName ?? "provider"} (run: forge models, check providers.${providerName ?? "<name>"}.baseUrl)`
-  if (status === 429) return " — rate limited, forge retries automatically"
-  if (status === 408) return " — provider timeout, forge retries automatically"
+  if (status === 404) return ` — model or URL not found on ${providerName ?? "provider"} (run: alfa models, check providers.${providerName ?? "<name>"}.baseUrl)`
+  if (status === 429) return " — rate limited, Alfa retries automatically"
+  if (status === 408) return " — provider timeout, Alfa retries automatically"
   return ""
 }
 
@@ -638,7 +638,7 @@ function nonJsonError(res, rawText, providerName) {
   // v170: a gateway's own error page ("502 Bad Gateway") is a hiccup, not a
   // wrong URL — retried; anything else still stops with the URL advice
   if (/\b(502|503|504)\b|bad gateway|service unavailable|gateway time-?out|temporarily unavailable/i.test(sniff)) {
-    return new ProviderError(`provider's gateway answered with an error page (HTTP ${res?.status ?? "?"}): ${sniff} — forge retries`, { status: 502, retryable: true })
+    return new ProviderError(`provider's gateway answered with an error page (HTTP ${res?.status ?? "?"}): ${sniff} — Alfa retries`, { status: 502, retryable: true })
   }
   return new ProviderError(
     `provider returned a non-JSON response (HTTP ${res?.status ?? "?"}, ${ct}): ${sniff || "(empty body)"} — check ${where}. A wrong URL, a proxy, or a captive portal looks exactly like this.`,
@@ -770,6 +770,7 @@ export async function listModels({ protocol, baseUrl, apiKey, catalog, extraMode
       .filter((m) => m && m.id)
     const ids = entries.map((m) => m.id).sort()
     if (!ids.length) throw new Error("empty model list")
+    rememberListed(baseUrl, entries)
     return finish(ids, true, { entries })
   } catch (e) {
     return finish(catalog?.models ?? [], false, { warning: e.message })
@@ -798,6 +799,7 @@ function normalizeModelEntry(m) {
   const free = id.endsWith(":free") || id.startsWith("free/")
     || (pZero(price.prompt) && pZero(price.completion))
     || (Number.isFinite(dollars) && dollars === 0)
+  const reasoning = listedReasoning(m)
   return {
     id,
     name: typeof m.name === "string" ? m.name : "",
@@ -805,8 +807,31 @@ function normalizeModelEntry(m) {
     free,
     dollarsPer1M: Number.isFinite(dollars) ? dollars : null,
     provider: typeof m.provider === "string" ? m.provider : "",
+    ...(reasoning === undefined ? {} : { reasoning }),
   }
 }
+
+/**
+ * What a listing says about thinking: undefined when it says nothing at all,
+ * false for a model without it, else { efforts } (null: every level).
+ * OpenRouter leaves `reasoning` out of a model that has none, so its absence
+ * only counts beside `supported_parameters`, which every OpenRouter entry has.
+ */
+function listedReasoning(m) {
+  if (m.reasoning && typeof m.reasoning === "object") {
+    const e = m.reasoning.supported_efforts
+    return { efforts: Array.isArray(e) ? e.map((x) => String(x).toLowerCase()) : null }
+  }
+  return Array.isArray(m.supported_parameters) && !m.supported_parameters.includes("reasoning") ? false : undefined
+}
+
+/** Listings seen in this process, so a thinking level is asked for as the model offers it. */
+const listedModels = new Map() // baseUrl \n model -> entry
+const rememberListed = (baseUrl, entries) => {
+  for (const e of entries ?? []) if (e?.id && e.reasoning !== undefined) listedModels.set(capKey({ baseUrl, model: e.id }), { reasoning: e.reasoning })
+}
+/** What this process has read about a model's thinking, or null. */
+export const listedThinking = (opts) => listedModels.get(capKey(opts)) ?? null
 
 export function isFreeModelId(id, entry) {
   if (entry && entry.free) return true
@@ -902,7 +927,7 @@ export async function listApinexModels({ baseUrl, apiKey, timeoutMs = 8000, publ
   const pub = publicUrl || APINEX_PUBLIC_MODELS_URL
   try {
     const res = await fetch(pub, {
-      headers: { "user-agent": `forge-agent/${VERSION}` },
+      headers: { "user-agent": `alfa-agent/${VERSION}` },
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -946,11 +971,11 @@ export async function* streamChat(opts) {
   yield* run(withOutputCap(opts))
 }
 
-const BASE_HEADERS = { "user-agent": `forge-agent/${VERSION}` }
+const BASE_HEADERS = { "user-agent": `alfa-agent/${VERSION}` }
 
 function mergeHeaders(proto, apiKey, baseUrl) {
   const h = { ...BASE_HEADERS, ...headersFor(proto, apiKey) }
-  if (/openrouter\.ai/.test(baseUrl || "")) { h["http-referer"] = "https://github.com/forge-cli"; h["x-title"] = "forge" }
+  if (/openrouter\.ai/.test(baseUrl || "")) { h["http-referer"] = "https://github.com/hamahasan441-png/Alfa"; h["x-title"] = "Alfa" }
   return h
 }
 
@@ -988,12 +1013,14 @@ export async function* streamChatResilient(opts, { attempts = 3, backoffMs = 150
 }
 
 async function* streamOpenAI(opts, base) {
-  const { apiKey, model, messages, temperature, maxTokens, signal, connectMs = 8000, firstByteMs = 120000 } = opts
-  const body = { model, messages, stream: true }
+  const { apiKey, model, messages, tools, system, temperature, maxTokens, signal, connectMs = 8000, firstByteMs = 120000 } = opts
+  // The tools go on the wire (ported from v199): this path dropped them, so a
+  // chat on any OpenAI-style provider said "31 tools on" and offered none.
+  const body = { model, messages: system ? [{ role: "system", content: system }, ...(messages ?? [])] : messages, stream: true }
+  if (tools?.length) body.tools = tools
   if (temperature !== undefined) body.temperature = temperature
   if (maxTokens) body.max_tokens = maxTokens
-  // v19 deep think: provider-correct reasoning params, opt-in (deep mode only)
-  applyReasoning(body, opts, model, base)
+  await applyThinking(body, opts, base, "openai")
   const guard = makeGuard(signal, connectMs, firstByteMs, "first-byte")
   let res
   try {
@@ -1643,7 +1670,7 @@ async function* streamAnthropic(opts, base) {
   // v19 deep think: extended thinking (deep mode only).
   // v137: the SHAPE depends on the model — see thinkingParamFor. Sending the
   // pre-4.6 `budget_tokens` form to a 4.7+ model is a 400, not a warning.
-  if (opts.deep) body.thinking = thinkingParamFor(model, maxTokens)
+  if (await applyThinking(body, opts, base, "anthropic")) body.thinking = thinkingParamFor(model, maxTokens)
   const guard = makeGuard(signal, connectMs, firstByteMs, "first-byte")
   let res
   try {
@@ -1819,7 +1846,7 @@ async function chatOnceShared(opts) {
   // caller's cancellation must never reject another caller's shared promise.
   if (opts?.signal) return chatOnceInner(opts)
   try {
-    const kb = [String(opts?.baseUrl ?? ""), String(opts?.model ?? ""), opts?.system ?? "", JSON.stringify(opts?.messages ?? []), JSON.stringify(opts?.tools ?? []), opts?.maxTokens ?? null, opts?.temperature ?? null, opts?.deep ?? null]
+    const kb = [String(opts?.baseUrl ?? ""), String(opts?.model ?? ""), opts?.system ?? "", JSON.stringify(opts?.messages ?? []), JSON.stringify(opts?.tools ?? []), opts?.maxTokens ?? null, opts?.temperature ?? null, opts?.deep ?? null, opts?.thinking ?? null]
     key = crypto.createHash("sha1").update(JSON.stringify(kb)).digest("hex")
   } catch { key = null }
   if (!key || inflightRequests.size >= INFLIGHT_MAX) return chatOnceInner(opts)
@@ -1839,7 +1866,6 @@ async function chatOnceInner(opts) {
   // entirely to a stale config; that was incomplete, because this default
   // produces exactly the same 30s on a perfectly current config.
   const { protocol = "openai", baseUrl, apiKey, model, messages, tools, temperature, maxTokens, signal, system, connectMs = 8000, requestTimeoutMs = 180000 } = opts
-  const _deep = opts.deep
   const base = (baseUrl || "").replace(/\/$/, "")
   if (!base) throw new ProviderError("no baseUrl configured for this provider")
   requireAllowedModel(opts)
@@ -1857,7 +1883,7 @@ async function chatOnceInner(opts) {
     // streamAnthropic, and fixing only the streaming one left deep mode
     // 400ing here instead. Both paths resolve it the same way now, from the
     // same function — there is no second place to forget.
-    if (_deep) body.thinking = thinkingParamFor(model, maxTokens)
+    if (await applyThinking(body, opts, base, "anthropic")) body.thinking = thinkingParamFor(model, maxTokens)
     // v138: THIS is the path the agent loop actually uses (agent.js calls
     // chatOnce, not streamChat), and it carried no cache_control at all — so
     // v89's prompt caching, and its comment about multi-step runs, applied
@@ -1872,7 +1898,7 @@ async function chatOnceInner(opts) {
     if (tools?.length) body.tools = tools
     if (temperature !== undefined) body.temperature = temperature
     if (maxTokens) body.max_tokens = maxTokens
-    applyReasoning(body, { deep: _deep }, model, base)
+    await applyThinking(body, opts, base, "openai")
   }
 
   // guard: connect phase + overall request phase — never hang forever
@@ -1929,15 +1955,22 @@ async function chatOnceInner(opts) {
 }
 
 /**
- * v19 deep think — wire-correct reasoning params, applied ONLY when the caller
- * opts in (deep mode). OpenRouter gets `reasoning.effort`, OpenAI o-series/gpt-5
- * style models get `reasoning_effort`; everyone else just gets the deep system
- * directives (harmless, no unknown-field rejections).
+ * How hard to think, in this model's own shape (thinking.js holds the table).
+ * `opts.thinking` is a level; `opts.deep` alone still means "high". A model
+ * with no such setting gets no field. True when the caller should also switch
+ * Anthropic's extended thinking on.
  */
-function applyReasoning(body, opts, model, base) {
-  if (!opts.deep) return
-  if (/openrouter\.ai/i.test(base || "")) body.reasoning = { effort: "high" }
-  else if (/^(o\d|gpt-5)/i.test(model || "")) body.reasoning_effort = "high"
+async function applyThinking(body, opts, base, protocol) {
+  const level = opts.thinking ?? (opts.deep ? "high" : null)
+  if (!level && (protocol === "anthropic" || !body.max_tokens)) return false
+  const { thinkingFor, needsCompletionTokens, isDeepLevel } = await import("./thinking.js")
+  // OpenAI's reasoning models refuse `max_tokens`
+  if (body.max_tokens && protocol !== "anthropic" && needsCompletionTokens({ baseUrl: base, model: opts.model })) {
+    body.max_completion_tokens = body.max_tokens
+    delete body.max_tokens
+  }
+  Object.assign(body, thinkingFor({ protocol, baseUrl: base, model: opts.model, level, listed: listedThinking({ baseUrl: base, model: opts.model }) }).fields)
+  return isDeepLevel(level)
 }
 
 /** Convert OpenAI tool def → anthropic tool def. */

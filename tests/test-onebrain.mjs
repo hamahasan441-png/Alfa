@@ -97,12 +97,12 @@ await t("the agent no longer loads browser.js at boot", async () => {
   assert.ok(!graph.has("browser.js")); assert.ok(graph.has("browserpolicy.js"))
   assert.ok(bootModuleCount("agent.js") <= 114)
 })
-await t("forge-boot.js: runs the CLI and fills the compile cache under FORGE_HOME", () => {
+await t("forge-boot.js: runs the CLI and fills the compile cache under ALFA_HOME", () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "forge-boot-"))
   const env = { ...process.env, FORGE_HOME: home }
   delete env.NODE_COMPILE_CACHE; delete env.FORGE_COMPILE_CACHE
   const out = execFileSync(process.execPath, [path.join(ROOT, "forge-boot.js"), "--version"], { env, encoding: "utf8" })
-  assert.match(out, /^forge v\d+\.\d+\.\d+/)
+  assert.match(out, /^Alfa v\d+\.\d+\.\d+/)
   const node = Number(process.versions.node.split(".")[0]), minor = Number(process.versions.node.split(".")[1])
   if (node > 22 || (node === 22 && minor >= 1)) assert.ok(fs.existsSync(path.join(home, "compile-cache")) && fs.readdirSync(path.join(home, "compile-cache")).length > 0)
 })

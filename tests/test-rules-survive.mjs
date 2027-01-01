@@ -125,7 +125,7 @@ function tool(userText, { subAgent = false } = {}) {
 {
   const t = tool("summarize notes.txt")
   const r = await t.call({ action: "forget", text: RULE })
-  ok("forget a rule the person did not name: not removed, and the tool says how it can be", /NOT removed/.test(r) && /forge memory forget/.test(r) && t.texts().includes(RULE), r)
+  ok("forget a rule the person did not name: not removed, and the tool says how it can be", /NOT removed/.test(r) && /alfa memory forget/.test(r) && t.texts().includes(RULE), r)
 }
 {
   const t = tool(`we are done with that policy — please forget the rule "${RULE}"`)

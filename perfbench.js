@@ -1,5 +1,5 @@
 /**
- * forge — FORGE-PERF (v116 "measurewise-2", zero dependencies)
+ * forge — ALFA-PERF (v116 "measurewise-2", zero dependencies)
  *
  * Why this module exists, stated plainly: until now nothing in forge measured
  * how long forge takes. `bench.js` scores decision QUALITY against a fixed
@@ -12,7 +12,7 @@
  * So this is not an optimization. It is the thing an optimization has to pass.
  *
  *   forge perf                  measure the hot paths, print the report
- *   forge perf --save           store the numbers as this project's baseline
+ *   alfa perf --save           store the numbers as this project's baseline
  *   forge perf --compare        measure again and diff against that baseline
  *   forge perf --json           machine output
  *
@@ -673,9 +673,9 @@ export function comparePerf(baseline, current, opts = {}) {
 
 function uncalibratedReason(baseline, current) {
   const b = baseline?.calibration, c = current?.calibration
-  if (!b) return "the baseline predates host calibration (v148) — verdicts are on raw numbers and cannot tell a slower host from slower code; run `forge perf --save` to record one"
+  if (!b) return "the baseline predates host calibration (v148) — verdicts are on raw numbers and cannot tell a slower host from slower code; run `alfa perf --save` to record one"
   if (!c) return "this run was not calibrated — verdicts are on raw numbers"
-  if (b.v !== c.v || b.v !== CALIBRATION_VERSION) return `the calibration workloads differ (baseline v${b.v}, this run v${c.v}) — verdicts are on raw numbers; run \`forge perf --save\``
+  if (b.v !== c.v || b.v !== CALIBRATION_VERSION) return `the calibration workloads differ (baseline v${b.v}, this run v${c.v}) — verdicts are on raw numbers; run \`alfa perf --save\``
   return "no probe measured on both sides — verdicts are on raw numbers"
 }
 
@@ -690,7 +690,7 @@ export function formatPerfReport(run, { json = false } = {}) {
   if (json) return JSON.stringify(run, null, 1)
   const s = summarize(run)
   const out = []
-  out.push(`FORGE-PERF ${run.forge} • node ${run.node} • ${run.platform}`)
+  out.push(`ALFA-PERF ${run.forge} • node ${run.node} • ${run.platform}`)
   out.push(`machine: ${run.machine.cores} cores • ${run.machine.totalMB}MB • tier ${run.machine.tier}${run.machine.burst ? " (burst)" : ""}`)
   out.push(`project: ${run.cwd}`)
   out.push("")

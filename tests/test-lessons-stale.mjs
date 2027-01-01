@@ -198,7 +198,7 @@ async function twoRuns(between) {
   eq("the lesson names the file relative to the project", les.files, ["lib.js"])
   ok("…in its repair text too", /^changed lib\.js — after which `npm test` passed$/.test(les.successful_repair), les.successful_repair)
   ok("its cause is the command's own error", /add\(2,2\) returned 0/.test(les.cause), les.cause)
-  ok("…not forge's hints about it", !/\[forge\]/.test(les.cause) && !/\[forge\]/.test(les.symptoms), les.cause)
+  ok("…not forge's hints about it", !/\[(?:alfa|forge)\]/.test(les.cause) && !/\[(?:alfa|forge)\]/.test(les.symptoms), les.cause)
   ok("the bug came back: run 2 is shown the fix that worked", /fix that worked: changed lib\.js — after which `npm test` passed/.test(r.run2Prompt), r.run2Prompt.slice(0, 300))
   ok("…labelled as learned before lib.js changed", /learned before lib\.js last changed/.test(r.run2Prompt))
   ok("…with the error that identifies the bug", /add\(2,2\) returned 0/.test(r.run2Prompt.split("--- engineering memory")[1] ?? ""))

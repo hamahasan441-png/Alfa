@@ -193,7 +193,7 @@ async function doWarm(base, objectives) {
  */
 export async function warmCaches({ cwd = process.cwd(), objectives = [], ttlMs = null, now = null } = {}) {
   const fail = (reason) => ({ ok: false, warmed: [], predicted: [], cached: false, reason })
-  if (!fastwiseEnabled()) return fail("fastwise disabled (FORGE_FASTWISE)")
+  if (!fastwiseEnabled()) return fail("fastwise disabled (ALFA_FASTWISE)")
   const base = path.resolve(String(cwd || process.cwd()))
   const key = `warm:${base}`
   const opts = { fingerprint: fileFingerprint(base) }

@@ -44,8 +44,8 @@ await t("parseRepoSpec accepts owner/name and GitHub URLs, nothing else", () => 
   assert.equal(R.parseRepoSpec("git@github.com:acme/app.git").slug, "acme/app")
   for (const bad of ["", "acme", "../x/y", "acme/app/extra", "https://gitlab.com/a/b", "/etc/passwd", "a b/c"]) assert.equal(R.parseRepoSpec(bad), null, bad)
 })
-await t("branchNameFor: forge/<task words>-<id>, or the name given", () => {
-  assert.match(R.branchNameFor("Add a /health endpoint, please!"), /^forge\/add-a-health-endpoint-please-[0-9a-f]{6}$/)
+await t("branchNameFor: alfa/<task words>-<id>, or the name given", () => {
+  assert.match(R.branchNameFor("Add a /health endpoint, please!"), /^alfa\/add-a-health-endpoint-please-[0-9a-f]{6}$/)
   assert.equal(R.branchNameFor("x", "feature/mine"), "feature/mine")
 })
 await t("deliveryConfig: commit always; push + PR only with --pr", () => {
@@ -98,7 +98,7 @@ await t("runOnRepo: runs in the clone on the controller, delivers the verified c
   assert.equal(out.delivery.committed, true); assert.equal(out.delivery.pushed, true); assert.deepEqual(out.delivery.files, ["health.js"])
   // the branch really reached the "remote", with the commit on it
   const remoteLog = execFileSync("git", ["--git-dir", bare, "log", "--format=%s", out.branch], { encoding: "utf8" })
-  assert.match(remoteLog, /^forge: add a health module/)
+  assert.match(remoteLog, /^Alfa: add a health module/)
   assert.equal(execFileSync("git", ["--git-dir", bare, "log", "-1", "--format=%s", "main"], { encoding: "utf8" }).trim(), "base", "main is untouched")
 })
 await t("runOnRepo without --pr: the commit stays on the local branch", async () => {

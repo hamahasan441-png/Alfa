@@ -56,7 +56,7 @@ export const SKILL_REPOS = Object.freeze([
     repo: "obra/superpowers",
     desc: "the original process-skill pack: TDD, systematic debugging, planning, code review, git worktrees",
     license: "MIT",
-    bundled: "13 of its skills ship bundled with forge already",
+    bundled: "13 of its skills ship bundled with Alfa already",
     examples: [
       { name: "writing-skills", url: "https://raw.githubusercontent.com/obra/superpowers/main/skills/writing-skills/SKILL.md", checked: REGISTRY_CHECKED },
       { name: "systematic-debugging", url: "https://raw.githubusercontent.com/obra/superpowers/main/skills/systematic-debugging/SKILL.md", checked: REGISTRY_CHECKED },
@@ -70,7 +70,7 @@ export const SKILL_REPOS = Object.freeze([
     repo: "anthropics/skills",
     desc: "Anthropic's official skills: document processing (docx/pdf/pptx/xlsx), brand voice, artifacts, MCP builder",
     license: "varies — check the repo",
-    bundled: "forge bundles its own document skills; this is the upstream source",
+    bundled: "Alfa bundles its own document skills; this is the upstream source",
     // v147: every URL here was `document-skills/<name>/SKILL.md` and every one
     // 404'd. The repo had reorganized to `skills/<name>/SKILL.md`. Re-checked
     // and expanded from three entries to the full verified set.
@@ -109,7 +109,7 @@ export const SKILL_REPOS = Object.freeze([
     repo: "Egonex-AI/Understand-Anything",
     desc: "understanding agents: chat/dashboard/diff/domain/figma/knowledge analysis packs",
     license: "check the repo",
-    bundled: "10 of its understand-* skills ship bundled with forge already",
+    bundled: "10 of its understand-* skills ship bundled with Alfa already",
     // v147: both recorded URLs 404, and `skills/`, bare and `Skills/` layouts
     // were tried without a hit. That is a failed GUESS, not proof the repo is
     // gone — anthropics/skills 404'd the same way and had merely moved — so
@@ -124,7 +124,7 @@ export const SKILL_REPOS = Object.freeze([
     repo: "zai-org/GLM-Skills",
     desc: "GLM agent skills: media generation/understanding, web search/reader, full-stack dev",
     license: "check the repo",
-    bundled: "the z-ai media skills bundled with forge originate here",
+    bundled: "the z-ai media skills bundled with Alfa originate here",
     examples: [],
     stale: [
       { name: "web-search", url: "https://raw.githubusercontent.com/zai-org/GLM-Skills/main/skills/web-search/SKILL.md", note: "404; skills/, bare and web_search layouts all missed on main and master", checked: REGISTRY_CHECKED },

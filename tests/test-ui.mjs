@@ -120,9 +120,9 @@ realLog("== render: header + dock adapt to width ==")
   }
   ok("narrow header = state + real %", stripAnsi(renderHeader(s, 30, o)) === "● VERIFYING  50%")
   const wide = stripAnsi(renderHeader(s, 120, o))
-  ok("wide header has all segments", wide.includes("FORGE") && wide.includes("AGENT") && wide.includes("RUN-DE12") && wide.includes("VERIFYING 50%") && wide.includes("02:4") && wide.includes("openai/gpt-4o"))
+  ok("wide header has all segments", wide.includes("ALFA") && wide.includes("AGENT") && wide.includes("RUN-DE12") && wide.includes("VERIFYING 50%") && wide.includes("02:4") && wide.includes("openai/gpt-4o"))
   const mid = stripAnsi(renderHeader(s, 55, o))
-  ok("header drops provider/elapsed before mode/state", mid.includes("FORGE") && mid.includes("VERIFYING") && !mid.includes("openai"))
+  ok("header drops provider/elapsed before mode/state", mid.includes("ALFA") && mid.includes("VERIFYING") && !mid.includes("openai"))
   ok("a11y header uses words", stripAnsi(renderHeader(s, 120, oA)).includes("STATE: VERIFYING"))
   ok("ascii header has no unicode glyphs", /^[\x20-\x7e]*$/.test(stripAnsi(renderHeader(s, 120, oAscii))))
   const noPlan = { ...s, plan: [] }
@@ -775,10 +775,10 @@ sys.stdout.buffer.write(out)
   // version.js instead of a hardcoded string, so a future bump cannot make
   // this silently stale again.
   const { VERSION: PTY_VERSION } = await import("../version.js")
-  ok("pty: banner + answer streamed", r1.text.includes(`forge v${PTY_VERSION}`) && r1.text.includes("Hello from mock!"))
+  ok("pty: banner + answer streamed", r1.text.includes(`Alfa v${PTY_VERSION}`) && r1.text.includes("Hello from mock!"))
   ok("pty: typing during streaming did not corrupt output", !r1.text.includes("typed while streamingHello") && r1.text.includes("thinking about it...Hello from mock!"))
   ok("pty: huge paste never executed line by line", !r1.text.includes("forge ❯ pasted line") && (r1.text.match(/Hello from mock!/g) || []).length === 2)
-  ok("pty: Ctrl+R history recall re-sent the first message", r1.text.split("forge ❯ hello there").length === 3)
+  ok("pty: Ctrl+R history recall re-sent the first message", r1.text.split("Alfa ❯ hello there").length === 3)
   ok("pty: raw mode released at exit", r1.raw.includes("\x1b[?2004l") && r1.text.trim().endsWith("bye"))
   ok("pty: status never repeated as lines", (r1.text.match(/Thinking/g) || []).length <= 1)
 
@@ -787,7 +787,7 @@ sys.stdout.buffer.write(out)
     ["wait", 2.5], ["send", "/agent\r"], ["wait", 0.6], ["send", "USE_TOOL please run echo\r"], ["waitfor", "COMPLETED", 20], ["wait", 0.8],
     ["send", "/tasks\r"], ["wait", 0.8], ["send", "/unknowncmd\r"], ["wait", 0.5], ["send", "/exit\r"], ["wait", 1.2],
   ], { cols: 110 })
-  ok("pty: mode switch acknowledged + prompt shows [agent]", r2.text.includes("Agent Mode active") && r2.text.includes("forge [agent] ❯"))
+  ok("pty: mode switch acknowledged + prompt shows [agent]", r2.text.includes("Agent Mode active") && r2.text.includes("Alfa [agent] ❯"))
   ok("pty: compact tool row with duration", /✓ shell\s+echo forge-e2e-ok\s+\d+ms/.test(r2.text))
   ok("pty: result + COMPLETED summary", r2.text.includes("TOOL RESULT RECEIVED") && /✓ COMPLETED\s+2 steps • 1 tool calls/.test(r2.text))
   ok("pty: /tasks lists the run as completed", /RUN-[A-Z0-9]{4}\s+completed/.test(r2.text))
@@ -805,7 +805,7 @@ sys.stdout.buffer.write(out)
   // 4. crash mid-run (SIGKILL) → recovery screen on next start; V then C; /tasks flags it
   run([["wait", 2.5], ["send", "/agent USE_DELEGATE_SLOW dispatch the slow job\r"], ["wait", 1.2], ["kill"]], { timeout: 20000 })
   const r4 = run([["wait", 3], ["send", "v"], ["wait", 0.8], ["send", "c"], ["wait", 0.8], ["send", "/tasks\r"], ["wait", 0.8], ["send", "/exit\r"], ["wait", 1.2]])
-  ok("pty: recovery screen after crash", r4.text.includes("FORGE RECOVERY") && r4.text.includes("INTERRUPTED") && r4.text.includes("[R] Resume"))
+  ok("pty: recovery screen after crash", r4.text.includes("ALFA RECOVERY") && r4.text.includes("INTERRUPTED") && r4.text.includes("[R] Resume"))
   ok("pty: [V] verifies without running anything", r4.text.includes("nothing to verify (no files touched)"))
   ok("pty: [C] keeps as-is and says how to undo later", r4.text.includes("left as-is") && r4.text.includes("/undo --run RUN-"))
   // Anti-replay evidence: a genuine auto-replay would re-run the agent loop and

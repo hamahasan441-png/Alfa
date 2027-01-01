@@ -103,7 +103,7 @@ internal fun ExportDialog(
                     Text(issue.message(), color = MaterialTheme.colorScheme.error)
                 }
                 HorizontalDivider()
-                Text(snapshot.text)
+                Text(snapshot.text, style = LocalTextStyle.current.said)
             }
         },
         confirmButton = {

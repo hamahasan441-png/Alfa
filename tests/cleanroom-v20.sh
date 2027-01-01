@@ -83,14 +83,14 @@ cd "$WORK"   # foreign cwd — nowhere near the repo
 # v113 audit: pinned to "forge v99.0.0", so every release reddened it. The
 # version lives in package.json; derive the expectation from there.
 VER=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version)' "$FORGE_DIR/package.json")
-check "foreign cwd version" "$(forge version 2>&1)" "forge v$VER"
+check "foreign cwd version" "$(forge version 2>&1)" "Alfa v$VER"
 check "help mentions AutoPick" "$(forge help 2>&1)" "AutoPick"
 check "help mentions terminal" "$(forge help 2>&1)" "like a real terminal"
 check "help mentions --deep" "$(forge help 2>&1)" "--deep"
 check "help mentions v20 safety" "$(forge help 2>&1)" "risk-classified"
 # v122: the installed CLI must ship the full-control switch AND its report —
 # `yolo.js` is in package.json files[] precisely so this works from a tarball.
-check "help lists forge yolo" "$(forge help 2>&1)" "forge yolo"
+check "help lists alfa yolo" "$(forge help 2>&1)" "alfa yolo"
 check "yolo status runs from the installed package" "$(forge yolo status 2>&1)" "never turned off by YOLO"
 
 # 3. packaged file set — the shipped module + skills actually exist
@@ -114,7 +114,7 @@ check "wizard health recorded" "$(cat "$T/home/health.json" 2>/dev/null)" '"ok":
 
 # 5. v19/v20 AutoPick: bare `forge` (non-TTY) = zero questions, one notice line
 out=$(printf '' | forge 2>&1)
-check "autopick banner" "$out" "forge v$VER"
+check "autopick banner" "$out" "Alfa v$VER"
 check "autopick notice" "$out" "auto-picked"
 check_absent "autopick zero questions" "$out" "Working models"
 
@@ -158,7 +158,7 @@ check "deep agent final" "$out" "TOOL RESULT RECEIVED"
 check "deep header shown" "$out" "DEEP"
 out=$(printf '/profile balanced\n/status\n/exit\n' | forge chat 2>&1)
 check "/profile persisted" "$out" "effort profile → balanced"
-check "/status snapshot" "$out" "forge status"
+check "/status snapshot" "$out" "Alfa status"
 
 # 8. v18 free models still work from the installed CLI
 out=$(forge models custom --free 2>&1)

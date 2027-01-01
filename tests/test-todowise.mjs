@@ -432,7 +432,7 @@ export default {
     ],
   })
   ok("design with probeSteps accepted", design.ok === true, JSON.stringify(design).slice(0, 160))
-  const impl = tc.implementTool(dir, "statetest_login_act")
+  const impl = tc.implementTool(dir, "statetest_login_act", { code: statefulSrc })
   ok("implementTool wrote the plugin", impl.ok === true)
   fs.writeFileSync(path.join(projectDirC(dir), "tools", "statetest_login_act.mjs"), statefulSrc)
 
@@ -446,7 +446,7 @@ export default {
 
   // (b) activation right after the passing verification (VERIFIED → ACTIVE),
   // then a failed re-verification must revoke reactivation (evidence discipline)
-  const act = tc.activateTool(dir, "statetest_login_act")
+  const act = tc.activateTool(dir, "statetest_login_act", { approved: true })
   ok("VERIFIED tool activates", act.ok === true && act.lifecycle === "ACTIVE", JSON.stringify(act).slice(0, 160))
   const deact = tc.deactivateTool(dir, "statetest_login_act")
   ok("deactivate → INACTIVE", deact.ok === true)
@@ -455,7 +455,7 @@ export default {
   // reactivation (a failed re-verification revokes the earlier pass)
   const vBad = await tc.verifyTool(dir, "statetest_login_act", { steps: [{ args: { action: "act" }, expectOk: true, label: "act-first" }] })
   ok("act-before-login → NOT verified (expectOk=false observed)", vBad.ok === false && vBad.lifecycle === "INACTIVE", JSON.stringify(vBad.evidence?.stepEvidence ?? vBad).slice(0, 200))
-  const actBlocked = tc.activateTool(dir, "statetest_login_act")
+  const actBlocked = tc.activateTool(dir, "statetest_login_act", { approved: true })
   ok("failed re-verification blocks reactivation (no stale pass)", actBlocked.ok === false, JSON.stringify(actBlocked).slice(0, 160))
 
   // (d) a step that THROWS aborts the sequence honestly
@@ -471,9 +471,9 @@ export default {
     outputSchema: { type: "object" },
   })
   ok("design without probeSteps accepted", plainDesign.ok === true)
-  tc.implementTool(dir, "plain_probe_tool")
+  tc.implementTool(dir, "plain_probe_tool", { code: "export async function run(a) { return { got: a } }" })
   const vSingle = await tc.verifyTool(dir, "plain_probe_tool", { args: { x: 1 } })
-  ok("no script → single-probe mode, still passes and VERIFIES", vSingle.ok === true && vSingle.lifecycle === "VERIFIED" && vSingle.evidence.mode === undefined && vSingle.evidence.outputMatchedSchema === true, JSON.stringify(vSingle.evidence ?? vSingle).slice(0, 200))
+  ok("no script, no examples → it ran and its type matched, and that is NOT verified", vSingle.ok === false && vSingle.lifecycle === "INACTIVE" && /nothing says what a right answer is/.test(vSingle.evidence.why) && vSingle.evidence.mode === undefined && vSingle.evidence.outputMatchedSchema === true, JSON.stringify(vSingle.evidence ?? vSingle).slice(0, 200))
 
   // (f) unknown tool blocked
   const actBad = tc.activateTool(dir, "nonexistent_tool")

@@ -19,6 +19,7 @@ export function resolveSkillsDir(cfgDir) {
     path.join(HERE, "skills"), // bundled with the CLI package (most specific)
     path.join(path.dirname(HERE), "skills"), // shipped layout: forge/ at repo root
     path.join(path.dirname(HERE), "..", "skills"), // repo checkout: cli/forge layout
+    path.join(process.env.HOME || "", ".alfa", "skills"),
     path.join(process.env.HOME || "", ".forge", "skills"),
   ].filter(Boolean)
   for (const c of candidates) {
@@ -204,7 +205,8 @@ export function loadSkill(dir, name, maxLen = 65536) {
   const real = realPathOf(skillFile)
   const rel = path.relative(base, real)
   if (rel.startsWith("..") || path.isAbsolute(rel)) return null
-  if (!fs.existsSync(skillFile)) return null
+  // a bundled playbook asked for by its older name (forge-review is alfa-review)
+  if (!fs.existsSync(skillFile)) return n.startsWith("forge-") ? loadSkill(dir, `alfa-${n.slice(6)}`, maxLen) : null
   const md = fs.readFileSync(skillFile, "utf8")
   return md.length > maxLen ? md.slice(0, maxLen) + "\n... (truncated)" : md
 }

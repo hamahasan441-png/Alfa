@@ -88,7 +88,7 @@ export function runIntelligenceBenchmark({ keep = false } = {}) {
     benchmark: 'forge-intelligence-integration',
     deterministic: true,
     provider: false,
-    claims: { liveCodingSuccess: false, note: 'provider-free integration only; use forge eval for live-model capability' },
+    claims: { liveCodingSuccess: false, note: 'provider-free integration only; use alfa eval for live-model capability' },
     cases: CASES.length,
     stateTransitions: rows.length * 6,
     evidenceNodes: graph.snapshot().nodes.length,

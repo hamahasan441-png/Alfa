@@ -72,7 +72,7 @@ console.log("== 2. one stale key turns all of it off, and it is now named ==")
   const stale = yoloState(withTools({ unrestricted: false }), {})
   ok("a pre-v85 config turns YOLO off", stale.yolo === false)
   eq("and the exact key is named", stale.blockedBy, ["tools.unrestricted"])
-  eq("with the command that undoes it", stale.fix, "forge yolo on")
+  eq("with the command that undoes it", stale.fix, "alfa yolo on")
   ok("…and every layer really is back in charge", stale.governorEnforce === true && stale.assumeYes === false)
 
   eq("autoApprove alone does it too", yoloState(withTools({ autoApprove: false }), {}).blockedBy, ["tools.autoApprove"])
@@ -92,9 +92,9 @@ console.log("== 3. the env var is a different problem, and gets a different fix 
   // outranks it. Telling the user to run it here would be wrong advice.
   const env = yoloState(base, { FORGE_YOLO: "0" })
   ok("FORGE_YOLO=0 turns it off", env.yolo === false)
-  eq("and names the environment, not a config key", env.blockedBy, ["env FORGE_YOLO"])
-  ok("the fix is to unset it, NOT `forge yolo on`",
-    /unset FORGE_YOLO/.test(env.fix) && !/^forge yolo on$/.test(env.fix), env.fix)
+  eq("and names the environment, not a config key", env.blockedBy, ["env ALFA_YOLO"])
+  ok("the fix is to unset it, NOT `alfa yolo on`",
+    /unset ALFA_YOLO/.test(env.fix) && !/^alfa yolo on$/.test(env.fix), env.fix)
   ok("FORGE_YOLO=1 turns it back on from a config that had it off",
     yoloState(withTools({ unrestricted: false }), { FORGE_YOLO: "1" }).yolo === true)
 }
@@ -142,7 +142,7 @@ console.log("== 6. the report says it, not just the object ==")
   const off = formatYolo(yoloState(withTools({ unrestricted: false }), {}))
   ok("an off state names the key", /held off by:\s+tools\.unrestricted/.test(off), off.split("\n").slice(0, 5).join(" / "))
   ok("says that key ships true", /ships true/.test(off))
-  ok("and prints the command", /turn it on:\s+forge yolo on/.test(off))
+  ok("and prints the command", /turn it on:\s+alfa yolo on/.test(off))
 
   const on = formatYolo(yoloState(base, {}))
   ok("an on state does not invent a blocker", !/held off by/.test(on))

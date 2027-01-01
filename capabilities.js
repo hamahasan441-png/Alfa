@@ -479,7 +479,7 @@ export const BUILTIN_CAPABILITIES = [
     risk: RISK.MEDIUM, read_only: true, reversible: true, parallel_safe: false,
     requires_confirmation: false, requires_network: true, requires_filesystem: true,
     timeout: 20, cost: C(120, 600, 6000), verification_required: false, idempotent: false,
-    preferred_for: ["discover how this project actually runs before launching anything", "launch the discovered dev/build script and keep it alive", "prove 'server started' with a real health probe (verification-grade evidence)", "reconcile forge-owned processes after a crash without touching unrelated ones"],
+    preferred_for: ["discover how this project actually runs before launching anything", "launch the discovered dev/build script and keep it alive", "prove 'server started' with a real health probe (verification-grade evidence)", "reconcile Alfa-owned processes after a crash without touching unrelated ones"],
     avoid_when: ["arbitrary one-shot commands (bash)", "raw process control without discovery (process tool)"],
     mutates: [],
   },
@@ -717,7 +717,7 @@ export function capabilityLadder({ registry, capability, skills = [], mcpTools =
     // §33: a gap is not a dead end — it is the toolcreate pipeline's input
     recommendation: firstNonEmpty
       ? `use ${firstNonEmpty.source} tool "${firstNonEmpty.items[0].name}" for ${cap}`
-      : `no native/skill/MCP/created capability provides "${cap}" — create it (forge tool create), then verify + activate before trusting it`,
+      : `no native/skill/MCP/created capability provides "${cap}" — create it (alfa tool create), then verify + activate before trusting it`,
   }
 }
 
@@ -901,7 +901,7 @@ export function operationRisk(name, args = {}, ctx = {}) {
     case "delegate":
       return { risk: RISK.MEDIUM, reasons: ["spawns a read-only sub-agent (model cost, latency)"], klass: CLASS.READ, network: true, mutation: false }
     case "github":
-      return { risk: RISK.LOW, reasons: ["read-only GitHub inspect via gh (user auth, not a forge-held token)"], klass: CLASS.READ, network: true, mutation: false }
+      return { risk: RISK.LOW, reasons: ["read-only GitHub inspect via gh (user auth, not an Alfa-held token)"], klass: CLASS.READ, network: true, mutation: false }
     case "read_file":
     case "read_image":
     case "grep_files":

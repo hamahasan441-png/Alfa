@@ -412,6 +412,6 @@ export function quarantineCorruptFile(file, { why = "does not parse", label = "s
   try { if (!fs.lstatSync(file).isFile()) return null } catch { return null }
   const dest = `${file}.corrupt-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`
   try { fs.renameSync(file, dest) } catch { return null }
-  try { process.stderr.write(`[forge] ${label} file ${file} ${String(why).slice(0, 160)} — moved aside to ${dest} (not overwritten)\n`) } catch {}
+  try { process.stderr.write(`[alfa] ${label} file ${file} ${String(why).slice(0, 160)} — moved aside to ${dest} (not overwritten)\n`) } catch {}
   return dest
 }

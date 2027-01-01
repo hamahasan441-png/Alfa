@@ -22,7 +22,7 @@ const ok = (name, cond, extra = "") => {
 
 const { VERSION } = await import("../version.js")
 const {
-  createForGap, loadActiveCreatedTools, listToolLife, TOOL_LIFE, toolNameFor,
+  createForGap, loadActiveCreatedTools, listToolLife, activateTool, TOOL_LIFE, toolNameFor,
 } = await import("../toolcreate.js")
 const { noteCapabilityGap, recordCapOutcome, shouldWithhold, loadCapLearn } = await import("../caplearn.js")
 const { selectForTurn } = await import("../capindex.js")
@@ -43,26 +43,37 @@ console.log("== MICRO and a single miss never create ==")
   ok("a single LARGE miss does not create", once.ok === false && /repeated/.test(once.skipped || ""), JSON.stringify(once))
 }
 
-console.log("== Run 1: repeated gap → design → implement → verify → ACTIVE ==")
+// the model's side, scripted (the whole pipeline is in test-toolmake.mjs)
+const { makeTool } = await import("../toolmake.js")
+let asked = 0
+const ask = async ({ system }) => { asked++; return { json: /design/.test(system)
+  ? { description: "reads the total of an invoice line", input: { type: "object", properties: { line: { type: "string" } }, required: ["line"] }, output: "string", examples: [{ args: { line: "Total: 12.50" }, expect: "12.50" }, { args: { line: "Total: 7" }, expect: "7" }, { args: { line: "none" }, expect: "no total" }] }
+  : { code: 'export async function run({ line }) { return /Total:\\s*([\\d.]+)/.exec(line)?.[1] ?? "no total" }' } } }
+const make = (o) => makeTool({ ...o, ask })
+
+console.log("== Run 1: repeated gap → suggested, or made and PROPOSED, never active by itself ==")
 {
   noteCapabilityGap({ cwd: work, capability: CAP, klass: "LARGE" })
   noteCapabilityGap({ cwd: work, capability: CAP, klass: "LARGE" })
-  const made = await createForGap({ cwd: work, capability: CAP, task: "parse vendor invoices from pdf", klass: "LARGE" })
-  ok("creation succeeded", made.ok === true && made.created === true, JSON.stringify(made))
-  ok("lifecycle ACTIVE", made.lifecycle === TOOL_LIFE.ACTIVE, made.lifecycle)
+  const hint = await createForGap({ cwd: work, capability: CAP, task: "parse vendor invoices from pdf", klass: "LARGE" })
+  ok("without a maker it is a suggestion, and nothing is written", hint.suggested === true && /alfa tool make "invoice_parse"/.test(hint.command) && listToolLife(work).length === 0, JSON.stringify(hint))
+  const made = await createForGap({ cwd: work, capability: CAP, task: "parse vendor invoices from pdf", klass: "LARGE", make })
   const name = toolNameFor(CAP)
-  ok("name is the capability slug", made.name === name, made.name)
-  const life = listToolLife(work)
-  ok("registry lists it ACTIVE + verified", life.some((t) => t.name === name && t.lifecycle === "ACTIVE" && t.verified === true))
-  const loaded = await loadActiveCreatedTools(work)
-  ok("loadActiveCreatedTools returns a real run() plugin", loaded.some((p) => p.name === name && typeof p.run === "function"))
+  ok("made, tested, and waiting for a person", made.ok === true && made.proposed === true && made.lifecycle === TOOL_LIFE.VERIFIED && made.name === name, JSON.stringify(made))
+  ok("the agent does not get it yet", (await loadActiveCreatedTools(work)).length === 0)
+  const again = await createForGap({ cwd: work, capability: CAP, klass: "LARGE", make })
+  ok("asked again, it is proposed again without making it twice", again.proposed === true && asked === 2)
+  ok("activation without a person's yes is refused", activateTool(work, name).needsApproval === true)
+  activateTool(work, name, { approved: true })
+  ok("registry lists it ACTIVE + verified", listToolLife(work).some((t) => t.name === name && t.lifecycle === "ACTIVE" && t.verified === true))
+  const [p] = await loadActiveCreatedTools(work)
+  ok("…and the tool does its own job", (await p.run({ line: "Total: 99.10 EUR" })) === "99.10")
+  p.close()
 }
 
 console.log("== Run 2: similar task REUSES X, does not duplicate ==")
 {
-  noteCapabilityGap({ cwd: work, capability: CAP, klass: "LARGE" })
-  noteCapabilityGap({ cwd: work, capability: CAP, klass: "LARGE" })
-  const again = await createForGap({ cwd: work, capability: CAP, task: "parse more invoices", klass: "LARGE" })
+  const again = await createForGap({ cwd: work, capability: CAP, task: "parse more invoices", klass: "LARGE", make })
   ok("second call reuses, does not fork", again.ok === true && again.reused === true, JSON.stringify(again))
   const n = listToolLife(work).filter((t) => t.name === toolNameFor(CAP)).length
   ok("still one registry row", n === 1)

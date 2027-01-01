@@ -44,7 +44,9 @@ const DESIGN = {
   outputSchema: { type: "string" },
   capabilities: ["http_probe", "staging"],
   relatedFiles: ["runbooks/deploy.md"],
+  examples: [{ args: { env: "staging" }, expect: "probe https://staging.example/health" }, { args: { env: "prod" }, expect: "probe https://prod.example/health" }],
 }
+const CODE = 'export async function run({ env }) { if (!env) throw new Error("env is missing"); return `probe https://${env}.example/health` }'
 
 // ---------------------------------------------------------------------------
 console.log("== 1. DESIGN — metadata + provenance ==")
@@ -67,15 +69,15 @@ console.log("== 1. DESIGN — metadata + provenance ==")
 // ---------------------------------------------------------------------------
 console.log("== 2. IMPLEMENT — isolated, project-local ==")
 {
-  const r = tc.implementTool(WORK, "deploy_probe")
+  const r = tc.implementTool(WORK, "deploy_probe", { code: CODE })
   ok("implement accepted", r.ok === true, JSON.stringify(r.blocked ?? ""))
   eq("lifecycle is TESTING", r.lifecycle, "TESTING")
   const file = path.join(learnedPluginsDir(WORK), "deploy_probe.mjs")
   ok("the plugin file exists in the PROJECT-LOCAL tools dir", fs.existsSync(file))
   ok("the PRODUCTION dir ~/.forge/tools was NEVER written", !fs.existsSync(path.join(HOME, "tools")))
   const src = fs.readFileSync(file, "utf8")
-  ok("generated tool is read-only + bounded", /readOnly: true/.test(src) && /timeoutMs: 8000/.test(src))
-  ok("generated tool embeds the design metadata", /deploy_probe/.test(src) && /staging/.test(src))
+  ok("the tool is read-only + bounded", /"readOnly":true/.test(src) && /"timeoutMs":30000/.test(src))
+  ok("name and description come from the design, the work from its own code", /deploy_probe/.test(src) && /staging/.test(src) && src.startsWith(CODE))
   ok("kernel untouched (no forge core writes)", !fs.readdirSync(path.join(path.dirname(file))).some((f) => /forge\.js|agent\.js|core\.js/.test(f)))
 }
 
@@ -89,7 +91,7 @@ console.log("== 3. BEHAVIORAL VERIFY — real child process, observed evidence =
   ok("evidence: exit code observed", ev.exitCode === 0)
   ok("evidence: elapsed ms recorded", typeof ev.ms === "number" && ev.ms >= 0)
   ok("evidence: output matched the declared schema", ev.outputMatchedSchema === true)
-  ok("evidence: output preview recorded", typeof ev.outputPreview === "string" && /deploy_probe/.test(ev.outputPreview))
+  ok("evidence: output preview recorded", typeof ev.outputPreview === "string" && /staging\.example/.test(ev.outputPreview))
 
   // a schema MISMATCH must fail even with exit 0
   //
@@ -111,12 +113,12 @@ console.log("== 3. BEHAVIORAL VERIFY — real child process, observed evidence =
   // generator to shape its result to the declared type, so an object tool
   // returns an object. That fix is covered in test-todowise.)
   tc.designTool({ cwd: WORK, name: "shape_bad", description: "string tool whose declared schema is later changed", task: "t", outputSchema: { type: "string" } })
-  tc.implementTool(WORK, "shape_bad")
+  tc.implementTool(WORK, "shape_bad", { code: CODE })
   const lifeFile = path.join(projectDir(WORK), "toollife.json")
   const life = JSON.parse(fs.readFileSync(lifeFile, "utf8"))
   life.tools.shape_bad.outputSchema = { type: "object" }
   fs.writeFileSync(lifeFile, JSON.stringify(life), "utf8")
-  const r2 = await tc.verifyTool(WORK, "shape_bad", { args: {} })
+  const r2 = await tc.verifyTool(WORK, "shape_bad", { args: { env: "x" } })
   ok("exit 0 + schema MISMATCH → NOT verified (never a fake pass)", r2.ok === false, JSON.stringify(r2.evidence ?? {}))
   ok("the mismatch is what failed it, not the exit code",
     r2.evidence?.exitCode === 0 && r2.evidence?.outputMatchedSchema === false, JSON.stringify(r2.evidence ?? {}))
@@ -126,7 +128,7 @@ console.log("== 3. BEHAVIORAL VERIFY — real child process, observed evidence =
   // a crashing tool goes INACTIVE with stderr evidence
   const d3 = tc.designTool({ cwd: WORK, name: "crashy", description: "a tool that throws on run", task: "t", outputSchema: { type: "string" } })
   void d3
-  tc.implementTool(WORK, "crashy")
+  tc.implementTool(WORK, "crashy", { code: CODE })
   const f3 = path.join(learnedPluginsDir(WORK), "crashy.mjs")
   fs.writeFileSync(f3, "export default { name: 'crashy', description: 'x', parameters: { type: 'object', properties: {} }, readOnly: true, async run() { throw new Error('boom on purpose') } }", "utf8")
   const r3 = await tc.verifyTool(WORK, "crashy", { args: {} })
@@ -140,10 +142,10 @@ console.log("== 4. LIFECYCLE — activation gates ==")
 {
   const blocked = tc.activateTool(WORK, "shape_bad")
   ok("INACTIVE tool cannot activate", blocked.ok === false && /VERIFIED/.test(blocked.blocked[0]))
-  const act = tc.activateTool(WORK, "deploy_probe")
+  const act = tc.activateTool(WORK, "deploy_probe", { approved: true })
   ok("VERIFIED tool activates", act.ok === true)
   eq("lifecycle is ACTIVE", tc.readToolRecord(WORK, "deploy_probe").lifecycle, "ACTIVE")
-  const again = tc.activateTool(WORK, "deploy_probe")
+  const again = tc.activateTool(WORK, "deploy_probe", { approved: true })
   ok("re-activation is idempotent", again.ok === true && again.already === true)
 
   // ACTIVE tools are immutable — a redesign must version
@@ -152,7 +154,7 @@ console.log("== 4. LIFECYCLE — activation gates ==")
 
   const deact = tc.deactivateTool(WORK, "deploy_probe")
   eq("deactivation works", tc.readToolRecord(WORK, "deploy_probe").lifecycle, "INACTIVE")
-  tc.activateTool(WORK, "deploy_probe") // restore for the agent test
+  tc.activateTool(WORK, "deploy_probe", { approved: true }) // restore for the agent test
 
   const list = tc.listToolLife(WORK)
   ok("listToolLife shows every state honestly", list.some((t) => t.lifecycle === "ACTIVE") && list.some((t) => t.lifecycle === "INACTIVE"))
@@ -171,7 +173,7 @@ console.log("== 5. REGISTRATION — only ACTIVE+verified reach the agent (BEHAVI
   tc.deactivateTool(WORK, "deploy_probe")
   const loaded2 = await tc.loadActiveCreatedTools(WORK)
   eq("a deactivated tool no longer loads", loaded2.length, 0)
-  tc.activateTool(WORK, "deploy_probe")
+  tc.activateTool(WORK, "deploy_probe", { approved: true })
 
   // END-TO-END: runAgent's real plugin load includes the created ACTIVE tool
   const server = http.createServer((req, res) => {

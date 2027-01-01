@@ -38,7 +38,8 @@ export function namedIn(task, name) {
   if (new RegExp(`(?:^|[^A-Za-z0-9])${escapeRe(n)}(?:[^A-Za-z0-9]|$)`, "i").test(t)) return true
   const slug = n.replace(/[_-]+/g, " ")
   if (slug !== n && new RegExp(`(?:^|[^A-Za-z0-9])${escapeRe(slug)}(?:[^A-Za-z0-9]|$)`, "i").test(t)) return true
-  return false
+  // a bundled playbook asked for by its older name: forge-security is alfa-security
+  return /^alfa-[a-z]+$/.test(n) && namedIn(t, `forge-${n.slice(5)}`)
 }
 
 /** Lexical score: name hits weigh more than description hits. */

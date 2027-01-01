@@ -17,17 +17,17 @@ import { indexVerifiedSkills } from "./skilldl.js"
 /** First-party playbooks shipped as skills/<name>/SKILL.md plus this catalog. */
 export const FIRST_PARTY = [
   { name: "coding-agent", tags: ["code", "implement", "patch", "refactor", "test"], aliases: ["coder", "implement"], desc: "Plan, edit, verify, and test a code change" },
-  { name: "forge-review", tags: ["review", "pr", "diff", "security", "nits"], aliases: ["review", "code-review"], desc: "Review a diff: correctness, security, blast radius, tests" },
-  { name: "forge-test", tags: ["test", "jest", "pytest", "cargo", "coverage"], aliases: ["testing", "unit-test"], desc: "Add or fix tests for the files you just changed" },
-  { name: "forge-debug", tags: ["bug", "crash", "stack", "repro", "root-cause"], aliases: ["debug", "diagnose"], desc: "Reproduce, isolate root cause, then one minimal fix" },
-  { name: "forge-refactor", tags: ["refactor", "cleanup", "rename", "extract"], aliases: ["cleanup"], desc: "Behavior-preserving refactor with focused verify" },
-  { name: "forge-security", tags: ["security", "xss", "ssrf", "secret", "auth"], aliases: ["sec", "audit"], desc: "Threat-model a change: secrets, injection, authz, SSRF" },
-  { name: "forge-docs", tags: ["docs", "readme", "changelog", "comment"], aliases: ["documentation"], desc: "Update README, CHANGELOG, and in-code comments to match the change" },
-  { name: "forge-git", tags: ["git", "commit", "branch", "pr", "rebase"], aliases: ["vcs"], desc: "Safe git workflow: status, focused commits, no force-push" },
-  { name: "forge-api", tags: ["api", "http", "rest", "route", "openapi"], aliases: ["endpoint"], desc: "Design or patch HTTP APIs with validation and tests" },
-  { name: "forge-sql", tags: ["sql", "schema", "migration", "index", "query"], aliases: ["database", "postgres"], desc: "Schema and query changes with rollback and indexes" },
-  { name: "forge-frontend", tags: ["ui", "css", "react", "dom", "a11y"], aliases: ["ui", "frontend"], desc: "UI change: structure, state, accessibility, no layout regressions" },
-  { name: "forge-devops", tags: ["ci", "docker", "deploy", "yaml", "pipeline"], aliases: ["ci", "ops"], desc: "CI/CD and container edits without leaking secrets" },
+  { name: "alfa-review", tags: ["review", "pr", "diff", "security", "nits"], aliases: ["forge-review", "review", "code-review"], desc: "Review a diff: correctness, security, blast radius, tests" },
+  { name: "alfa-test", tags: ["test", "jest", "pytest", "cargo", "coverage"], aliases: ["forge-test", "testing", "unit-test"], desc: "Add or fix tests for the files you just changed" },
+  { name: "alfa-debug", tags: ["bug", "crash", "stack", "repro", "root-cause"], aliases: ["forge-debug", "debug", "diagnose"], desc: "Reproduce, isolate root cause, then one minimal fix" },
+  { name: "alfa-refactor", tags: ["refactor", "cleanup", "rename", "extract"], aliases: ["forge-refactor", "cleanup"], desc: "Behavior-preserving refactor with focused verify" },
+  { name: "alfa-security", tags: ["security", "xss", "ssrf", "secret", "auth"], aliases: ["forge-security", "sec", "audit"], desc: "Threat-model a change: secrets, injection, authz, SSRF" },
+  { name: "alfa-docs", tags: ["docs", "readme", "changelog", "comment"], aliases: ["forge-docs", "documentation"], desc: "Update README, CHANGELOG, and in-code comments to match the change" },
+  { name: "alfa-git", tags: ["git", "commit", "branch", "pr", "rebase"], aliases: ["forge-git", "vcs"], desc: "Safe git workflow: status, focused commits, no force-push" },
+  { name: "alfa-api", tags: ["api", "http", "rest", "route", "openapi"], aliases: ["forge-api", "endpoint"], desc: "Design or patch HTTP APIs with validation and tests" },
+  { name: "alfa-sql", tags: ["sql", "schema", "migration", "index", "query"], aliases: ["forge-sql", "database", "postgres"], desc: "Schema and query changes with rollback and indexes" },
+  { name: "alfa-frontend", tags: ["ui", "css", "react", "dom", "a11y"], aliases: ["forge-frontend", "ui", "frontend"], desc: "UI change: structure, state, accessibility, no layout regressions" },
+  { name: "alfa-devops", tags: ["ci", "docker", "deploy", "yaml", "pipeline"], aliases: ["forge-devops", "ci", "ops"], desc: "CI/CD and container edits without leaking secrets" },
   // v94b: understand-anything pack (bundled, Egonex-AI/Understand-Anything) —
   // codebase → knowledge graph. Tags route tasks to the right skill; the
   // playbooks are the authority once loaded via load_skill.
@@ -141,7 +141,11 @@ export function pickSkills(task, skills = [], opts = {}) {
     ...s,
     desc: `${s.desc || ""} ${(s.tags || []).join(" ")} ${(s.aliases || []).join(" ")}`.trim(),
   })), opts)
-  return scored
+  // v210: tags and aliases are for SCORING. The pick carried the blob on to
+  // every printer, so each request told the model "… test jest pytest cargo
+  // coverage testing unit-test". A pick reads in the skill's own words.
+  const ownWords = new Map(tagged.map((s) => [s.name, String(s.desc ?? "")]))
+  return scored.map((p) => (ownWords.has(p.name) ? { ...p, desc: ownWords.get(p.name).slice(0, 140) } : p))
 }
 
 export function formatForgePicks(picks = []) {

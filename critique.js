@@ -122,7 +122,7 @@ export function preMutationCritique({ tool, args, cwd, mutationCounts = null } =
       if (deg >= HUB_IMPORTERS) { concerns.push(`${t} is a hub file (${deg} importers in the project graph) — check the blast radius after this edit`); break }
     }
   } catch { /* critique never breaks a mutation */ }
-  const line = concerns.length ? `[forge] critique: ${concerns.slice(0, MAX_CONCERNS).join("; ").slice(0, 480)}` : ""
+  const line = concerns.length ? `[alfa] critique: ${concerns.slice(0, MAX_CONCERNS).join("; ").slice(0, 480)}` : ""
   return { concerns: concerns.slice(0, MAX_CONCERNS), line }
 }
 

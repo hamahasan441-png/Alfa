@@ -76,7 +76,7 @@ export function specForEntry(entry, { args = null } = {}) {
 
 /** Shell-neutral guidance: users choose how to supply each environment value. */
 export function envInstructions(entry) {
-  return requiredEnvironment(entry).map(({ name, description, required }) => ({ name, description, required, instruction: `set ${name} in the environment before running forge` }))
+  return requiredEnvironment(entry).map(({ name, description, required }) => ({ name, description, required, instruction: `set ${name} in the environment before running Alfa` }))
 }
 
 /** Bounded, deterministic catalog search used by the CLI and tests. */

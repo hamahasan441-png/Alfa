@@ -57,15 +57,15 @@ console.log("== catalog ==")
   // The assertion is strictly stronger than the old exact-12 pin: every v53
   // skill must still be present, uniqueness must hold, BOTH packs must be
   // registered, and the total must be the new truth (34).
-  const V53_FIRST_PARTY = ["coding-agent", "forge-review", "forge-test", "forge-debug", "forge-refactor", "forge-security", "forge-docs", "forge-git", "forge-api", "forge-sql", "forge-frontend", "forge-devops"]
+  const V53_FIRST_PARTY = ["coding-agent", "alfa-review", "alfa-test", "alfa-debug", "alfa-refactor", "alfa-security", "alfa-docs", "alfa-git", "alfa-api", "alfa-sql", "alfa-frontend", "alfa-devops"]
   ok("12 v53 first-party skills still present", V53_FIRST_PARTY.every((n) => FIRST_PARTY.some((s) => s.name === n)))
   ok("v94b understand pack registered (21 first-party skills)", ["understand", "understand-chat", "understand-dashboard", "understand-diff", "understand-domain", "understand-explain", "understand-figma", "understand-knowledge", "understand-onboard"].every((n) => FIRST_PARTY.some((s) => s.name === n)))
   ok("v94 skillwise superpowers pack registered (38 first-party skills: 34 + v99's 4 bundled)", FIRST_PARTY.length === 38 && ["brainstorming", "dispatching-parallel-agents", "executing-plans", "finishing-a-development-branch", "receiving-code-review", "requesting-code-review", "subagent-driven-development", "systematic-debugging", "test-driven-development", "using-git-worktrees", "using-superpowers", "verification-before-completion", "writing-skills"].every((n) => FIRST_PARTY.some((s) => s.name === n)))
   ok("names are unique", new Set(firstPartyNames()).size === FIRST_PARTY.length)
   ok("coding-agent catalog", catalogEntry("coding-agent")?.tags.includes("code"))
   eq("missing catalog", catalogEntry("nope-skill"), null)
-  ok("forge-debug skill on disk", fs.existsSync(path.join(BUNDLED, "forge-debug", "SKILL.md")))
-  ok("forge-api skill on disk", fs.existsSync(path.join(BUNDLED, "forge-api", "SKILL.md")))
+  ok("alfa-debug skill on disk", fs.existsSync(path.join(BUNDLED, "alfa-debug", "SKILL.md")))
+  ok("alfa-api skill on disk", fs.existsSync(path.join(BUNDLED, "alfa-api", "SKILL.md")))
 }
 
 console.log("== enrich + pick ==")
@@ -77,20 +77,20 @@ console.log("== enrich + pick ==")
   ]
   const en = enrichSkills(indexed)
   ok("keeps coding-agent", en.some((s) => s.name === "coding-agent" && s.tags.includes("code")))
-  ok("adds forge-security virtual", en.some((s) => s.name === "forge-security" && s.virtual))
+  ok("adds alfa-security virtual", en.some((s) => s.name === "alfa-security" && s.virtual))
   eq("typo still empty", pickSkills("fix a typo in README", indexed).length, 0)
   const api = pickSkills(API, indexed)
-  ok("api prefers coding or forge-api", api.some((s) => s.name === "coding-agent" || s.name === "forge-api"), JSON.stringify(api))
+  ok("api prefers coding or alfa-api", api.some((s) => s.name === "coding-agent" || s.name === "alfa-api"), JSON.stringify(api))
   ok("api drops gifts", !api.some((s) => s.name === "gift-evaluator"), JSON.stringify(api))
   ok("default top-k <= 3", api.length <= 3)
   const named = pickSkills("use forge-security on this typo", indexed)
-  ok("named first-party on MICRO", named.some((s) => s.name === "forge-security"))
+  ok("named first-party on MICRO", named.some((s) => s.name === "alfa-security"))
   ok("broken never picked", !pickSkills("broken please", indexed).some((s) => s.name === "broken"))
   ok("format lists load_skill", /load_skill/.test(formatForgePicks(named)))
   eq("format empty", formatForgePicks([]), "")
-  ok("tag score beats gift", scoreSkill("ssrf secret scan", catalogEntry("forge-security")) > scoreSkill("ssrf secret scan", { name: "gift-evaluator", desc: "gifts" }))
+  ok("tag score beats gift", scoreSkill("ssrf secret scan", catalogEntry("alfa-security")) > scoreSkill("ssrf secret scan", { name: "gift-evaluator", desc: "gifts" }))
   const debug = pickSkills(TASK, indexed)
-  ok("debug prefers forge-debug", debug.some((s) => s.name === "forge-debug"), JSON.stringify(debug))
+  ok("debug prefers alfa-debug", debug.some((s) => s.name === "alfa-debug"), JSON.stringify(debug))
 }
 
 console.log("== evaluateSkills contract still holds ==")
@@ -158,12 +158,12 @@ console.log("== compose snapshot carries rank ==")
     includePlugins: false,
     klass: TASK_CLASS.MEDIUM,
   })
-  ok("compose skills pick forge-debug", (c.skills || []).some((s) => s.name === "forge-debug"), JSON.stringify(c.skills))
+  ok("compose skills pick alfa-debug", (c.skills || []).some((s) => s.name === "alfa-debug"), JSON.stringify(c.skills))
   ok("compose drops gifts", !(c.skills || []).some((s) => s.name === "gift-evaluator"))
   ok("compose playbooks nonempty", (c.playbooks || []).length > 0, JSON.stringify(c.playbooks))
   ok("playbooks are hostless", (c.playbooks || []).every((p) => p.playbook === true))
   const block = formatCompose(c)
-  ok("formatCompose [skills]", /\[skills\]/.test(block) && /forge-debug/.test(block), block)
+  ok("formatCompose [skills]", /\[skills\]/.test(block) && /alfa-debug/.test(block), block)
   ok("formatCompose [playbooks]", /\[playbooks\]/.test(block), block)
   const pr = compose("open a github pull request across files", {
     cwd: dir, config: cfg, includePlugins: false, klass: TASK_CLASS.MEDIUM,

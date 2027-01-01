@@ -8,7 +8,7 @@
  *   forge --pick               the classic model chooser (Enter = default, ✓/FREE badges)
  *   forge ask "question"       one-shot answer (pipes: echo q | forge ask)
  *   forge chat -m "hi"         one-shot chat        --continue resumes last session
- *   forge chat --deep          DEEP THINKING (high reasoning effort, bigger budgets)
+ *   forge chat --think <level> how hard to think: low|medium|high|xhigh|max|auto (--deep = high)
  *   forge agent "fix the bug"  autonomous coding agent with tools (--deep = deep think)
  *   forge agent --plan "task"  read-only plan first, confirm, then execute
  *   forge undo                 restore files changed by the last tool edit
@@ -28,7 +28,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { loadConfig, saveConfig, safeView, maskKey, USER_CONFIG_PATH, DEFAULT_DIR, getPath, setPath, pushRecentModel, AGENT_BUDGETS, defaultConfig } from "./config.js"
 import { loadPrices, findPrice, priceUsage } from "./prices.js"
-import { legacyDataDir } from "./datadir.js"
+import { legacyDataDir, readMoved, ENV_ADOPTED } from "./datadir.js"
 import { yoloState, formatYolo } from "./yolo.js" // v122: one resolved full-control state, one command that shows it
 import { CATALOG, getCatalog, envKeyFor, listModels, probe, isFreeModelId, buildProvider } from "./providers.js"
 import { readModelCache, writeModelCache, freeFromCache } from "./modelcache.js"
@@ -77,19 +77,19 @@ import { savePlan, listPlans, readPlan, recordPlan, loadPlanState, planProgress,
 // everything that escapes and print a friendly, actionable message.
 process.on("unhandledRejection", (e) => {
   err(`unexpected error: ${e?.message ?? String(e)}`)
-  console.error(dim(`  run ${cyan("forge doctor")} to diagnose • if this persists: https://github.com/forge-cli/issues`))
+  console.error(dim(`  run ${cyan("alfa doctor")} to diagnose • if this persists: https://github.com/hamahasan441-png/Alfa/issues`))
   process.exit(1)
 })
 process.on("uncaughtException", (e) => {
   err(`unexpected error: ${e?.message ?? String(e)}`)
-  console.error(dim(`  run ${cyan("forge doctor")} to diagnose • if this persists: https://github.com/forge-cli/issues`))
+  console.error(dim(`  run ${cyan("alfa doctor")} to diagnose • if this persists: https://github.com/hamahasan441-png/Alfa/issues`))
   process.exit(1)
 })
 
 // boolean flags that must NOT consume the following positional argument
 const BOOLEAN_FLAGS = new Set(["remove-old", "plan", "deep", "auto", "single", "stop-on-fail", "open", "pr", "json", "stream", "no-color", "version", "help", "continue", "all", "list", "yolo", "safe", "no-yolo", "new", "headless", "keep-tries"])
 // V5: flags that may be given more than once; every value is kept, in order
-const MULTI_FLAGS = new Set(["mcp-config"])
+const MULTI_FLAGS = new Set(["mcp-config", "in", "out"])
 
 function parseArgs(argv) {
   const positional = [], flags = {}
@@ -171,7 +171,7 @@ async function runDownloads(kind, urls) {
     list: isSkill ? mod.listDownloads : mod.listToolDownloads,
     dir: isSkill ? mod.skillDownloadsDir : mod.toolDownloadsDir,
     header: isSkill ? "skill downloads" : "tool downloads",
-    hint: isSkill ? `forge skill download <https-url | local zip/folder/SKILL.md>` : `forge ${kind} download <https-url>`,
+    hint: isSkill ? `alfa skill download <https-url | local zip/folder/SKILL.md>` : `Alfa ${kind} download <https-url>`,
     note: isSkill ? "DOWNLOAD ≠ VERIFY. Candidates are not trusted." : "DOWNLOAD ≠ VERIFY. Candidates are not live tools.",
   }
   const list = (urls || []).map((u) => String(u || "").trim()).filter(Boolean)
@@ -224,7 +224,7 @@ async function runVerify(kind, names) {
   const { verifySkills, verifyTools, formatVerifyReport } = await import("./skilldl.js")
   const list = (names || []).map((n) => String(n || "").trim()).filter(Boolean)
   if (!list.length) {
-    err(`usage: forge ${kind} verify <name> [<name>…] | all`)
+    err(`usage: alfa ${kind} verify <name> [<name>…] | all`)
     return 1
   }
   const results = kind === "tool" ? verifyTools(list) : verifySkills(list)
@@ -242,7 +242,7 @@ async function runLearn(names) {
   const { learnSkill, formatLearnReport } = await import("./skilldl.js")
   const list = (names || []).map((n) => String(n || "").trim()).filter(Boolean)
   if (!list.length) {
-    err("usage: forge skill learn <name> [<name>…]")
+    err("usage: alfa skill learn <name> [<name>…]")
     return 1
   }
   const results = list.map((n) => learnSkill(n))
@@ -259,7 +259,7 @@ async function runTtl(args) {
   const name = String(args?.[0] || "").trim()
   const raw = args?.[1]
   if (!name) {
-    err("usage: forge skill ttl <name> [<ms>]")
+    err("usage: alfa skill ttl <name> [<ms>]")
     return 1
   }
   const r = raw == null || raw === "" ? getSkillTtl(name) : setSkillTtl(name, raw)
@@ -367,21 +367,21 @@ function needProvider(config) {
   const envHit = CATALOG.find((c) => c.envKey && process.env[c.envKey])
   err("no provider configured. Fix with ONE of:")
   console.error(dim(`
-  1) wizard:            ${cyan("forge onboard")}
+  1) wizard:            ${cyan("alfa onboard")}
   2) config file:       ${cyan(`$EDITOR ${USER_CONFIG_PATH}`)}
      {
        "activeProvider": "openai",
        "providers": { "openai": { "apiKey": "sk-...", "baseUrl": "https://api.openai.com/v1", "model": "gpt-4o-mini" } }
      }
-  3) commands:          ${cyan("forge config set providers.openai.apiKey sk-...")}
-  4) environment:       ${cyan("OPENAI_API_KEY=sk-... forge config set activeProvider openai")}`))
-  if (envHit) console.error(dim(`  (detected ${envHit.envKey} in env — just run: ${cyan(`forge config set activeProvider ${envHit.name}`)})`))
+  3) commands:          ${cyan("alfa config set providers.openai.apiKey sk-...")}
+  4) environment:       ${cyan("OPENAI_API_KEY=sk-... alfa config set activeProvider openai")}`))
+  if (envHit) console.error(dim(`  (detected ${envHit.envKey} in env — just run: ${cyan(`alfa config set activeProvider ${envHit.name}`)})`))
   // forge now keeps its data in its own folder: keys an older forge saved in
   // ~/.forge are not lost, just not read until they are moved
   try {
     const legacyCfg = path.join(legacyDataDir(), "config.json")
-    if (path.resolve(legacyCfg) !== path.resolve(USER_CONFIG_PATH) && fs.existsSync(legacyCfg)) {
-      console.error(dim(`  (an older forge's settings and API keys are in ${legacyCfg} — move them with: ${cyan("forge data migrate")})`))
+    if (path.resolve(legacyCfg) !== path.resolve(USER_CONFIG_PATH) && fs.existsSync(legacyCfg) && readMoved(DEFAULT_DIR)?.state !== "done") {
+      console.error(dim(`  (an older Alfa's settings and API keys are in ${legacyCfg} — move them with: ${cyan("alfa data migrate")})`))
     }
   } catch { /* a hint only */ }
   process.exit(1)
@@ -458,7 +458,7 @@ function writeAgentResult(file, fields) {
  */
 function headlessKeyProblem(config) {
   const rp = resolveProvider(config)
-  if (!rp) return `headless: unknown provider "${flags.provider}" — see: forge providers`
+  if (!rp) return `headless: unknown provider "${flags.provider}" — see: alfa providers`
   const envKey = getCatalog(rp.name)?.envKey
   if (!rp.apiKey && envKey) return `headless: no API key for ${rp.name} — set ${envKey} in the environment or pass --key`
   return null
@@ -498,7 +498,7 @@ async function main() {
   }
 
   if (flags.version || flags.v || cmd === "version") {
-    console.log(`forge v${VERSION} (node ${process.version})`)
+    console.log(`Alfa v${VERSION} (node ${process.version})`)
     return
   }
   if (cmd === "help" || flags.help || flags.h) { printHelp(); return }
@@ -532,6 +532,20 @@ async function main() {
     }
   }
 
+  // --think <level> for this run; --deep is the same as --think high. Set in
+  // the environment so attempts and background workers run at the same level.
+  if (flags.think !== undefined) {
+    const { parseLevel, isDeepLevel, THINKING_LEVELS } = await import("./thinking.js")
+    const level = parseLevel(flags.think)
+    if (!level) {
+      err(`unknown thinking level "${flags.think === true ? "" : String(flags.think).slice(0, 40)}" — use: ${THINKING_LEVELS.join(" | ")} | auto`)
+      process.exit(2)
+      return
+    }
+    process.env.FORGE_THINKING = level
+    if (isDeepLevel(level)) flags.deep = true // routing and planning follow the level
+  } else if (flags.deep === true) process.env.FORGE_THINKING = "high"
+
   switch (cmd) {
     case "": {
       let cfg = await onboardIfMissing(config)
@@ -557,7 +571,7 @@ async function main() {
       if (!p) return // v20 fix: wizard aborted — smartStart(null) used to crash
       const msg = flags.m ?? flags.message ?? (positional[1] ? positional.slice(1).join(" ") : null)
       const resume = flags.continue === true || flags.resume === true ? lastSessionFile() : (typeof flags.resume === "string" ? findSession(flags.resume) : null)
-      if (typeof flags.resume === "string" && !resume) { err(`no session matches "${flags.resume}" — try: forge sessions`); process.exit(1); return }
+      if (typeof flags.resume === "string" && !resume) { err(`no session matches "${flags.resume}" — try: alfa sessions`); process.exit(1); return }
       const bound = await bindInvocationSource(msg || "")
       if (!bound.ok) { err(sourceFailureText(bound)); process.exit(1); return }
       // v19: interactive chat without a message uses AutoPick too (--pick = chooser)
@@ -575,7 +589,7 @@ async function main() {
       const target = resolveReplayTarget(positional[1], { cwd: process.cwd(), last: flags.last === true })
       if (!target) {
         const runs = listRuns({ cwd: process.cwd(), max: 5 })
-        if (!runs.length) { info("no runs yet in this directory — run `forge agent \"<task>\"` first"); return }
+        if (!runs.length) { info("no runs yet in this directory — run `alfa agent \"<task>\"` first"); return }
         err(`no run/task matches "${positional[1] ?? ""}" — recent runs:`)
         for (const r of runs) console.log(dim(`  ${r.runId}  ${String(r.task ?? "").slice(0, 60)} (${r.status})`))
         process.exit(1)
@@ -594,7 +608,7 @@ async function main() {
       const { resolveSource, readSourceRecord, activateSource, formatSource } = await import("./sourceresolve.js")
       if (!input) {
         const rec = readSourceRecord(process.cwd())
-        if (!rec) { info("no source record for this directory yet — it is created on the first run with --source, or by `forge source <path|zip|url>`"); return }
+        if (!rec) { info("no source record for this directory yet — it is created on the first run with --source, or by `alfa source <path|zip|url>`"); return }
         if (JSON_OUT) { console.log(JSON.stringify(rec, null, 2)); return }
         ok(`source record for ${process.cwd()}`)
         console.log(dim(`  type: ${rec.sourceType} • authority: ${rec.authority}`))
@@ -664,7 +678,7 @@ async function main() {
       if (!p) return
       const ref = positional[1]
       const file = ref ? findSession(ref) : lastSessionFile()
-      if (!file) { err(ref ? `no session matches "${ref}" — try: forge sessions` : "no saved sessions yet"); process.exit(1); return }
+      if (!file) { err(ref ? `no session matches "${ref}" — try: alfa sessions` : "no saved sessions yet"); process.exit(1); return }
       const { runChat } = await loadChat()
       await runChat({ config: cfg, provider: p, resumeFile: file, deep: flags.deep === true ? true : undefined })
       return
@@ -679,7 +693,7 @@ async function main() {
         const raw = fs.readFileSync(0, "utf8").trim()
         if (raw) msg = raw
       }
-      if (!msg) { err('usage: forge ask "question"   (or: echo question | forge ask)'); process.exit(1); return }
+      if (!msg) { err('usage: alfa ask "question"   (or: echo question | alfa ask)'); process.exit(1); return }
       const bound = await bindInvocationSource(msg)
       if (!bound.ok) { err(sourceFailureText(bound)); process.exit(1); return }
       const { runChat } = await loadChat()
@@ -691,7 +705,7 @@ async function main() {
       // be handled by Forge, so recovery must be owned by this parent process.
       const childArgs = positional.slice(1)
       if (!childArgs.length) {
-        err('usage: forge supervise agent "<task>" [--deep]  (or: forge supervise -- agent "<task>")')
+        err('usage: alfa supervise agent "<task>" [--deep]  (or: alfa supervise -- agent "<task>")')
         process.exit(1)
         return
       }
@@ -699,10 +713,10 @@ async function main() {
       const result = await supervise(childArgs, { cwd: process.cwd() })
       if (JSON_OUT) { emitJson(result); return }
       if (result.ok) {
-        if (result.restarts) console.log(dim(`supervisor: Forge recovered after ${result.restarts} restart(s)`))
+        if (result.restarts) console.log(dim(`supervisor: Alfa recovered after ${result.restarts} restart(s)`))
         return
       }
-      err(`supervisor: Forge stopped after ${result.restarts} restart(s) — last=${result.reason}`)
+      err(`supervisor: Alfa stopped after ${result.restarts} restart(s) — last=${result.reason}`)
       process.exit(1)
       return
     }
@@ -780,7 +794,7 @@ async function main() {
       }
       const task = positional.slice(1).join(" ") || (typeof flags.task === "string" ? flags.task : "") || (typeof flags.plan === "string" ? flags.plan : "")
       if (!task) {
-        err('usage: forge agent "<task>"   (or: forge agent --plan "<task>")')
+        err('usage: alfa agent "<task>"   (or: alfa agent --plan "<task>")')
         writeAgentResult(resultFile, { status: "ERROR", error: "no task given", exitCode: 1, elapsedMs: 0, provider: p.name, model: p.model })
         process.exit(1); return
       }
@@ -824,11 +838,12 @@ async function main() {
           if (typeof flags.provider === "string") pass.push("--provider", flags.provider)
           if (typeof flags.model === "string") pass.push("--model", flags.model)
           if (flags["max-steps"] !== undefined) pass.push("--max-steps", String(flags["max-steps"]))
+          if (flags.think !== undefined) pass.push("--think", String(flags.think))
           for (const b of ["deep", "single", "auto", "headless"]) if (flags[b] === true) pass.push(`--${b}`)
           for (const m of [].concat(flags["mcp-config"] ?? [])) if (typeof m === "string") pass.push("--mcp-config", path.resolve(invokedFrom, m))
           const { runTries, formatTries, spawnAttempt, attemptPassed } = await import("./tries.js")
           const { detectTestCommand } = await import("./router.js")
-          console.log(dim(`forge agent — ${bold(task)}`))
+          console.log(dim(`alfa agent — ${bold(task)}`))
           console.log(dim(`cwd: ${process.cwd()} • provider: ${p.name}/${p.model} • ${triesOpt.n} tries${atOnce > 1 ? `, ${atOnce} at a time` : ", one at a time until one passes"}`))
           if (sourceBound.canonical) console.log(dim(`  repository: ${sourceBound.canonical}${sourceBound.branch ? ` @ ${sourceBound.branch}` : ""}${sourceBound.head ? ` • ${String(sourceBound.head).slice(0, 12)}` : ""}`))
           const ac = new AbortController()
@@ -874,7 +889,7 @@ async function main() {
       // orchestrator (runmode.js). Explicit flags/env/config still win.
       const { chooseRunMode } = await import("./runmode.js")
       const runMode = chooseRunMode({ task, config: cfg, flags, env: process.env, planOnly: planMode, headless })
-      console.log(dim(`forge agent — ${bold(task)}${flags.deep === true ? "  " + green("DEEP") : ""}`))
+      console.log(dim(`alfa agent — ${bold(task)}${flags.deep === true ? "  " + green("DEEP") : ""}`))
       console.log(dim(`cwd: ${process.cwd()} • provider: ${p.name}/${p.model} • maxSteps: ${cfg.agent?.maxSteps ?? AGENT_BUDGETS.maxSteps}${planMode ? " • PLAN MODE (read-only)" : ""}`))
       if (sourceBound.canonical) console.log(dim(`  repository: ${sourceBound.canonical}${sourceBound.branch ? ` @ ${sourceBound.branch}` : ""}${sourceBound.head ? ` • ${String(sourceBound.head).slice(0, 12)}` : ""}`))
       if (!planMode) console.log(dim(`mode: ${runMode.mode === "meta" ? cyan("orchestrator") : "single loop"} — ${runMode.why}`))
@@ -885,10 +900,10 @@ async function main() {
         const { resolveWorkspace } = await import("./workspace.js")
         const ws = resolveWorkspace({ cwd: process.cwd(), task })
         if (ws.conflict) {
-          warn(`this directory is forge's OWN source tree — "${task.slice(0, 48)}${task.length > 48 ? "…" : ""}" does not look like a task about forge`)
+          warn(`this directory is Alfa's OWN source tree — "${task.slice(0, 48)}${task.length > 48 ? "…" : ""}" does not look like a task about Alfa`)
           console.log(dim(`  if the project lives elsewhere, stop and re-run there (or pass ${cyan("--cwd <dir>")}); new files created here will be flagged`))
         } else if (ws.targetIsForge && ws.selfTargeted) {
-          console.log(dim(`  working on forge itself — edits here change the agent's own code`))
+          console.log(dim(`  working on Alfa itself — edits here change the agent's own code`))
         }
       } catch { /* the warning is additive; never block a run on it */ }
       console.log()
@@ -976,13 +991,13 @@ async function main() {
         const saved = savePlan(task, res.text, process.cwd())
         // V5: the plan also gets its durable checklist state (DRAFT until applied)
         if (saved.ok) { try { recordPlan({ slug: saved.slug, objective: task, text: res.text, cwd: process.cwd() }) } catch { /* the plan text is saved either way */ } }
-        if (con.tty) con.finish(res, { elapsedMs: Date.now() - t0, planOnly: true, savedPlan: saved.ok ? `${path.relative(process.cwd(), saved.file)}  (forge plan apply ${saved.slug} to execute later)` : null })
+        if (con.tty) con.finish(res, { elapsedMs: Date.now() - t0, planOnly: true, savedPlan: saved.ok ? `${path.relative(process.cwd(), saved.file)}  (alfa plan apply ${saved.slug} to execute later)` : null })
         else {
           console.log()
           console.log(bold(cyan("── plan " + "─".repeat(54))))
           console.log(renderMarkdown(res.text))
           console.log(dim(`  ${res.steps} steps • ${res.toolLog.length} tool calls • ${((Date.now() - t0) / 1000).toFixed(1)}s`))
-          if (saved.ok) console.log(dim(`  saved → ${path.relative(process.cwd(), saved.file)}  (${cyan("forge plan apply " + saved.slug)} to execute later)`))
+          if (saved.ok) console.log(dim(`  saved → ${path.relative(process.cwd(), saved.file)}  (${cyan("alfa plan apply " + saved.slug)} to execute later)`))
         }
         // v151: a plan that stops here ends the run — the progressive result
         // file must not be left saying RUNNING about a run that exited cleanly.
@@ -1017,7 +1032,7 @@ async function main() {
         const part = e?.result ?? e?.partial ?? null
         finalResult(resultOf(part, { status: aborted ? "ABORTED" : "ERROR", error: String(e?.message ?? e).slice(0, 2000), exitCode: aborted ? 130 : 1 }))
         if (con.tty) { con.finish(null, aborted ? { aborted: true } : { error: e?.message ?? String(e) }); con.stop(); process.exit(aborted ? 130 : 1) }
-        if (part?.wrote && part?.runId) console.log(dim(`  undo this whole run: ${cyan("forge undo --run")}`))
+        if (part?.wrote && part?.runId) console.log(dim(`  undo this whole run: ${cyan("alfa undo --run")}`))
         throw e
       }
       // Written before the human summary: a harness that kills the process
@@ -1040,7 +1055,7 @@ async function main() {
         console.log(dim(`  ${res.steps} segment(s) • ${res.toolCallsTotal ?? 0} tool calls${res.repairs ? ` • ${res.repairs} repair(s)` : ""} • ${((Date.now() - t0) / 1000).toFixed(1)}s • ${res.taskStatus}`))
         if (res.error) console.log(yellow(`  error: ${String(res.error).slice(0, 300)}`))
         if (res.verification && res.wrote) console.log(dim(`  verification: ${res.verification.ok ? green("passed") : yellow(res.verification.reason)}`))
-        if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("forge undo --run")}`))
+        if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("alfa undo --run")}`))
       }
       else {
         console.log()
@@ -1076,7 +1091,7 @@ async function main() {
           if (res.review.escalated) console.log(dim(`  (reviewed because the change set was wide — ${res.review.files.length} file(s) — not because the task text said so)`))
           if (!res.review.blockers?.length && !res.review.findings?.length) console.log(dim(`  review: clean (${res.review.checks.length} checks)`))
         }
-        if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("forge undo --run")}`))
+        if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("alfa undo --run")}`))
       }
       if (!headless) await notifyIfUnattended(res, t0, task)
       debugRunSummary(res)
@@ -1092,7 +1107,7 @@ async function main() {
           // v20.4: accept the short RUN-XXXX id shown in the UI
           const { resolveRunId } = await import("./runlog.js")
           const full = resolveRunId(process.cwd(), runId)
-          if (!full) { err(`unknown run "${runId}" — forge checkpoints or /tasks list the ids`); process.exit(1); return }
+          if (!full) { err(`unknown run "${runId}" — Alfa checkpoints or /tasks list the ids`); process.exit(1); return }
           runId = full
         }
         const r = restoreRun(process.cwd(), runId)
@@ -1100,7 +1115,7 @@ async function main() {
           ok(`restored ${r.files} file(s) across ${r.checkpoints} checkpoint(s) from run ${r.runId}`)
           for (const n of r.notes ?? []) console.log(dim(`  · ${n}`))
           // v20.4: the run journal (/tasks) should reflect the rollback
-          try { const { markRun } = await import("./runlog.js"); markRun(r.runId, "undone", { note: "rolled back with forge undo --run" }) } catch {}
+          try { const { markRun } = await import("./runlog.js"); markRun(r.runId, "undone", { note: "rolled back with alfa undo --run" }) } catch {}
         } else {
           warn(runId ? `no restorable checkpoints for run ${runId}` : "no restorable agent-run checkpoints for this directory")
         }
@@ -1118,7 +1133,7 @@ async function main() {
         const markers = all.filter((c) => !c.files?.length).length
         const snapshots = all.length - markers
         if (snapshots) warn(`no restorable checkpoint (all ${snapshots} consumed or from other directories)`)
-        else if (markers) warn(`no file snapshots left to undo — ${markers} resume checkpoint(s) hold no file content (see: forge tasks)`)
+        else if (markers) warn(`no file snapshots left to undo — ${markers} resume checkpoint(s) hold no file content (see: alfa tasks)`)
         else warn("no checkpoints yet — files are snapshotted automatically before every write/edit/patch")
       }
       return
@@ -1129,7 +1144,7 @@ async function main() {
       // gitship. --pr pushes and opens the PR with your own gh (reporun.js).
       const spec = typeof flags.repo === "string" ? flags.repo : ""
       const task = positional.slice(1).join(" ") || (typeof flags.task === "string" ? flags.task : "")
-      if (!spec || !task) { err('usage: forge run --repo <owner/name> [--base <branch>] [--branch <name>] [--pr] "<task>"'); process.exit(1); return }
+      if (!spec || !task) { err('usage: alfa run --repo <owner/name> [--base <branch>] [--branch <name>] [--pr] "<task>"'); process.exit(1); return }
       const cfg = await onboardIfMissing(config)
       const p = needProvider(cfg)
       if (!p) return
@@ -1143,7 +1158,7 @@ async function main() {
       // Phase 8: --result-json, so `forge queue` can run repo items
       const resultFile = typeof flags["result-json"] === "string" ? path.resolve(String(flags["result-json"])) : null
       const tRun = Date.now()
-      console.log(dim(`forge run — ${bold(task)}`))
+      console.log(dim(`alfa run — ${bold(task)}`))
       console.log(dim(`repo: ${spec}${flags.base ? ` · base ${flags.base}` : ""} · provider: ${p.name}/${p.model} · delivery: commit${wantPr ? " + push + PR (--pr)" : " on the work branch (add --pr to push and open a PR)"}`))
       const con = await createAgentConsole({ provider: p.name, model: p.model, cwd: process.cwd() })
       const t0 = Date.now()
@@ -1209,7 +1224,8 @@ async function main() {
       const { appHtml } = await import("./webui.js")
       const { streamChatResilient } = await import("./providers.js")
       const Q = await import("./taskqueue.js")
-      const agentTurn = async ({ task, mode = null, deep, onEvent, signal, onWorkspace = null }) => {
+      const { withThinking } = await import("./thinking.js")
+      const agentTurn = async ({ task, mode = null, thinking = null, onEvent, signal, onWorkspace = null }) => {
         const { adoptInvocationSource } = await import("./sourceresolve.js")
         const bound = await adoptInvocationSource({ task, cwd: process.cwd() })
         if (!bound.ok) {
@@ -1230,7 +1246,7 @@ async function main() {
         const bindNow = bound.action === "target" || bound.action === "reuse-workspace" || bound.action === "explicit"
         if (bindNow) process.env.FORGE_SOURCE_LOCK = "bound"
         try {
-          return await runTask({ task, config: cfg, provider: pNow, runAgent, createForgeCore, mode: chosen, onEvent, signal, deep: deep === true ? true : undefined })
+          return await runTask({ task, config: withThinking(cfg, thinking), provider: pNow, runAgent, createForgeCore, mode: chosen, onEvent, signal })
         } finally {
           if (bindNow) { if (lockPrev) process.env.FORGE_SOURCE_LOCK = lockPrev; else delete process.env.FORGE_SOURCE_LOCK }
         }
@@ -1247,7 +1263,7 @@ async function main() {
         chat: createWebChat({
           config: cfg, cwd: process.cwd(), getProvider: () => pNow, stream: streamChatResilient,
           systemPrompt: async (c, opts) => (await loadChat()).chatSystemPrompt(c, opts),
-          runAgentTurn: ({ task, deep, onEvent, signal, onWorkspace }) => agentTurn({ task, deep, onEvent, signal, onWorkspace }),
+          runAgentTurn: ({ task, thinking, onEvent, signal, onWorkspace }) => agentTurn({ task, thinking, onEvent, signal, onWorkspace }),
           gitStatus: gitStatusMap,
         }),
         settings: createWebSettings({ config: cfg, providerRef, version: VERSION }),
@@ -1268,7 +1284,7 @@ async function main() {
         },
       })
       try { await web.listen(portWanted) } catch (e) { err(`could not listen on 127.0.0.1:${portWanted} — ${e?.code ?? e?.message ?? e}`); process.exit(1); return }
-      ok(`forge web — ${bold(web.url)}`)
+      ok(`alfa web — ${bold(web.url)}`)
       console.log(dim(`  127.0.0.1 only · the link carries this session's token — don't share it · Ctrl+C stops`))
       console.log(dim(`  project: ${process.cwd()} · ${p0.name}/${p0.model} · chat at /, workspace at /workspace`))
       if (flags.open === true) { try { const { openInBrowser } = await import("./openurl.js"); openInBrowser(web.url) } catch { warn("could not open a browser — copy the link above") } }
@@ -1281,7 +1297,7 @@ async function main() {
       const p = needProvider(config)
       if (!p) { process.exitCode = 1; return }
       const task = positional.slice(1).join(" ").trim()
-      if (!task) { err('usage: forge route "<task>"   (which model would run it, and why)'); process.exitCode = 1; return }
+      if (!task) { err('usage: alfa route "<task>"   (which model would run it, and why)'); process.exitCode = 1; return }
       const { routeRun, routeController, routeRole, ROUTE_ORDER } = await import("./modelroute.js")
       const { classifyTask } = await import("./classify.js")
       const { buildProvider } = await import("./providers.js")
@@ -1292,8 +1308,10 @@ async function main() {
       // without them the preview could name a model the run never uses
       const rp = resourceProfile()
       const { resolveRunEffort } = await loadAgent()
-      const deepFlag = flags.deep === true
-      const runDeep = deepFlag || resolveRunEffort({ config, task, klass, tier: rp.tier }).deep === true
+      const { resolveThinking, isDeepLevel } = await import("./thinking.js")
+      const chosen = resolveThinking({ config })
+      const deepFlag = chosen.pinned ? isDeepLevel(chosen.level) : flags.deep === true
+      const runDeep = chosen.pinned ? deepFlag : deepFlag || resolveRunEffort({ config, task, klass, tier: rp.tier }).deep === true
       const run = routeRun({ config, provider: p, task, klass, deep: runDeep, cwd: process.cwd() })
       const ctl = routeController({ config, provider: p, task, deep: deepFlag, resources: { tier: rp.tier ?? null, burst: rp.burst === true } })
       const roles = []
@@ -1306,7 +1324,7 @@ async function main() {
         console.log(JSON.stringify({ task, klass, start: at(p), order: ROUTE_ORDER, deep: { single: runDeep, orchestrator: deepFlag }, tier: rp.tier ?? null, single: { model: at(run.provider), trace: run.trace }, orchestrator: { model: at(ctl.provider), trace: [...ctl.notices, ...ctl.trace] }, roles }, null, 2))
         return
       }
-      console.log(`${bold("forge route")} — ${task}${klass ? dim(`  (${klass})`) : ""}`)
+      console.log(`${bold("alfa route")} — ${task}${klass ? dim(`  (${klass})`) : ""}`)
       console.log(dim(`you start on ${at(p)}${p.pinned ? ` (chosen with ${p.pinned}: locked)` : ""} • decided in this order: ${ROUTE_ORDER.join(" > ")}${runDeep ? " • deep" : ""}${rp.tier ? ` • tier ${rp.tier}` : ""}`))
       console.log()
       console.log(`${bold("single loop")}   → ${cyan(at(run.provider))}`)
@@ -1329,10 +1347,10 @@ async function main() {
         if (slot === "fallback") {
           const list = value.split(",").map((x) => x.trim()).filter(Boolean)
           const bad = list.filter((x) => !C.parseSpec(x))
-          if (!list.length || bad.length) { err(`usage: forge chain set fallback <provider/model>[,<provider/model>…]${bad.length ? ` — not provider/model: ${bad.join(", ")}` : ""}`); process.exit(1); return }
+          if (!list.length || bad.length) { err(`usage: alfa chain set fallback <provider/model>[,<provider/model>…]${bad.length ? ` — not provider/model: ${bad.join(", ")}` : ""}`); process.exit(1); return }
           config.chain = { ...(config.chain ?? {}), fallback: list }
         } else {
-          if (!C.CHAIN_SLOTS.includes(slot) || !C.parseSpec(value)) { err(`usage: forge chain set <${C.CHAIN_SLOTS.join("|")}|fallback> <provider/model>`); process.exit(1); return }
+          if (!C.CHAIN_SLOTS.includes(slot) || !C.parseSpec(value)) { err(`usage: alfa chain set <${C.CHAIN_SLOTS.join("|")}|fallback> <provider/model>`); process.exit(1); return }
           config.chain = { ...(config.chain ?? {}), [slot]: value }
         }
         save()
@@ -1364,7 +1382,7 @@ async function main() {
         if (JSON_OUT) { emitJson({ chain: config.chain ?? null, configured: C.hasChain(config), problems, slots: rows, probes }); return }
         if (!C.hasChain(config)) {
           info("no model chain set — every role is routed automatically (crew router)")
-          console.log(dim(`  set one: ${cyan("forge chain set planner anthropic/claude-sonnet-5")}  ·  ${cyan("forge chain set fallback groq/llama-3.3-70b-versatile")}`))
+          console.log(dim(`  set one: ${cyan("alfa chain set planner anthropic/claude-sonnet-5")}  ·  ${cyan("alfa chain set fallback groq/llama-3.3-70b-versatile")}`))
           return
         }
         console.log(bold("model chain") + dim("  (tried in order; a provider failure moves the step to the next model)"))
@@ -1379,7 +1397,7 @@ async function main() {
           for (const x of r.specs) if (!x.usable) console.log(dim(`            ${x.spec}: ${x.why}`))
         }
         for (const p2 of problems) warn(p2)
-        if (sub === "show") console.log(dim(`  check each model answers: ${cyan("forge chain test")}`))
+        if (sub === "show") console.log(dim(`  check each model answers: ${cyan("alfa chain test")}`))
         return
       }
       err(`unknown chain command "${sub}" — use: show, set, unset, clear, test`)
@@ -1401,13 +1419,13 @@ async function main() {
       }
       if (sub === "add") {
         const task = rest || (typeof flags.task === "string" ? flags.task : "")
-        if (!task) { err('usage: forge queue add [--single|--auto] [--repo owner/name [--base B] [--pr]] "<task>"'); process.exit(1); return }
+        if (!task) { err('usage: alfa queue add [--single|--auto] [--repo owner/name [--base B] [--pr]] "<task>"'); process.exit(1); return }
         const mode = flags.single === true ? "single" : flags.auto === true ? "meta" : "auto"
         try {
           const it = Q.addItem(task, { mode, repo: typeof flags.repo === "string" ? flags.repo : null, base: typeof flags.base === "string" ? flags.base : null, pr: flags.pr === true })
           if (JSON_OUT) { emitJson({ item: it }); return }
           ok(`queued #${it.position}: ${task.slice(0, 70)}${mode !== "auto" ? dim(` [${mode}]`) : ""}${it.repo ? dim(` → ${it.repo}${it.base ? `@${it.base}` : ""}${it.pr ? " +PR" : ""}`) : ""}`)
-          console.log(dim(`  run the queue: ${cyan("forge queue run")}`))
+          console.log(dim(`  run the queue: ${cyan("alfa queue run")}`))
         } catch (e) { err(String(e?.message ?? e)); process.exit(1) }
         return
       }
@@ -1415,7 +1433,7 @@ async function main() {
         Q.reconcileQueue()
         const q = Q.readQueue()
         if (JSON_OUT) { emitJson({ queue: q }); return }
-        if (!q.items.length) { info(`the queue is empty — add a task: ${cyan('forge queue add "<task>"')}`); return }
+        if (!q.items.length) { info(`the queue is empty — add a task: ${cyan('alfa queue add "<task>"')}`); return }
         const pending = q.items.filter((it) => it.status === "PENDING").length
         console.log(bold("queue") + dim(`  ${q.items.length} item(s) • ${pending} pending${q.runner ? ` • runner pid ${q.runner.pid}` : ""}`))
         q.items.forEach((it, i) => {
@@ -1435,7 +1453,7 @@ async function main() {
         const r = Q.releaseItem(rest)
         if (!r.ok) { err(r.why); process.exit(1); return }
         if (r.runner) { ok(`the queue is free again (it was held by process ${r.runner})`); return }
-        ok(`released: ${r.item.task.slice(0, 70)} — run it again with: ${cyan(`forge queue retry ${r.item.id}`)}`)
+        ok(`released: ${r.item.task.slice(0, 70)} — run it again with: ${cyan(`alfa queue retry ${r.item.id}`)}`)
         return
       }
       if (sub === "retry") {
@@ -1488,7 +1506,7 @@ async function main() {
         const okN = res.ran.filter((it) => /^COMPLETED/.test(it.status)).length
         console.log(bold(`queue: ${res.ran.length} run • ${okN} completed • ${res.ran.length - okN} not completed`) + dim(` • ${((Date.now() - t0) / 1000).toFixed(0)}s`))
         if (res.stopped) console.log(yellow(`  ${res.stopped}`))
-        console.log(dim(`  details: ${cyan("forge queue")} • one task's record: ${cyan("forge tasks")}`))
+        console.log(dim(`  details: ${cyan("alfa queue")} • one task's record: ${cyan("alfa tasks")}`))
         return
       }
       err(`unknown queue command "${sub}" — use: add, list, run, remove, retry, release, clear`)
@@ -1503,7 +1521,7 @@ async function main() {
       const { detectInterrupted } = await import("./recovery.js")
       if (typeof flags.resume === "string") {
         const rec = readTask(flags.resume)
-        if (!rec) { err(`no task matches "${flags.resume}" — try: forge tasks`); process.exit(1); return }
+        if (!rec) { err(`no task matches "${flags.resume}" — try: alfa tasks`); process.exit(1); return }
         // R1: never resume a finished task, nor one another live process owns
         const refusal = taskResumeRefusal(rec)
         if (refusal) { err(refusal); process.exit(1); return }
@@ -1572,7 +1590,7 @@ async function main() {
         // use, recent evidence, the recovery ladder, structured failures with
         // their certainty, and why it stopped. No model call, no inference.
         const rec = readTask(flags.show)
-        if (!rec) { err(`no task matches "${flags.show}" — try: forge tasks`); process.exit(1); return }
+        if (!rec) { err(`no task matches "${flags.show}" — try: alfa tasks`); process.exit(1); return }
         if (JSON_OUT) { emitJson({ task: rec }); return }
         const line = (k, v) => console.log(`  ${k.padEnd(13)} ${v}`)
         console.log(bold(`task ${rec.task_id}`) + dim(`  ${rec.status}`))
@@ -1630,19 +1648,21 @@ async function main() {
       }
       const interrupted = detectInterrupted({ cwd: process.cwd() })
       const nInterrupted = interrupted.tasks.length + interrupted.runs.length
-      if (nInterrupted) warn(`${nInterrupted} interrupted run(s) detected — forge tasks --resume <id> continues one (start forge in this dir for the recovery prompt)`)
+      if (nInterrupted) warn(`${nInterrupted} interrupted run(s) detected — alfa tasks --resume <id> continues one (start Alfa in this dir for the recovery prompt)`)
       return
     }
     case "doctor": {
-      console.log(bold("forge doctor"))
+      console.log(bold("alfa doctor"))
       // environment (v16 self-check; v20: full platform + resource view)
       const nodeMajor = Number(process.versions.node.split(".")[0])
-      console.log(`  node:      ${nodeMajor >= 18 ? green(process.version + " ok") : red(process.version + " — forge needs Node >= 18")}`)
+      console.log(`  node:      ${nodeMajor >= 18 ? green(process.version + " ok") : red(process.version + " — Alfa needs Node >= 18")}`)
+      // both names set and not the same: ALFA_* is the one in use
+      for (const name of ENV_ADOPTED.differ) console.log(`  env:       ${yellow(`ALFA_${name} and FORGE_${name} are both set and differ — ALFA_${name} is used`)}`)
       const res = resourceProfile()
       console.log(`  platform:  ${process.platform} ${process.arch} • ${res.cores} cores • ${Math.round(res.totalMB / 1024 * 10) / 10}GB RAM (${res.freeMB}MB free) ${dim("tier " + res.tier)}`)
       let gitOk = false
       try { (await import("node:child_process")).execFileSync("git", ["--version"], { stdio: "ignore" }); gitOk = true } catch {}
-      console.log(`  terminal:  ${process.stdout.isTTY ? `${process.stdout.columns || "?"}x${process.stdout.rows || "?"} TTY` : "non-TTY (piped)"} • shell ${(() => { const sh = resolveShell(); return `${sh} ${fs.existsSync(sh) ? green("ok") : yellow("missing — set FORGE_SHELL")}` })()} • git ${gitOk ? green("ok") : yellow("missing")}`)
+      console.log(`  terminal:  ${process.stdout.isTTY ? `${process.stdout.columns || "?"}x${process.stdout.rows || "?"} TTY` : "non-TTY (piped)"} • shell ${(() => { const sh = resolveShell(); return `${sh} ${fs.existsSync(sh) ? green("ok") : yellow("missing — set ALFA_SHELL")}` })()} • git ${gitOk ? green("ok") : yellow("missing")}`)
       // config
       const src = flags.config ? String(flags.config) : USER_CONFIG_PATH
       let writable = false
@@ -1674,7 +1694,7 @@ async function main() {
           .filter(([k, v]) => typeof v === "number" && typeof mine[k] === "number" && mine[k] > v * 2)
           .map(([k, v]) => `${k}=${mine[k]} (shipped ${v})`)
         console.log(`  retry:     ${stale.length ? yellow(`${stale.length} setting(s) well above the shipped default`) : green("at or near defaults")}`)
-        for (const line of stale) console.log(`             ${dim(line)} — from an older forge; delete it to take the current default`)
+        for (const line of stale) console.log(`             ${dim(line)} — from an older Alfa; delete it to take the current default`)
       } catch { /* doctor never fails on a view */ }
       // v124: the same stale-config shape, on the switch that decides whether
       // forge asks permission at all. YOLO ships ON, but the derivation is
@@ -1701,7 +1721,7 @@ async function main() {
       const pDoc = resolveProvider(config)
       if (pDoc) {
         const h = readHealth()[pDoc.name]
-        const tested = h?.ok ? green(`✓ tested ${h.ms ?? "?"}ms`) : yellow("not tested yet (forge doctor probes)")
+        const tested = h?.ok ? green(`✓ tested ${h.ms ?? "?"}ms`) : yellow("not tested yet (alfa doctor probes)")
         console.log(`  provider:  ${bold(pDoc.name)}/${pDoc.model || "?"} ${dim(`context ~${Math.round((pDoc.contextWindow || 128000) / 1000)}k tok`)} ${tested}`)
       }
       // v20.5: the capability registry must agree with the shipped safety
@@ -1770,14 +1790,14 @@ async function main() {
           recordHealth(t.name, { ok: false, model: t.model, baseUrl: t.baseUrl })
           const cat = getCatalog(t.name)
           if (cat?.keyUrl && (r.status === 401 || r.status === 403)) console.log(dim(`         get a valid key: ${cat.keyUrl}`))
-          if (r.status === 404) console.log(dim(`         check the model id (${cyan("forge models")}) and providers.${t.name}.baseUrl`))
+          if (r.status === 404) console.log(dim(`         check the model id (${cyan("alfa models")}) and providers.${t.name}.baseUrl`))
         }
       }
       console.log()
       // v20.0.1: honest exit line — "✓ doctor done" used to print even when
       // every provider probe had just failed.
       if (probeFail === 0) ok(`doctor done — ${probeOk} provider probe(s) ok`)
-      else err(`doctor done — ${probeFail}/${probeOk + probeFail} provider probe(s) FAILED (${[...new Set(failedNames)].join(", ")}) — fix with: forge config set providers.<name>.apiKey <KEY>`)
+      else err(`doctor done — ${probeFail}/${probeOk + probeFail} provider probe(s) FAILED (${[...new Set(failedNames)].join(", ")}) — fix with: alfa config set providers.<name>.apiKey <KEY>`)
       return
     }
     case "use": {
@@ -1794,7 +1814,7 @@ async function main() {
       saveConfig(config)
       const p = resolveProvider(config)
       ok(`active provider → ${bold(name)} ${dim(`(${p.model} @ ${p.baseUrl})`)}`)
-      if (!p.apiKey && name !== "ollama") warn(`no API key for ${name} yet — set it: ${cyan(`forge config set providers.${name}.apiKey <KEY>`)}${getCatalog(name)?.keyUrl ? dim(`  (get one: ${getCatalog(name).keyUrl})`) : ""}`)
+      if (!p.apiKey && name !== "ollama") warn(`no API key for ${name} yet — set it: ${cyan(`alfa config set providers.${name}.apiKey <KEY>`)}${getCatalog(name)?.keyUrl ? dim(`  (get one: ${getCatalog(name).keyUrl})`) : ""}`)
       return
     }
     case "config": {
@@ -1812,7 +1832,7 @@ async function main() {
       if (sub === "show") { console.log(JSON.stringify(safeView(config), null, 2)); return }
       if (sub === "get") {
         const key = positional[2]
-        if (!key) { err("usage: forge config get <path.to.key>"); process.exit(1); return }
+        if (!key) { err("usage: alfa config get <path.to.key>"); process.exit(1); return }
         const v = getPath(config, key)
         // v20.0.1: objects/arrays printed as JSON, not "[object Object]";
         // secret-ish keys stay masked either way.
@@ -1823,7 +1843,7 @@ async function main() {
       }
       if (sub === "set") {
         const key = positional[2], value = positional.slice(3).join(" ")
-        if (!key || value === undefined) { err("usage: forge config set <path.to.key> <value>"); process.exit(1); return }
+        if (!key || value === undefined) { err("usage: alfa config set <path.to.key> <value>"); process.exit(1); return }
         setPath(config, key, coerce(value))
         saveConfig(config)
         const masked = /apikey|token|key/i.test(key) ? maskKey(value) : value
@@ -1836,13 +1856,13 @@ async function main() {
       }
       if (sub === "unset") {
         const key = positional[2]
-        if (!key) { err("usage: forge config unset <path.to.key>"); process.exit(1); return }
+        if (!key) { err("usage: alfa config unset <path.to.key>"); process.exit(1); return }
         setPath(config, key, undefined)
         saveConfig(config)
         ok(`${key} removed`)
         return
       }
-      err(`unknown: forge config ${sub} (show|path|get|set|unset)`); process.exit(1); return
+      err(`unknown: alfa config ${sub} (show|path|get|set|unset)`); process.exit(1); return
     }
     // v122 "yolowise": the control state is a SYSTEM, so it gets one command
     // that shows the whole thing. Before this, "did my --yolo take?" was
@@ -1870,20 +1890,20 @@ async function main() {
           ? "  every layer that can refuse, pause or freeze is now off; the classification, the directive and the critique NOTE all stay visible."
           : "  the governor, the pre-edit critique, the risk ceiling and the scope grants are back in charge (the shell still never refuses — that has been v88 policy since).")
         if (flags.sandbox === true) {
-          console.log(`  ${bold(`sandbox.enabled = ${on}`)}  ${dim("(forge yolo --sandbox: run everything, inside a jail)")}`)
+          console.log(`  ${bold(`sandbox.enabled = ${on}`)}  ${dim("(alfa yolo --sandbox: run everything, inside a jail)")}`)
         }
-        console.log(dim("  run `forge yolo` to see the resolved state; --yolo forces it for one process without saving."))
+        console.log(dim("  run `alfa yolo` to see the resolved state; --yolo forces it for one process without saving."))
         return
       }
       if (sub !== "status" && sub !== "show") {
-        err("usage: forge yolo [on|off|status]")
+        err("usage: alfa yolo [on|off|status]")
         process.exit(1)
         return
       }
       const st = yoloState(config)
       for (const line of formatYolo(st).split("\n")) console.log(line)
-      console.log(dim(`\noverride for one process: ${st.yolo ? "forge --safe …" : "forge --yolo …"}   env: FORGE_YOLO=0|1`))
-      console.log(dim(`pin one layer without touching the rest: forge config set governor.enforce ${st.governorEnforce ? "\"never\"" : "\"always\""}  ·  forge config set critique.enforce ${st.critiqueEnforce ? "\"never\"" : "\"always\""}`))
+      console.log(dim(`\noverride for one process: ${st.yolo ? "alfa --safe …" : "alfa --yolo …"}   env: ALFA_YOLO=0|1`))
+      console.log(dim(`pin one layer without touching the rest: alfa config set governor.enforce ${st.governorEnforce ? "\"never\"" : "\"always\""}  ·  alfa config set critique.enforce ${st.critiqueEnforce ? "\"never\"" : "\"always\""}`))
       return
     }
     case "models": {
@@ -1903,10 +1923,10 @@ async function main() {
         t = { name: nameArg, protocol: cat?.protocol ?? conf.protocol ?? "openai", baseUrl: conf.baseUrl || cat?.baseUrl || "", apiKey: conf.apiKey || envKeyFor(nameArg) || "", cat }
       } else {
         const p = resolveProvider(config)
-        if (!p) { err("configure a provider first: forge onboard"); process.exit(1); return }
+        if (!p) { err("configure a provider first: alfa onboard"); process.exit(1); return }
         t = { name: p.name, protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, cat: getCatalog(p.name) }
       }
-      if (!t.baseUrl) { err(`no baseUrl known for ${t.name} — set it: forge config set providers.${t.name}.baseUrl <url>`); process.exit(1); return }
+      if (!t.baseUrl) { err(`no baseUrl known for ${t.name} — set it: alfa config set providers.${t.name}.baseUrl <url>`); process.exit(1); return }
       const activeModel = config.providers?.[t.name]?.model || t.cat?.models?.[0] || ""
       if (!JSON_OUT) info(`fetching models from ${t.name} (${t.baseUrl})…`)
       const { models, live, warning, entries } = await listModels({ protocol: t.protocol, baseUrl: t.baseUrl, apiKey: t.apiKey, catalog: t.cat, extraModels: config.providers?.[t.name]?.models })
@@ -1935,7 +1955,7 @@ async function main() {
           .filter((m) => isFreeModelId(m, metaById.get(m)))
           .sort((a, b) => (metaById.get(b)?.context ?? 0) - (metaById.get(a)?.context ?? 0))
         if (!shown.length) {
-          warn(`no free models detected for ${t.name} — on OpenRouter free ids end with ":free"; on APInex they start with "free/" (see: forge models ${t.name})`)
+          warn(`no free models detected for ${t.name} — on OpenRouter free ids end with ":free"; on APInex they start with "free/" (see: alfa models ${t.name})`)
           return
         }
         console.log(bold(`free models — ${t.name}`) + dim(live ? "  (live)" : "  (cached)"))
@@ -1945,7 +1965,7 @@ async function main() {
           const nm = e?.name ? dim(`   ${e.name}`) : ""
           console.log(`${m === activeModel ? green("● ") : "  "}${green("FREE")} ${m}${ctx}${nm}`)
         }
-        console.log(dim(`${shown.length} free model(s) — set one: forge use ${t.name} --model <id>`))
+        console.log(dim(`${shown.length} free model(s) — set one: alfa use ${t.name} --model <id>`))
         return
       }
       for (const m of listed) {
@@ -1967,9 +1987,9 @@ async function main() {
       if (sub === "add" || sub === "register") {
         const name = (positional[2] || "").trim().toLowerCase()
         const baseUrl = (positional[3] || flags["base-url"] || "").trim().replace(/\/$/, "")
-        if (!name || !/^[a-z0-9][a-z0-9._-]{0,30}$/.test(name)) { err("usage: forge provider add <name> <baseUrl> [--model m] [--key k] [--protocol openai|anthropic]"); process.exit(1); return }
-        if (!baseUrl || !/^https?:\/\//.test(baseUrl)) { err(`usage: forge provider add ${name} <https://base-url>  (got "${baseUrl || ""}")`); process.exit(1); return }
-        if (getCatalog(name)) { err(`"${name}" is a built-in provider — configure it with: forge config set providers.${name}.apiKey <KEY>`); process.exit(1); return }
+        if (!name || !/^[a-z0-9][a-z0-9._-]{0,30}$/.test(name)) { err("usage: alfa provider add <name> <baseUrl> [--model m] [--key k] [--protocol openai|anthropic]"); process.exit(1); return }
+        if (!baseUrl || !/^https?:\/\//.test(baseUrl)) { err(`usage: alfa provider add ${name} <https://base-url>  (got "${baseUrl || ""}")`); process.exit(1); return }
+        if (getCatalog(name)) { err(`"${name}" is a built-in provider — configure it with: alfa config set providers.${name}.apiKey <KEY>`); process.exit(1); return }
         const apiKey = flags.key ? String(flags.key) : (config.providers[name]?.apiKey || "")
         const protocol = flags.protocol ? String(flags.protocol) : (config.providers[name]?.protocol || "openai")
         let model = flags.model ? String(flags.model) : (config.providers[name]?.model || "")
@@ -1993,20 +2013,20 @@ async function main() {
         config.providers[name] = entry
         if (!config.activeProvider) config.activeProvider = name
         saveConfig(config)
-        ok(`${name} → ${baseUrl}${model ? dim(`  model ${model}`) : ""}${!config.providers[name].apiKey ? yellow("  (no key yet — forge provider set-key " + name + " <KEY>") : ""}`)
+        ok(`${name} → ${baseUrl}${model ? dim(`  model ${model}`) : ""}${!config.providers[name].apiKey ? yellow("  (no key yet — alfa provider set-key " + name + " <KEY>") : ""}`)
         // probe immediately so the ✓ tested badge and failover ordering work
         try {
           const r = await probe({ protocol, baseUrl, apiKey, model: model || undefined })
           recordHealth(name, { ok: !!r.ok, ms: r.ms, model, baseUrl })
           console.log(r.ok ? dim(`  probe: ok ${r.ms}ms`) : dim(`  probe: ${r.status ? "HTTP " + r.status + " " : ""}${r.error ?? "fail"} ${r.ms}ms`))
         } catch {}
-        console.log(dim(`  switch to it: ${cyan(`forge use ${name}`)}`))
+        console.log(dim(`  switch to it: ${cyan(`alfa use ${name}`)}`))
         return
       }
       if (sub === "remove" || sub === "rm") {
         const name = (positional[2] || "").trim().toLowerCase()
         if (!name || !config.providers[name]) { err(`no such configured provider: ${name || "(none)"}`); process.exit(1); return }
-        if (getCatalog(name)) { err(`${name} is built-in — it stays in the catalog; use "forge config unset providers.${name}" to clear its settings`); process.exit(1); return }
+        if (getCatalog(name)) { err(`${name} is built-in — it stays in the catalog; use "alfa config unset providers.${name}" to clear its settings`); process.exit(1); return }
         delete config.providers[name]
         if (config.activeProvider === name) config.activeProvider = ""
         saveConfig(config)
@@ -2016,7 +2036,7 @@ async function main() {
       if (sub === "set-key" || sub === "key") {
         const name = (positional[2] || "").trim().toLowerCase()
         const key = positional.slice(3).join(" ")
-        if (!name || !key || !config.providers[name]) { err("usage: forge provider set-key <name> <KEY>"); process.exit(1); return }
+        if (!name || !key || !config.providers[name]) { err("usage: alfa provider set-key <name> <KEY>"); process.exit(1); return }
         config.providers[name].apiKey = key
         saveConfig(config)
         ok(`apiKey for ${name} = ${maskKey(key)}  (saved to ${USER_CONFIG_PATH})`)
@@ -2039,7 +2059,7 @@ async function main() {
         return
       }
       if (sub === "list" || sub === "") { /* list == `forge providers` */ }
-      else { err(`unknown: forge provider ${sub} (add|remove|set-key|test|list)`); process.exit(1); return }
+      else { err(`unknown: alfa provider ${sub} (add|remove|set-key|test|list)`); process.exit(1); return }
       console.log(bold("providers  (✓ = key set, ● = active)"))
       for (const c of CATALOG) {
         const set = config.providers[c.name]?.apiKey || (c.envKey && process.env[c.envKey])
@@ -2072,7 +2092,7 @@ async function main() {
       const query = typeof flags.search === "string" ? flags.search
         : (flags.search === true ? positional.slice(1).join(" ") : "")
       if (flags.search !== undefined) {
-        if (!query) { err('usage: forge sessions --search "text"'); process.exit(1); return }
+        if (!query) { err('usage: alfa sessions --search "text"'); process.exit(1); return }
         const hits = searchSessions(query)
         if (JSON_OUT) { emitJson({ query, count: hits.length, sessions: hits }); return }
         if (!hits.length) { warn(`no sessions match "${query}"`); return }
@@ -2083,20 +2103,20 @@ async function main() {
           console.log(`  ${bold(String(i + 1).padStart(2))}. ${dim(s.id)}  ${cyan((s.provider || "?") + "/" + (s.model || "?"))}  ${dim(`${s.turns} turns • ${ageStr}`)}${s.title ? dim("  " + s.title.slice(0, 40)) : ""}`)
           if (s.snippet) console.log(dim(`      …${s.snippet}…`))
         })
-        console.log(dim("  resume a match: forge resume <id>"))
+        console.log(dim("  resume a match: alfa resume <id>"))
         return
       }
       const listed = listSessions(JSON_OUT ? 999 : 15)
       if (JSON_OUT) { emitJson({ count: listed.length, sessions: listed }); return }
       if (!listed.length) { warn("no saved sessions yet — they are auto-saved as you chat"); return }
-      console.log(bold(`sessions (${listed.length} newest) — ~/.forge/sessions/`))
+      console.log(bold(`sessions (${listed.length} newest) — ${path.join(DEFAULT_DIR, "sessions")}`))
       listed.forEach((s, i) => {
         const age = Math.round((Date.now() - (s.ts || Date.now())) / 60000)
         const ageStr = age < 60 ? `${age}m ago` : `${Math.round(age / 60)}h ago`
         const title = s.title ? dim(`  ${s.title.slice(0, 44)}`) : ""
         console.log(`  ${bold(String(i + 1).padStart(2))}. ${dim(s.id ?? s.file)}  ${cyan((s.provider || "?") + "/" + (s.model || "?"))}  ${dim(`${s.turns} turns • ${ageStr}`)}${title}`)
       })
-      console.log(dim("  resume: forge resume <n|id>  •  search: forge sessions --search \"text\"  •  last: forge chat --continue"))
+      console.log(dim("  resume: alfa resume <n|id>  •  search: alfa sessions --search \"text\"  •  last: alfa chat --continue"))
       return
     }
     case "skill": {
@@ -2105,7 +2125,7 @@ async function main() {
       // recommendations — discovery used to be prompt-name-only.
       if (sub === "search") {
         const query = positional.slice(2).join(" ").trim()
-        if (!query) { err("usage: forge skill search <query>"); process.exit(1); return }
+        if (!query) { err("usage: alfa skill search <query>"); process.exit(1); return }
         const { indexSkills, resolveSkillsDir } = await import("./skills.js")
         const { searchSkills } = await import("./skillregistry.js")
         const dir = resolveSkillsDir(config.skills?.dir)
@@ -2114,8 +2134,8 @@ async function main() {
         if (JSON_OUT) { emitJson({ query, dir, results }); return }
         console.log(bold(`Skill search — "${query}" (${results.length} match(es) in ${idx.length} indexed)`))
         for (const r of results) console.log(`  ${green(String(Math.round(r.score)).padStart(3))}  ${cyan(r.name.padEnd(28))} ${dim(String(r.desc ?? "").slice(0, 70))}`)
-        if (!results.length) console.log(dim("  (nothing matched — try: forge skill recommend <topic>)"))
-        else console.log(dim("  agents load these by name via the load_skill tool; verify: forge skills --check"))
+        if (!results.length) console.log(dim("  (nothing matched — try: alfa skill recommend <topic>)"))
+        else console.log(dim("  agents load these by name via the load_skill tool; verify: alfa skills --check"))
         return
       }
       if (sub === "recommend") {
@@ -2129,7 +2149,7 @@ async function main() {
           console.log(dim(`      ${r.desc}`))
           for (const e of r.examples) console.log(`      ${green("•")} ${e.name.padEnd(24)} ${dim(e.url)}`)
         }
-        console.log(`\n  ${dim("download one:")} forge skill download <raw-SKILL.md-url>`)
+        console.log(`\n  ${dim("download one:")} alfa skill download <raw-SKILL.md-url>`)
         console.log(`  ${dim("find more on the web:")} ${githubSearchUrl(query)}`)
         console.log(dim("  downloads are SSRF-guarded and go through verify → activate before an agent can use them"))
         return
@@ -2161,7 +2181,7 @@ async function main() {
       }
       if (sub === "promote" || sub === "rollback") {
         const name = positional[2]
-        if (!name) { err(`usage: forge skill ${sub} <name>`); process.exit(1); return }
+        if (!name) { err(`usage: alfa skill ${sub} <name>`); process.exit(1); return }
         const { promoteSkill, rollbackSkill } = await import("./evolve.js")
         const r = sub === "promote" ? promoteSkill(process.cwd(), name) : rollbackSkill(process.cwd(), name)
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -2173,7 +2193,7 @@ async function main() {
       }
       if (sub === "autopromote") {
         const name = positional[2]
-        if (!name) { err("usage: forge skill autopromote <name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa skill autopromote <name>"); process.exit(1); return }
         const { autoPromote } = await import("./promote.js")
         const r = autoPromote(name, { cwd: process.cwd() })
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -2183,7 +2203,7 @@ async function main() {
       }
       if (sub === "caps") {
         const name = positional[2]
-        if (!name) { err("usage: forge skill caps <name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa skill caps <name>"); process.exit(1); return }
         const { extractCapabilities } = await import("./caps.js")
         const { skillMdPath, readDownloadedSkill } = await import("./skilldl.js")
         const { readLearnedSkill } = await import("./evolve.js")
@@ -2201,7 +2221,7 @@ async function main() {
       }
       if (sub === "ingest") {
         const src = positional[2]
-        if (!src) { err("usage: forge skill ingest <zip|folder|SKILL.md | https-url>"); process.exit(1); return }
+        if (!src) { err("usage: alfa skill ingest <zip|folder|SKILL.md | https-url>"); process.exit(1); return }
         const { acquireSkills, formatDownloadReport } = await import("./skilldl.js")
         const [r] = await acquireSkills([src])
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -2211,7 +2231,7 @@ async function main() {
       }
       if (sub === "evidence") {
         const name = positional[2]
-        if (!name) { err("usage: forge skill evidence <name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa skill evidence <name>"); process.exit(1); return }
         const { readSkillEvidence, evidenceIsFresh } = await import("./skilldl.js")
         const ev = readSkillEvidence(name)
         if (!ev) { err(`no evidence for "${name}"`); process.exit(1); return }
@@ -2227,7 +2247,7 @@ async function main() {
       }
       if (sub === "benchmark") {
         const name = positional[2]
-        if (!name) { err("usage: forge skill benchmark <name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa skill benchmark <name>"); process.exit(1); return }
         const { benchmarkSkill } = await import("./skilldl.js")
         const r = benchmarkSkill(name)
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -2244,7 +2264,7 @@ async function main() {
       if (sub === "variant") {
         const skill = positional[2]
         const strat = positional[3]
-        if (!skill || !strat) { err("usage: forge skill variant <name> <strategy>"); process.exit(1); return }
+        if (!skill || !strat) { err("usage: alfa skill variant <name> <strategy>"); process.exit(1); return }
         const { variantFromSkill } = await import("./variant.js")
         const r = variantFromSkill(process.cwd(), skill, strat)
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -2252,7 +2272,7 @@ async function main() {
         ok(`variant ${r.name}  ${r.strategy} v${r.version}  ${r.lifecycle}${r.reused ? " (reused)" : ""}`)
         return
       }
-      err(`unknown: forge skill ${sub} — use: forge skill download <https-url | local zip/folder/SKILL.md> | forge skill verify <name|all> | forge skill learn <name> | forge skill ttl <name> [<ms>] | forge skill promote <name> | forge skill rollback <name> | forge skill ingest <zip|folder|SKILL.md|url> | forge skill evidence <name> | forge skill benchmark <name> | forge skill variant <name> <strategy> | forge skill autopromote <name> | forge skill caps <name>`)
+      err(`unknown: alfa skill ${sub} — use: alfa skill download <https-url | local zip/folder/SKILL.md> | alfa skill verify <name|all> | alfa skill learn <name> | alfa skill ttl <name> [<ms>] | alfa skill promote <name> | alfa skill rollback <name> | alfa skill ingest <zip|folder|SKILL.md|url> | alfa skill evidence <name> | alfa skill benchmark <name> | alfa skill variant <name> <strategy> | alfa skill autopromote <name> | alfa skill caps <name>`)
       process.exit(1)
       return
     }
@@ -2281,37 +2301,79 @@ async function main() {
         const { listToolLife } = await import("./toolcreate.js")
         const list = listToolLife(process.cwd())
         if (JSON_OUT) { emitJson({ tools: list }); return }
-        if (!list.length) { info("no created tools yet — design one with: forge tool create <name> <description>"); return }
+        if (!list.length) { info('no created tools yet — have one made: alfa tool make "<what it should do>"'); return }
         console.log(bold(`created tools (${list.length})`))
         for (const t of list) {
           console.log(`  ${t.lifecycle === "ACTIVE" ? green("●") : t.verified ? cyan("◆") : yellow("○")} ${cyan(t.name.padEnd(28))} ${dim(`${t.lifecycle}${t.verified ? " • verified" : ""}`)} ${dim(String(t.description ?? "").slice(0, 60))}`)
         }
         return
       }
-      if (sub === "activate" || sub === "deactivate") {
-        const name = positional[2]
-        if (!name) { err(`usage: forge tool ${sub} <name>`); process.exit(1); return }
+      // making, trying and approving a tool (toolmake.js, toolcreate.js).
+      // Approval needs a person at a terminal: there is no flag for it, so an
+      // agent running this command cannot approve its own tool.
+      if (["make", "create", "activate", "deactivate", "rollback", "test", "show"].includes(sub)) {
         const tc = await import("./toolcreate.js")
-        const r = sub === "activate" ? tc.activateTool(process.cwd(), name) : tc.deactivateTool(process.cwd(), name)
+        const { makeTool, formatTool } = await import("./toolmake.js")
+        const { canAsk, confirmUser } = await import("./ask.js")
+        const cwd = process.cwd()
+        const stop = (r) => { const why = r.reason ?? (r.blocked ?? []).join("; "); if (JSON_OUT) emitJson(r); else err(why || `${sub} failed`); process.exit(1) }
+        const keyOf = (name) => Object.keys(tc.loadToolLife(cwd).tools).find((k) => k.startsWith(`${name}@`)) ?? name
+        const approve = async (key) => {
+          const rec = tc.readToolRecord(cwd, key)
+          if (!rec) return stop({ ok: false, blocked: [`no tool named ${key} — alfa tool life lists them`] })
+          const needs = tc.needsOf(rec)
+          if (!JSON_OUT) console.log("\n" + formatTool(rec, needs))
+          if (rec.verification?.passed !== true) return stop({ ok: false, blocked: ["it did not pass its examples, so it cannot be used"] })
+          if (JSON_OUT || !canAsk()) {
+            if (sub === "activate") return stop({ ok: false, needsApproval: true, blocked: [`a person has to approve this at a terminal: alfa tool activate ${rec.name}`] })
+            info(`it waits for your yes: alfa tool activate ${rec.name}`); return
+          }
+          console.log(dim(`  code     ${path.join(tc.toolFolder(cwd), rec.file)}`))
+          if (!(await confirmUser("Use this tool in this project?"))) { tc.refuseTool(cwd, key); info("not used. To change your mind: alfa tool activate " + rec.name); return }
+          const allow = []
+          for (const n of needs) if (await confirmUser(`Allow it to ${n.text}?${rec.denied?.[n.id] ? " (you said no before)" : ""}`)) allow.push(n.id)
+          const r = tc.activateTool(cwd, key, { approved: true, allow })
+          if (!r.ok) return stop(r)
+          ok(`${r.name} v${r.version ?? rec.version} is ready; Alfa can use it from the next message`)
+        }
+        if (sub === "make" || sub === "create") {
+          const want = (sub === "create" && positional[3] ? positional[3] : positional.slice(2).join(" ")).trim()
+          const name = sub === "create" && positional[3] ? positional[2] : typeof flags.name === "string" ? flags.name : null
+          if (!want) return stop({ ok: false, reason: 'usage: alfa tool make "<what it should do>" [--in <file> --out <file with the right answer>]... [--name <name>]' })
+          const ins = [].concat(flags.in ?? []), outs = [].concat(flags.out ?? []), examples = []
+          if (ins.length !== outs.length || [...ins, ...outs].some((f) => typeof f !== "string")) return stop({ ok: false, reason: "give --in and --out in pairs: an input file and the file with its right answer" })
+          try {
+            for (const [i, f] of ins.entries()) {
+              const text = fs.readFileSync(outs[i], "utf8")
+              let expect = text
+              if (/\.json$/i.test(outs[i])) expect = JSON.parse(text)
+              examples.push({ files: { [path.basename(f)]: fs.readFileSync(f, "utf8") }, expect })
+            }
+          } catch (e) { return stop({ ok: false, reason: `could not read the example: ${e?.message ?? e}` }) }
+          const p = needProvider(await onboardIfMissing(config))
+          if (!p) return
+          const id = name ?? tc.toolNameFor(want)
+          const r = await makeTool({
+            cwd, want, name: id, examples, provider: p, replace: tc.readToolRecord(cwd, id)?.lifecycle === "ACTIVE",
+            onEvent: JSON_OUT ? null : (e) => console.log(dim(`  · ${e.type === "design" ? "designing it, with examples" : e.type === "code" ? "writing the code" : e.type === "repair" ? `repair ${e.n}` : e.ok ? "every example is right" : `${(e.evidence?.examples ?? []).filter((x) => !x.passed).length || "some"} example(s) wrong`}…`)),
+          })
+          if (!r.ok) return stop(r)
+          if (JSON_OUT) { emitJson({ ok: true, name: r.name, version: r.version, lifecycle: r.lifecycle, attempts: r.attempts, file: r.file, next: `alfa tool activate ${r.name}` }); return }
+          await approve(r.key)
+          return
+        }
+        const name = positional[2]
+        if (!name) return stop({ ok: false, reason: `usage: alfa tool ${sub} <name>` })
+        if (sub === "activate") { await approve(keyOf(name)); return }
+        if (sub === "show") { const rec = tc.readToolRecord(cwd, keyOf(name)); if (!rec) return stop({ ok: false, blocked: [`no tool named ${name}`] }); if (JSON_OUT) emitJson(rec); else console.log(formatTool(rec, tc.needsOf(rec))); return }
+        const r = sub === "deactivate" ? tc.deactivateTool(cwd, name) : sub === "rollback" ? tc.rollbackTool(cwd, name) : await tc.verifyTool(cwd, keyOf(name))
+        if (!r.ok && sub !== "test") return stop(r)
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
-        if (!r.ok) { err((r.blocked ?? []).join("; ") || `${sub} failed`); process.exit(1); return }
-        ok(`${sub}d ${name}`)
-        if (sub === "activate") console.log(dim("  the tool loads on the next agent run (ACTIVE + verified only)"))
+        if (sub === "test") { const rec = tc.readToolRecord(cwd, keyOf(name)); if (!rec) return stop(r); console.log(formatTool(rec, tc.needsOf(rec))); if (!r.ok) process.exit(1); return }
+        ok(sub === "rollback" ? `${name} is back at v${r.version} (was v${r.from})` : `${name} is off`)
         return
       }
-      if (sub === "create") {
-        const name = positional[2]
-        const description = positional[3]
-        if (!name || !description) { err('usage: forge tool create <name> "<description of the capability gap>" --task "<the task that needs it>"'); process.exit(1); return }
-        const tc = await import("./toolcreate.js")
-        const d = tc.designTool({ cwd: process.cwd(), name, description, task: typeof flags.task === "string" ? flags.task : description })
-        if (JSON_OUT) { emitJson(d); process.exit(d.ok === false ? 1 : 0); return }
-        if (d.ok === false) { for (const b of d.blocked ?? ["design blocked"]) err(b); process.exit(1); return }
-        ok(`designed ${name} (CANDIDATE) — ${dim("implement it (toolcreate implementTool), then forge tool verify + activate")}`)
-        console.log(dim(`  next: implementTool runs the generated isolated plugin; behavioral verification gates activation`))
-        return
-      }
-      err(`unknown: forge tool ${sub} — use: forge tool download <https-url> | forge tool verify <name|all> | forge tool life | forge tool create <name> "<description>" | forge tool activate <name> | forge tool deactivate <name>`)
+      err(`unknown: alfa tool ${sub} — use: alfa tool download <https-url> | alfa tool verify <name|all> | alfa tool life | alfa tool make "<what it should do>" | alfa tool show|test|activate|deactivate|rollback <name>`)
       process.exit(1)
       return
     }
@@ -2320,7 +2382,7 @@ async function main() {
       // capability across native tools → skills → MCP → created tools and says
       // honestly when nothing provides it.
       const cap = positional[1]
-      if (!cap) { err('usage: forge caps <capability>   (e.g. forge caps test_execution)'); process.exit(1); return }
+      if (!cap) { err('usage: alfa caps <capability>   (e.g. alfa caps test_execution)'); process.exit(1); return }
       const { createRegistry, capabilityLadder, capabilityCoverage, capabilitiesImpliedByTask, CAPABILITY } = await import("./capabilities.js")
       const { indexSkills, resolveSkillsDir } = await import("./skills.js")
       const { mergeLearnedSkills } = await import("./evolve.js")
@@ -2371,7 +2433,7 @@ async function main() {
       const { indexVerifiedSkills, readDownloadedSkill } = await import("./skilldl.js")
       const extra = indexVerifiedSkills()
       const dir = resolveSkillsDir(config.skills?.dir)
-      if (!dir && !extra.length) { err("no skills directory found (looked in ./skills, repo root, cli/forge/skills, ~/.forge/skills)"); process.exit(1); return }
+      if (!dir && !extra.length) { err("no skills directory found (looked in ./skills, repo root, <data>/skills)"); process.exit(1); return }
       // v20.2 (P2-5): forge skills --check | forge skills check — validate all skills
       if (flags.check !== undefined || positional[1] === "check") {
         if (!dir) { err("no skills directory found"); process.exit(1); return }
@@ -2386,7 +2448,7 @@ async function main() {
           }
         }
         if (extra.length) {
-          console.log(dim(`  ${extra.length} verified download(s) — forge skill verify already passed`))
+          console.log(dim(`  ${extra.length} verified download(s) — alfa skill verify already passed`))
           for (const s of extra) console.log(`  ${green("✓")} ${cyan((s.name || "").padEnd(30))} ${dim("verified download")}`)
         }
         if (rep.failed) { err(`${rep.failed} of ${rep.total} skill(s) have issues`); process.exit(1); return }
@@ -2405,7 +2467,7 @@ async function main() {
       console.log(bold(`skills (${idx.length})`) + (dir ? dim(`  — ${dir}`) : ""))
       for (const s of idx) console.log(`  ${cyan(s.name.padEnd(32))} ${dim(s.desc)}`)
       if (extra.length) {
-        console.log(dim(`verified downloads (${extra.length}) — load_skill / forge skills <name>`))
+        console.log(dim(`verified downloads (${extra.length}) — load_skill / alfa skills <name>`))
         for (const s of extra) console.log(`  ${cyan((s.name || "").padEnd(32))} ${dim((s.desc || "verified download").slice(0, 60))}`)
       }
       return
@@ -2415,7 +2477,7 @@ async function main() {
       const sub = (positional[1] || "list").toLowerCase()
       if (sub === "list") {
         const plans = listPlans(process.cwd())
-        if (!plans.length) { warn('no saved plans yet — run: forge agent --plan "task"'); return }
+        if (!plans.length) { warn('no saved plans yet — run: alfa agent --plan "task"'); return }
         console.log(bold(`plans (${plans.length}) — ${path.relative(process.cwd(), path.dirname(plans[0].file))}`))
         plans.forEach((pl, i) => {
           const age = Math.round((Date.now() - pl.mtime) / 60000)
@@ -2426,7 +2488,7 @@ async function main() {
           const stateStr = st ? `  ${st.status}${prog.total ? ` ${prog.completed + prog.skipped}/${prog.total}` : ""}` : ""
           console.log(`  ${bold(String(i + 1).padStart(2))}. ${cyan(pl.slug)}  ${dim(ageStr)}${stateStr ? dim(stateStr) : ""}${pl.title ? "  " + dim(pl.title.slice(0, 50)) : ""}`)
         })
-        console.log(dim("  show: forge plan show <n|slug>  •  execute: forge plan apply <n|slug>"))
+        console.log(dim("  show: alfa plan show <n|slug>  •  execute: alfa plan apply <n|slug>"))
         return
       }
       if (sub === "show") {
@@ -2455,7 +2517,7 @@ async function main() {
         const task = `Execute the following implementation plan step by step. Verify each step (run tests/builds) before moving on, and keep edits minimal.\n\n${r.text}`
         const bound = await bindInvocationSource(task)
         if (!bound.ok) { err(sourceFailureText(bound)); process.exit(1); return }
-        console.log(dim(`forge plan apply — ${bold(r.slug)} • provider: ${p.name}/${p.model}`))
+        console.log(dim(`alfa plan apply — ${bold(r.slug)} • provider: ${p.name}/${p.model}`))
         console.log()
         const t0 = Date.now()
         const { createAgentConsole } = await loadAgentView()
@@ -2477,17 +2539,17 @@ async function main() {
           console.log(bold(green("── result " + "─".repeat(50))))
           console.log(renderMarkdown(res.text))
           console.log(dim(`  ${res.steps} steps • ${res.toolLog.length} tool calls • ${((Date.now() - t0) / 1000).toFixed(1)}s`))
-          if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("forge undo --run")}`))
+          if (res.wrote && res.runId) console.log(dim(`  undo this whole run: ${cyan("alfa undo --run")}`))
         }
         if (planRef) {
           const st = loadPlanState(r.slug, process.cwd())
-          if (st) { const prog = planProgress(st); console.log(dim(`  plan ${r.slug}: ${st.status} — ${prog.completed + prog.skipped}/${prog.total} step(s) resolved${prog.open.length ? `; open: ${prog.open.map((x) => x.id.slice(1)).join(", ")} (forge plan apply ${r.slug} continues it)` : ""}`)) }
+          if (st) { const prog = planProgress(st); console.log(dim(`  plan ${r.slug}: ${st.status} — ${prog.completed + prog.skipped}/${prog.total} step(s) resolved${prog.open.length ? `; open: ${prog.open.map((x) => x.id.slice(1)).join(", ")} (alfa plan apply ${r.slug} continues it)` : ""}`)) }
         }
         await notifyIfUnattended(res, t0, task)
         debugRunSummary(res)
         return
       }
-      err(`unknown: forge plan ${sub} — use list | show <n|slug> | apply <n|slug>`)
+      err(`unknown: alfa plan ${sub} — use list | show <n|slug> | apply <n|slug>`)
       process.exit(1)
       return
     }
@@ -2519,12 +2581,12 @@ async function main() {
         }
         if (flags.all) { showTier("global"); console.log(); showTier("project") }
         else showTier(tier)
-        console.log(dim("  add: forge memory add \"note\" [--project]  •  remove: forge memory forget <n>  •  clear: forge memory clear"))
+        console.log(dim("  add: alfa memory add \"note\" [--project]  •  remove: alfa memory forget <n>  •  clear: alfa memory clear"))
         return
       }
       if (sub === "add") {
         const text = positional.slice(2).join(" ").trim() || (typeof flags.text === "string" ? flags.text : "")
-        if (!text) { err('nothing to add — forge memory add "your note" [--project]'); process.exit(1); return }
+        if (!text) { err('nothing to add — alfa memory add "your note" [--project]'); process.exit(1); return }
         const r = appendMemory(tier, text, cwd, { source: "cli" })
         if (!r.ok) { err(`could not save: ${r.error}`); process.exit(1); return }
         ok(r.deduped ? `already in ${tier} memory (no duplicate added)` : `saved to ${tier} memory`)
@@ -2557,7 +2619,7 @@ async function main() {
         ok(`memory ${mem.before}→${mem.after}  lessons ${les.before}→${les.after} (provenance kept)`)
         return
       }
-      err(`unknown: forge memory ${sub} — use list | add | forget <n> | clear | prune | consolidate`)
+      err(`unknown: alfa memory ${sub} — use list | add | forget <n> | clear | prune | consolidate`)
       process.exit(1)
       return
     }
@@ -2573,7 +2635,7 @@ async function main() {
         const s = dataStatus(cwd)
         if (JSON_OUT) { emitJson(s); return }
         console.log(formatDataStatus(s))
-        console.log(dim("  gaps: forge data gaps  •  reset gaps: forge data reset gaps"))
+        console.log(dim("  gaps: alfa data gaps  •  reset gaps: alfa data reset gaps"))
         return
       }
       if (sub === "gaps") {
@@ -2594,10 +2656,10 @@ async function main() {
         // move an older forge's ~/.forge into forge's own data folder, and its
         // API keys into the keys file (datamigrate.js)
         const { migrateLegacyData, formatMigration } = await import("./datamigrate.js")
-        const { legacyDataDir } = await import("./datadir.js")
+        const { legacyDataDir, legacyKeysFilePath } = await import("./datadir.js")
         const { KEYS_PATH } = await import("./config.js")
         let r
-        try { r = migrateLegacyData({ from: legacyDataDir(), to: DEFAULT_DIR, keysFile: KEYS_PATH, removeOld: flags["remove-old"] === true }) }
+        try { r = migrateLegacyData({ from: legacyDataDir(), to: DEFAULT_DIR, keysFile: KEYS_PATH, oldKeysFile: legacyKeysFilePath(), removeOld: flags["remove-old"] === true }) }
         catch (e) { err(`migrate failed: ${e?.message ?? e}`); process.exit(1); return }
         if (JSON_OUT) { emitJson(r); return }
         console.log(formatMigration(r))
@@ -2619,7 +2681,7 @@ async function main() {
       if (sub === "reset") {
         const what = (positional[2] || "").toLowerCase()
         if (what !== "gaps") {
-          err("forge data reset gaps  — only gap-domain reset is implemented (not cache / memory / all)")
+          err("alfa data reset gaps  — only gap-domain reset is implemented (not cache / memory / all)")
           process.exit(1)
           return
         }
@@ -2627,7 +2689,7 @@ async function main() {
         ok("cleared project knowgap.json")
         return
       }
-      err(`unknown: forge data ${sub} — use status | gaps | reset gaps | prune [--dry-run]`)
+      err(`unknown: alfa data ${sub} — use status | gaps | reset gaps | prune [--dry-run]`)
       process.exit(1)
       return
     }
@@ -2660,13 +2722,13 @@ async function main() {
       // forge tools <name> → one capability card
       const one = positional[1] && positional[1] !== "list" ? positional[1] : null
       if (one === "download" || one === "verify") {
-        err(`did you mean: forge tool ${one} …  (singular — DOWNLOAD ≠ live ~/.forge/tools)`)
+        err(`did you mean: alfa tool ${one} …  (singular — DOWNLOAD ≠ live <data>/tools)`)
         process.exit(1)
         return
       }
       if (one) {
         const m = reg.get(one)
-        if (!m) { err(`unknown tool "${one}" — run ${cyan("forge tools")} to list them`); process.exit(1); return }
+        if (!m) { err(`unknown tool "${one}" — run ${cyan("alfa tools")} to list them`); process.exit(1); return }
         if (JSON_OUT) { emitJson(m); return }
         console.log(bold(`${m.name}`) + dim(`  ${m.klass} • ${m.status}`))
         console.log(`  ${m.description}`)
@@ -2709,7 +2771,7 @@ async function main() {
       }
       const problems = checkWriteClassification(reg)
       if (problems.length) for (const p2 of problems) console.log(`  ${red("✗")} ${p2}`)
-      console.log(dim(`  ${cyan("forge tools <name>")} = full metadata • ${cyan('forge tools --route "task"')} = what the router would do • --json`))
+      console.log(dim(`  ${cyan("alfa tools <name>")} = full metadata • ${cyan('alfa tools --route "task"')} = what the router would do • --json`))
       return
     }
     case "plugins": {
@@ -2760,9 +2822,9 @@ async function main() {
         console.log(`  ${dim("○")} ${cyan(p.name.padEnd(24))} ${dim("[downloaded playbook] ")}${dim(hint)}`)
       }
       for (const e of loaded.errors) console.log(`  ${red("✗")} ${dim(e)}`)
-      if (loaded.tools.length) console.log(dim(`  ${loaded.tools.length} plugin tool(s) available to the agent • disable all with: forge config set tools.plugins false`))
+      if (loaded.tools.length) console.log(dim(`  ${loaded.tools.length} plugin tool(s) available to the agent • disable all with: alfa config set tools.plugins false`))
       if (playbooks.length) console.log(dim(`  ${playbooks.length} learned playbook(s) — data, not a live plugin-host spawn`))
-      if (downloaded.length) console.log(dim(`  ${downloaded.length} verified download(s) — hostless, never ~/.forge/tools`))
+      if (downloaded.length) console.log(dim(`  ${downloaded.length} verified download(s) — hostless, never <data>/tools`))
       try { loaded.close?.() } catch { /* best-effort */ }
       return
     }
@@ -2781,8 +2843,8 @@ async function main() {
         if (JSON_OUT) { emitJson({ servers: all.map(([name, s]) => ({ name, transport: s.url ? "http" : "stdio", url: s.url || null, command: s.command || null, args: s.args ?? [], disabled: s.disabled === true })) }); return }
         console.log(bold("MCP servers — configured under mcp.servers"))
         if (!all.length) {
-          console.log(dim("  (none) — add one with: forge config set mcp.servers.<name>.command <cmd>"))
-          console.log(dim("  e.g. forge config set mcp.servers.fs.command npx  then set mcp.servers.fs.args ..."))
+          console.log(dim("  (none) — add one with: alfa config set mcp.servers.<name>.command <cmd>"))
+          console.log(dim("  e.g. alfa config set mcp.servers.fs.command npx  then set mcp.servers.fs.args ..."))
           return
         }
         for (const [name, s] of all) {
@@ -2790,13 +2852,13 @@ async function main() {
           const target = s.url || [s.command, ...(s.args ?? [])].filter(Boolean).join(" ")
           console.log(`  ${cyan(name.padEnd(16))} ${tag}  ${dim(String(target).slice(0, 70))}`)
         }
-        console.log(dim(`  ${servers.length} enabled • inspect tools: forge mcp tools • test one: forge mcp test <name> • check all: forge mcp doctor`))
+        console.log(dim(`  ${servers.length} enabled • inspect tools: alfa mcp tools • test one: alfa mcp test <name> • check all: alfa mcp doctor`))
         return
       }
 
       if (sub === "test") {
         const name = positional[2]
-        if (!name) { err("usage: forge mcp test <server-name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa mcp test <server-name>"); process.exit(1); return }
         const spec = config.mcp?.servers?.[name]
         if (!spec || (!spec.command && !spec.url)) { err(`no MCP server "${name}" with a command or url in config`); process.exit(1); return }
         const target = spec.url || [spec.command, ...(spec.args ?? [])].filter(Boolean).join(" ")
@@ -2820,7 +2882,7 @@ async function main() {
         try {
           if (JSON_OUT) { emitJson({ tools: res.tools.map((t) => ({ name: t.name, description: t.def.function.description, source: t.source })), errors: res.errors }); return }
           console.log(bold("MCP tools — across all enabled servers"))
-          if (!res.tools.length && !res.errors.length) { console.log(dim("  (none) — configure a server first: forge mcp")); return }
+          if (!res.tools.length && !res.errors.length) { console.log(dim("  (none) — configure a server first: alfa mcp")); return }
           for (const t of res.tools) console.log(`  ${green("✓")} ${cyan(t.name.padEnd(32))} ${dim(t.def.function.description.slice(0, 56))}`)
           for (const e of res.errors) console.log(`  ${red("✗")} ${dim(e)}`)
           console.log(dim(`  ${res.tools.length} tool(s) from ${res.clients.length} server(s)`))
@@ -2851,15 +2913,15 @@ async function main() {
         }
         if (allMatches.length > entries.length) console.log(dim(`  showing ${entries.length}/${allMatches.length} • pass --all or --limit <n>`))
         if (!entries.length) console.log(dim("  (no matching catalog entries)"))
-        console.log(dim("  add: forge mcp add <name>   •   inspect: forge mcp test <name>   •   remove: forge mcp remove <name>"))
+        console.log(dim("  add: alfa mcp add <name>   •   inspect: alfa mcp test <name>   •   remove: alfa mcp remove <name>"))
         return
       }
       if (sub === "info") {
         const name = positional[2]
-        if (!name) { err("usage: forge mcp info <catalog-name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa mcp info <catalog-name>"); process.exit(1); return }
         const { catalogEntry, requiredEnvironment, specForEntry, describeSpec } = await import("./mcpcatalog.js")
         const entry = catalogEntry(name)
-        if (!entry) { err(`unknown preset "${name}" — run ${cyan("forge mcp catalog")} for the list`); process.exit(1); return }
+        if (!entry) { err(`unknown preset "${name}" — run ${cyan("alfa mcp catalog")} for the list`); process.exit(1); return }
         const environment = requiredEnvironment(entry)
         if (JSON_OUT) { emitJson({ entry, spec: specForEntry(entry), environment }); return }
         console.log(bold(`${entry.name} — ${entry.desc}`))
@@ -2871,10 +2933,10 @@ async function main() {
       }
       if (sub === "add") {
         const name = positional[2]
-        if (!name) { err("usage: forge mcp add <catalog-name>   (see: forge mcp catalog)"); process.exit(1); return }
+        if (!name) { err("usage: alfa mcp add <catalog-name>   (see: alfa mcp catalog)"); process.exit(1); return }
         const { catalogEntry, specForEntry, runtimeAvailable, envInstructions, describeSpec } = await import("./mcpcatalog.js")
         const entry = catalogEntry(name)
-        if (!entry) { err(`unknown preset "${name}" — run ${cyan("forge mcp catalog")} for the list`); process.exit(1); return }
+        if (!entry) { err(`unknown preset "${name}" — run ${cyan("alfa mcp catalog")} for the list`); process.exit(1); return }
         const spec = specForEntry(entry)
         setPath(config, `mcp.servers.${entry.name}`, spec)
         saveConfig(config)
@@ -2884,7 +2946,7 @@ async function main() {
         for (const item of envInstructions(entry)) {
           console.log(yellow(`      ${item.required ? "required" : "optional"}: ${item.instruction}`))
         }
-        console.log(dim(`      its tools appear as mcp__${entry.name}__* — connected lazily on first call (forge mcp test ${entry.name} to try it now)`))
+        console.log(dim(`      its tools appear as mcp__${entry.name}__* — connected lazily on first call (alfa mcp test ${entry.name} to try it now)`))
         return
       }
       if (sub === "doctor") {
@@ -2896,7 +2958,7 @@ async function main() {
         const all = Object.keys(config.mcp?.servers || {})
         if (!all.length) {
           if (JSON_OUT) { emitJson({ servers: [] }); return }
-          console.log(dim("  no MCP servers configured — browse: forge mcp catalog"))
+          console.log(dim("  no MCP servers configured — browse: alfa mcp catalog"))
           return
         }
         if (!JSON_OUT) console.log(dim(`checking ${only ?? `${all.length} MCP server(s)`} — preflight, then a live connection…`))
@@ -2917,14 +2979,14 @@ async function main() {
       }
       if (sub === "remove") {
         const name = positional[2]
-        if (!name) { err("usage: forge mcp remove <server-name>"); process.exit(1); return }
+        if (!name) { err("usage: alfa mcp remove <server-name>"); process.exit(1); return }
         if (!config.mcp?.servers?.[name]) { err(`no MCP server "${name}" in config`); process.exit(1); return }
         setPath(config, `mcp.servers.${name}`, undefined)
         saveConfig(config)
         ok(`mcp server "${name}" removed`)
         return
       }
-      err("usage: forge mcp [list|tools|test|doctor|catalog|info|add|remove]"); process.exit(1); return
+      err("usage: alfa mcp [list|tools|test|doctor|catalog|info|add|remove]"); process.exit(1); return
     }
     case "lsp": {
       // v23: inspect Language Server Protocol servers configured under lsp.servers.
@@ -2940,8 +3002,8 @@ async function main() {
         console.log(bold("LSP servers — configured under lsp.servers"))
         if (!all.length) {
           console.log(dim("  (none) — add one, e.g.:"))
-          console.log(dim("    forge config set lsp.servers.ts.command typescript-language-server"))
-          console.log(dim('    forge config set lsp.servers.ts.args \'["--stdio"]\'  (then set lsp.servers.ts.extensions)'))
+          console.log(dim("    alfa config set lsp.servers.ts.command typescript-language-server"))
+          console.log(dim('    alfa config set lsp.servers.ts.args \'["--stdio"]\'  (then set lsp.servers.ts.extensions)'))
           return
         }
         for (const [name, s] of all) {
@@ -2953,11 +3015,11 @@ async function main() {
 
       if (sub === "test") {
         const file = positional[2]
-        if (!file) { err("usage: forge lsp test <file>"); process.exit(1); return }
+        if (!file) { err("usage: alfa lsp test <file>"); process.exit(1); return }
         const abs = path.resolve(String(file))
         if (!fs.existsSync(abs)) { err(`no such file: ${abs}`); process.exit(1); return }
         const found = serverForFile(config, abs)
-        if (!found) { err(`no LSP server configured for ${path.extname(abs) || "this file type"} (forge lsp — to list)`); process.exit(1); return }
+        if (!found) { err(`no LSP server configured for ${path.extname(abs) || "this file type"} (alfa lsp — to list)`); process.exit(1); return }
         console.log(dim(`connecting ${bold(found.name)} for ${path.basename(abs)} — ${[found.spec.command, ...(found.spec.args ?? [])].join(" ")}`))
         let client
         try { client = await connectServer(found.name, found.spec, { rootUri: pathToUri(process.cwd()) }) }
@@ -2976,7 +3038,7 @@ async function main() {
         return
       }
 
-      err("usage: forge lsp [list|test <file>]"); process.exit(1); return
+      err("usage: alfa lsp [list|test <file>]"); process.exit(1); return
     }
     case "embeddings": {
       // v23: inspect semantic retrieval (retrieval.embeddings).
@@ -2995,7 +3057,7 @@ async function main() {
         console.log(bold("Semantic retrieval — config under retrieval.embeddings"))
         if (!resolved.ok) {
           console.log(`  ${red("off")} — ${resolved.reason}`)
-          console.log(dim("  enable: forge config set retrieval.embeddings.enabled true"))
+          console.log(dim("  enable: alfa config set retrieval.embeddings.enabled true"))
           console.log(dim("  (BM25 stays the offline-safe default; embeddings only rerank BM25 shortlists)"))
           return
         }
@@ -3003,13 +3065,13 @@ async function main() {
         console.log(`  ${green("on")}  provider ${cyan(resolved.provider)} • model ${cyan(resolved.model)} • alpha ${resolved.alpha}`)
         console.log(dim(`  endpoint ${resolved.baseUrl}/embeddings • batch ${resolved.batchSize} • timeout ${resolved.timeoutMs / 1000}s • rerank budget ${resolved.rerankBudgetMs / 1000}s`))
         console.log(dim(`  cache ${resolved.cachePath} — ${cache.entries} vector(s)${cache.dim ? `, dim ${cache.dim}` : ""}`))
-        console.log(dim("  live check: forge embeddings test \"some text\" \"other text\""))
+        console.log(dim("  live check: alfa embeddings test \"some text\" \"other text\""))
         return
       }
 
       if (sub === "test") {
         const texts = positional.slice(2)
-        if (!texts.length) { err("usage: forge embeddings test <text> [more texts...]"); process.exit(1); return }
+        if (!texts.length) { err("usage: alfa embeddings test <text> [more texts...]"); process.exit(1); return }
         if (!resolved.ok) { err(`embeddings not usable: ${resolved.reason}`); process.exit(1); return }
         const embedder = createEmbedder(resolved)
         // --json contract: exactly one JSON document, no human lines (test-json.mjs)
@@ -3039,7 +3101,7 @@ async function main() {
         return
       }
 
-      err("usage: forge embeddings [list|test <text> ...]"); process.exit(1); return
+      err("usage: alfa embeddings [list|test <text> ...]"); process.exit(1); return
     }
     case "bench": {
       const { BENCH_CASES, runBench, formatReport } = await import("./bench.js")
@@ -3049,7 +3111,7 @@ async function main() {
           emitJson({ version: VERSION, cases: BENCH_CASES.map((c) => ({ id: c.id, name: c.name })) })
           return
         }
-        console.log(bold(`FORGE-BENCH v${VERSION}`) + dim(`  ${BENCH_CASES.length} deterministic cases, no live model`))
+        console.log(bold(`ALFA-BENCH v${VERSION}`) + dim(`  ${BENCH_CASES.length} deterministic cases, no live model`))
         for (const c of BENCH_CASES) console.log(`  ${cyan(c.id.padEnd(22))} ${c.name}`)
         return
       }
@@ -3124,16 +3186,16 @@ async function main() {
       const { runIntelligenceBenchmark } = await import("./intelligence-benchmark.js")
       if (flags.list === true || positional[1] === "list") {
         if (JSON_OUT) { emitJson({ version: VERSION, benchmark: "forge-intelligence-integration", cases: 10, provider: false }); return }
-        console.log(bold(`FORGE INTELLIGENCE v${VERSION}`) + dim("  10 deterministic integration cases, no live model"))
+        console.log(bold(`ALFA INTELLIGENCE v${VERSION}`) + dim("  10 deterministic integration cases, no live model"))
         return
       }
       const report = runIntelligenceBenchmark({ keep: flags.keep === true })
       if (JSON_OUT) { emitJson(report); return }
-      console.log(bold(`FORGE INTELLIGENCE v${VERSION}`) + dim("  provider-free integration benchmark"))
+      console.log(bold(`ALFA INTELLIGENCE v${VERSION}`) + dim("  provider-free integration benchmark"))
       console.log(`  cases=${report.cases} transitions=${report.stateTransitions} evidence=${report.evidenceNodes}`)
       console.log(`  learning=${report.learningSamples} strategySamples=${report.learnedStrategySamples}`)
       console.log(`  goalDrift=${report.goalDriftDetected} stuck=${report.stuckDetected} elapsed=${report.elapsedMs.toFixed(1)}ms`)
-      console.log(dim("  This is not a live-model success rate; use `forge eval` for provider E2E."))
+      console.log(dim("  This is not a live-model success rate; use `alfa eval` for provider E2E."))
       return
     }
     // Live-provider agent benchmark. Honest by construction: with no usable
@@ -3148,7 +3210,7 @@ async function main() {
       if (one && !tasks.length) { err(`unknown task: ${one}`); process.exit(2); return }
       const result = await runAgentBenchmark({ tasks })
       if (JSON_OUT) { emitJson(result); process.exit(result.status === "NOT_RUN" ? 2 : (result.falseCompletions || result.errored ? 1 : 0)); return }
-      console.log(bold(`FORGE AGENT-BENCH v${VERSION}`) + dim("  live-provider harness; hidden verification is the score"))
+      console.log(bold(`ALFA AGENT-BENCH v${VERSION}`) + dim("  live-provider harness; hidden verification is the score"))
       if (result.status === "NOT_RUN") { console.log(dim(`  NOT_RUN — ${result.reason} (${result.tasks} task(s) available)`)); process.exit(2); return }
       console.log(`  provider=${result.provider}`)
       console.log(JSON.stringify(result, null, 2))
@@ -3161,7 +3223,7 @@ async function main() {
       const { runAlphaBenchmark } = await import("./alpha-benchmark.js")
       const result = runAlphaBenchmark({ keep: flags.keep === true })
       if (JSON_OUT) { emitJson(result); return }
-      console.log(bold(`FORGE ALPHA-BENCH v${VERSION}`) + dim("  deterministic orchestration benchmark, no live model"))
+      console.log(bold(`ALFA ALPHA-BENCH v${VERSION}`) + dim("  deterministic orchestration benchmark, no live model"))
       console.log(`  cases=${result.cases} failureCases=${result.failureCases} classificationRate=${result.knownFailureClassificationRate}`)
       console.log(`  persistedSamples=${result.persistedSamples} elapsed=${result.elapsedMs.toFixed(1)}ms`)
       console.log(dim(`  ${result.note}`))
@@ -3171,7 +3233,7 @@ async function main() {
       const { PERF_CASES, runPerf, formatPerfReport, comparePerf, formatComparison, savePerfBaseline, loadPerfBaseline, perfBaselinePath } = await import("./perfbench.js")
       if (flags.list === true || positional[1] === "list") {
         if (JSON_OUT) { emitJson({ version: VERSION, cases: PERF_CASES.map((c) => ({ id: c.id, group: c.group, label: c.label, reps: c.reps })) }); return }
-        console.log(bold(`FORGE-PERF v${VERSION}`) + dim(`  ${PERF_CASES.length} case(s), no model, no network`))
+        console.log(bold(`ALFA-PERF v${VERSION}`) + dim(`  ${PERF_CASES.length} case(s), no model, no network`))
         let g = null
         for (const c of PERF_CASES) {
           if (c.group !== g) { g = c.group; console.log(dim(`  ${g}:`)) }
@@ -3180,12 +3242,12 @@ async function main() {
         return
       }
       const only = typeof flags.only === "string" ? flags.only : (typeof flags.group === "string" ? flags.group : null)
-      if (!JSON_OUT) console.log(dim("measuring — no model, no network; forge's own caches are written exactly as a normal run writes them"))
+      if (!JSON_OUT) console.log(dim("measuring — no model, no network; Alfa's own caches are written exactly as a normal run writes them"))
       const run = await runPerf({ cwd: process.cwd(), only })
       if (flags.compare === true) {
         const base = loadPerfBaseline(process.cwd())
         if (!base) {
-          err(`no baseline for this project — run: forge perf --save (stores ${perfBaselinePath(process.cwd())})`)
+          err(`no baseline for this project — run: alfa perf --save (stores ${perfBaselinePath(process.cwd())})`)
           process.exit(1)
           return
         }
@@ -3225,13 +3287,13 @@ async function main() {
       const sub = positional[1]
       if (sub === "report") {
         const dir = positional[2]
-        if (!dir) { err("usage: forge tbench report <harbor-job-dir>   (e.g. jobs/2026-09-24__12-00-00)"); process.exit(1); return }
+        if (!dir) { err("usage: alfa tbench report <harbor-job-dir>   (e.g. jobs/2026-09-24__12-00-00)"); process.exit(1); return }
         let r
         try { r = tb.readHarborJob(dir, { prices: loadPrices() }) } catch (e) { err(e.message); process.exit(1); return }
         console.log(tb.formatHarborJob(r, { json: JSON_OUT }))
         return
       }
-      if (sub && sub !== "help") { err(`unknown: forge tbench ${sub}   (try: forge tbench, forge tbench report <dir>)`); process.exit(1); return }
+      if (sub && sub !== "help") { err(`unknown: alfa tbench ${sub}   (try: alfa tbench, alfa tbench report <dir>)`); process.exit(1); return }
       if (JSON_OUT) { emitJson({ agent: tb.HARBOR_AGENT, adapterDir: tb.harborAdapterDir(), dataset: tb.DEFAULT_DATASET, command: tb.harborCommand() }); return }
       console.log(tb.formatHowTo())
       return
@@ -3240,7 +3302,7 @@ async function main() {
       const { EVAL_TASKS, runEval, runAB, runCompare, parseCompareSpecs, formatEvalReport, formatABReport, formatCompareReport } = await import("./evalbench.js")
       if (flags.list === true || positional[1] === "list") {
         if (JSON_OUT) { emitJson({ version: VERSION, tasks: EVAL_TASKS.map((t) => ({ id: t.id, class: t.class ?? null, prompt: t.prompt })) }); return }
-        console.log(bold(`FORGE EVAL v${VERSION}`) + dim(`  ${EVAL_TASKS.length} task(s), live model, hidden tests written after each run`))
+        console.log(bold(`ALFA EVAL v${VERSION}`) + dim(`  ${EVAL_TASKS.length} task(s), live model, hidden tests written after each run`))
         // grouped by defect class: the point of the class is to say WHERE the
         // agent is weak, and a flat list cannot
         const groups = new Map()
@@ -3257,13 +3319,13 @@ async function main() {
       }
       const p = resolveProvider(config)
       if (!p || (!p.apiKey && p.name !== "ollama")) {
-        err("forge eval needs a live model — this is the whole point of it (bench.js is the no-model one)")
-        err(`set one up first: ${cyan("forge use <provider> --model <id>")} and ${cyan("forge config set providers.<name>.apiKey <KEY>")}`)
+        err("alfa eval needs a live model — this is the whole point of it (bench.js is the no-model one)")
+        err(`set one up first: ${cyan("alfa use <provider> --model <id>")} and ${cyan("alfa config set providers.<name>.apiKey <KEY>")}`)
         process.exit(1); return
       }
       const only = typeof flags.task === "string" ? flags.task.trim() : ""
       const tasks = only ? EVAL_TASKS.filter((t) => t.id === only) : EVAL_TASKS
-      if (!tasks.length) { err(`no eval task named ${only} (try: forge eval list)`); process.exit(1); return }
+      if (!tasks.length) { err(`no eval task named ${only} (try: alfa eval list)`); process.exit(1); return }
       const { runAgent: rawRunAgent } = await import("./agent.js")
       // Phase 1: --mode single|meta|auto — measure the path users actually
       // run. single (the default) keeps every earlier eval comparable.
@@ -3282,19 +3344,19 @@ async function main() {
         if (flags.ab === true) { err("--compare and --ab measure different things — run them separately"); process.exit(1); return }
         let specs
         try { specs = parseCompareSpecs(flags.compare === true ? "" : flags.compare) } catch (e) { err(e.message); process.exit(1); return }
-        if (!specs.length) { err("usage: forge eval --compare <provider/model>[,<provider/model>...]   (e.g. --compare openai/gpt-4o,anthropic/claude-sonnet-4-5)"); process.exit(1); return }
+        if (!specs.length) { err("usage: alfa eval --compare <provider/model>[,<provider/model>...]   (e.g. --compare openai/gpt-4o,anthropic/claude-sonnet-4-5)"); process.exit(1); return }
         const selfLabel = `${p.name}/${p.model}`
         const contenders = [{ label: selfLabel, self: true, provider: p }]
         for (const sp of specs) {
           const label = `${sp.provider}/${sp.model}`
           if (label === selfLabel) continue
           const cp = resolveProvider(config, sp)
-          if (!cp) contenders.push({ label, notRun: `unknown provider "${sp.provider}" (forge providers lists them)` })
-          else if (!cp.apiKey && cp.name !== "ollama") contenders.push({ label, notRun: `no API key for ${sp.provider} — forge config set providers.${sp.provider}.apiKey <KEY>` })
+          if (!cp) contenders.push({ label, notRun: `unknown provider "${sp.provider}" (alfa providers lists them)` })
+          else if (!cp.apiKey && cp.name !== "ollama") contenders.push({ label, notRun: `no API key for ${sp.provider} — alfa config set providers.${sp.provider}.apiKey <KEY>` })
           else contenders.push({ label, provider: cp })
         }
-        if (contenders.length < 2) { err("nothing to compare against — every --compare contender is forge's own configured model"); process.exit(1); return }
-        if (!JSON_OUT) console.log(bold(`FORGE EVAL COMPARE`) + dim(`  ${tasks.length} task(s) × ${contenders.length} model(s) · model locked · hidden tests`))
+        if (contenders.length < 2) { err("nothing to compare against — every --compare contender is Alfa's own configured model"); process.exit(1); return }
+        if (!JSON_OUT) console.log(bold(`ALFA EVAL COMPARE`) + dim(`  ${tasks.length} task(s) × ${contenders.length} model(s) · model locked · hidden tests`))
         const cmp = await runCompare({
           tasks, runAgent, contenders, config,
           timeoutMs: Number(flags.timeout) > 0 ? Number(flags.timeout) * 1000 : undefined,
@@ -3312,7 +3374,7 @@ async function main() {
       // v114: the A/B. Same tasks, cognition ON vs OFF, so the v109-v113
       // claims about learning can be checked instead of asserted.
       if (flags.ab === true) {
-        if (!JSON_OUT) console.log(bold(`FORGE EVAL A/B`) + dim(`  ${tasks.length} task(s) x 2 arms · ${p.name}/${p.model}${flags["lock-model"] === true ? " · model locked" : ""}`))
+        if (!JSON_OUT) console.log(bold(`ALFA EVAL A/B`) + dim(`  ${tasks.length} task(s) x 2 arms · ${p.name}/${p.model}${flags["lock-model"] === true ? " · model locked" : ""}`))
         const ab = await runAB({
           tasks, runAgent, provider: p, config,
           timeoutMs: Number(flags.timeout) > 0 ? Number(flags.timeout) * 1000 : undefined,
@@ -3328,7 +3390,7 @@ async function main() {
         return
       }
 
-      if (!JSON_OUT) console.log(bold(`FORGE EVAL`) + dim(`  ${tasks.length} task(s) · ${p.name}/${p.model} · mode ${evalMode} · hidden tests written after each run`))
+      if (!JSON_OUT) console.log(bold(`ALFA EVAL`) + dim(`  ${tasks.length} task(s) · ${p.name}/${p.model} · mode ${evalMode} · hidden tests written after each run`))
       const summary = await runEval({
         tasks, runAgent, provider: p, config,
         timeoutMs: Number(flags.timeout) > 0 ? Number(flags.timeout) * 1000 : undefined,
@@ -3354,7 +3416,7 @@ async function main() {
       if (!fs.existsSync(target)) { err(`no such directory: ${target}`); process.exit(1); return }
       // forge auditing itself knows its own shape: the CLI and the worker have
       // no importer by design, and bundled skill scripts are not modules.
-      const isSelf = (() => { try { return resolveWorkspace({ cwd: target, task: "forge itself" }).targetIsForge } catch { return false } })()
+      const isSelf = (() => { try { return resolveWorkspace({ cwd: target, task: "Alfa itself" }).targetIsForge } catch { return false } })()
       const testDir = ["tests", "test", "__tests__"].map((d) => path.join(target, d)).find((d) => { try { return fs.statSync(d).isDirectory() } catch { return false } }) ?? null
       const report = analyzeModules({
         dir: target, testDir,
@@ -3365,12 +3427,12 @@ async function main() {
         // not accidental dead code — keeping them here lets the audit still flag
         // any FUTURE accidental island.
         entryPoints: isSelf
-          ? ["forge.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"]
+          ? ["forge.js", "alfa.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"]
           : [],
         skipDirs: isSelf ? ["skills"] : [],
       })
       if (JSON_OUT) { emitJson({ target, testDir, ...report }); return }
-      console.log(bold(`forge selfaudit`) + dim(`  ${target}${testDir ? ` (tests: ${path.relative(target, testDir)})` : " (no test directory found)"}`))
+      console.log(bold(`alfa selfaudit`) + dim(`  ${target}${testDir ? ` (tests: ${path.relative(target, testDir)})` : " (no test directory found)"}`))
       console.log(formatAudit(report, { limit: Number(flags.limit) > 0 ? Number(flags.limit) : 20 }))
       console.log(dim("\n  static analysis: it proves disconnection, never correctness — confirm each lead by reading the code"))
       return
@@ -3386,65 +3448,141 @@ async function main() {
         if (fs.existsSync(scopePath)) { err(`scope file already exists: ${scopePath}`); process.exit(1); return }
         fs.writeFileSync(scopePath, scopeTemplate())
         console.log(`wrote scope template: ${scopePath}`)
-        console.log(dim("  edit it, set \"authorized\": true and your attestation, then: forge redteam --scope " + path.relative(process.cwd(), scopePath)))
+        console.log(dim("  edit it, set \"authorized\": true and your attestation, then: alfa redteam --scope " + path.relative(process.cwd(), scopePath)))
         return
       }
       const scope = loadScope(scopePath)
       if (!scope.ok) {
         err(`redteam refused — ${scope.reason}`)
-        console.error(dim(`  this scan runs only against assets you attest you own or may test. Start one with: forge redteam --init-scope`))
+        console.error(dim(`  this scan runs only against assets you attest you own or may test. Start one with: alfa redteam --init-scope`))
         process.exit(1); return
       }
       const target = positional[1] ? path.resolve(String(positional[1])) : resolveWorkspace({ cwd: process.cwd(), task: "" }).targetWorkspace
       if (!fs.existsSync(target)) { err(`no such directory: ${target}`); process.exit(1); return }
       const report = analyze({ dir: target, targets: scope.targets })
       if (JSON_OUT) { emitJson({ target, owner: scope.owner, ...report }); return }
-      console.log(bold("forge redteam") + dim(`  ${target}  (authorized by: ${scope.owner || "scope file"})`))
+      console.log(bold("alfa redteam") + dim(`  ${target}  (authorized by: ${scope.owner || "scope file"})`))
       console.log(formatRedteamReport(report, { limit: Number(flags.limit) > 0 ? Number(flags.limit) : 40, color: dim }))
       return
     }
     // v174: bench + selfaudit → one ranked list; `--run` hands the top item to
     // forge's own agent in a throwaway worktree, and keeps the change only as
-    // a commit on a forge/improve-… branch when the gate passes on the CHANGED
+    // a commit on an alfa/improve-… branch when the gate passes on the CHANGED
     // code. Never merged, pushed or applied to this checkout.
+    case "project": case "add": case "bundles": case "remove": case "work": case "changes": case "sdk":
+      await (await import("./projectcmds.js")).runProjectCommand(cmd, { flags, positional, config, json: JSON_OUT, emitJson, say: { ok, info, err }, color: { bold, dim, green, yellow, red, cyan } })
+      return
+    case "goal": {
+      // work until a proof passes, inside limits (goal.js). The proof decides,
+      // never the agent's word; your files change once, when it is reached.
+      const G = await import("./goal.js")
+      const say = (s) => { if (!JSON_OUT) console.log(s) }
+      if (flags.list === true) {
+        const all = G.listGoals(DEFAULT_DIR)
+        if (JSON_OUT) { emitJson({ goals: all.map((g) => ({ id: g.id, status: g.status, objective: g.objective, proof: g.proof, cycles: g.cycles.length, updatedAt: g.updatedAt })) }); return }
+        if (!all.length) console.log(dim('no goals yet — alfa goal "<objective>" --done "<command that passes when it is reached>"'))
+        for (const g of all.slice(0, 20)) console.log(`${g.id}  ${String(g.status).padEnd(12)} ${g.objective.slice(0, 80)}`)
+        return
+      }
+      const fail = (why) => { if (JSON_OUT) emitJson({ error: why }); else err(why); process.exit(1) }
+      for (const f of ["done", "budget", "resume", "check"]) if (flags[f] !== undefined && (typeof flags[f] !== "string" || !flags[f].trim())) return fail(`--${f} needs a value`)
+      const text = positional.slice(1).join(" ").trim()
+      if (!text && !flags.resume) return fail('usage: alfa goal "<objective>" --done "<command>" [--budget \'2h, 500k tokens, $3, battery 20%\']\n       alfa goal --resume <id> ["<answer or hint>"] [--budget "<more>"]   ·   alfa goal --list')
+      let limits = null
+      if (flags.budget || !flags.resume) { limits = G.parseBudget(flags.budget ?? G.DEFAULT_BUDGET); if (limits.error) return fail(limits.error) }
+      const cfg = await onboardIfMissing(config)
+      const p = needProvider(cfg)
+      if (!p) return
+      if (limits?.costUsd != null && !findPrice(loadPrices(), { provider: p.name, model: p.model })) return fail(`the price of ${p.name}/${p.model} is not known, so a $ limit cannot be kept — give a token limit instead, or add the price (alfa prices)`)
+      const { detectTestCommand } = await import("./router.js")
+      let proof = flags.done ?? null
+      if (!proof && !flags.resume) {
+        say(dim("looking for a way to prove this…"))
+        const { askForJson } = await import("./oneshot.js")
+        const offer = await G.proposeProof({
+          cwd: process.cwd(), objective: text, detectCheck: detectTestCommand,
+          askModel: async ({ objective, own }) => (await askForJson({
+            provider: p, maxTokens: 600,
+            system: 'Propose ONE shell command that fails now and exits 0 only when the goal is truly reached in this project. Prefer the project\'s own tests or tools; it must only check, never change files, and must not be passable by an empty change. Answer only JSON: {"command": "...", "why": "one short sentence"}. If no honest command exists: {"command": "", "why": "what is missing"}.',
+            content: `GOAL: ${objective}\nPROJECT FILES: ${fs.readdirSync(process.cwd()).filter((f) => !f.startsWith(".")).slice(0, 60).join(", ")}\nITS TEST COMMAND: ${own || "none found"}`,
+          })).json,
+        })
+        if (!offer.proof) return fail(`this goal has no proof yet (${offer.why}). Say what must pass: alfa goal "${text}" --done "<command>"`)
+        const { confirmUser, canAsk } = await import("./ask.js")
+        say(`  proof: ${cyan(offer.proof)}  ${dim(offer.why)}`)
+        if (JSON_OUT || !canAsk()) return fail(`no one is here to agree to this proof. Start it with: alfa goal "${text}" --done "${offer.proof}"`)
+        if (!(await confirmUser("Is the goal reached when this command passes?"))) return fail('not started. Give your own proof with --done "<command>"')
+        proof = offer.proof
+      }
+      const ac = new AbortController()
+      const onStop = () => { if (!ac.signal.aborted) say(dim("\n  stopping: saving where it is…")); ac.abort() }
+      process.on("SIGINT", onStop); process.on("SIGTERM", onStop)
+      const { spawnAttempt } = await import("./tries.js")
+      const pass = []
+      for (const f of ["provider", "model", "think", "max-steps"]) if (typeof flags[f] === "string") pass.push(`--${f}`, flags[f])
+      for (const f of ["deep", "single", "auto"]) if (flags[f] === true) pass.push(`--${f}`)
+      const own = typeof cfg.agent?.check === "string" && cfg.agent.check.trim() ? cfg.agent.check.trim() : null
+      const r = await G.runGoal({
+        cwd: process.cwd(), objective: text, note: flags.resume ? text : null, proof, limits, resume: flags.resume ?? null, dataDir: DEFAULT_DIR, signal: ac.signal,
+        check: flags.check === "none" ? null : flags.check ?? own ?? (detectTestCommand(process.cwd()) || null),
+        runCycle: ({ task, ...c }) => spawnAttempt({ forgeEntry: process.argv[1], task, args: pass, ...c }),
+        onProgress: (ev) => {
+          if (ev.type === "start") say(`${bold("alfa goal")} ${dim(ev.goal.id)}  ${ev.goal.objective}\n${dim(`  done when: ${ev.goal.proof}${ev.goal.check ? ` · and ${ev.goal.check}` : ""} · ${p.name}/${p.model}`)}`)
+          else if (ev.type === "measure") say(dim(`  · measuring ${ev.what}…`))
+          else if (ev.type === "cycle") say(dim(`  · cycle ${ev.n}: working…`))
+          else if (ev.type === "cycle-end") say(`  ${ev.cycle.kept ? green("✓ kept") : yellow("✗ discarded")}  cycle ${ev.cycle.n}: ${ev.cycle.why}`)
+        },
+      })
+      process.removeListener("SIGINT", onStop); process.removeListener("SIGTERM", onStop)
+      if (!r.ok) return fail(r.reason)
+      if (JSON_OUT) emitJson(r.goal); else console.log("\n" + G.formatGoal(r.goal))
+      process.exitCode = r.goal.status === "COMPLETED" && r.goal.applied?.ok ? 0 : 1
+      return
+    }
     case "improve": {
-      const { planImprovements, formatPlan, runImprovement, formatRun } = await import("./improve.js")
+      const { planImprovements, formatPlan, runImprovement, formatRun, improveLoop, liveFailures } = await import("./improve.js")
       // parseArgs turns a bare `--item` into `true` and takes any string for
       // --run/--gate, so each is checked here: a typo must not quietly run
       // item 1 or a weaker gate than the one asked for.
       if (flags.run !== undefined && flags.run !== true && !/^[1-9]\d*$/.test(String(flags.run))) { err(`--run takes a positive count (got "${flags.run}")`); process.exit(1); return }
-      if (flags.item !== undefined && (typeof flags.item !== "string" || !flags.item.trim())) { err("--item needs an item id — forge improve lists them"); process.exit(1); return }
+      if (flags.item !== undefined && (typeof flags.item !== "string" || !flags.item.trim())) { err("--item needs an item id — alfa improve lists them"); process.exit(1); return }
       if (flags.gate !== undefined && !["bench", "full"].includes(flags.gate)) { err(`--gate is bench or full (got "${flags.gate}")`); process.exit(1); return }
       if (flags.run === undefined && (flags.item !== undefined || flags.gate !== undefined)) { err("--item and --gate apply to a run — add --run"); process.exit(1); return }
       const { resolveWorkspace } = await import("./workspace.js")
-      const root = resolveWorkspace({ cwd: process.cwd(), task: "forge itself" }).forgeRoot
-      if (!fs.existsSync(path.join(root, ".git"))) { err(`forge improve works on a git checkout of forge — ${root} is not one (npm installs cannot improve themselves)`); process.exit(1); return }
+      const root = resolveWorkspace({ cwd: process.cwd(), task: "Alfa itself" }).forgeRoot
+      if (!fs.existsSync(path.join(root, ".git"))) { err(`alfa improve works on a git checkout of Alfa — ${root} is not one (npm installs cannot improve themselves)`); process.exit(1); return }
       const { runSuite } = await import("./benchsuite.js")
       const { analyzeModules } = await import("./selfaudit.js")
-      if (!JSON_OUT) console.log(dim("measuring forge — bench suite + selfaudit (no model, no network)…"))
+      if (!JSON_OUT) console.log(dim("measuring Alfa — bench suite + selfaudit (no model, no network)…"))
       const suite = await runSuite({ cwd: root, only: ["capability", "discipline", "programme", "speed"] })
-      const audit = analyzeModules({
-        dir: root, testDir: path.join(root, "tests"),
-        entryPoints: ["forge.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"],
+      const auditOf = (dir) => analyzeModules({
+        dir, testDir: path.join(dir, "tests"),
+        entryPoints: ["forge.js", "alfa.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"],
         skipDirs: ["skills"],
       })
-      const items = planImprovements({ suite, audit, limit: Number(flags.limit) > 0 ? Number(flags.limit) : 10 })
+      const { listRuns } = await import("./runlog.js")
+      const audit = auditOf(root)
+      const live = liveFailures(listRuns({ max: 200 }))
+      const items = planImprovements({ suite, audit, live, limit: Number(flags.limit) > 0 ? Number(flags.limit) : 10 })
       if (flags.run === undefined) {
         if (JSON_OUT) { emitJson({ root, items }); return }
         console.log(formatPlan(items, { suite, audit }))
         return
       }
       const p = resolveProvider(config)
-      if (!p || (!p.apiKey && p.name !== "ollama")) { err(`forge improve --run needs a live model: ${cyan("forge use <provider> --model <id>")}`); process.exit(1); return }
-      const pick = typeof flags.item === "string" ? items.filter((it) => it.id === flags.item) : items.slice(0, Math.max(1, Number(flags.run) || 1))
-      if (!pick.length) { err(typeof flags.item === "string" ? `no item ${flags.item} in the current plan (forge improve lists them)` : "nothing to improve — the plan is empty"); process.exit(1); return }
+      if (!p || (!p.apiKey && p.name !== "ollama")) { err(`alfa improve --run needs a live model: ${cyan("alfa use <provider> --model <id>")}`); process.exit(1); return }
+      const pick = typeof flags.item === "string" ? items.filter((it) => it.id === flags.item) : items
+      if (!pick.length) { err(typeof flags.item === "string" ? `no item ${flags.item} in the current plan (alfa improve lists them)` : "nothing to improve — the plan is empty"); process.exit(1); return }
       const level = flags.gate === "bench" ? "bench" : "full"
       const { runAgent } = await import("./agent.js")
-      const runs = []
-      for (const item of pick) {
-        if (!JSON_OUT) console.log(bold(`\nforge improve`) + dim(`  ${item.id} · ${p.name}/${p.model} · gate: ${level}`))
+      const runs = await improveLoop({
+        count: typeof flags.item === "string" ? 1 : Math.max(1, Number(flags.run) || 1), items: pick,
+        replan: ({ run, skip }) => (run.measured ? planImprovements({ suite: run.measured.suite, audit: run.measured.audit, live, limit: 10, skip }) : null),
+        run: async ({ item, base }) => {
+        if (!JSON_OUT) console.log(bold(`\nalfa improve`) + dim(`  ${item.id} · ${p.name}/${p.model} · gate: ${level}`))
         const r = await runImprovement({
-          root, item, runAgent, provider: p, config, level,
+          root, item, base, runAgent, provider: p, config, level,
+          measure: ({ dir, suite: s }) => ({ suite: s, audit: auditOf(dir) }),
           timeoutMs: Number(flags.timeout) > 0 ? Number(flags.timeout) * 1000 : undefined,
           onEvent: JSON_OUT ? null : (e) => {
             if (e.type === "worktree") console.log(dim(`  worktree ${e.dir} on ${e.branch}`))
@@ -3452,9 +3590,11 @@ async function main() {
             else if (e.type === "gate") console.log(dim(`  gating ${e.files.length} changed file(s) on the changed code…`))
           },
         })
-        runs.push(r)
         if (!JSON_OUT) console.log(formatRun(r))
-      }
+        return r
+        },
+      })
+      for (const r of runs) delete r.measured
       if (JSON_OUT) { emitJson({ root, runs }); return }
       const kept = runs.filter((r) => r.verdict === "KEPT")
       console.log(dim(`\n  ${kept.length}/${runs.length} kept. Nothing was merged — review each branch, then merge it yourself.`))
@@ -3484,7 +3624,7 @@ async function main() {
       if (sub === "add") {
         const title = positional[2]
         const reason = positional.slice(3).join(" ")
-        if (!title || !reason) { err("usage: forge decisions add <title> <reason>"); process.exit(1); return }
+        if (!title || !reason) { err("usage: alfa decisions add <title> <reason>"); process.exit(1); return }
         const r = recordDecision({ cwd, title, reason })
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
         if (!r.ok) { err(r.error); process.exit(1); return }
@@ -3533,7 +3673,7 @@ async function main() {
         return
       }
       const id = sub
-      if (!id) { err("usage: forge experiment <domain> [--command <cmd>] | forge experiment bench"); process.exit(1); return }
+      if (!id) { err("usage: alfa experiment <domain> [--command <cmd>] | alfa experiment bench"); process.exit(1); return }
       const command = typeof flags.command === "string" ? flags.command : ""
       const r = runExperiment({ cwd, id, command, task: flags.task || `close knowledge gap ${id}` })
       if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
@@ -3560,7 +3700,7 @@ async function main() {
         const rows = listVariants(cwd, fam)
         if (JSON_OUT) { emitJson({ variants: rows }); return }
         console.log(bold(`strategy variants (${rows.length})`) + dim("  family+strategy+version+fingerprint — siblings coexist"))
-        if (!rows.length) console.log(dim("  none — forge variant add <family> <strategy> --repair \"…\""))
+        if (!rows.length) console.log(dim("  none — alfa variant add <family> <strategy> --repair \"…\""))
         for (const v of rows) {
           console.log(`  ${String(v.name).padEnd(36)} ${v.lifecycle || "CANDIDATE"}  ${v.strategy} v${v.version}  rate=${Math.round((v.rate || 0) * 100)}%`)
         }
@@ -3570,7 +3710,7 @@ async function main() {
         const family = positional[2]
         const strategy = positional[3]
         const repair = typeof flags.repair === "string" ? flags.repair : positional.slice(4).join(" ")
-        if (!family || !strategy || !repair) { err("usage: forge variant add <family> <strategy> --repair \"what worked\""); process.exit(1); return }
+        if (!family || !strategy || !repair) { err("usage: alfa variant add <family> <strategy> --repair \"what worked\""); process.exit(1); return }
         const r = authorVariant({ cwd, family, strategy, repair, task: flags.task || "" })
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
         if (!r.ok) { err(r.error); process.exit(1); return }
@@ -3587,14 +3727,14 @@ async function main() {
       if (sub === "score") {
         const name = positional[2]
         const pass = positional[3] !== "fail"
-        if (!name) { err("usage: forge variant score <name> [ok|fail]"); process.exit(1); return }
+        if (!name) { err("usage: alfa variant score <name> [ok|fail]"); process.exit(1); return }
         const rec = recordVariantOutcome({ cwd, name, ok: pass })
         if (!rec) { err(`unknown variant "${name}"`); process.exit(1); return }
         if (JSON_OUT) { emitJson(rec); return }
         ok(`scored ${name}  ${Math.round((rec.rate || 0) * 100)}% n=${rec.samples}`)
         return
       }
-      err("unknown: forge variant — use list | add | pick | score")
+      err("unknown: alfa variant — use list | add | pick | score")
       process.exit(1)
       return
     }
@@ -3607,7 +3747,7 @@ async function main() {
         const rows = listKnowledge(cwd, positional[2] || null)
         if (JSON_OUT) { emitJson({ items: rows }); return }
         console.log(bold(`typed knowledge (${rows.length})`) + dim("  FACT > EXPERIENCE > LESSON > HYPOTHESIS (unproven)"))
-        if (!rows.length) console.log(dim("  none — forge knowtype add FACT|EXPERIENCE|LESSON|HYPOTHESIS <text>"))
+        if (!rows.length) console.log(dim("  none — alfa knowtype add FACT|EXPERIENCE|LESSON|HYPOTHESIS <text>"))
         for (const r of rows) {
           const tag = r.type === KTYPE.HYPOTHESIS ? "HYPOTHESIS (unproven)" : r.type
           console.log(`  ${tag.padEnd(22)} ${r.text}`)
@@ -3617,7 +3757,7 @@ async function main() {
       if (sub === "add") {
         const type = positional[2]
         const text = positional.slice(3).join(" ")
-        if (!type || !text) { err("usage: forge knowtype add FACT|EXPERIENCE|LESSON|HYPOTHESIS <text> [--evidence …]"); process.exit(1); return }
+        if (!type || !text) { err("usage: alfa knowtype add FACT|EXPERIENCE|LESSON|HYPOTHESIS <text> [--evidence …]"); process.exit(1); return }
         const r = recordKnowledge({ cwd, type, text, evidence: flags.evidence || "", source: "cli" })
         if (JSON_OUT) { emitJson(r); if (!r.ok) process.exit(1); return }
         if (!r.ok) { err(r.error); process.exit(1); return }
@@ -3632,7 +3772,7 @@ async function main() {
         console.log(formatKnowtype(rows) || dim("  none"))
         return
       }
-      err("unknown: forge knowtype — use list | add | pick")
+      err("unknown: alfa knowtype — use list | add | pick")
       process.exit(1)
       return
     }
@@ -3668,7 +3808,7 @@ async function notifyIfUnattended(res, t0, task) {
     if (elapsed < UNATTENDED_RUN_MS) return
     const { notify } = await loadOsc()
     const verdict = res?.status && res.status !== "COMPLETED" ? res.status : "done"
-    process.stdout.write(notify(`forge — ${verdict}`, `${String(task ?? "").slice(0, 80)} · ${(elapsed / 1000).toFixed(0)}s`))
+    process.stdout.write(notify(`Alfa — ${verdict}`, `${String(task ?? "").slice(0, 80)} · ${(elapsed / 1000).toFixed(0)}s`))
   } catch { /* a toast must never affect the run's outcome */ }
 }
 
@@ -3695,125 +3835,133 @@ function coerce(v) {
 
 function printHelp() {
   console.log(`
-${bold(magenta("⬢ forge"))} v${VERSION} — standalone terminal AI agent (no server needed)
+${bold(magenta("⬢ Alfa"))} v${VERSION} — standalone terminal AI agent (no server needed)
 
 ${bold("usage")}
-  ${cyan("forge")}                        AutoPick the best working model → chat, all tools ON (zero questions)
-  ${cyan("forge --pick")}                 the classic model chooser (Enter = default, ✓ tested / FREE badges)
-  ${cyan('forge ask "summarize git log"')} quick one-shot answer ${dim('(or: echo q | forge ask)')}
-  ${cyan('forge chat -m "hi"')}           one-shot chat        ${dim("--continue = resume last session")}
-  ${cyan('forge resume <n|id>')}          resume a saved session (messages + cwd + usage)
-  ${cyan('forge agent "fix the bug"')}    coding agent — auto-uses all 22 tools (bash, files, images, browser, web, git views, memory, sub-agents)
-  ${cyan('forge agent --auto "task"')}    force the orchestrator ${dim("(plan → workers → verify; bigger tasks get it by default)")}
-  ${cyan('forge agent --single "task"')}  force the single loop ${dim("(FORGE_RUN_MODE=single|meta|auto, or agent.autonomous in config)")}
-  ${cyan('forge agent --tries 3 "task"')}  up to 3 attempts in separate worktrees; the first that passes your tests is applied ${dim('(--check "cmd", --parallel N, --keep-tries)')}
-  ${cyan("forge --yolo …")}            FULL CONTROL for ONE process — every layer that can refuse, pause or freeze is off ${dim("(tools.yolo + tools.autoApprove in ~/.forge/config.json make it permanent)")}
-  ${cyan("forge yolo [on|off|status]")}  the resolved control state: shell, governor, critique, ceiling, grants — and the rails YOLO never turns off
-  ${cyan("forge --safe …")}              the opposite of --yolo for one process ${dim("(FORGE_YOLO=0)")}
-  ${cyan('forge agent --plan "task"')}    plan first (read-only), confirm, then execute ${dim("(plan saved to .forge/plans/)")}
-  ${cyan("forge plan list|show|apply")}   review a saved plan, or execute one later: ${cyan("forge plan apply <n|slug>")}
-  ${cyan("forge undo")}                   restore files changed by the last tool edit ${dim("(--run = roll back the whole last agent run)")}
-  ${cyan('forge run --repo o/n "task"')}  clone → fresh branch → run → verified commit ${dim("(--base B, --branch N, --pr = push + gh pr create)")}
-  ${cyan("forge web")}                    the browser app: chat + agent in one conversation, attach any file, export, settings ${dim("(127.0.0.1 only; --port N, --open; workspace + queue at /workspace)")}
-  ${cyan('forge route "task"')}           which model each part of a run would use, and why ${dim("(nothing runs; --json)")}
-  ${cyan("forge chain")}                  the model chain: planner / worker / coder / reviewer + fallbacks ${dim("(set, unset, clear, test)")}
-  ${cyan('forge queue add "task"')}      line tasks up; ${cyan("forge queue run")} runs them one after another ${dim("(list, remove, retry, release, clear; --stop-on-fail, --max N, --parallel N = worktrees)")}
-  ${cyan("forge tasks")}                  list autonomous tasks (state/DAG/segments) ${dim("(--resume <id> continue an interrupted one, --json)")}
-  ${cyan("forge onboard")}                setup wizard (provider → model → API key → verify, saved at every step)
-  ${cyan("forge config")}                 interactive config menu (add provider / model / key / test)
-  ${cyan("forge config show|path|get|set|unset")}
-  ${cyan("forge doctor")}                 connectivity + latency check   ${dim("--all = every provider  --tools = self-test all 22 tools")}
-  ${cyan("forge sessions")}               list saved conversations ${dim("(--search \"text\" to find one; store auto-capped at 300)")}
-  ${cyan("forge skills [--check]")}        list skills, or --check to validate them (names, descriptions, links)
-  ${cyan("forge skill download <url>")}    download a skill to ~/.forge/skill-downloads (CANDIDATE only — DOWNLOAD ≠ VERIFY)
-  ${cyan("forge skill verify <name|all>")}  structurally verify a downloaded skill (pass → VERIFIED, fail → INACTIVE)
-  ${cyan("forge skill promote <name>")}   human override VERIFIED → ACTIVE
-  ${cyan("forge skill autopromote <name>")}  ACTIVE only if every gate passes ${dim("never on download/structural")}
-  ${cyan("forge skill caps <name>")}      extract reusable capabilities from SKILL.md
-  ${cyan("forge skill benchmark <name>")}  measured rates from evidence ${dim("UNKNOWN when structural only")}
-  ${cyan("forge skill learn <name>")}      extract procedures from a VERIFIED skill (indexing is not learned)
-  ${cyan("forge skill ttl <name> [<ms>]")} per-skill TTL override (ms); omit ms to print
-  ${cyan("forge tool download <url>")}     download a tool to ~/.forge/tool-downloads (CANDIDATE, never ~/.forge/tools)
-  ${cyan("forge tool verify <name|all>")}   structurally verify a downloaded tool (hostless playbook, never plugin-host)
-  ${cyan("forge mcp catalog [query]")}      browse 100 GitHub-backed MCP presets; info/add/test/remove one explicitly
-  ${cyan("forge memory")}                 inspect long-term memory   ${dim("list | add \"note\" | forget <n> | clear | prune   (--project / --all)")}
-  ${cyan("forge data")}                   Forge-owned data root      ${dim("status | gaps | reset gaps | migrate [--remove-old]   (forge's own folder, or FORGE_HOME; API keys in ~/.config/forge/keys.json)")}
-  ${cyan("forge claims [subject]")}       per-claim subject store    ${dim("~/.forge/projects/<hash>/claims.json — not a second memory")}
-  ${cyan("forge cognition [show|path] [\"intent\"]")}  unified cognitive core ${dim("user model + contract + governor; original intent is frozen")}
-  ${cyan("forge decisions [add]")}        architecture decision log  ${dim("~/.forge/projects/<hash>/decisions.json")}
-  ${cyan("forge knowledge")}              knowledge pane             ${dim("claims + decisions + gaps + downloads")}
-  ${cyan("forge skill ingest <path>")}     ZIP / folder / SKILL.md → CANDIDATE ${dim("(extracts SKILL.md only; DOWNLOAD ≠ TRUST)")}
-  ${cyan("forge variant list")}           strategy variants ${dim("family + strategy + version + fingerprint")}
-  ${cyan("forge knowtype list")}          typed knowledge ${dim("FACT | EXPERIENCE | LESSON | HYPOTHESIS — hypothesis is never a fact")}
-  ${cyan("forge variant add <fam> <s>")}  author a CANDIDATE sibling ${dim("--repair \"…\"  never overwrites ACTIVE")}
-  ${cyan("forge roles")}                  multi-agent roles ${dim("planner is read-only; one writer")}
-  ${cyan("forge experiment <domain>")}    hypothesis → focused test → recordGapOutcome ${dim("--command <cmd>  (never invents npm test)")}
-  ${cyan("forge embeddings")}             semantic retrieval (BM25+embeddings hybrid) status ${dim("(enable: forge config set retrieval.embeddings.enabled true)")}
-  ${cyan("forge bench")}                  FORGE-SUITE — capability + discipline + programme + speed + autonomy ${dim("(--lane <name>, --discipline prompt|loop|harness|context|graph, --json)")}
-  ${cyan("forge bench --cases")}          FORGE-BENCH — the frozen decision-quality cases only ${dim("(--list, --json)")}
-  ${cyan("forge selfaudit [dir]")}        capability that exists but nothing calls ${dim("(--limit N, --json)  the analysis that produced v100–v104, mechanized")}
-  ${cyan("forge improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to forge's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as a forge/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
-  ${cyan("forge redteam [dir] --scope <f>")} AUTHORIZED, read-only weakness scan of your OWN code/config ${dim("(--init-scope writes a template; --limit N, --json)  local files only — no network, no exploits; needs a signed scope file")}
-  ${cyan("forge eval --compare p/m,…")}   forge's model vs other models on the SAME hidden-test tasks ${dim("(model locked; ranked by solved, then false completions, then tokens; gaps inside the noise margin are TOO CLOSE TO CALL)")}
-  ${cyan("forge eval")}                   CODING ABILITY — real agent, real broken repos, HIDDEN tests ${dim("(--list, --task <id>, --json)  needs a live model; reports FALSE COMPLETIONS")}
-                                 ${dim("a run that changes files without a passing check is reported as unverified — one nudge to check first: forge config set agent.verifyNudge false to disable, agent.requireVerification true to make it INCOMPLETE")}
+  ${cyan("alfa")}                        AutoPick the best working model → chat, all tools ON (zero questions)
+  ${cyan("alfa --pick")}                 the classic model chooser (Enter = default, ✓ tested / FREE badges)
+  ${cyan('alfa ask "summarize git log"')} quick one-shot answer ${dim('(or: echo q | alfa ask)')}
+  ${cyan('alfa chat -m "hi"')}           one-shot chat        ${dim("--continue = resume last session")}
+  ${cyan('alfa resume <n|id>')}          resume a saved session (messages + cwd + usage)
+  ${cyan('alfa agent "fix the bug"')}    coding agent — uses what the task needs (bash, files, images, browser, web, git views, memory, sub-agents)
+  ${cyan('alfa agent --auto "task"')}    force the orchestrator ${dim("(plan → workers → verify; bigger tasks get it by default)")}
+  ${cyan('alfa agent --single "task"')}  force the single loop ${dim("(ALFA_RUN_MODE=single|meta|auto, or agent.autonomous in config)")}
+  ${cyan('alfa agent --tries 3 "task"')}  up to 3 attempts in separate worktrees; the first that passes your tests is applied ${dim('(--check "cmd", --parallel N, --keep-tries)')}
+  ${cyan("alfa --yolo …")}            FULL CONTROL for ONE process — every layer that can refuse, pause or freeze is off ${dim("(tools.yolo + tools.autoApprove in Alfa's config.json make it permanent)")}
+  ${cyan("alfa yolo [on|off|status]")}  the resolved control state: shell, governor, critique, ceiling, grants — and the rails YOLO never turns off
+  ${cyan("alfa --safe …")}              the opposite of --yolo for one process ${dim("(ALFA_YOLO=0)")}
+  ${cyan('alfa agent --plan "task"')}    plan first (read-only), confirm, then execute ${dim("(plan saved to .forge/plans/)")}
+  ${cyan("alfa plan list|show|apply")}   review a saved plan, or execute one later: ${cyan("alfa plan apply <n|slug>")}
+  ${cyan("alfa undo")}                   restore files changed by the last tool edit ${dim("(--run = roll back the whole last agent run)")}
+  ${cyan('alfa run --repo o/n "task"')}  clone → fresh branch → run → verified commit ${dim("(--base B, --branch N, --pr = push + gh pr create)")}
+  ${cyan("alfa web")}                    the browser app: chat + agent in one conversation, attach any file, export, settings ${dim("(127.0.0.1 only; --port N, --open; workspace + queue at /workspace)")}
+  ${cyan('alfa route "task"')}           which model each part of a run would use, and why ${dim("(nothing runs; --json)")}
+  ${cyan("alfa chain")}                  the model chain: planner / worker / coder / reviewer + fallbacks ${dim("(set, unset, clear, test)")}
+  ${cyan('alfa queue add "task"')}      line tasks up; ${cyan("alfa queue run")} runs them one after another ${dim("(list, remove, retry, release, clear; --stop-on-fail, --max N, --parallel N = worktrees)")}
+  ${cyan("alfa tasks")}                  list autonomous tasks (state/DAG/segments) ${dim("(--resume <id> continue an interrupted one, --json)")}
+  ${cyan("alfa onboard")}                setup wizard (provider → model → API key → verify, saved at every step)
+  ${cyan("alfa config")}                 interactive config menu (add provider / model / key / test)
+  ${cyan("alfa config show|path|get|set|unset")}
+  ${cyan("alfa doctor")}                 connectivity + latency check   ${dim("--all = every provider  --tools = self-test every tool")}
+  ${cyan("alfa sessions")}               list saved conversations ${dim("(--search \"text\" to find one; store auto-capped at 300)")}
+  ${cyan("alfa skills [--check]")}        list skills, or --check to validate them (names, descriptions, links)
+  ${cyan("alfa skill download <url>")}    download a skill to <data>/skill-downloads (CANDIDATE only — DOWNLOAD ≠ VERIFY)
+  ${cyan("alfa skill verify <name|all>")}  structurally verify a downloaded skill (pass → VERIFIED, fail → INACTIVE)
+  ${cyan("alfa skill promote <name>")}   human override VERIFIED → ACTIVE
+  ${cyan("alfa skill autopromote <name>")}  ACTIVE only if every gate passes ${dim("never on download/structural")}
+  ${cyan("alfa skill caps <name>")}      extract reusable capabilities from SKILL.md
+  ${cyan("alfa skill benchmark <name>")}  measured rates from evidence ${dim("UNKNOWN when structural only")}
+  ${cyan("alfa skill learn <name>")}      extract procedures from a VERIFIED skill (indexing is not learned)
+  ${cyan("alfa skill ttl <name> [<ms>]")} per-skill TTL override (ms); omit ms to print
+  ${cyan('alfa tool make "<job>"')}       have a tool written and tested, then decide if it may be used ${dim("(--in file --out file-with-the-right-answer · life | show | test | activate | deactivate | rollback <name>)")}
+  ${cyan("alfa tool download <url>")}     download a tool to <data>/tool-downloads (CANDIDATE, never <data>/tools)
+  ${cyan("alfa tool verify <name|all>")}   structurally verify a downloaded tool (hostless playbook, never plugin-host)
+  ${cyan("alfa mcp catalog [query]")}      browse 100 GitHub-backed MCP presets; info/add/test/remove one explicitly
+  ${cyan("alfa memory")}                 inspect long-term memory   ${dim("list | add \"note\" | forget <n> | clear | prune   (--project / --all)")}
+  ${cyan("alfa data")}                   Alfa-owned data root      ${dim("status | gaps | reset gaps | migrate [--remove-old]   (<data> below: Alfa's own folder, or ALFA_HOME; API keys in ~/.config/alfa/keys.json)")}
+  ${cyan("alfa claims [subject]")}       per-claim subject store    ${dim("<data>/projects/<hash>/claims.json — not a second memory")}
+  ${cyan("alfa cognition [show|path] [\"intent\"]")}  unified cognitive core ${dim("user model + contract + governor; original intent is frozen")}
+  ${cyan("alfa decisions [add]")}        architecture decision log  ${dim("<data>/projects/<hash>/decisions.json")}
+  ${cyan("alfa knowledge")}              knowledge pane             ${dim("claims + decisions + gaps + downloads")}
+  ${cyan("alfa skill ingest <path>")}     ZIP / folder / SKILL.md → CANDIDATE ${dim("(extracts SKILL.md only; DOWNLOAD ≠ TRUST)")}
+  ${cyan("alfa variant list")}           strategy variants ${dim("family + strategy + version + fingerprint")}
+  ${cyan("alfa knowtype list")}          typed knowledge ${dim("FACT | EXPERIENCE | LESSON | HYPOTHESIS — hypothesis is never a fact")}
+  ${cyan("alfa variant add <fam> <s>")}  author a CANDIDATE sibling ${dim("--repair \"…\"  never overwrites ACTIVE")}
+  ${cyan("alfa roles")}                  multi-agent roles ${dim("planner is read-only; one writer")}
+  ${cyan("alfa experiment <domain>")}    hypothesis → focused test → recordGapOutcome ${dim("--command <cmd>  (never invents npm test)")}
+  ${cyan("alfa embeddings")}             semantic retrieval (BM25+embeddings hybrid) status ${dim("(enable: alfa config set retrieval.embeddings.enabled true)")}
+  ${cyan("alfa bench")}                  ALFA-SUITE — capability + discipline + programme + speed + autonomy ${dim("(--lane <name>, --discipline prompt|loop|harness|context|graph, --json)")}
+  ${cyan("alfa bench --cases")}          ALFA-BENCH — the frozen decision-quality cases only ${dim("(--list, --json)")}
+  ${cyan("alfa selfaudit [dir]")}        capability that exists but nothing calls ${dim("(--limit N, --json)  the analysis that produced v100–v104, mechanized")}
+  ${cyan("alfa project")}                 what this project has for agents (AGENTS.md, CLAUDE.md, .cursor/, .claude/) ${dim("(allow [name] | deny <name> for its skills, servers and hooks)")}
+  ${cyan("alfa add <link|zip|folder>")}   look at a skill, plugin, MCP server or rules, then install on your yes ${dim("(--here copies rules into this project; alfa bundles | alfa remove <name>)")}
+  ${cyan("alfa sdk")}                     the SDKs this project asks for ${dim("(install <name[@version]> | update | remove <name> | check [-- command])")}
+  ${cyan("alfa work")}                    everything running, waiting and finished here ${dim("(--all --json)")}
+  ${cyan("alfa changes [file]")}          what the last run changed, block by block ${dim("(changes drop <file> [1,3] | changes keep [file] [2])")}
+  ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget '2h, 500k tokens, $3, battery 20%' · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}
+  ${cyan("alfa improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to Alfa's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as an alfa/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
+  ${cyan("alfa redteam [dir] --scope <f>")} AUTHORIZED, read-only weakness scan of your OWN code/config ${dim("(--init-scope writes a template; --limit N, --json)  local files only — no network, no exploits; needs a signed scope file")}
+  ${cyan("alfa eval --compare p/m,…")}   Alfa's model vs other models on the SAME hidden-test tasks ${dim("(model locked; ranked by solved, then false completions, then tokens; gaps inside the noise margin are TOO CLOSE TO CALL)")}
+  ${cyan("alfa eval")}                   CODING ABILITY — real agent, real broken repos, HIDDEN tests ${dim("(--list, --task <id>, --json)  needs a live model; reports FALSE COMPLETIONS")}
+                                 ${dim("a run that changes files without a passing check is reported as unverified — one nudge to check first: alfa config set agent.verifyNudge false to disable, agent.requireVerification true to make it INCOMPLETE")}
                                  ${dim("every run is reviewed (secrets touched, blast radius vs tests, unknown impact) — agent.review: report (default) | enforce (blockers → INCOMPLETE) | off")}
                                  ${dim("completion levels (implemented → tested → verified → accepted → complete) are reported; agent.requireCompletion: off (default) | VERIFIED | ACCEPTED | COMPLETE makes runs that change files reach it — one push to close the gap, then INCOMPLETE / WAITING")}
-  ${cyan("forge prices")}                 the price table every reported cost comes from ${dim("(~/.forge/prices.json or FORGE_PRICES; USD per 1M tokens; no table = cost unknown, never a guess)")}
-  ${cyan("forge plugins")}                list user tool plugins from ~/.forge/tools ${dim("(*.mjs → agent tools; learned playbooks listed, not hosted)")}
-  ${cyan("forge tools")}                   capability registry: risk, read/write, parallel-safety, verification ${dim('(--route "task", <name>, --json)')}
-  ${cyan("forge use <provider> --model <id>")}  switch provider and/or model
-  ${cyan("forge models [provider] [--free]")}    list models — --free = OpenRouter free tier only
+  ${cyan("alfa prices")}                 the price table every reported cost comes from ${dim("(<data>/prices.json or ALFA_PRICES; USD per 1M tokens; no table = cost unknown, never a guess)")}
+  ${cyan("alfa plugins")}                list user tool plugins from <data>/tools ${dim("(*.mjs → agent tools; learned playbooks listed, not hosted)")}
+  ${cyan("alfa tools")}                   capability registry: risk, read/write, parallel-safety, verification ${dim('(--route "task", <name>, --json)')}
+  ${cyan("alfa use <provider> --model <id>")}  switch provider and/or model
+  ${cyan("alfa models [provider] [--free]")}    list models — --free = OpenRouter free tier only
 
 ${bold("terminal + deep (v19/v20)")}
   in chat: type Linux commands (${cyan("ls")}, ${cyan("git status")}, ${cyan("cat file")}) — they EXECUTE in the chat like a real terminal
   ${cyan("!<command>")}               force-execute a shell command • cd/export persist • output shared with the model
-  ${cyan("--deep")} / ${cyan("/deep")}             DEEP THINKING — high reasoning effort (OpenRouter/o-series), bigger budgets, verify-first
+  ${cyan("--think")} / ${cyan("/think")} <level>    how hard to think: low | medium | high | xhigh | max | auto ${dim("(/think saves it; a level the model does not offer becomes the nearest one it does)")}
+  ${cyan("--deep")} / ${cyan("/deep")}             DEEP THINKING — the same as --think high: bigger budgets, verify-first
   ${cyan("--profile")} / ${cyan("/profile")}       effort profile: fast | balanced | deep | auto (auto = deep for complex tasks)
 
 ${bold("control (v88 shell + v122 YOLO — one switch, one report)")}
-  ${cyan("forge yolo")}                   print the resolved state of EVERY layer: shell, autoApprove, governor authority,
+  ${cyan("alfa yolo")}                   print the resolved state of EVERY layer: shell, autoApprove, governor authority,
                               pre-edit critique, risk ceiling, and the grants (sudo, scope, traversal, eval, upload)
-  ${cyan("forge yolo on|off")}            persist the umbrella switch (tools.yolo in ~/.forge/config.json)
+  ${cyan("alfa yolo on|off")}            persist the umbrella switch (tools.yolo in Alfa's config.json)
   shell commands are risk-classified for honest labels, never refused and never paused (v88 "noguard" — the owner's standing decision)
   governor INSPECT/VERIFY/ASK and the critique checklist still RUN and still narrate — under YOLO they advise instead of vetoing
-  pin one layer without touching the rest: ${cyan("forge config set governor.enforce always|never|auto")} · ${cyan("critique.enforce")}
+  pin one layer without touching the rest: ${cyan("alfa config set governor.enforce always|never|auto")} · ${cyan("critique.enforce")}
   YOLO never turns off: project-config privilege strip · injection fence on tool results · secret redaction ·
   atomic/TOCTOU-safe writes · socket pinning on URL fetches — those defend you from OTHER people's code, not from
   yourself; and read-only workers keep their write refusal while the completion gate keeps needing evidence,
   because those two are correctness (a result must mean something), not permission over your machine
-  sandbox is OPT-IN only (${cyan("FORGE_SANDBOX=1")} + working bwrap) • writes are TOCTOU-safe (securefs) • tool results secret-redacted
+  sandbox is OPT-IN only (${cyan("ALFA_SANDBOX=1")} + working bwrap) • writes are TOCTOU-safe (securefs) • tool results secret-redacted
   sub-agents read-only (writes refused; under YOLO their bash commands are CLASSIFIED, not allowlisted) • depth-capped, timed out
   URL fetches stay DNS/socket-pinned (hijack-proof); ${cyan("fetch_url")} allows private targets
 ${bold("environment (full power on any device — Termux/NetHunter ready)")}
-  ${cyan("FORGE_SHELL=<path>")}            override the shell (auto: /bin/sh → $PREFIX/bin/sh on Termux → $SHELL)
-  ${cyan("FORGE_YOLO=0|1")}                force the full-control umbrella for ONE process (1 = every layer off, 0 = back on)
-  ${cyan("FORGE_GOVERNOR=0|1")}           pin ONLY the governor's tool veto (1 = freeze/hide tools mid-run)
-  ${cyan("FORGE_CRITIQUE_ENFORCE=0|1")}    pin ONLY the pre-edit critique's BLOCK/ASK
-  ${cyan("FORGE_ALLOW_PRIVATE_URLS=1")}     private-network targets allowed in web_search/browser fetches
-  ${cyan("FORGE_SKILL_ALLOW_PRIVATE=1")}    allow skill download from private mirrors
-  ${cyan("FORGE_BLAST_RADIUS=0")}           disable the per-edit blast-radius prediction note
-  ${cyan("FORGE_CRITIQUE=0")}               disable the pre-edit self-critique checklist (secret paths, missing targets, edit thrash, hub files)
-  ${cyan("FORGE_FASTWISE=0")}               disable idle cache warming + likely-next prefetch (world snapshot, semantic chunks)
-  ${cyan("FORGE_INDEX=0")}                  disable the persistent parse cache
-  ${cyan("FORGE_FAILOVER=1")}               provider failover on outages (also: ${cyan("config set failover true")})
+  ${cyan("ALFA_SHELL=<path>")}            override the shell (auto: /bin/sh → $PREFIX/bin/sh on Termux → $SHELL)
+  ${cyan("ALFA_YOLO=0|1")}                force the full-control umbrella for ONE process (1 = every layer off, 0 = back on)
+  ${cyan("ALFA_GOVERNOR=0|1")}           pin ONLY the governor's tool veto (1 = freeze/hide tools mid-run)
+  ${cyan("ALFA_CRITIQUE_ENFORCE=0|1")}    pin ONLY the pre-edit critique's BLOCK/ASK
+  ${cyan("ALFA_ALLOW_PRIVATE_URLS=1")}     private-network targets allowed in web_search/browser fetches
+  ${cyan("ALFA_SKILL_ALLOW_PRIVATE=1")}    allow skill download from private mirrors
+  ${cyan("ALFA_BLAST_RADIUS=0")}           disable the per-edit blast-radius prediction note
+  ${cyan("ALFA_CRITIQUE=0")}               disable the pre-edit self-critique checklist (secret paths, missing targets, edit thrash, hub files)
+  ${cyan("ALFA_FASTWISE=0")}               disable idle cache warming + likely-next prefetch (world snapshot, semantic chunks)
+  ${cyan("ALFA_INDEX=0")}                  disable the persistent parse cache
+  ${cyan("ALFA_FAILOVER=1")}               provider failover on outages (also: ${cyan("config set failover true")})
 
 ${bold("resilience")}
-  ${cyan("forge config set failover true")}  agent AND chat fall through to the next configured provider on outages ${dim("(or FORGE_FAILOVER=1)")}
-  ${cyan("forge memory")}                  curate long-term memory: list | add | forget <n> | clear | prune
+  ${cyan("alfa config set failover true")}  agent AND chat fall through to the next configured provider on outages ${dim("(or ALFA_FAILOVER=1)")}
+  ${cyan("alfa memory")}                  curate long-term memory: list | add | forget <n> | clear | prune
 
 ${bold("flags")}
-  --provider <name>  --model <id>  --key <api-key>  --base-url <url>  --deep  --pick  --profile <p>  --yolo  --safe
+  --provider <name>  --model <id>  --key <api-key>  --base-url <url>  --think <level>  --deep  --pick  --profile <p>  --yolo  --safe
   --yolo / --safe     full control for this process (nothing refused, nothing paused, nothing frozen) / the opposite
-  --json (machine-readable output: sessions/models/plugins/skills --check/memory list)  •  FORGE_DEBUG=1 (agent trace)
+  --json (machine-readable output: sessions/models/plugins/skills --check/memory list)  •  ALFA_DEBUG=1 (agent trace)
   --config <path>    --cwd <dir> (agent)  --plan (agent)  --continue  --resume <n|id>  -m "message"  --no-color
 
 ${bold("config file")}  ${USER_CONFIG_PATH}  (chmod 600, env vars as fallback)
 ${bold("providers")}     ${CATALOG.map((c) => c.name).join(", ")}
-${bold("custom provider")}  ${cyan("forge provider add <name> <https://baseUrl>")} ${dim("[--model m] [--key k] [--protocol openai|anthropic]")}
+${bold("custom provider")}  ${cyan("alfa provider add <name> <https://baseUrl>")} ${dim("[--model m] [--key k] [--protocol openai|anthropic]")}
               auto-discovers models, probes, records health → first-class provider
-              ${cyan("forge provider test [name]")}  ${cyan("forge provider set-key <name> <KEY>")}  ${cyan("forge provider remove <name>")}
-              env keys join failover after a green probe (forge provider test)
+              ${cyan("alfa provider test [name]")}  ${cyan("alfa provider set-key <name> <KEY>")}  ${cyan("alfa provider remove <name>")}
+              env keys join failover after a green probe (alfa provider test)
 ${bold("uninstall")}     ${cyan("npm uninstall -g forge-agent-cli")}
 `)
 }
@@ -3823,7 +3971,7 @@ ${bold("uninstall")}     ${cyan("npm uninstall -g forge-agent-cli")}
 // import started an interactive session instead. argv[1] is realpath'd because
 // `npm i -g` installs the bin as a SYMLINK — comparing the raw path would make
 // `forge` a silent no-op for every global install.
-// Phase 4: forge-boot.js (the installed bin) marks itself as the entry before
+// Phase 4: alfa.js (the installed bin) marks itself as the entry before
 // importing this module, so the compile cache it enables covers forge.js too.
 const RUN_AS_ENTRY = globalThis.__FORGE_ENTRY__ === true || (() => {
   try { return fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname) } catch { return false }

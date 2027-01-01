@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# forge — installer (P1-10).
+# Alfa — installer (P1-10).
 #
-# Installs the forge CLI globally with npm:
+# Installs the Alfa CLI globally with npm:
 #   bash install.sh                 # npm install -g <this directory>
 #   bash install.sh --prefix <dir>  # install into <dir> instead of the
 #                                   # global prefix (no sudo needed)
@@ -21,7 +21,7 @@ usage() {
   cat <<EOF
 usage: bash install.sh [--prefix <dir>]
 
-  Installs the forge CLI from this directory with npm.
+  Installs the Alfa CLI from this directory with npm.
 
   --prefix <dir>  install into <dir> instead of the global npm prefix
                   (use this when the global prefix needs sudo — no root
@@ -63,7 +63,7 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "forge installer: npm install -g $DIR${PREFIX:+ --prefix $PREFIX}"
+echo "Alfa installer: npm install -g $DIR${PREFIX:+ --prefix $PREFIX}"
 
 # P1-10: ONE npm install attempt. Output is NOT swallowed: npm's own text
 # (EACCES, ENOSPC, network errors, …) goes to the user verbatim.
@@ -85,10 +85,10 @@ a prefix you own instead:
   bash install.sh --prefix "$HOME/.npm-global"
   export PATH="$HOME/.npm-global/bin:$PATH"   # add to your shell profile
 
-Using sudo with npm install runs forge's postinstall steps as root and is
+Using sudo with npm install runs Alfa's postinstall steps as root and is
 the most common cause of a broken global install.
 EOF
   exit $STATUS
 fi
 
-echo "forge installer: done — run 'forge --version' to verify."
+echo "Alfa installer: done — run 'alfa --version' to verify."

@@ -5,6 +5,25 @@ restriction written in Sorani was missed (0 prohibitions found), 16 of 30 got
 the same size class as the English text and 14 of 30 the same intent.
 
 ### Added
+- **Goals** (`alfa goal`): work until a proof you name passes, inside limits of
+  time, tokens, money and battery. Each round runs in its own worktree, only a
+  measured gain is kept, and your files change once, when the goal is reached.
+  `alfa improve` also takes targets from failed real runs.
+- **One thinking level** for every provider (`--think`, `/think`): low, medium,
+  high, xhigh, max, in the shape each model accepts. `--deep` means high.
+- **A tool is proven before it is used** (`alfa tool make`): written by the
+  model, run against your examples in a separate process, and used only after
+  your yes and only while the approved file is unchanged.
+- **Projects written for Cursor or Claude Code** work as they are: `AGENTS.md`,
+  `CLAUDE.md`, rules, skills, sub-agents, commands, MCP servers and hooks.
+  Skills, servers and hooks stay off until you approve them (`alfa project`,
+  `alfa add`). Also background sub-agents, `alfa work`, and `alfa changes` to
+  keep or drop single blocks of a change.
+- **SDKs in Alfa's own folder** (`alfa sdk`): the exact version a project asks
+  for, from its publisher, checked against the publisher's checksum, on your yes.
+  Node, Python, JDK, Gradle, Android, Go, Rust.
+- **Android test app**: the chat and settings screens in Sorani, light and dark.
+  No model runs in it yet; every sample reply is labelled.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`
@@ -42,7 +61,23 @@ the same size class as the English text and 14 of 30 the same intent.
   `"always"` | `"rules"` (no model) | `false`; `review.criticModel` names another
   model of the same provider. Cost: one model call for a medium or larger change.
 
+### Changed
+- **One name, Alfa.** `alfa` is the command and `ALFA_*` the variables. `forge`,
+  `FORGE_*`, `forge.config.json` and `~/.forge` keep working; old data is copied
+  and never deleted unless you ask.
+- **36 to 68 percent fewer tokens** on four scripted runs: tools the task does
+  not need travel as names, old results shrink to one line, and every part of the
+  prompt has a budget. A test fails when a run sends 5% more than its ceiling.
+- **A change is finished when a test that loads it has passed.** Alfa runs the
+  project's own test when none was run, and stops with one question when it may not.
+- The README describes Alfa as it is now. Older release notes are only here.
+
 ### Fixed
+- `node test.js` counts as a test, so a finished change no longer ends WAITING.
+- A streamed chat on an OpenAI-style provider never sent its tools.
+- `lsp.autostart: false` was ignored.
+- A goal's money limit written as `"2h, $3"` was lost, because the shell removes
+  `$3` between double quotes. It is now refused with the way to write it.
 - Misread in English as well: `Build a page` was a build check, `Unpack this ZIP`
   changed nothing, `If it fails, tell me why` asked for a repair, `Do not use an
   online model` asked for online research, and `Pause the current task. We will

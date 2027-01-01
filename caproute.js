@@ -227,7 +227,7 @@ export function recommendForGaps({ task = "", gaps = [], limit = 3 } = {}) {
       out.push({
         kind: "mcp",
         name: e.name,
-        how: `forge mcp add ${e.name}`,
+        how: `alfa mcp add ${e.name}`,
         desc: String(e.desc || "").slice(0, 140),
         score: e.score ?? 0,
       })
@@ -239,7 +239,7 @@ export function recommendForGaps({ task = "", gaps = [], limit = 3 } = {}) {
       out.push({
         kind: "skill",
         name: ex?.name || r.repo,
-        how: ex?.url ? `forge skill download ${ex.url}` : `forge skill recommend ${r.repo}`,
+        how: ex?.url ? `alfa skill download ${ex.url}` : `alfa skill recommend ${r.repo}`,
         desc: String(r.desc || "").slice(0, 140),
         score: r.score ?? 0,
       })

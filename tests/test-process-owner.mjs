@@ -149,7 +149,7 @@ const r = await Q.runQueue({ file: ${JSON.stringify(file)}, runItem: (i, o) => Q
       const runItem = async () => { starts++; return { exitCode: 0 } }
       Q.reconcileQueue({ file })
       const it = () => Q.readQueue({ file }).items[0]
-      ok("it stays RUNNING, and the record says what is not known and what to do", it().status === "RUNNING" && it().unverified.includes(`process ${other} is running, but forge cannot tell`) && it().unverified.includes(`forge queue release ${it().id}`), JSON.stringify(it()))
+      ok("it stays RUNNING, and the record says what is not known and what to do", it().status === "RUNNING" && it().unverified.includes(`process ${other} is running, but Alfa cannot tell`) && it().unverified.includes(`alfa queue release ${it().id}`), JSON.stringify(it()))
       const said = [Q.retryItem("1", { file }).why, Q.removeItem("1", { file }).why, (await Q.runQueue({ file, runItem })).refused]
       ok("retry, remove and run all say the same, and nothing starts", starts === 0 && said.every((w) => /queue release/.test(w)), JSON.stringify(said))
       const rel = Q.releaseItem("1", { file })

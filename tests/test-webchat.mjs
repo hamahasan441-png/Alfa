@@ -293,6 +293,18 @@ try {
     eq("/chat forces a plain answer even for an instruction", evl[0].mode, "chat")
   }
 
+  console.log("== what runs, waits and has finished ==")
+  {
+    const { startSub, getSub } = await import("../subagents.js")
+    const sub = startSub({ role: "researcher", task: "look at README", cwd: PROJ, run: ({ signal }) => new Promise((r) => signal.addEventListener("abort", r)) })
+    eq("the list needs the token", (await req("GET", "/api/work")).status, 401)
+    const items = JSON.parse((await req("GET", `/api/work?t=${TOKEN}`)).text).items
+    ok("a background sub-agent is in the list", items[0]?.id === sub.id && items[0].state === "running" && /look at README/.test(items[0].title), JSON.stringify(items))
+    const stopped = await req("POST", "/api/work/stop", { headers: H, body: { id: sub.id } })
+    ok("and stops from the page", stopped.status === 200 && getSub(sub.id).state === "stopped", stopped.text)
+    eq("an unknown one is refused", (await req("POST", "/api/work/stop", { headers: H, body: { id: "b99" } })).status, 404)
+  }
+
   console.log("== downloads stay inside the project ==")
   {
     fs.writeFileSync(path.join(TMP, "secret.txt"), "outside")

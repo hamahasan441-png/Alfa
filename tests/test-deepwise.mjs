@@ -153,7 +153,7 @@ console.log("== deepwise: pre-mutation critique engine ==")
   const clean = preMutationCritique({ tool: "edit_file", args: { path: "lib.js", old: "A", new: "B" }, cwd: P, mutationCounts: new Map([["lib.js", 1]]) })
   eq("clean target → no concerns", clean.concerns.length, 0)
   eq("clean target → empty line (silence is the default)", clean.line, "")
-  ok("line shape stays in the advisory budget", !clean.line.startsWith("[forge] critique:") || clean.concerns.length > 0)
+  ok("line shape stays in the advisory budget", !clean.line.startsWith("[alfa] critique:") || clean.concerns.length > 0)
   // hub check reads the KNOWWISE floor graph — no second graph builder
   fs.mkdirSync(path.join(P, ".ua"), { recursive: true })
   const edges = []
@@ -196,18 +196,18 @@ console.log("== deepwise: critique wiring in the tool-intel pipeline ==")
 
   const mk2 = mk()
   const res2 = await mk2.intel.runCall({ name: "edit_file", args: { path: "lib.js", old: "return 1", new: "return 2" } }, { step: 1 })
-  ok("clean edit → no critique line, no event", !String(res2.result).includes("[forge] critique:") && !mk2.events.some((e) => e.type === "TOOL_CRITIQUE"), String(res2.result))
+  ok("clean edit → no critique line, no event", !String(res2.result).includes("[alfa] critique:") && !mk2.events.some((e) => e.type === "TOOL_CRITIQUE"), String(res2.result))
 
   process.env.FORGE_CRITIQUE = "0"
   try {
     const mk3 = mk()
     const res3 = await mk3.intel.runCall({ name: "edit_file", args: { path: "ghost.js", old: "a", new: "b" } }, { step: 1 })
-    ok("FORGE_CRITIQUE=0 → no line, no event", !String(res3.result).includes("[forge] critique:") && !mk3.events.some((e) => e.type === "TOOL_CRITIQUE"))
+    ok("FORGE_CRITIQUE=0 → no line, no event", !String(res3.result).includes("[alfa] critique:") && !mk3.events.some((e) => e.type === "TOOL_CRITIQUE"))
   } finally { process.env.FORGE_CRITIQUE = ENV_SAVE.FORGE_CRITIQUE }
 
   const mk4 = mk({ tools: { intelligence: false } })
   const res4 = await mk4.intel.runCall({ name: "edit_file", args: { path: "ghost.js", old: "a", new: "b" } }, { step: 1 })
-  ok("intelligence:false → no critique ever", !String(res4.result).includes("[forge] critique:") && !mk4.events.some((e) => e.type === "TOOL_CRITIQUE"))
+  ok("intelligence:false → no critique ever", !String(res4.result).includes("[alfa] critique:") && !mk4.events.some((e) => e.type === "TOOL_CRITIQUE"))
 }
 
 console.log("== deepwise: reality→risk closure (experiments move live risk) ==")

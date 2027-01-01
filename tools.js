@@ -75,8 +75,9 @@ function escapeRe(s) {
 // forge's own state lives wherever FORGE_HOME points (default ~/.forge) —
 // patterns are built at runtime so a custom home is protected identically
 const FORGE_SENSITIVE = [
-  [new RegExp(`(^|/)${escapeRe(path.join(DEFAULT_DIR, "config.json"))}$`), "forge config (holds API keys)"],
+  [new RegExp(`(^|/)${escapeRe(path.join(DEFAULT_DIR, "config.json"))}$`), "alfa config (holds API keys)"],
   [new RegExp(`(^|/)${escapeRe(path.join(DEFAULT_DIR, "sessions"))}/`), "saved chat sessions (private)"],
+  [/(^|\/)(alfa|forge)\/keys\.json$/i, "alfa API keys file"],
 ]
 
 const SENSITIVE_PATTERNS = [
@@ -393,7 +394,7 @@ export const TOOL_DEFS = [
     type: "function",
     function: {
       name: "github",
-      description: "READ-ONLY GitHub evidence via your gh CLI (no forge-held token). action: status|repo|issues|issue|prs|pr|checks|runs|run|releases. Optional id for issue/pr/checks/run. Writes (push, PR create) are gitship, never this tool.",
+      description: "READ-ONLY GitHub evidence via your gh CLI (no Alfa-held token). action: status|repo|issues|issue|prs|pr|checks|runs|run|releases. Optional id for issue/pr/checks/run. Writes (push, PR create) are gitship, never this tool.",
       parameters: { type: "object", properties: {
         action: { type: "string", description: "status, repo, issues, issue, prs, pr, checks, runs, run, releases (default repo)" },
         id: { type: "string", description: "issue/PR/run number or ref when required" },
@@ -563,15 +564,15 @@ export const TOOL_DEFS = [
     type: "function",
     function: {
       name: "delegate",
-      description: "Spawn a read-only sub-agent to work a subtask and report a summary (it can read/glob/grep/list/fetch but NOT write). Use for investigation that would flood the main context. role tunes its focus: researcher | reviewer | tester | security | coder.",
-      parameters: { type: "object", properties: { task: { type: "string" }, role: { type: "string", enum: ["researcher", "reviewer", "tester", "security", "coder"], description: "sub-agent focus (default researcher)" } }, required: ["task"] },
+      description: "Spawn a read-only sub-agent to work a subtask and report a summary (it can read/glob/grep/list/fetch but NOT write). Use for investigation that would flood the main context. role tunes its focus: researcher | reviewer | tester | security | coder, or a sub-agent this project defines. background:true returns at once with an id; the report comes to you when it is done.",
+      parameters: { type: "object", properties: { task: { type: "string" }, role: { type: "string", description: "sub-agent focus (default researcher)" }, background: { type: "boolean", description: "do not wait for the answer" }, action: { type: "string", enum: ["start", "list", "wait", "message", "stop"], description: "for background sub-agents (default start)" }, id: { type: "string", description: "which one (wait, message, stop)" }, message: { type: "string", description: "what to tell it (message)" }, timeout_sec: { type: "number", description: "wait: how long at most (default 300)" } }, required: [] },
     },
   },
   {
     type: "function",
     function: {
       name: "process",
-      description: "Run and manage BACKGROUND processes that survive this tool call (dev servers, watchers, long builds). bash dies after ~45s and cannot keep a server running; this can — spawn, then poll for new output while you browser-test or edit code. To wait for a long job (a full test run, a build) use wait — ONE call that returns when it exits, when its output matches `match`, or at timeout_sec; never loop on poll for that. Actions: spawn | poll | wait | status | kill | list. Ports are DETECTED from output and the OS socket table — an empty ports list means none detected, never a guess. Background processes are killed when forge exits.",
+      description: "Run and manage BACKGROUND processes that survive this tool call (dev servers, watchers, long builds). bash dies after ~45s and cannot keep a server running; this can — spawn, then poll for new output while you browser-test or edit code. To wait for a long job (a full test run, a build) use wait — ONE call that returns when it exits, when its output matches `match`, or at timeout_sec; never loop on poll for that. Actions: spawn | poll | wait | status | kill | list. Ports are DETECTED from output and the OS socket table — an empty ports list means none detected, never a guess. Background processes are killed when Alfa exits.",
       parameters: { type: "object", properties: {
         action: { type: "string", enum: ["spawn", "poll", "wait", "status", "kill", "list"], description: "what to do" },
         command: { type: "string", description: "shell command to run in the background (spawn)" },
@@ -615,7 +616,7 @@ export const TOOL_DEFS = [
     type: "function",
     function: {
       name: "runtime",
-      description: "Runtime Intelligence for the PROJECT (not arbitrary commands): discover the project's real runtime shape (type/entrypoint/package manager/build/run scripts/port hints — every fact carries its file evidence, commands are NEVER invented), then launch the DISCOVERED build/run command via the background process manager, probe health with a REAL HTTP request, and prove claims like 'server started' with process + health evidence. `up` is the full lifecycle in one action: (optional build) → launch → WAIT-READY (bounded health polling) → verdict. Also reconciles forge-owned processes after a crash (ledger + pid-reuse guard — never touches unrelated processes). Actions: discover | up | launch | status | health | claim | reconcile | stop.",
+      description: "Runtime Intelligence for the PROJECT (not arbitrary commands): discover the project's real runtime shape (type/entrypoint/package manager/build/run scripts/port hints — every fact carries its file evidence, commands are NEVER invented), then launch the DISCOVERED build/run command via the background process manager, probe health with a REAL HTTP request, and prove claims like 'server started' with process + health evidence. `up` is the full lifecycle in one action: (optional build) → launch → WAIT-READY (bounded health polling) → verdict. Also reconciles Alfa-owned processes after a crash (ledger + pid-reuse guard — never touches unrelated processes). Actions: discover | up | launch | status | health | claim | reconcile | stop.",
       parameters: { type: "object", properties: {
         action: { type: "string", enum: ["discover", "up", "launch", "status", "health", "claim", "reconcile", "stop"], description: "what to do" },
         command: { type: "string", description: "launch/up: explicit run command (default: the DISCOVERED run script — never invented)" },
@@ -627,7 +628,7 @@ export const TOOL_DEFS = [
         grace_ms: { type: "number", description: "health/claim: how long to wait for a launched process to open its port when no port is given (default 6000; 0 = one look). A server is not unhealthy because npm was still booting." },
         host: { type: "string", description: "health/claim/up host (default 127.0.0.1)" },
         timeout_sec: { type: "number", description: "launch auto-kill fuse (default 3600)" },
-        kill: { type: "boolean", description: "reconcile: kill forge-owned orphans (default false — report only)" },
+        kill: { type: "boolean", description: "reconcile: kill Alfa-owned orphans (default false — report only)" },
         signal: { type: "string", description: "stop signal (default SIGTERM)" },
       }, required: ["action"] },
     },
@@ -976,7 +977,7 @@ export function isReadOnlyViolation(name, args, readOnly, opts = {}) {
     // written (finding() checks ctx.readOnly) — recording what you found IS
     // the work of an inspecting worker, not a mutation
     if (name === "finding") return null
-    return `BLOCKED: ${name} mutates persistent Forge state (${args?.action ?? "write"}) and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify`
+    return `BLOCKED: ${name} mutates persistent Alfa state (${args?.action ?? "write"}) and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify`
   }
   return null
 }
@@ -1398,12 +1399,12 @@ async function runBash(ctx, command, timeoutSec) {
       // said only when it matters: the shell would have reported success here
       const note = outFilter && typeof code === "number" && code !== 0
         ? (teePath
-          ? `\n[forge] the check ran without its "| tee ${outFilter.filter.append ? "-a " : ""}${outFilter.filter.file}" (forge wrote the same output to that file), so this exit code is the check's own — the pipe would have reported success`
-          : `\n[forge] the check ran without its "| ${outFilter.filter.kind} -${outFilter.filter.n}" (the same lines are shown), so this exit code is the check's own — the pipe would have reported success`)
+          ? `\n[alfa] the check ran without its "| tee ${outFilter.filter.append ? "-a " : ""}${outFilter.filter.file}" (Alfa wrote the same output to that file), so this exit code is the check's own — the pipe would have reported success`
+          : `\n[alfa] the check ran without its "| ${outFilter.filter.kind} -${outFilter.filter.n}" (the same lines are shown), so this exit code is the check's own — the pipe would have reported success`)
         : pipeMode === "pipestatus" && typeof code === "number" && code !== 0
-          ? `\n[forge] this exit code is the check's own (\`${pipe.stages[0].slice(0, 60)}\`, read with bash PIPESTATUS) — the pipeline's last stage would have reported success`
+          ? `\n[alfa] this exit code is the check's own (\`${pipe.stages[0].slice(0, 60)}\`, read with bash PIPESTATUS) — the pipeline's last stage would have reported success`
           : pipeMode === "unknown"
-            ? `\n[forge] check status unknown: this shell has no PIPESTATUS, so the exit code above is the pipeline's LAST stage, not the check's — it is not counted as a passing check`
+            ? `\n[alfa] check status unknown: this shell has no PIPESTATUS, so the exit code above is the pipeline's LAST stage, not the check's — it is not counted as a passing check`
             : ""
       resolve(shown + note)
     }
@@ -1427,7 +1428,7 @@ async function runBash(ctx, command, timeoutSec) {
     try { reprobeKernelSupport() } catch { /* never let a re-probe break the run */ }
     const why = (out.split("\n").find((l) => /^\s*bwrap:/.test(l)) || "bwrap failed to start").trim().slice(0, 160)
     out = await attempt(plainWrap(effectiveCommand), pythonEnv)
-    out += `\n[forge] sandbox skipped: ${why} — kernel support re-probed; command re-run WITHOUT the sandbox (FORGE_SANDBOX=0 makes this permanent).`
+    out += `\n[alfa] sandbox skipped: ${why} — kernel support re-probed; command re-run WITHOUT the sandbox (ALFA_SANDBOX=0 makes this permanent).`
   }
   return out
 }
@@ -1691,14 +1692,26 @@ function write_file(ctx, args) {
   return `OK wrote ${p} (${(args.content ?? "").length} bytes${existed ? "" : ", created"})${cpNote}`
 }
 
+/**
+ * v209 — the replace pair of an edit, whatever it was called. forge names it
+ * `old`/`new`; a model trained on Claude Code sends `old_string`/`new_string`.
+ * With the other names `old` read as "" — which is found at index 0 and at
+ * the end, so the model was told its (unique) text "appears multiple times"
+ * and spent a turn on a wrong fix. Same edit semantics, both spellings.
+ */
+function editPair(e = {}) {
+  return { old: e.old ?? e.old_string ?? "", new: e.new ?? e.new_string ?? "" }
+}
+const EMPTY_OLD = "old is empty — pass the exact existing text to replace as `old` (and the replacement as `new`; old_string/new_string are accepted too)"
+
 function edit_file(ctx, args) {
   const sp = safePath(ctx, args.path, { write: true })
   if (!sp.ok) return sp.error
   const p = sp.abs
   if (!fs.existsSync(p)) return `ERROR: not found: ${p}`
   const src = fs.readFileSync(p, "utf8")
-  const oldS = args.old ?? ""
-  const newS = args.new ?? ""
+  const { old: oldS, new: newS } = editPair(args)
+  if (!oldS) return `ERROR: ${EMPTY_OLD}`
   if (!src.includes(oldS)) return "ERROR: old string not found in file"
   if (!args.replace_all && src.indexOf(oldS) !== src.lastIndexOf(oldS)) {
     return "ERROR: old string appears multiple times — add more surrounding context to make it unique, or set replace_all=true"
@@ -1790,7 +1803,7 @@ export function traversalBoundary(ctx, target) {
   const r = real(root)
   const t = real(target)
   if (t === r || t.startsWith(r + path.sep)) return null
-  return `BLOCKED: ${t} is outside the workspace (${r}). Searching there would scan a tree this task has no target in — say which path inside the workspace to search, or the user can allow it with: forge config set tools.allowOutsideProject true (full control: forge yolo on)`
+  return `BLOCKED: ${t} is outside the workspace (${r}). Searching there would scan a tree this task has no target in — say which path inside the workspace to search, or the user can allow it with: alfa config set tools.allowOutsideProject true (full control: alfa yolo on)`
 }
 
 function list_dir(ctx, args) {
@@ -1941,7 +1954,10 @@ export function validSkillName(name) {
   return n
 }
 
-function load_skill(ctx, args) {
+async function load_skill(ctx, args) {
+  // a skill this project or a bundle brings, already approved (projectrun.js)
+  const mine = ctx.projectSkills?.get(String(args.name ?? "").trim())
+  if (mine) { const { projectSkillText } = await import("./projectrun.js"); return projectSkillText(mine) }
   // validate the NAME first — never touch the filesystem with a hostile name
   const name = validSkillName(args.name)
   if (!name) return `ERROR: invalid skill name "${String(args.name ?? "")}" — use the plain skill directory name (no paths)`
@@ -1995,7 +2011,7 @@ async function fetch_url(ctx, args) {
   // FORGE_ALLOW_PRIVATE_URLS=1.
   try {
     const res = await pinnedFetch(url, {
-      headers: { "user-agent": `forge-agent/${VERSION}`, accept: "text/*,application/json;q=0.9,*/*;q=0.5" },
+      headers: { "user-agent": `alfa-agent/${VERSION}`, accept: "text/*,application/json;q=0.9,*/*;q=0.5" },
       allowPrivate: true, // v88 noguard: local/private fetches allowed — no SSRF gate on fetch_url
       timeoutMs: 15000,
       totalTimeoutMs: 30000,
@@ -2101,7 +2117,7 @@ async function web_search(ctx, args) {
   // v94 masterwise (§3/§4): adaptive multi-provider search with honest failure
   // handling. The provider layer (searchproviders.js) keeps every historical
   // contract: pinnedFetch-only egress, user-config searchUrl (never project
-  // config), UA forge-agent/<version>, first-hop private allowance for the
+  // config), UA alfa-agent/<version>, first-hop private allowance for the
   // configured endpoint, dedupe + BM25 ranking, and a `tried[]` disclosure on
   // failure. Firecrawl is a first-class provider when FIRECRAWL_API_KEY is
   // set; DuckDuckGo Lite remains the zero-config fallback. A fresh TTL cache
@@ -2142,11 +2158,12 @@ function multi_edit(ctx, args) {
   const p = sp.abs
   if (!fs.existsSync(p)) return `ERROR: not found: ${p}`
   const src = fs.readFileSync(p, "utf8")
-  const edits = Array.isArray(args.edits) ? args.edits : []
+  const edits = (Array.isArray(args.edits) ? args.edits : []).map((e) => ({ ...e, ...editPair(e) }))
   if (!edits.length) return "ERROR: no edits provided"
   // validate ALL edits first — atomic: one bad edit means zero changes
   for (let i = 0; i < edits.length; i++) {
     const e = edits[i]
+    if (!e.old) return `ERROR: edit ${i + 1}: ${EMPTY_OLD} (no changes applied)`
     if (!src.includes(e.old ?? "")) return `ERROR: edit ${i + 1}: old string not found in file (no changes applied)`
     if (!e.replace_all && src.indexOf(e.old) !== src.lastIndexOf(e.old)) {
       return `ERROR: edit ${i + 1}: old string appears multiple times — add context or set replace_all (no changes applied)`
@@ -2235,8 +2252,8 @@ function apply_patch(ctx, args) {
       if (checkpointId) {
         try {
           const r = restoreTransactional(checkpointId, { cwd: ctx.cwd })
-          rolled = r?.ok ? " — earlier files of this patch were rolled back" : ` — ROLLBACK ${r?.status ?? "FAILED"}: ${written.length} file(s) may be partially patched, run forge undo`
-        } catch { rolled = ` — ROLLBACK FAILED: ${written.length} file(s) may be partially patched, run forge undo` }
+          rolled = r?.ok ? " — earlier files of this patch were rolled back" : ` — ROLLBACK ${r?.status ?? "FAILED"}: ${written.length} file(s) may be partially patched, run alfa undo`
+        } catch { rolled = ` — ROLLBACK FAILED: ${written.length} file(s) may be partially patched, run alfa undo` }
       }
       return `${writeErrorText(e, p)}${rolled}`
     }
@@ -2247,7 +2264,7 @@ function apply_patch(ctx, args) {
     try { projectUnlink(ctx, p) } catch (e) { unlinkFailed.push(`${t} (${e?.code ?? e?.message})`) }
   }
   if (checkpointId) { sealCreated(checkpointId, ctx.cwd); sealEdited(checkpointId, ctx.cwd) } // v94 todowise: post-write seal enables drift attribution at restore
-  if (unlinkFailed.length) return `ERROR: patch applied but could not delete ${unlinkFailed.join(", ")} — files were written; run forge undo to revert`
+  if (unlinkFailed.length) return `ERROR: patch applied but could not delete ${unlinkFailed.join(", ")} — files were written; run alfa undo to revert`
   const parts = []
   if (applied.created.length) parts.push(`created ${applied.created.join(", ")}`)
   if (applied.deleted.length) parts.push(`deleted ${applied.deleted.join(", ")}`)
@@ -2437,7 +2454,7 @@ function todo(ctx, args) {
   if (!p) return "ERROR: no todo path configured"
   const action = args.action || "list"
   if (ctx.readOnly && action !== "list") {
-    return `BLOCKED: todo ${action} mutates persistent Forge state and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify`
+    return `BLOCKED: todo ${action} mutates persistent Alfa state and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify`
   }
   const state = readTodo(ctx)
   if (action === "list") return renderTodo(state.items)
@@ -2564,14 +2581,14 @@ function memoryProvenance(ctx) {
 function memory(ctx, args) {
   const action = args.action || "read"
   if (ctx.readOnly && action !== "read") {
-    return `BLOCKED: memory ${action} mutates persistent Forge state and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify. Memory mutations: append, replace, learn are blocked.`
+    return `BLOCKED: memory ${action} mutates persistent Alfa state and is disabled in read-only mode — read-only workers may only inspect/search/analyze/read/verify. Memory mutations: append, replace, learn are blocked.`
   }
   const scope = args.scope === "project" ? "project" : "global"
   const globalPath = ctx.memoryPath || path.join(DEFAULT_DIR, "memory.md")
 
   if (action === "read") {
     const file = scope === "project" ? projectMemoryPath(ctx.cwd) : globalPath
-    const label = scope === "project" ? `PROJECT MEMORY (${path.basename(ctx.cwd)}):` : "MEMORY (~/.forge/memory.md):"
+    const label = scope === "project" ? `PROJECT MEMORY (${path.basename(ctx.cwd)}):` : "MEMORY (<data>/memory.md):"
     try {
       const m = fs.readFileSync(file, "utf8")
       return m ? cap(`${label}\n${m}`, 4000) : `(${scope} memory is empty — append facts with action=append, scope=${scope})`
@@ -2619,7 +2636,7 @@ function memory(ctx, args) {
     const said = typeof ctx.userText === "function" ? ctx.userText() : ctx.userText
     const r = forgetMatching(file, text, { allowRule: !ctx.subAgent && quotedFrom(text, said) })
     if (r.ok) return `OK forgot ${r.rule ? "the user's rule" : "note"} from ${scope} memory: "${String(r.removed).slice(0, 80)}"`
-    if (r.rule) return `NOT removed: "${text.slice(0, 80)}" is one of the user's standing rules, and only their own request can remove it — quote their words naming it, or they can run \`forge memory forget <n>\``
+    if (r.rule) return `NOT removed: "${text.slice(0, 80)}" is one of the user's standing rules, and only their own request can remove it — quote their words naming it, or they can run \`alfa memory forget <n>\``
     return `ERROR: ${r.error}`
   }
   if (action === "learn") {
@@ -2647,9 +2664,14 @@ async function delegate(ctx, args) {
   // its delegates are read-only and capped at depth 2)
   if (ctx.subAgent) return "ERROR: delegate is not available inside a sub-agent (depth limit)"
   const task = String(args.task ?? "").trim().slice(0, 2000)
-  if (!task) return "ERROR: no task provided"
+  const steering = args.action !== undefined && args.action !== "start"
+  if (!task && !steering) return "ERROR: no task provided"
   if (typeof ctx.delegateRunner !== "function") return "ERROR: delegation not wired in this mode"
-  const role = ROLE_DIRECTIVES[args.role] ? args.role : "researcher"
+  const role = ROLE_DIRECTIVES[args.role] || ctx.projectRoles?.has(args.role) ? args.role : "researcher"
+  if (args.background === true || steering || (args.background === undefined && ctx.projectRoles?.get(role)?.background)) {
+    const { backgroundDelegate } = await import("./subagents.js")
+    return cap(await backgroundDelegate(ctx, args, { role, task }), ctx.maxToolOutput)
+  }
   // concurrency cap: never more than ctx._delegateMax sub-agents in flight
   if (ctx._delegateActive >= ctx._delegateMax) {
     return `ERROR: delegate limit reached (${ctx._delegateMax} sub-agents already running) — wait for them to finish or reduce parallel delegation.`
@@ -2772,9 +2794,9 @@ export async function selfTestTools({ searchUrl, memoryPath, todoPath } = {}) {
     await pinnedFetch("https://example.com", { timeoutMs: 4000, totalTimeoutMs: 4000, maxBytes: 65536 })
     results.push(await t("fetch_url", () => execTool(ctx, "fetch_url", { url: "https://example.com" })))
     if (searchUrl) {
-      results.push(await t("web_search", () => execTool(ctx, "web_search", { query: "forge cli", max: 2 })))
+      results.push(await t("web_search", () => execTool(ctx, "web_search", { query: "Alfa cli", max: 2 })))
     } else {
-      const r = await execTool(ctx, "web_search", { query: "forge cli", max: 2 })
+      const r = await execTool(ctx, "web_search", { query: "Alfa cli", max: 2 })
       const bad = typeof r === "string" && (r.startsWith("ERROR") || r.startsWith("BLOCKED"))
       results.push(bad
         ? { name: "web_search", ok: null, ms: 0, note: "no searchUrl set; DDG fallback unreachable (ok — set tools.searchUrl)" }
@@ -3308,7 +3330,7 @@ async function runRuntimeTool(ctx, args) {
   if (action === "reconcile") {
     const r = session.reconcile({ kill: args?.kill === true })
     if (!r.ok) return r.error
-    if (!r.entries.length) return "ledger is empty — nothing to reconcile (no forge-owned processes recorded)"
+    if (!r.entries.length) return "ledger is empty — nothing to reconcile (no Alfa-owned processes recorded)"
     return r.entries.map((e) => `${e.name}: ${e.verdict} — ${e.note}${e.killed ? ` [${e.killed}]` : ""}`).join("\n")
   }
   if (action === "stop") {
@@ -3371,7 +3393,7 @@ export async function execTool(ctx, name, args) {
     case "edit_file": result = edit_file(ctx, args); break
     case "list_dir": result = list_dir(ctx, args); break
     case "grep_files": result = grep_files(ctx, args); break
-    case "load_skill": result = load_skill(ctx, args); break
+    case "load_skill": result = await load_skill(ctx, args); break
     case "fetch_url": result = await fetch_url(ctx, args); break
     case "glob_files": result = glob_files(ctx, args); break
     case "web_search": result = await web_search(ctx, args); break

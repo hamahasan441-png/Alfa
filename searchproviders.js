@@ -40,7 +40,7 @@ import { sleepAbortable } from "./retry-policy.js"
 // shadowed the single source of truth — the search provider's user-agent
 // advertised a stale version on every request after the bump. version.js is
 // the ONE source (v20.2 rule); a bump must touch exactly one file.
-const UA = `forge-agent/${VERSION}`
+const UA = `alfa-agent/${VERSION}`
 /** Forge-owned cache root (same discipline as the embeddings cache). */
 const CACHE_ROOT = path.join(DEFAULT_DIR, "cache")
 
@@ -435,7 +435,7 @@ export async function firecrawlCrawl(url, { limit = 10, pollMs = 2000, maxPolls 
 /** Provider: DuckDuckGo Lite (zero-config fallback). */
 async function duckduckgoSearch(ctx, query, max) {
   const url = "https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(query)
-  const res = await searchFetch(url, { "user-agent": `Mozilla/5.0 (X11; Linux x86_64) forge/${VERSION}` }, ctx.fetchPrivateUrls === true, ctx.signal)
+  const res = await searchFetch(url, { "user-agent": `Mozilla/5.0 (X11; Linux x86_64) alfa/${VERSION}` }, ctx.fetchPrivateUrls === true, ctx.signal)
   if (!res.ok) throw new ProviderFailure("EHTTP", "HTTP " + res.status)
   const body = res.body.toString("utf8")
   const results = []

@@ -285,14 +285,14 @@ function sanitizeId(s) {
 }
 
 /**
- * Create a detached worktree for one node at HEAD.
+ * Create a detached worktree for one node at HEAD, or at `base`.
  * @returns {Promise<{ok:boolean, dir?:string, id?:string, base?:string, reason?:string, error?:string}>}
  */
-export async function createWorktree({ root, nodeId, runId = null, taskId = null } = {}) {
+export async function createWorktree({ root, nodeId, runId = null, taskId = null, base: at = "HEAD" } = {}) {
   if (!root || !nodeId) return { ok: false, reason: "root and nodeId are required" }
   const probe = probeGit(root)
   if (!probe.ok) return { ok: false, reason: probe.reason }
-  const base = await runGit(["rev-parse", "HEAD"], { cwd: root })
+  const base = await runGit(["rev-parse", "--verify", `${at}^{commit}`], { cwd: root })
   if (base.err || !String(base.out).trim()) return { ok: false, reason: "no commits — HEAD is empty (nothing to check out)" }
   const sha = String(base.out).trim()
   const id = `${sanitizeId(runId)}-${sanitizeId(nodeId)}`

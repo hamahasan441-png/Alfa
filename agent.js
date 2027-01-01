@@ -21,7 +21,7 @@
  *   - every execution event carries taskId, runId, segmentId, nodeId, toolCallId
  *   - deterministic node execution via executeNode/markCompleted
  */
-import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth, providerInScope } from "./providers.js"
+import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth, providerInScope, listedThinking } from "./providers.js"
 import { readHealth, recordHealth } from "./health.js"
 import { buildLevel2Brief } from "./autonomy-level2.js"
 import { makeToolContext, WRITE_TOOLS, BUILTIN_TOOL_NAMES, hasWriteRedirection, getProcessManager, renderFindings, isReadOnlyViolation, verificationAllows, readOnlyOpts } from "./tools.js"
@@ -35,7 +35,7 @@ import { formatSelection } from "./capfabric.js"
 import { selectForTurn } from "./capindex.js"
 import { recommendForGaps, formatRecommendations, formatRoute } from "./caproute.js"
 import { recordRunOutcomes } from "./caplearn.js"
-import { createLspSession, autostartAvailability } from "./lsp.js"
+import { createLspSession, autostartAvailability, serverForFile } from "./lsp.js"
 import { shortHash, fenceToolResult, fenceEnabled, UNTRUSTED_CONTENT_RULE } from "./contentfence.js"
 import { createToolIntel, recordToolRun, loadToolStats } from "./toolintel.js"
 import { createTracer, PHASE } from "./tracer.js"
@@ -162,12 +162,41 @@ function upsertGovernorMessage(messages, text) {
   const last = messages[messages.length - 1]
   if (last?.role === "user" && String(last.content).startsWith(GOV_PREFIX)) {
     last.content = text
+    shortNoteFull.delete(last)
+    return
+  }
+  if (repeatsLastDirective(messages, text)) {
+    const note = { role: "user", content: shortDirective(text) }
+    shortNoteFull.set(note, text)
+    messages.push(note)
     return
   }
   messages.push({ role: "user", content: text })
 }
 
-function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false, planOnly = false, memoryPath, deep = false, role, task, repoMap = true, registry = null, memoryBlock = null, learningsBlock = null, repoMapBlock = null, config = null, plugins = [], skillPicks = null, skillIndex = null, workspace = null, continuity = null, cognitionBlock = null, yolo = null, v4Depth = null, v4Budget = null, extraContext = "" }) {
+// v213: the step directive rides after EVERY tool turn and stays in history,
+// so each one was re-sent on every later request — on a measured 7-step run
+// 5% of all input, 4 of the 7 notes word-for-word repeats. A directive
+// identical to the last one the model saw goes as its one-line header and a
+// pointer back; a changed directive (a new action, a completion blocker) goes
+// in full. What a short note stands for is kept here, off the wire.
+const shortNoteFull = new WeakMap()
+
+function repeatsLastDirective(messages, text) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m?.role !== "user" || !String(m.content ?? "").startsWith(GOV_PREFIX)) continue
+    return (shortNoteFull.get(m) ?? m.content) === text
+  }
+  return false
+}
+
+function shortDirective(text) {
+  const tag = /^\(governor\) GOVERNOR: (\S+ \[[^\]]+\])/.exec(String(text))
+  return tag ? `${GOV_PREFIX} unchanged: ${tag[1]} — follow the directive above.` : `${GOV_PREFIX} unchanged — see the note above.`
+}
+
+function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false, planOnly = false, memoryPath, deep = false, role, task, repoMap = true, registry = null, memoryBlock = null, learningsBlock = null, repoMapBlock = null, config = null, plugins = [], skillPicks = null, skillIndex = null, workspace = null, continuity = null, cognitionBlock = null, yolo = null, v4Depth = null, v4Budget = null, extraContext = "", klass: klassHint = null }) {
   // v122: the prompt has to agree with the policy. Until now it did not — the
   // model was told "catastrophic commands, writes outside the project, sudo
   // and publishes are blocked" four releases after v88 stopped blocking them,
@@ -189,7 +218,7 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
   const yoloNow = yolo ?? yoloState(config ?? {})
   const fullControl = yoloNow.yolo === true && !readOnly && !planOnly
   const lines = [
-    "You are forge — an autonomous terminal coding agent running directly on the user's machine.",
+    "You are Alfa — an autonomous terminal coding agent running directly on the user's machine.",
     `Working directory: ${cwd}`,
     "Platform: " + process.platform + ", Node " + process.version,
     "",
@@ -220,11 +249,18 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
     "- Audits, reviews, investigations: record each problem with `finding` (action=add) the moment you find it — say if you verified it. Findings survive the run ending early; the final answer builds on them.",
     "- Long commands (full test suites, builds): `process` spawn, then ONE `process` wait (until exit or a `match`) — never a poll loop.",
     "- Complex edits: call `think` first to plan.",
-    "- Find files fast with `glob_files`; search the web with `web_search`; read pages with `fetch_url`.",
-    "- Read-only research that would flood context: `delegate` it (role=tuner: researcher/reviewer/tester/security/coder).",
-    "- Facts worth remembering later: `memory` append (scope=project for repo conventions, global for user preferences).",
+    // Deferred tool schemas (tooldefer.js): these tools are one load_tools call
+    // away rather than offered — the prompt says so instead of naming tools
+    // that are not there.
+    ...(config?.agent?.deferTools === false ? [
+      "- Find files fast with `glob_files`; search the web with `web_search`; read pages with `fetch_url`.",
+      "- Read-only research that would flood context: `delegate` it (role: researcher, reviewer, tester, security or coder).",
+      "- Facts worth remembering later: `memory` append (scope=project for repo conventions, global for user preferences).",
+    ] : [
+      "- Find files fast with `glob_files`. Not listed yet? `load_tools` adds it for the rest of the run: `web_search`/`fetch_url` (web), `delegate` (read-only research that would flood context; role: researcher, reviewer, tester, security or coder), `memory` (facts to keep across sessions), `process`, `finding`.",
+    ]),
   ]
-  const klass = task ? (() => { try { return classifyTask(task).class } catch { return null } })() : null
+  const klass = klassHint ?? (task ? (() => { try { return classifyTask(task).class } catch { return null } })() : null)
   // v103 §2 — WHERE am I doing this? Nothing in forge knew the difference
   // between its own source tree and the user's project, so a task about
   // someone else's project, run from forge's checkout, wrote into forge.
@@ -376,14 +412,37 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
     try {
       const l2 = buildLevel2Brief({ cwd, objective: task, context: extraContext, risk: ["critical", "high"].includes(String(klass || "").toLowerCase()) ? "high" : "medium" })
       const ready = l2.decomposition.nodes.length > 0
-      if (ready) lines.push("", `LEVEL-2 AUTONOMY BRIEF: ${JSON.stringify({ decomposition: l2.decomposition.nodes.map(n => ({ id: n.id, objective: n.objective, dependencies: n.dependencies })), counterfactuals: l2.counterfactual.candidates.map(x => x.id), schedule: l2.schedule, verification: { level: l2.verification.level, impactRadius: l2.verification.blast.radius, unknown: l2.verification.blast.unknown }, contextCompressed: l2.context.truncated })}`)
+      if (ready) lines.push("", formatLevel2Brief(l2, task))
     } catch (e) { swallowed("agent", "level2 autonomy brief", e) }
   }
   if (cognitionBlock) lines.push("", cognitionBlock)
   return lines.join("\n")
 }
 
-function promptKlass(task) {
+/**
+ * The level-2 brief in words. It was JSON.stringify of internal planner state
+ * (ids, a worker schedule, `contextCompressed`): tokens the model paid for and
+ * could not act on. What it can act on: the steps when there is more than one,
+ * the approaches worth weighing, and how hard the change must be verified.
+ * The heading stays "LEVEL-2 AUTONOMY": promptbudget ranks it by that.
+ */
+export function formatLevel2Brief(l2, task = "") {
+  const nodes = l2?.decomposition?.nodes ?? []
+  const parts = []
+  const same = nodes.length === 1 && String(nodes[0].objective ?? "").trim() === String(task ?? "").trim()
+  if (nodes.length && !same) {
+    const index = new Map(nodes.map((n, i) => [n.id, i + 1]))
+    parts.push(`steps: ${nodes.map((n, i) => `${i + 1}) ${String(n.objective ?? "").slice(0, 160)}${(n.dependencies ?? []).length ? ` (after ${n.dependencies.map((d) => index.get(d) ?? d).join(", ")})` : ""}`).join("; ")}`)
+  }
+  const ways = (l2?.counterfactual?.candidates ?? []).map((c) => String(c.id ?? "")).filter(Boolean)
+  if (ways.length) parts.push(`approaches to weigh: ${ways.join(", ")}`)
+  const v = l2?.verification
+  if (v?.level) parts.push(`verify at ${v.level} (blast radius ${v.blast?.radius ?? 0}${v.blast?.unknown ? ", impact not fully known" : ""})`)
+  return parts.length ? `LEVEL-2 AUTONOMY: ${parts.join(" • ")}` : ""
+}
+
+function promptKlass(task, klassHint = null) {
+  if (klassHint) return klassHint
   if (!task) return null
   try { return classifyTask(task).class } catch { return null }
 }
@@ -394,7 +453,7 @@ function promptKlass(task) {
  */
 export function agentSystemPrompt(opts) {
   const raw = agentSystemPromptRaw(opts ?? {})
-  return budgetPrompt(raw, { klass: promptKlass(opts?.task) }).full
+  return budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task }).full
 }
 
 /**
@@ -405,7 +464,42 @@ export function agentSystemPrompt(opts) {
  */
 export function agentSystemPromptParts(opts) {
   const raw = agentSystemPromptRaw(opts ?? {})
-  return budgetPrompt(raw, { klass: promptKlass(opts?.task) })
+  const parts = budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task })
+  // AGENTS.md, CLAUDE.md, rules, a sub-agent's own profile (projectrun.js):
+  // whole, with their own ceiling, and in the stable part — the same text
+  // for every step and every run here, so the provider can cache it
+  const own = [opts?.roleText, opts?.projectText].filter(Boolean).join("\n\n")
+  if (!own) return parts
+  const stable = `${parts.stable}\n\n${own}`
+  const full = stable + (parts.volatile ? `\n\n${parts.volatile}` : "")
+  return { ...parts, stable, full, chars: full.length }
+}
+
+/**
+ * v209: does any configured or auto-started language server serve a file
+ * type present in this project? Bounded: two levels deep, 400 entries, the
+ * usual vendor/build directories skipped.
+ */
+async function lspServesProject(config, cwd) {
+  const fs = await import("node:fs")
+  const exts = new Set()
+  const skip = new Set(["node_modules", ".git", "dist", "build", "target", ".venv", "venv", "__pycache__", ".forge"])
+  let seen = 0
+  const walk = (dir, depth) => {
+    let entries = []
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (++seen > 400 || exts.size >= 12) return
+      if (e.isDirectory()) { if (depth < 2 && !skip.has(e.name) && !e.name.startsWith(".")) walk(path.join(dir, e.name), depth + 1); continue }
+      const ext = path.extname(e.name).toLowerCase()
+      if (ext && ext !== ".json" && ext !== ".md" && ext !== ".txt" && ext !== ".lock") exts.add(ext)
+    }
+  }
+  walk(cwd, 0)
+  for (const ext of exts) {
+    try { if (serverForFile(config ?? {}, `probe${ext}`)) return true } catch { /* next */ }
+  }
+  return false
 }
 
 /**
@@ -414,7 +508,7 @@ export function agentSystemPromptParts(opts) {
  * commands + exit codes, errors, blocked actions) is always produced, so a
  * context-overflow retry always gets a SMALLER, well-formed history.
  */
-async function compactAgentHistory(messages, p, { onEvent, force = false, retry = null, signal = null }) {
+async function compactAgentHistory(messages, p, { onEvent, force = false, retry = null, signal = null, maskAfter = undefined }) {
   try {
     const summarize = async (digest) => {
       const s = await chatOnce({
@@ -428,7 +522,8 @@ async function compactAgentHistory(messages, p, { onEvent, force = false, retry 
       })
       return s?.content ?? null
     }
-    const r = await compactHistory(messages, { window: p.contextWindow ?? 128000, force, summarize })
+    // v207: maskAfter (config agent.maskAfterTokens; 0 turns early masking off)
+    const r = await compactHistory(messages, { window: p.contextWindow ?? 128000, force, summarize, maskAfter })
     if (r.changed) onEvent?.({ type: "compacted", before: r.stats.before, after: r.stats.after, estTok: r.stats.estTokBefore, estTokAfter: r.stats.estTokAfter, budgetTok: Math.floor((p.contextWindow ?? 128000) * 0.55), shrunk: r.stats.shrunk, folded: r.stats.folded, stage: r.stats.stage })
     return r.messages
   } catch {
@@ -452,7 +547,7 @@ export function outputCutOff(msg) {
   return /^(length|max_tokens|max_output_tokens)$/i.test(String(msg?.finishReason ?? ""))
 }
 export const CUTOFF_CONTINUES = 2
-export const CUTOFF_CONTINUE_NOTE = "(forge: your answer was cut off at the output-token limit. Continue exactly where it stopped — do not repeat what you already wrote.)"
+export const CUTOFF_CONTINUE_NOTE = "(alfa: your answer was cut off at the output-token limit. Continue exactly where it stopped — do not repeat what you already wrote.)"
 
 /** v170: what the model is told about a tool call whose arguments are not JSON. */
 export function incompleteArgsResult(name, cutOff) {
@@ -478,7 +573,7 @@ export const PROHIBITED_CHANGE_REFUSALS = 1
  */
 export function refusedBeforeRun(result) {
   const s = String(result ?? "")
-  if (/\[exit code: -?\d+\]/.test(s) || /timed out after/i.test(s) || /\[forge\] check status unknown/.test(s)) return false
+  if (/\[exit code: -?\d+\]/.test(s) || /timed out after/i.test(s) || /\[(?:alfa|forge)\] check status unknown/.test(s)) return false
   return /^\s*(BLOCKED|ERROR)\b/.test(s)
 }
 /** Alpha Final: finishes refused below agent.requireCompletion (opt-in) before the end gate decides. */
@@ -539,7 +634,7 @@ export function resumeNote({ steps = null, reason = "", messages = null } = {}) 
   const ambiguous = pending.length
     ? ` It stopped while ${pending.length === 1 ? "this call was" : "these calls were"} in flight, with no result recorded: ${pending.slice(0, 4).map((c) => `${c.name}(${c.args})`).join("; ")}. ${pending.length === 1 ? "It" : "Each"} may or may not have run — inspect its effect (the file, the process, the repository) before repeating it, and never repeat one that writes without checking first.`
     : ""
-  return `(forge: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
+  return `(alfa: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
 }
 
 /** One run of the agent loop. Its model calls obey "no online model" (modelscope.js). */
@@ -549,7 +644,7 @@ export async function runAgent(o) {
   return withModelScope(modelScopeReason(o?.config, limits), () => agentRun({ ...o, provider: providerInScope(o?.config, o?.provider, o?.onEvent) }))
 }
 
-async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null }) {
+async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null, klass: klassHint = null, inbox = null, keepSubAgents = false }) {
   const nestedSource = sub != null || worker != null || maxStepsOverride != null || verifier === true
   let invocationBound = null
   let workspaceChoice = null
@@ -560,7 +655,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       invocationBound = bound
       if (!bound.ok) {
         const why = bound.action === "ask"
-          ? (bound.candidates?.length ? `which project do you mean? ${bound.error}. Name the folder (e.g. ${bound.candidates[0]}) or start forge inside it.` : `which repository should I change? ${bound.error}`)
+          ? (bound.candidates?.length ? `which project do you mean? ${bound.error}. Name the folder (e.g. ${bound.candidates[0]}) or start Alfa inside it.` : `which repository should I change? ${bound.error}`)
           : `source resolution failed: ${bound.error}`
         try { onEvent?.({ type: "SOURCE_RESOLUTION_FAILED", action: bound.action, error: why }) } catch { /* a listener must not choose the workspace */ }
         return { text: why, steps: 0, toolLog: [], wrote: false, status: "INCOMPLETE", reason: why, runId: null }
@@ -637,6 +732,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // gate existed only on the failover path, which never ran. Same inputs as
   // before, just computed early; the value is reused below, not recomputed.
   const resProfile = resourceProfile()
+  const { resolveThinking, isDeepLevel, thinkingFor, outputRoomFor, requestTimeFor, afterCheck } = await import("./thinking.js")
   let deepEffort = deep
   let v4Depth = null
   let v4Budget = null
@@ -645,8 +741,19 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     deepEffort = eff.deep
     v4Depth = eff.v4Depth
     v4Budget = eff.v4Budget
-    if (eff.profile === "auto" && deepEffort) onEvent?.({ type: "info", text: eff.why, ...identityMeta() })
+    if (eff.profile === "auto" && deepEffort && !resolveThinking({ config }).pinned) onEvent?.({ type: "info", text: eff.why, ...identityMeta() })
     onEvent?.({ type: "V4_COGNITIVE_DEPTH", depth: v4Depth, adaptiveBudget: v4Budget, ...identityMeta() })
+  }
+  // one thinking level for the run: the user's, or "high" for deep work
+  const think = resolveThinking({ config, deep: deepEffort === true })
+  if (think.pinned) deepEffort = isDeepLevel(think.level)
+  // told once per model: the level it was asked for is not one it offers
+  const thinkTold = new Set()
+  const tellThinking = () => {
+    if (!think.level || thinkTold.has(p.model)) return
+    thinkTold.add(p.model)
+    const t = thinkingFor({ protocol: p.protocol, baseUrl: p.baseUrl, model: p.model, level: think.level, listed: listedThinking(p) })
+    if (think.pinned && t.note) onEvent?.({ type: "info", text: `thinking: ${t.note}`, ...identityMeta() })
   }
   // V5 — ONE ROUTING DECISION PER TASK. A controller (meta: its segments,
   // repair, verifier, crew roles, worktree nodes) that already routed this
@@ -761,6 +868,25 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   }
 
   const isDelegatedSubAgent = readonly && !planOnly
+  // What this project (and your bundles) bring for agents: text as text;
+  // skills, servers and hooks only if you approved them (projectrun.js).
+  let project = null
+  try {
+    const { projectForRun } = await import("./projectrun.js")
+    project = await projectForRun(process.cwd(), { config, signal, runId, onEvent: (ev) => onEvent?.({ ...ev, ...identityMeta() }), hooks: !verifier && !config.tools?.confine?.root })
+    config = project.withServers(config)
+    if (sub == null) for (const text of project.notes) onEvent?.({ type: "info", text, ...identityMeta() })
+  } catch (e) { swallowed("agent", "read project files", e); project = null }
+  // SDKs Alfa installed for this project go first on PATH; one that is
+  // nowhere is said at the start, not discovered by a failing build (sdk.js)
+  let sdkText = ""
+  try {
+    const { useProjectSdks, sdkNotes } = await import("./sdk.js")
+    const found = useProjectSdks(process.cwd())
+    if (sub == null) for (const text of sdkNotes(found)) onEvent?.({ type: "info", text, ...identityMeta() })
+    if (found.missing.length) sdkText = `\n\nSDKS: ${sdkNotes({ using: [], missing: found.missing }).join(". ")}. Only the user can install it; until then say that a build or test needing it was not run.`
+  } catch (e) { swallowed("agent", "project SDKs", e) }
+  const roleProfile = role ? project?.roles.get(role) ?? null : null
   let plugins = []
   let pluginHost = null // v21.1: isolated plugin workers, closed in `finally`
   if (config.tools?.plugins !== false) {
@@ -789,7 +915,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       if (created.length) {
         const safe = created.filter((t) => !BUILTIN_TOOL_NAMES.has(t.name) && !plugins.some((p) => p.name === t.name))
         plugins = [...plugins, ...safe]
-        if (!isDelegatedSubAgent) for (const ct of safe) onEvent?.({ type: "info", text: `created tool loaded: ${ct.name} (ACTIVE, behaviorally verified)`, ...identityMeta() })
+        if (!isDelegatedSubAgent) for (const ct of safe) onEvent?.({ type: "info", text: `created tool loaded: ${ct.name} (tested, approved by you)`, ...identityMeta() })
       }
     } catch (e) { swallowed("agent", "load created tools", e) /* additive, never break the agent */ }
   }
@@ -851,7 +977,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         mcpClients = mcp.clients
       }
       for (const e of mcp.errors) onEvent?.({ type: "info", text: `mcp server skipped: ${e}`, ...identityMeta() })
-      if (mcp.errors.length) onEvent?.({ type: "info", text: `mcp: ${mcp.errors.length} server(s) not available — \`forge mcp doctor\` checks each one and says how to fix it`, ...identityMeta() })
+      if (mcp.errors.length) onEvent?.({ type: "info", text: `mcp: ${mcp.errors.length} server(s) not available — \`alfa mcp doctor\` checks each one and says how to fix it`, ...identityMeta() })
     } catch (e) { swallowed("agent", "load mcp tools", e) }
   }
 
@@ -862,7 +988,11 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // unified is the DECISION: one place, one combined view, one optional shared
   // ceiling. Previously these ran at two points in the loop with no shared
   // accounting, so nothing knew the combined context cost being offered.
-  const turnKlass = (() => { try { return classifyTask(task || "").class } catch { return null } })()
+  // v212: the caller may say what this task IS. An autonomous segment's task
+  // text is forge's own continuation paragraph ("… regression + build …"),
+  // which classified LARGE whatever the objective was; meta passes the
+  // objective's class instead. Without it the text is classified, as before.
+  const turnKlass = klassHint ?? (() => { try { return classifyTask(task || "").class } catch { return null } })()
   const turnSkillIndex = (config.skills?.enabled !== false && skillsDir)
     ? (() => { try { return mergeLearnedSkills(indexSkills(skillsDir), process.cwd()) } catch { return [] } })()
     : []
@@ -919,16 +1049,21 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         })
         if (cov.gaps.length) {
           for (const g of cov.gaps) onEvent?.({ type: "CAPABILITY_GAP_DETECTED", capability: g, ...identityMeta() })
-          const made = await considerCreateForGaps({ cwd: process.cwd(), gaps: cov.gaps, task, klass: turnKlass })
+          // making a tool spends tokens, so it happens unasked only if you
+          // turned it on (tools.makeTools); otherwise it is one suggestion
+          const make = config.tools?.makeTools === true ? async (o) => (await import("./toolmake.js")).makeTool({ ...o, provider, signal }) : null
+          const made = await considerCreateForGaps({ cwd: process.cwd(), gaps: cov.gaps, task, klass: turnKlass, make })
           for (const m of made) {
-            if (m.created) {
-              onEvent?.({ type: "TOOL_CREATED", tool: m.name, capability: m.capability, ...identityMeta() })
-              onEvent?.({ type: "info", text: `created tool ${m.name} for gap ${m.capability} (verified + ACTIVE)`, ...identityMeta() })
+            if (m.proposed) {
+              if (m.created) onEvent?.({ type: "TOOL_CREATED", tool: m.name, capability: m.capability, active: false, ...identityMeta() })
+              onEvent?.({ type: "info", text: `a tool for ${m.capability} is made and tested, and waits for your yes: alfa tool activate ${m.name}`, ...identityMeta() })
+            } else if (m.suggested) {
+              onEvent?.({ type: "info", text: `nothing here can do ${m.capability}, again. To have a tool made and tested: ${m.command}`, ...identityMeta() })
             } else if (m.reused) {
               onEvent?.({ type: "info", text: `reused created tool ${m.name} for gap ${m.capability}`, ...identityMeta() })
             }
           }
-          if (made.some((m) => m.created || m.reused)) {
+          if (made.some((m) => m.reused)) {
             const fresh = await loadActiveCreatedTools(process.cwd())
             const safe = fresh.filter((t) => !BUILTIN_TOOL_NAMES.has(t.name) && !plugins.some((p) => p.name === t.name))
             plugins = [...plugins, ...safe]
@@ -944,7 +1079,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // in the ladder (v96 wired autostart diagnostics; the TOOL surface was the
   // last surface still gated on user config alone).
   const lspConfigured = Object.keys(config.lsp?.servers || {}).length > 0
-  const lspAutostart = (() => { try { return autostartAvailability(config).length > 0 } catch { return false } })()
+  const lspAutostart = (() => { try { return autostartAvailability({ config }).length > 0 } catch { return false } })()
   if (!isDelegatedSubAgent && !noTools && config.tools?.lsp !== false && (lspConfigured || lspAutostart)) {
     try {
       lspSession = createLspSession(config, { cwd: process.cwd() })
@@ -958,7 +1093,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // paths stay on explicit consent. assumeYes is NEVER auto-flipped — that
   // would also permit outside-project rm, sudo, metadata, apt-get, npm publish.
   const autonomous = !readonly && config.agent?.autonomous !== false
-  const klass = (() => { try { return classifyTask(task || "").class } catch { return null } })()
+  const klass = klassHint ?? (() => { try { return classifyTask(task || "").class } catch { return null } })()
   // v103 §2/§3: WHERE this run is allowed to be. Resolved once, here, and used
   // by both the system prompt and the completion review.
   const runWorkspace = workspaceChoice?.workspace ?? (() => {
@@ -1036,16 +1171,54 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     browser: config.tools?.browser !== false,
     delegateRunner: readOnly && !planOnly
       ? null
-      : (subTask, subRole) =>
+      : (subTask, subRole, bg = null) =>
         runAgent({
-          config, provider: p, task: subTask, onEvent: rawOnEvent ? (ev) => rawOnEvent(ev) : null, signal,
-          readOnly: true, maxStepsOverride: 10, role: subRole, sub: `w${++subCounter}`, inheritedLimits: taskLimits,
+          config, provider: p, task: subTask, onEvent: rawOnEvent ? (ev) => rawOnEvent(ev) : null, signal: bg ? bg.signal : signal,
+          ...(bg ? { inbox: bg.inbox } : {}),
+          readOnly: true, maxStepsOverride: bg ? 30 : 10, role: subRole, sub: `w${++subCounter}`, inheritedLimits: taskLimits,
           taskId: effectiveTaskId, segmentId: effectiveSegmentId, nodeId: effectiveNodeId, runId: effectiveRunId,
         }).then((r) => r.text),
   })
 
+  tools.ctx.projectSkills = project?.skills ?? null
+  tools.ctx.projectRoles = project?.roles ?? null
+  // a project's sub-agent profile may use FEWER tools, never more
+  if (roleProfile?.tools || roleProfile?.denied?.length) {
+    const may = (n) => n === "load_tools" || ((!roleProfile.tools || roleProfile.tools.includes(n)) && !roleProfile.denied.includes(n))
+    const exec = tools.exec
+    tools.defs = tools.defs.filter((d) => may(d.function.name))
+    tools.exec = (name, args) => may(name) ? exec(name, args) : `BLOCKED: the sub-agent "${role}" is not set up to use ${name}`
+  }
+  if (project) tools.exec = project.wrap(tools.exec)
+
+  // v207 — DEFERRED TOOL SCHEMAS. The core is offered; every other built-in
+  // rides as a name on `load_tools` until the run loads it (tooldefer.js).
+  // Offering is not authority: the executor below accepts every tool as
+  // before, and a deferred tool called directly still runs (and is loaded).
+  const deferTools = config.agent?.deferTools !== false && !noTools
+  const { deferDefs, handleLoadTools, LOAD_TOOLS, CORE_TOOLS } = await import("./tooldefer.js") // not at boot: only a run needs it
+  const loadedDeferred = new Set()
+  const deferPreload = klass === "LARGE" || klass === "ARCHITECTURAL" ? ["delegate"] : []
+  // v209: the LSP tools are offered up front only when a language server
+  // serves a file type this project actually has (a shallow look, bounded)
+  if (lspSession && await lspServesProject(config, process.cwd())) deferPreload.push(...lspSession.tools.map((t) => t.name))
+  const allToolDefs = tools.defs
+  const offeredNow = () => deferDefs(allToolDefs, { loaded: loadedDeferred, builtins: BUILTIN_TOOL_NAMES, task, preload: deferPreload })
+  // `tools.defs` is what this run OFFERS: with deferral on, the core plus
+  // whatever has been loaded, recomputed each time it is read
+  if (deferTools) Object.defineProperty(tools, "defs", { get: () => offeredNow().offered, configurable: true, enumerable: true })
+  const execOffered = (name, args) => {
+    if (deferTools && name === LOAD_TOOLS) {
+      const { offered, deferred } = offeredNow()
+      const text = handleLoadTools(args, { deferredNames: deferred.map((d) => d.function.name), loaded: loadedDeferred, offeredNames: offered.map((d) => d.function.name) })
+      onEvent?.({ type: "info", text: `load_tools: ${text.split("\n")[0]}`, ...identityMeta() })
+      return text
+    }
+    if (deferTools && BUILTIN_TOOL_NAMES.has(name) && !CORE_TOOLS.has(name)) loadedDeferred.add(name)
+    return tools.exec(name, args)
+  }
   const intel = createToolIntel({
-    exec: tools.exec,
+    exec: execOffered,
     ctx: {
       cwd: process.cwd(),
       root: process.cwd(),
@@ -1155,7 +1328,10 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // independent retrievals, one after another, on the event loop.
   const endContext = tracer.span(PHASE.CONTEXT)
   let promptParts = null
-  promptParts = agentSystemPromptParts({ cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, projectText: `${project?.block ?? ""}${sdkText}`.trim(), roleText: roleProfile ? `You are the sub-agent "${roleProfile.name}" of this project. Its instructions:\n${roleProfile.text}` : "", continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  if (project && sub == null && !isDelegatedSubAgent) {
+    try { const said = await project.start(String(task ?? "")); if (said) extraContext = extraContext ? `${extraContext}\n\n${said}` : said } catch { /* shown by the hook itself */ }
+  }
   let messages = [
     { role: "system", content: promptParts.full },
     // v164: plan mode used to drop extraContext, so a plan could not be given
@@ -1221,9 +1397,12 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // summarised. Deliberately generous — this is a backstop against a runaway
   // log, not a routine trimmer, and a result that already fits is returned
   // untouched (byte-identical, so ordinary runs are unchanged).
+  // v210: 2500 (~10 KB, Codex CLI's cap on what a command shows the model) —
+  // the last turns are kept whole by masking, so one big result is re-sent in
+  // full several times; the summary keeps head, tail and error lines.
   const TOOL_RESULT_TOKEN_BUDGET = Number(config.agent?.toolResultTokens) > 0
     ? Number(config.agent.toolResultTokens)
-    : 4000
+    : 2500
   const EMPTY_RESPONSE_RETRIES = 2 // + the initial attempt = 3 empty turns in a row before failing
   const EMPTY_NUDGE_PREFIX = "(system) your last response was empty"
   const BUDGET_NUDGE_PREFIX = "(system) tool-call budget exhausted"
@@ -1526,7 +1705,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       for (const t of toolLog) if (t.name === "process") { const m = /^spawned (\S+)/.exec(String(t.result)); if (m) mine.add(m[1]) }
       if (mine.size) {
         const live = (getProcessManager().list()?.live ?? []).filter((e) => mine.has(e.id))
-        if (live.length) onEvent?.({ type: "info", text: `still running from this run: ${live.map((e) => `${e.id}${e.pid ? ` (pid ${e.pid})` : ""}`).join(", ")} — stop with the process tool (kill) or they end when forge exits`, ...identityMeta() })
+        if (live.length) onEvent?.({ type: "info", text: `still running from this run: ${live.map((e) => `${e.id}${e.pid ? ` (pid ${e.pid})` : ""}`).join(", ")} — stop with the process tool (kill) or they end when Alfa exits`, ...identityMeta() })
       }
     } catch { /* a notice must never break the run's end */ }
     if (log && !extra.keepRunning) log.end(status, extra)
@@ -1593,6 +1772,14 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       if (!(wroteRecently || verifiedRecently || diverse)) return null
       return { wroteRecently, verifiedRecently, diverse, distinctRecent: recentSigs.size }
     }
+    // only a run that used `delegate` in the background loads subagents.js
+    let subAgents = null
+    const loadSubs = async () => (subAgents ??= sub == null && (keepSubAgents || toolLog.some((t) => t.name === "delegate")) ? await import("./subagents.js") : null)
+    const backgroundBusy = async () => Boolean((await loadSubs())?.runningSubs(runId).length)
+    const backgroundNews = async () => [
+      ...(inbox?.() ?? []).map((t) => `(from the main agent) ${t}`),
+      ...((await loadSubs())?.takeReports({ cwd: process.cwd() }) ?? []),
+    ]
     while (true) {
       // v115: a run that is provably repeating itself stops here. Detected at
       // the tool-result site below (same call, same result, LOOP_HALT_REPEATS
@@ -1630,6 +1817,8 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           onEvent?.({ type: "info", text: `step budget reached (${steps} steps) — one final turn reserved for the answer`, ...identityMeta() })
         }
       }
+      // what a background sub-agent reported, or what this one was told
+      for (const text of await backgroundNews()) messages.push({ role: "user", content: text })
       steps++
       log?.step(steps)
       onEvent?.({ type: "step", step: steps, ...identityMeta() })
@@ -1876,6 +2065,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           ...lastAuth,
           allow: (plugins || []).filter((p) => p && p.readOnly).map((p) => p.name),
         }) : tools.defs)
+        tellThinking()
         msg = await chatOnce({
           protocol: p.protocol,
           baseUrl: p.baseUrl,
@@ -1886,11 +2076,12 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           tools: offered,
           signal,
           deep: deepEffort,
-          maxTokens: deepEffort ? 16384 : undefined,
+          thinking: think.level,
+          maxTokens: outputRoomFor(think.level) ?? undefined,
           onBudget: budgetNotice,
           onPace: paceNotice,
           connectMs: config.retry?.connectMs,
-          requestTimeoutMs: config.retry?.requestTimeoutMs,
+          requestTimeoutMs: requestTimeFor(think.level, config.retry?.requestTimeoutMs),
           systemStable: promptParts?.stable,
           systemVolatile: promptParts?.volatile,
         })
@@ -2148,13 +2339,13 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 const timedOut = /timed out after/i.test(rstr)
                 // V5: a pipeline whose check status the shell could not report
                 // is neither a pass nor a fail — no verdict, like a timeout
-                const statusUnknown = /\[forge\] check status unknown/.test(rstr)
+                const statusUnknown = /\[(?:alfa|forge)\] check status unknown/.test(rstr)
                 const exitCode = timedOut ? 124 : exitM != null ? exitM : 0
                 // v155: the command's own output, not forge's hints about it.
                 // diagnose.js and toolintel.js append "[forge] failure=… /
                 // next: …" lines to the result; kept in the tail they crowded
                 // out the real error and became a lesson's recorded symptom.
-                const lastLines = rstr.split("\n").filter((l) => l && !l.startsWith("[forge] ")).slice(-6)
+                const lastLines = rstr.split("\n").filter((l) => l && !l.startsWith("[alfa] ")).slice(-6)
                 const tail = lastLines.join(" ").slice(0, 500)
                 // V5: a check run inside a container records which one (image,
                 // digest, container, env NAMES) — loaded only for such a check
@@ -2186,6 +2377,11 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 // through the controller's event stream — counted once)
                 try { if (!cognition?.understandingAdopted) cognition?.observeEvent?.({ type: "command_check", command: command.slice(0, 200), exitCode, passed: exitCode === 0 && !timedOut, tail }) } catch { }
                 if (exitCode === 0 && !timedOut) await learnFromGreenCheck(command.slice(0, 300))
+                // two changes in a row that did not pass their check: think one step harder
+                if (!statusUnknown) {
+                  const raised = afterCheck(think, { passed: exitCode === 0 && !timedOut, writes: writesSoFar.length, provider: p, spent: tokenUsage.total, budget: Number(config?.agent?.tokenBudget) || 0, listed: listedThinking(p) })
+                  if (raised) onEvent?.({ type: "info", text: `thinking harder: ${raised.from ?? "default"} → ${raised.to} (${raised.why})`, thinking: raised, ...identityMeta() })
+                }
               } else if (looksLikeStateChange(command)) {
                 // Only a command that SUCCEEDED can be what fixed something.
                 // Mutating calls run serially in call order (toolintel's
@@ -2288,7 +2484,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           } catch (e) { swallowed("agent", "cognition settle", e) }
         }
         injectPendingVision(messages, tools.ctx)
-        messages = await compactAgentHistory(messages, p, { onEvent, retry: config.retry, signal })
+        messages = await compactAgentHistory(messages, p, { onEvent, retry: config.retry, signal, maskAfter: Number.isFinite(Number(config.agent?.maskAfterTokens)) && config.agent?.maskAfterTokens !== null && config.agent?.maskAfterTokens !== undefined ? Number(config.agent.maskAfterTokens) : undefined })
         continue
       }
 
@@ -2330,7 +2526,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         continue
       }
       if (cutText) {
-        msg.content = cutText + msg.content + (outputCutOff(msg) ? `\n\n(forge: this answer reached the output-token limit ${cutStreak + 1} times and may be incomplete)` : "")
+        msg.content = cutText + msg.content + (outputCutOff(msg) ? `\n\n(alfa: this answer reached the output-token limit ${cutStreak + 1} times and may be incomplete)` : "")
         cutText = ""
       }
       cutStreak = 0
@@ -2364,6 +2560,17 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           if (m.role === "tool") continue
           break
         }
+      }
+
+      // sub-agents still at work in a one-shot run: their reports belong in
+      // the answer, so it waits for them (a chat leaves them running)
+      if (sub == null && !keepSubAgents && !budgetNudgeFired && steps < maxSteps && !signal?.aborted && await backgroundBusy()) {
+        onEvent?.({ type: "info", text: "waiting for the sub-agents still at work", ...identityMeta() })
+        await subAgents.waitSubs(null, { all: true, signal, timeoutMs: (config.agent?.backgroundTimeoutSec ?? 600) * 1000 })
+        withdrawnText = finalText
+        finalText = ""
+        messages.push({ role: "user", content: "(system) The sub-agents you started have ended; their reports follow. Use them, then give the final answer." })
+        continue
       }
 
       // v101 P4 — the false-completion gate. The eval (evalbench.js) puts ONE
@@ -2946,6 +3153,10 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     // V5: a run that threw (provider died, Ctrl+C) still closes its plan run —
     // INCOMPLETE, with every step's state as far as it got
     closePlanRun("INCOMPLETE")
+    if (sub == null && !keepSubAgents && toolLog.some((t) => t.name === "delegate")) {
+      try { const S = await import("./subagents.js"); for (const x of S.runningSubs(runId)) await S.stopSub(x.id, { why: "the run ended" }) } catch { /* they end with the process */ }
+    }
+    if (project && sub == null) { try { await project.end(runOk ? "completed" : "incomplete") } catch { /* shown by the hook itself */ } }
     try { recordToolRun({ cwd: process.cwd(), task, klass, records: intel.records() }) } catch { /* persist is best-effort */ }
     try {
       recordRunOutcomes({
@@ -2980,6 +3191,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     await Promise.allSettled(mcpClients.map((c) => { try { return c.close() } catch { return null } }))
     if (lspSession) { try { lspSession.close() } catch {} }
     if (pluginHost) { try { pluginHost.close() } catch {} }
+    for (const p of plugins) if (p?.created) { try { p.close?.() } catch {} }
     // Phase 4: browser.js is loaded only if a browser session was opened
     try { if (tools.ctx?._browser) await (await import("./browser.js")).closeBrowserSession(tools.ctx) } catch {}
   }
