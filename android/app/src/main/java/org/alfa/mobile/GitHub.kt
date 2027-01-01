@@ -54,7 +54,8 @@ internal class Refused(val code: Int, val say: String) : IOException("HTTP $code
 /** GitHub over its REST API, for the one account the person connected. Every call blocks. */
 internal class GitHub(
     private val vault: Vault, private val api: String = "https://api.github.com", private val site: String = "https://github.com",
-    private val now: () -> Long = System::currentTimeMillis, private val dial: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+    private val now: () -> Long = System::currentTimeMillis, private val dial: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val raw: String = "https://raw.githubusercontent.com"
 ) {
     private val renewing = Any()
 
@@ -257,6 +258,49 @@ internal class GitHub(
         return (whole + lines + talk).joinToString("\n\n").take(14_000)
     }
     private fun JsonObject.who() = (this["user"] as? JsonObject)?.str("login") ?: "someone"
+
+    // ---- skills of others -----------------------------------------------------------------------
+
+    /** Reads what anyone may read, with the person's sign-in only where there is one and it helps. */
+    private fun open(at: String, halt: Halt): JsonElement {
+        val key = if (badge() == null) null else runCatching { access(halt) }.getOrNull()
+        return try { parse(send("GET", api + at, null, key, halt)) }
+        catch (e: Trouble) { if (key == null || e.kind != Trouble.Kind.GITHUB_KEY && !e.say.startsWith("40")) throw e; parse(send("GET", api + at, null, null, halt)) }
+    }
+
+    /** The commit a link means, the folder it names, and all files of that commit. */
+    fun look(spot: Spot, halt: Halt): Triple<String, String, List<String>> {
+        val at = "/repos/${path(spot.repo)}"
+        val (sha, under) = if (spot.rest.isEmpty()) open("$at/commits?per_page=1", halt).asJsonArray[0].asJsonObject.str("sha") to "" else {
+            // A branch may have slashes in its name, so the shortest that exists is taken.
+            val w = spot.rest.split('/')
+            (1..minOf(4, w.size)).firstNotNullOfOrNull { n ->
+                try { open("$at/commits/${path(w.take(n).joinToString("/"))}", halt).asJsonObject.str("sha") to w.drop(n).joinToString("/") }
+                catch (e: Trouble) { if (e.say.startsWith("404") || e.say.startsWith("422")) null else throw e }
+            } ?: throw Trouble(Trouble.Kind.GITHUB, "404 ${spot.rest}")
+        }
+        val tree = open("$at/git/trees/$sha?recursive=1", halt).asJsonObject.list("tree").filter { it.str("type") == "blob" }.map { it.str("path") }
+        return Triple(sha, under, tree)
+    }
+
+    /** Public repositories that say they hold skills, and what they say of themselves. */
+    fun repositories(words: String, halt: Halt): List<Pair<String, String>> {
+        fun with(topic: String) = open("/search/repositories?per_page=6&sort=stars&q=" + URLEncoder.encode("$words topic:$topic archived:false", "UTF-8"), halt).asJsonObject.list("items")
+        return with("agent-skills").let { if (it.size < 3) it + with("claude-skills") else it }.distinctBy { it.str("full_name") }
+            .map { it.str("full_name") to "${it.str("description").take(160)} (${it.num("stargazers_count")} stars, license: ${(it.get("license") as? JsonObject)?.str("spdx_id")?.ifEmpty { null } ?: "none"})" }
+    }
+
+    /** One text file of a commit. */
+    fun text(repo: String, sha: String, file: String, halt: Halt): String {
+        // Without a sign-in GitHub answers only 60 questions an hour; plain files are not counted.
+        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > 200_000) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
+        val o = open("/repos/${path(repo)}/contents/${path(file)}?ref=$sha", halt).asJsonObject
+        if (o.num("size") > 200_000 || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
+        return words(file, java.util.Base64.getMimeDecoder().decode(o.str("content")))
+    }
+    private fun words(file: String, bytes: ByteArray): String {
+        return try { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() } catch (_: java.nio.charset.CharacterCodingException) { throw Trouble(Trouble.Kind.GITHUB, "$file is not text.") }
+    }
 
     // ---- requests ----------------------------------------------------------------------------
 

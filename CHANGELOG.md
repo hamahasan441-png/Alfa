@@ -32,9 +32,23 @@ the same size class as the English text and 14 of 30 the same intent.
   (three at most). It never merges. Up to four chats work at once.
 - **Ultra and workflows in the app**: helpers that read, change and check side by
   side, counted and limited, and ways of working that can be saved.
+- **Goals in the app**: conditions with programs that the app itself runs after
+  every round, until all of them hold or a limit of time or tokens is reached. A
+  round that makes things worse is taken back. Checkers must run what can run, a
+  hard part may be built in several ways, and each kind of helper may use a model
+  of its own. One request stops at 2 million tokens unless you change it.
 - **The app runs code**: Python with its usual libraries and pytest, JavaScript,
   TypeScript, and whole pages that it clicks through, with their errors and a
   picture. All of it on the phone, without a network, on copies of the files.
+- **The app keeps your work and counts money**: a backup of everything but the keys
+  in one file, and its restore; the cost of every turn in dollars where the price is
+  known, with a monthly limit; and ten real tasks for the connected model that the
+  app checks itself.
+- **The app has skills and speaks MCP**: 24 skills that the model opens when a task
+  fits, more from GitHub or your own project after you have looked at them, and tools
+  of MCP servers that are used only after your yes.
+- **The app finds skills and MCP servers itself**: it searches, the app checks what it
+  found, you give the last yes, and it uses it in the same turn with its own note on how.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

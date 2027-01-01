@@ -87,7 +87,7 @@ private fun One(desk: Desk, p: Provider, onDone: () -> Unit) {
             Text(l.of("بەسترایەوە. ${l.num(list.size)} مۆدێل بەردەستە.", "Connected. ${list.size} models are available."), style = MaterialTheme.typography.titleMedium)
         }
         Button(onDone, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) { Text(t("دەست بکە بە چات", "Start chatting")) }
-        Models(desk, p, list, Modifier.heightIn(max = 460.dp)) { }
+        Models(list, desk.choices.models[p.id], Modifier.heightIn(max = 460.dp)) { desk.model(p, it) }
         return
     }
     if (p.own) {
@@ -114,9 +114,9 @@ private fun One(desk: Desk, p: Provider, onDone: () -> Unit) {
 }
 
 @Composable
-private fun Models(desk: Desk, p: Provider, offers: List<Offer>, modifier: Modifier = Modifier, onDone: () -> Unit) {
+internal fun Models(offers: List<Offer>, now: String?, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+    val l = lang
     var query by rememberSaveable { mutableStateOf("") }
-    val now = desk.choices.models[p.id]
     val seen = remember(offers, query) {
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }
         offers.filter { o -> words.all { it in o.id.lowercase() || it in o.name.lowercase() } }.sortedByDescending { it.id == now }
@@ -124,7 +124,7 @@ private fun Models(desk: Desk, p: Provider, offers: List<Offer>, modifier: Modif
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         if (offers.size > 8) SearchField(query, t("گەڕان لە مۆدێلەکان", "Search models")) { query = it }
         LazyColumn {
-            items(seen, { it.id }) { o -> Option(o.name, if (o.name == o.id) "" else o.id, null, o.id == now) { desk.choose(desk.choices.copy(provider = p.id, models = desk.choices.models + (p.id to o.id))); onDone() } }
+            items(seen, { it.id }) { o -> Option(o.name, listOfNotNull(o.id.takeIf { it != o.name }?.let { "\u2068$it\u2069" }, o.price?.say(l)).joinToString(" · "), null, o.id == now) { onPick(o.id) } }
             if (seen.isEmpty()) item { Small(t("هیچ مۆدێلێک نەدۆزرایەوە.", "No model was found."), Modifier.padding(14.dp)) }
         }
     }
@@ -146,7 +146,7 @@ internal fun ModelSheet(desk: Desk, onConnect: () -> Unit, onClose: () -> Unit) 
                 TextButton({ onClose(); onConnect() }) { Text(t("گۆڕینی پرۆڤایدەر", "Change provider")) }
             }
             val list = offers
-            if (list != null) Models(desk, p, list, Modifier.weight(1f), onClose)
+            if (list != null) Models(list, desk.choices.models[p.id], Modifier.weight(1f)) { desk.model(p, it); onClose() }
             else if (error != null) Text(error!!.title(l), Modifier.padding(8.dp), palette.error)
             else LinearProgressIndicator(Modifier.fillMaxWidth().padding(8.dp))
         }

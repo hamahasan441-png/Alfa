@@ -67,6 +67,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     val c = desk.choices
     var modes by remember { mutableStateOf(false) }
     var levels by remember { mutableStateOf(false) }
+    var limits by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -117,12 +118,20 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                     Plain(Icons.close, t("لابردنی کاری ئامادە", "Remove the workflow"), color = palette.muted, size = 40.dp) { desk.flow = null }
                 }
             }
+            desk.skill?.let { s ->
+                Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Icon(Icons.spark, null, Modifier.size(18.dp), tint = palette.accent)
+                    Text(s.title(lang), Modifier.weight(1f), palette.accent, style = MaterialTheme.typography.labelMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Plain(Icons.close, t("لابردنی سکێڵەکە", "Remove the skill"), color = palette.muted, size = 40.dp) { desk.skill = null }
+                }
+            }
             if (desk.files.isNotEmpty() || desk.photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 desk.photos.forEach { p -> Photo(p) { desk.photos = desk.photos.filter { it !== p } } }
                 desk.files.forEach { f -> FileChip(f.name) { desk.files = desk.files - f } }
             }
             val hint = when {
                 mine -> t("دوای ئەم وەڵامە بنووسە…", "Write your next message…")
+                c.mode == Mode.GOAL && talk.turns.lastOrNull()?.end != End.ASKED -> t("ئامانجەکەت بنووسە…", "Write your goal…")
                 talk.turns.lastOrNull()?.end == End.ASKED -> t("وەڵامەکەت بنووسە…", "Write your answer…")
                 else -> t("داوا لە ئەلفا بکە…", "Message Alfa…")
             }
@@ -138,6 +147,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     Chip(c.mode.icon, c.mode.title(l), t("گۆڕینی شێوازی کار", "Change mode")) { modes = true }
                     Chip(Icons.think, if (c.level == Level.AUTO) t("بیرکردنەوە", "Thinking") else c.level.title(l), t("گۆڕینی ئاستی بیرکردنەوە", "Change thinking level")) { levels = true }
+                    if (c.mode == Mode.GOAL) Chip(Icons.clock, l.span(c.minutes), t("گۆڕینی سنووری کات و تۆکن", "Change the time and token limits")) { limits = true }
                     if (ultra) Chip(Icons.team, t("ئەڵترا", "Ultra"), t("ناچالاککردنی ئەڵترا", "Turn off Ultra")) { desk.ultra(false) }
                     if (c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
                 }
@@ -151,9 +161,10 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     }
 
     if (modes) Sheet(t("شێوازی کار", "Mode"), { modes = false }) { Mode.entries.forEach { m -> Option(m.title(l), m.say(l), m.icon, c.mode == m) { desk.choose(c.copy(mode = m)); modes = false } } }
+    if (limits) Limits(desk) { limits = false }
     if (levels) Sheet(t("ئاستی بیرکردنەوە", "Thinking level"), { levels = false }) {
         val used = remember { desk.month }
-        Option(t("ئەڵترا", "Ultra"), t("تیمێک لە یاریدەدەران پێکەوە تێدەگەن، دەگۆڕن و دەپشکنن، بە بیرکردنەوەی زۆر قووڵ. چەند قات تۆکن بەکاردێنێت. ئەم مانگە: ${l.short(used)}", "A team of helpers understands, changes and checks at once, with very deep thinking. It uses several times the tokens. This month: ${l.short(used)}") +
+        Option(t("ئەڵترا", "Ultra"), t("تیمێک لە یاریدەدەران پێکەوە تێدەگەن، دەگۆڕن و دەپشکنن، بە بیرکردنەوەی زۆر قووڵ. کۆدەکە خۆی تاقی دەکاتەوە. چەند قات تۆکن بەکاردێنێت. ئەم مانگە: ${l.short(used)}", "A team of helpers understands, changes and checks at once, with very deep thinking. What can run is run before it counts as done. It uses several times the tokens. This month: ${l.short(used)}") +
             (if (c.limit == 0) "" else t(" لە ${l.short(c.limit * 1_000_000L)}", " of ${l.short(c.limit * 1_000_000L)}")), Icons.team, ultra) { desk.ultra(!ultra); levels = false }
         HorizontalDivider(Modifier.padding(vertical = 6.dp), color = palette.line)
         Level.entries.forEach { v -> Option(v.title(l), v.say(l), null, c.level == v) { desk.choose(c.copy(level = v)); levels = false } }
@@ -203,8 +214,10 @@ private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
 }
 
 /** Nothing happens to the file until one of the two buttons is pressed. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PermitCard(p: Permit) {
+    if (p.offer != null) return OfferCard(p, p.offer)
     val l = lang
     var look by remember(p) { mutableStateOf(false) }
     fun arg(key: String) = p.call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
@@ -212,8 +225,8 @@ private fun PermitCard(p: Permit) {
     Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.5.dp, if (deleting) palette.error else palette.accent)) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (deleting) Icons.trash else Icons.edit, null, Modifier.size(20.dp), tint = if (deleting) palette.error else palette.accent)
-                Text(when (p.call.name) {
+                Icon(if (deleting) Icons.trash else if (p.far != null) Icons.link else Icons.edit, null, Modifier.size(20.dp), tint = if (deleting) palette.error else palette.accent)
+                Text(if (p.far != null) l.of("ئەلفا دەیەوێت «\u2068${p.far.ability.title.ifEmpty { p.far.ability.name }}\u2069» لە \u2068${p.far.server}\u2069 بەکاربهێنێت", "Alfa wants to use \"${p.far.ability.title.ifEmpty { p.far.ability.name }}\" on ${p.far.server}") else when (p.call.name) {
                     Toolbox.DELETE.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بسڕێتەوە", "Alfa wants to delete this file")
                     Toolbox.RUN.name -> l.of("ئەلفا دەیەوێت ئەم بەرنامەیە کار پێ بکات و فایلەکانی لە پرۆژەکەدا هەڵبگرێت", "Alfa wants to run this program and save the files it writes")
                     Toolbox.EDIT.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بگۆڕێت", "Alfa wants to edit this file")
@@ -221,14 +234,16 @@ private fun PermitCard(p: Permit) {
                 }, style = MaterialTheme.typography.titleSmall)
             }
             Text(p.about, style = MaterialTheme.typography.bodyMedium.said, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ p.answer(true) }, shape = RoundedCornerShape(14.dp), colors = if (deleting) ButtonDefaults.buttonColors(palette.error, palette.onError) else ButtonDefaults.buttonColors()) { Text(t("ڕێگە بدە", "Allow")) }
                 OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "Don't allow")) }
                 TextButton({ look = true }) { Text(t("بینین", "View")) }
             }
+            if (p.far != null) TextButton({ p.always(); p.answer(true) }) { Text(t("هەمیشە ڕێگە بەم ئامرازە بدە", "Always allow this tool")) }
         }
     }
-    if (look) {
+    if (look && p.far != null) FileView(p.far.ability.name + ".json", com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(p.call.args), null) { look = false }
+    else if (look) {
         val before = p.before.orEmpty()
         val after = when (p.call.name) {
             Toolbox.EDIT.name -> if (runCatching { p.call.args.get("all").asBoolean }.getOrDefault(false)) before.replace(arg("old"), arg("new")) else before.replaceFirst(arg("old"), arg("new"))
@@ -238,4 +253,36 @@ private fun PermitCard(p: Permit) {
         }
         FileView(p.about, after, if (deleting || p.before == null || p.call.name == Toolbox.RUN.name) null else before) { look = false }
     }
+}
+
+/** A skill or server that Alfa found and wants to add: what it is, where it is from, and what the app saw in it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OfferCard(p: Permit, o: Gain) {
+    val l = lang
+    var look by remember(p) { mutableStateOf(false) }
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.5.dp, palette.accent)) {
+        // The buttons stay in sight, however long the text or large the letters are.
+        Column(Modifier.heightIn(max = 420.dp).padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (o.server) Icons.link else Icons.spark, null, Modifier.size(20.dp), tint = palette.accent)
+                Text(if (o.server) l.of("ئەلفا دەیەوێت سێرڤەری «\u2068${o.name}\u2069» ببەستێتەوە", "Alfa wants to connect the server \"${o.name}\"") else l.of("ئەلفا دەیەوێت سکێڵی «\u2068${o.name}\u2069» زیاد بکات", "Alfa wants to add the skill \"${o.name}\""), style = MaterialTheme.typography.titleSmall)
+            }
+            if (o.say.isNotEmpty()) Text(o.say, style = MaterialTheme.typography.bodyMedium.said, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Small("\u2068${o.from}\u2069")
+            o.checks.sortedBy { it.ok != false }.forEach { c -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(when (c.ok) { true -> Icons.check; false -> Icons.warn; null -> Icons.eye }, when (c.ok) { true -> t("باشە", "Fine"); false -> t("ئاگاداربە", "Take care"); null -> t("تاقی نەکراوەتەوە", "Not tried") }, Modifier.size(16.dp), tint = if (c.ok == true) palette.accent else if (c.ok == false) palette.error else palette.muted)
+                Small(l.of(c.ku, c.en), color = if (c.ok == false) palette.error else palette.muted)
+            } }
+            if (o.how.isNotEmpty()) Small(t("ئەلفا وا بەکاری دەهێنێت: ", "How Alfa will use it: ") + "\u2068${o.how}\u2069", color = palette.ink)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ p.answer(true) }, shape = RoundedCornerShape(14.dp)) { Text(if (o.server) t("بیبەستەوە", "Connect") else t("زیادی بکە", "Add")) }
+                OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "No")) }
+                if (!o.server) TextButton({ look = true }) { Text(t("بیخوێنەرەوە", "Read it")) }
+            }
+        }
+    }
+    if (look) FileView("\u2068${o.name}\u2069", o.text) { look = false }
 }

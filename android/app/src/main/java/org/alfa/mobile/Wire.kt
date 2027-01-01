@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import java.io.BufferedReader
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -168,7 +169,7 @@ internal class Wire(private val link: Link) : Brain {
             if (data == "[DONE]") return@events true
             val o = parse(data) ?: return@events false
             (o.get("error") as? JsonObject)?.let { throw Rejected(it.int("code") ?: 500, said(it), null) }
-            (o.get("usage") as? JsonObject)?.let { used = Used(it.long("prompt_tokens"), it.long("completion_tokens")) }
+            (o.get("usage") as? JsonObject)?.let { used = counted(it) }
             val choice = (o.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject ?: return@events false
             any = true
             choice.str("finish_reason")?.let { finish = it }
@@ -208,7 +209,7 @@ internal class Wire(private val link: Link) : Brain {
             finish == "content_filter" -> Why.REFUSED
             else -> Why.DONE
         }
-        return Answer(Note(true, parts, raw, by), why, used ?: guess(text.length + thinking.length + calls.values.sumOf { it.args.length }))
+        return Answer(Note(true, parts, raw, by), why, used?.let(::paid) ?: guess(text.length + thinking.length + calls.values.sumOf { it.args.length }))
     }
 
     private fun readAnthropic(reader: BufferedReader, halt: Halt, hear: (Heard) -> Unit): Answer {
@@ -217,6 +218,8 @@ internal class Wire(private val link: Link) : Brain {
         var why = ""
         var input = 0L
         var output = 0L
+        var read = 0L
+        var written = 0L
         var ended = false
         events(reader, halt) { data ->
             val o = parse(data) ?: return@events false
@@ -224,7 +227,9 @@ internal class Wire(private val link: Link) : Brain {
             when (o.str("type")) {
                 "error" -> (o.get("error") as JsonObject).let { throw Rejected(when (it.str("type")) { "overloaded_error" -> 529; "rate_limit_error" -> 429; else -> 500 }, said(it), null) }
                 "message_start" -> ((o.get("message") as? JsonObject)?.get("usage") as? JsonObject)?.let {
-                    input = it.long("input_tokens") + it.long("cache_creation_input_tokens") + it.long("cache_read_input_tokens")
+                    read = it.long("cache_read_input_tokens")
+                    written = it.long("cache_creation_input_tokens")
+                    input = it.long("input_tokens") + written + read
                 }
                 "content_block_start" -> {
                     val b = o.getAsJsonObject("content_block")
@@ -268,8 +273,19 @@ internal class Wire(private val link: Link) : Brain {
             "max_tokens", "model_context_window_exceeded" -> Why.CUT
             "refusal" -> Why.REFUSED
             else -> Why.DONE
-        }, Used(input, output))
+        }, paid(Used(input, output, read = read, written = written)))
     }
+
+    /** Servers count in the same words but not the same way: some leave the tokens of thinking out of completion_tokens, never out of the total. */
+    private fun counted(o: JsonObject): Used {
+        val sent = o.long("prompt_tokens")
+        val more = o.get("prompt_tokens_details") as? JsonObject
+        val open = link.provider.id == "openrouter"
+        // OpenRouter says what was taken from the account; with a key of your own there, the other provider's part comes on top.
+        val cost = o.double("cost").takeIf { open }?.let { it + if ((o.get("is_byok") as? JsonPrimitive)?.asBoolean == true) (o.get("cost_details") as? JsonObject)?.double("upstream_inference_cost") ?: 0.0 else 0.0 }
+        return Used(sent, maxOf(o.long("completion_tokens"), o.long("total_tokens") - sent), read = maxOf(more?.long("cached_tokens") ?: 0, o.long("prompt_cache_hit_tokens")), written = more?.long("cache_write_tokens") ?: 0, cost = cost)
+    }
+    private fun paid(used: Used) = if (used.cost != null) used else used.copy(cost = link.price?.of(used))
 
     private fun call(id: String, name: String, args: String): Part.Call {
         val parsed = if (args.isBlank()) JsonObject() else runCatching { JsonParser.parseString(args) as? JsonObject }.getOrNull()
@@ -349,7 +365,7 @@ private fun said(error: JsonObject): String {
     return listOfNotNull(error.str("message"), inner).joinToString(" ").replace(Regex("\\b(sk|key|gsk|xai|AIza)[-_A-Za-z0-9*.]{6,}"), "…").take(400)
 }
 
-internal class Offer(val id: String, val name: String)
+internal class Offer(val id: String, val name: String, val price: Price? = null)
 
 /** The provider's own list of models: also the test that the key works. */
 internal fun models(link: Link, halt: Halt = Halt()): List<Offer> {
@@ -365,7 +381,7 @@ internal fun models(link: Link, halt: Halt = Halt()): List<Offer> {
                 val m = e as? JsonObject
                 val id = m?.str("id")?.removePrefix("models/") ?: return@mapNotNull null
                 if (Regex("embed|whisper|tts|dall-e|moderation|transcribe|guard|rerank|image-|imagen|veo|lyria").containsMatchIn(id.lowercase())) null
-                else Offer(id, m.str("display_name") ?: m.str("name") ?: id)
+                else Offer(id, m.str("display_name") ?: m.str("name") ?: id, if (link.provider.id == "openrouter") offered(m.get("pricing") as? JsonObject) else listed(link.provider.id, id))
             }.distinctBy { it.id }
         }
     } catch (e: SocketTimeoutException) { halt.check(); throw Trouble(Trouble.Kind.SLOW)
@@ -387,4 +403,5 @@ private fun parse(data: String) = runCatching { JsonParser.parseString(data) as?
 private fun JsonObject.str(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.asString
 private fun JsonObject.int(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
 private fun JsonObject.long(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asLong }.getOrNull() } ?: 0L
+private fun JsonObject.double(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asDouble }.getOrNull() }
 private fun JsonObject.grow(key: String, more: String?) { if (!more.isNullOrEmpty()) addProperty(key, str(key).orEmpty() + more) }

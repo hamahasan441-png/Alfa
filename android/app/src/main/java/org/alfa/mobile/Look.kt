@@ -151,13 +151,16 @@ internal object Icons {
     val look = icon("look", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 3v18")
     val eye = icon("eye", "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6")
     val sum = icon("sum", "M5 7h6M8 4v6M14 7h5M5 16.500h6M14 15h5M14 18.500h5")
+    val coin = icon("coin", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M15 9a3 2 0 0 0-3-1.500c-1.800 0-3 .900-3 2.200 0 3.200 6 1.600 6 4.600 0 1.300-1.200 2.200-3 2.200a3 2 0 0 1-3-1.500M12 6v1.500M12 16.500V18")
+    val link = icon("link", "M9 15l6-6M11 6.500l1.500-1.500a4.500 4.500 0 0 1 6.500 6.500L17.500 13M13 17.500L11.500 19A4.500 4.500 0 0 1 5 12.500L6.500 11")
     val branch = icon("branch", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500c0 4-4 4-10 6")
     val merge = icon("merge", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 15.500V9a3 3 0 0 0-3-3h-2.500M13.500 3.500L11 6l2.500 2.500")
     val chart = icon("chart", "M3 4v16h18M6 15l4-5 4 3 6-8M15 5h5v5")
+    val target = icon("target", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 12h.01")
     val clock = icon("clock", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3.500 2")
 }
 
-internal val Mode.icon get() = when (this) { Mode.AUTO -> Icons.spark; Mode.CHAT -> Icons.chat; Mode.AGENT -> Icons.run; Mode.PLAN -> Icons.list; Mode.META -> Icons.team }
+internal val Mode.icon get() = when (this) { Mode.AUTO -> Icons.spark; Mode.CHAT -> Icons.chat; Mode.AGENT -> Icons.run; Mode.PLAN -> Icons.list; Mode.META -> Icons.team; Mode.GOAL -> Icons.target }
 
 /** The launcher's mark, small, beside what Alfa says. */
 @Composable

@@ -182,11 +182,12 @@ private fun Turns(desk: Desk, talk: Talk, go: (Screen) -> Unit, modifier: Modifi
     val free = !desk.busy(talk.id)
     val acts = Acts(
         again = { desk.again() }, edit = { desk.branch(it) },
-        run = { desk.send(desk.lang.of("پلانەکە جێبەجێ بکە.", "Carry out the plan."), emptyList(), emptyList(), Mode.AGENT, last.sample, flow = null) },
-        answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample, flow = null) },
+        run = { desk.send(desk.lang.of("پلانەکە جێبەجێ بکە.", "Carry out the plan."), emptyList(), emptyList(), Mode.AGENT, last.sample, flow = null, skill = null) },
+        answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample, flow = null, skill = null) },
         undo = { t, c -> desk.undo(talk, t, c) }, picture = desk.chats::picture,
         settings = { go(when (last.trouble?.kind) { Trouble.Kind.LIMIT -> Screen.SETTINGS; Trouble.Kind.GITHUB_KEY -> Screen.GITHUB; else -> Screen.CONNECT }) },
-        keep = { t, name -> t.asFlow(name)?.let(desk::keep) }
+        keep = { t, name -> t.asFlow(name)?.let(desk::keep) }, further = { desk.further(it) },
+        skill = { name -> desk.skills.find { it.name == name }?.title(desk.lang) ?: name }
     )
     Box(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

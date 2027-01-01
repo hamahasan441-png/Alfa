@@ -21,7 +21,7 @@ class ChatsTest {
             Note(false, listOf(Part.Text("hi"), Part.Picture("p"))),
             Note(true, listOf(Part.Call("1", "n", JsonObject().apply { addProperty("x", 1) }, true)), JsonParser.parseString("[{\"type\":\"thinking\",\"signature\":\"s\",\"thinking\":\"\"}]"), "anthropic/m"),
             Note(false, listOf(Part.Result("1", "n", "t", true)))
-        ), End.LIMIT, null, Used(3, 4, true), 99, true
+        ), End.LIMIT, null, Used(3, 4, true, 1, 2, 0.25, true), 99, true
     )
 
     @Test fun everythingInAChatSurvivesTheDisk() {

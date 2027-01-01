@@ -54,7 +54,7 @@ class GitHubTest {
     private val vault = Keys()
     private var time = 1_000_000L
     private val base = "http://127.0.0.1:${server.localPort}"
-    private val hub = GitHub(vault, base, base, { time })
+    private val hub = GitHub(vault, base, base, { time }, raw = "$base/raw")
     private fun link(b: Badge = Badge("tok", login = "me")) = vault.put("github", b.encode())
     private fun trouble(work: () -> Unit): Trouble { try { work() } catch (e: Trouble) { return e }; throw AssertionError("no trouble") }
     private fun zip(vararg files: Pair<String, ByteArray>) = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("me-app-abc/")); files.forEach { (n, b) -> z.putNextEntry(ZipEntry("me-app-abc/$n")); z.write(b) } } }.toByteArray()
@@ -98,6 +98,35 @@ class GitHubTest {
         time += 29_000_000
         answer = { ok("""{"error":"bad_refresh_token"}""") }
         assertEquals(Trouble.Kind.GITHUB_KEY, trouble { hub.repo("me/app") }.kind)
+    }
+
+    @Test fun aSkillIsFoundWithAndWithoutASignIn() {
+        answer = { g -> when (g.path) {
+            "/repos/o/r/commits?per_page=1" -> ok("""[{"sha":"$a"}]""")
+            "/repos/o/r/commits/feat/one" -> ok("""{"sha":"$b"}""")
+            "/repos/o/r/git/trees/$a?recursive=1", "/repos/o/r/git/trees/$b?recursive=1" -> ok("""{"tree":[{"path":"s","type":"tree"},{"path":"s/SKILL.md","type":"blob"}]}""")
+            "/raw/o/r/$a/s/SKILL.md" -> ok("selam")
+            "/raw/o/r/$a/big" -> ok("x".repeat(200_001))
+            "/raw/o/r/$a/pic" -> Reply(200, byteArrayOf(-1, -40, -1))
+            "/repos/o/r/contents/s/SKILL.md?ref=$a" -> ok("""{"size":5,"encoding":"base64","content":"c2Vs\nYW0=\n"}""")
+            "/repos/o/r/contents/big?ref=$a" -> ok("""{"size":900000,"encoding":"none","content":""}""")
+            "/repos/o/r/contents/pic?ref=$a" -> ok("""{"size":2,"encoding":"base64","content":"/9j/"}""")
+            else -> ok("""{"message":"Not Found"}""", 404)
+        } }
+        assertEquals(Triple(a, "", listOf("s/SKILL.md")), hub.look(spot("o/r")!!, Halt()))
+        // The branch is called feat/one, which a link does not say.
+        assertEquals(Triple(b, "s", listOf("s/SKILL.md")), hub.look(spot("github.com/o/r/tree/feat/one/s")!!, Halt()))
+        assertEquals("selam", hub.text("o/r", a, "s/SKILL.md", Halt()))
+        for (bad in listOf("big", "pic", "none")) assertEquals(Trouble.Kind.GITHUB, trouble { hub.text("o/r", a, bad, Halt()) }.kind)
+        assertTrue(trouble { hub.look(spot("o/none")!!, Halt()) }.say.startsWith("404"))
+        assertTrue(got.all { it.key == null })
+
+        // A sign-in that may not see a public repository does not stand in the way.
+        link(); got.clear()
+        val open = answer
+        answer = { g -> if (g.key != null) ok("""{"message":"Resource not accessible"}""", 403) else open(g) }
+        assertEquals("selam", hub.text("o/r", a, "s/SKILL.md", Halt()))
+        assertEquals(listOf("Bearer tok", null), got.map { it.key })
     }
 
     @Test fun theKeyStaysAtGitHubWhenAnArchiveLivesElsewhere() {

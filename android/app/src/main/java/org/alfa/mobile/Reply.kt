@@ -58,12 +58,14 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "open_page" -> Icons.globe
     "backtest_csv" -> Icons.chart
     "run_code" -> Icons.code
+    "use_skill", "find_ability" -> Icons.spark
+    "add_ability" -> Icons.plus
     "open_repo", "github_checks" -> Icons.branch
     "github_issues", "github_reviews" -> Icons.chat
-    else -> Icons.run
+    else -> if (Toolbox.ALL.any { it.name == name }) Icons.run else Icons.link
 }
 
-private fun Block.Did.title(l: Lang): String {
+internal fun Block.Did.title(l: Lang): String {
     val run = state == State.RUNNING
     return when (name) {
         "list_files" -> if (run) l.of("فایلەکان دەبینێت", "Looking at the files") else l.of("فایلەکانی بینی", "Looked at the files")
@@ -77,13 +79,17 @@ private fun Block.Did.title(l: Lang): String {
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")
         "now" -> l.of("کاتی بینی", "Checked the time")
+        "find_ability" -> if (run) l.of("بەدوای سکێڵ و ئامرازدا دەگەڕێت", "Looking for skills and tools") else l.of("بەدوای سکێڵ و ئامرازدا گەڕا", "Looked for skills and tools")
+        "add_ability" -> if (run) l.of("زیادی دەکات", "Adding") else l.of("زیادی کرد", "Added")
+        "use_skill" -> l.of("سکێڵی کردەوە", "Opened a skill")
         "web_search" -> if (run) l.of("لە وێبدا دەگەڕێت", "Searching the web") else l.of("لە وێبدا گەڕا", "Searched the web")
         "open_page" -> if (run) l.of("پەڕەیەک دەخوێنێتەوە", "Reading a page") else l.of("پەڕەیەکی خوێندەوە", "Read a page")
         "open_repo" -> if (run) l.of("ڕیپۆکە دادەبەزێنێت", "Downloading the repository") else l.of("ڕیپۆکەی دابەزاند", "Downloaded the repository")
         "github_issues" -> if (run) l.of("ئیشووەکان دەخوێنێتەوە", "Reading the issues") else l.of("ئیشووەکانی خوێندەوە", "Read the issues")
         "github_checks" -> if (run) l.of("پشکنینەکان و لۆگەکان دەخوێنێتەوە", "Reading the checks and logs") else l.of("پشکنینەکانی خوێندەوە", "Read the checks")
         "github_reviews" -> if (run) l.of("تێبینییەکان دەخوێنێتەوە", "Reading the comments") else l.of("تێبینییەکانی خوێندەوە", "Read the comments")
-        else -> name
+        // A tool of a server the person added: the server first, then its own name for it.
+        else -> "\u2068" + name.replaceFirst("_", " · ").replace('_', ' ') + "\u2069"
     }
 }
 
@@ -106,7 +112,11 @@ internal fun groups(blocks: List<Block>): List<Group> {
 
 internal class Acts(
     val again: () -> Unit, val edit: (Turn) -> Unit, val run: () -> Unit, val answer: (String) -> Unit,
-    val undo: suspend (Turn, Change) -> Boolean, val picture: (String) -> java.io.File, val settings: () -> Unit, val keep: (Turn, String) -> Unit
+    val undo: suspend (Turn, Change) -> Boolean, val picture: (String) -> java.io.File, val settings: () -> Unit, val keep: (Turn, String) -> Unit,
+    /** Goes on with a goal that was not reached. */
+    val further: (Turn) -> Unit = {},
+    /** The title of a skill by its name. */
+    val skill: (String) -> String = { it }
 )
 
 @Composable
@@ -115,7 +125,9 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
     Column(Modifier.widthIn(max = WIDE).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         Asked(turn, free, acts)
         if (turn.flow.isNotEmpty() || turn.ultra) Tag(turn.flow.ifEmpty { t("ئەڵترا", "Ultra") })
+        if (turn.skill.isNotEmpty()) Tag(acts.skill(turn.skill))
         if (turn.sample) Tag(t("نموونە، نەک وەڵامی مۆدێل", "Sample, not a model's answer"))
+        if (turn.goal != null) GoalCard(turn)
         if (turn.plan.isNotEmpty()) Plan(turn)
         val groups = remember(turn.blocks) { groups(turn.blocks) }
         groups.forEachIndexed { i, g ->
@@ -129,6 +141,7 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
                         Text(b.role.title(l), color = palette.accent, style = MaterialTheme.typography.titleSmall)
                         HorizontalDivider(Modifier.weight(1f), color = palette.line)
                     }
+                    is Block.Round -> RoundLine(b, turn.busy)
                     is Block.Team -> Team(b, turn.busy)
                     is Block.Shots -> Shots(b.files.map(acts.picture))
                     is Block.Question -> Question(b, last && free && turn.end == End.ASKED, acts.answer)
@@ -296,6 +309,7 @@ private fun Team(team: Block.Team, busy: Boolean) {
                 m.state == null -> if (busy) l.of("چاوەڕێی نۆرەیە", "Waiting its turn") else l.of("دەستی پێ نەکرد", "Did not start")
                 m.state == State.RUNNING && busy -> m.now?.let { it.title(l) + if (it.about.isEmpty()) "" else " \u2068${it.about}\u2069" } ?: l.of("بیر دەکاتەوە", "Thinking")
                 m.state != State.DONE -> l.of("تەواو نەبوو", "Did not finish")
+                m.good != null && m.job.sort == Sort.WRITE -> if (m.good) l.of("لە تاقیکردنەوەکە دەرچوو", "Passed the test") else l.of("لە تاقیکردنەوەکە دەرنەچوو", "Failed the test")
                 m.good == false -> l.of("هەڵەی دۆزییەوە", "Found something wrong")
                 m.good == true -> l.of("پشتڕاستی کردەوە", "Confirmed it")
                 else -> if (m.steps == 0) l.of("تەواو", "Done") else l.of("تەواو، ${l.num(m.steps)} هەنگاو", "Done, ${m.steps} steps")
@@ -308,7 +322,7 @@ private fun Team(team: Block.Team, busy: Boolean) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(m.job.name, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Small(m.job.sort.title(l) + " · " + say, color = if (wrong) palette.error else palette.muted)
+                    Small(m.job.sort.title(l) + (if (m.model.isEmpty()) "" else " · \u2068${m.model.substringAfterLast('/')}\u2069") + " · " + say, color = if (wrong) palette.error else palette.muted)
                 }
                 Icon(Icons.down, null, Modifier.size(16.dp).rotate(if (open) 180f else 0f), tint = palette.muted)
             }
@@ -412,10 +426,18 @@ private fun Changes(turn: Turn, acts: Acts) {
             }
         }
         late?.let { Small(l.of("«$it» دوای ئەم گۆڕانکارییە جارێکی تر گۆڕدراوە، بۆیە دەستی لێ نەدرا.", "\"$it\" has changed again since, so it was left as it is."), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), palette.error) }
+        turn.tried?.let { ok ->
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Icon(if (ok) Icons.check else Icons.warn, null, Modifier.size(16.dp), tint = if (ok) palette.accent else palette.muted)
+                Small(if (ok) l.of("دوای دوایین گۆڕان کۆدەکە کارپێکرا و بێ هەڵە تەواو بوو.", "After the last change the code was run and ended without an error.") else l.of("دوای دوایین گۆڕان هەموو کۆدەکە تاقی نەکراوەتەوە.", "Not all of the code was tried after its last change."), Modifier.weight(1f))
+            }
+        }
         Spacer(Modifier.height(6.dp))
     }
     look?.let { c -> FileView(c.path, c.after ?: c.before.orEmpty(), if (c.before != null && c.after != null) c.before else null) { look = null } }
 }
+
+internal fun took(l: Lang, s: Long) = if (s < 120) l.of("${l.num(s)} چرکە", "${s}s") else if (s < 7200) l.of("${l.num(s / 60)} خولەک", "${s / 60} min") else l.of("${l.num(s / 3600)} کاتژمێر و ${l.num(s / 60 % 60)} خولەک", "${s / 3600} h ${s / 60 % 60} min")
 
 @Composable
 private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
@@ -423,8 +445,8 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     val trouble = turn.trouble
     val note = when (turn.end) {
         End.STOPPED -> l.of("وەستێنرا", "Stopped")
-        End.LIMIT -> l.of("هەنگاوەکانی ئەم نۆرەیە تەواو بوون. بڵێ «بەردەوام بە» بۆ درێژەدان.", "This turn ran out of steps. Say \"continue\" to go on.")
-        End.UNSURE -> l.of("کارەکە بە تەواوی پشتڕاست نەکرایەوە. سەیری وەڵامەکە بکە.", "The work could not be fully confirmed. Look at the answer above.")
+        End.LIMIT -> if (trouble?.spent == true) trouble.title(l) else l.of("هەنگاوەکانی ئەم نۆرەیە تەواو بوون. بڵێ «بەردەوام بە» بۆ درێژەدان.", "This turn ran out of steps. Say \"continue\" to go on.")
+        End.UNSURE -> if (turn.goal != null) l.of("ئەلفا وەستا پێش ئەوەی ئامانجەکە بسەلمێنرێت.", "Alfa stopped before the goal was proven.") else l.of("کارەکە بە تەواوی پشتڕاست نەکرایەوە. سەیری وەڵامەکە بکە.", "The work could not be fully confirmed. Look at the answer above.")
         else -> ""
     }
     if (trouble != null && turn.end == End.FAILED) Surface(Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), palette.errorSoft, palette.ink) {
@@ -443,6 +465,9 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     if (note.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (turn.end == End.STOPPED) Icons.stop else Icons.warn, null, Modifier.size(16.dp), tint = palette.muted)
         Small(note, Modifier.weight(1f))
+    }
+    if (last && turn.goal?.proofs?.isNotEmpty() == true && !turn.goal.confirmed && !turn.busy && turn.end != End.ASKED) Button({ acts.further(turn) }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
+        Icon(Icons.target, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(l.of("بەردەوام بە لەسەر ئامانجەکە", "Go on with the goal"))
     }
     if (last && turn.mode == Mode.PLAN && turn.end == End.DONE) Button(acts.run, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
         Icon(Icons.run, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(l.of("پلانەکە جێبەجێ بکە", "Carry out the plan"))
@@ -463,8 +488,8 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
             Plain(if (copied) Icons.check else Icons.copy, if (copied) l.of("لەبەر گیرایەوە", "Copied") else l.of("لەبەرگرتنەوەی وەڵام", "Copy answer"), color = palette.muted, size = 42.dp) { copy(words()); copied = true }
             Plain(Icons.share, l.of("هاوبەشکردن", "Share"), color = palette.muted, size = 42.dp) { share(context, words()) }
             if (last) Plain(Icons.again, l.of("وەڵامێکی تر", "Answer again"), color = palette.muted, size = 42.dp, onClick = acts.again)
-            val facts = listOfNotNull(turn.model.ifEmpty { null }?.let { "\u2068${it.substringAfterLast('/')}\u2069" }, if (turn.millis >= 1000) l.of("${l.num(turn.millis / 1000)} چرکە", "${turn.millis / 1000}s") else null,
-                if (turn.used.all > 0) (if (turn.used.guessed) "~" else "") + l.short(turn.used.all) + l.of(" تۆکن", " tokens") else null)
+            val facts = listOfNotNull(turn.model.ifEmpty { null }?.let { "\u2068${it.substringAfterLast('/')}\u2069" }, if (turn.millis >= 1000) took(l, turn.millis / 1000) else null,
+                if (turn.used.all > 0) (if (turn.used.guessed) "~" else "") + l.short(turn.used.all) + l.of(" تۆکن", " tokens") else null, turn.used.price(l))
             Small(facts.joinToString(" · "), Modifier.padding(start = 6.dp).weight(1f))
         }
     }

@@ -28,7 +28,7 @@ internal class Stopped : Exception()
 
 /** A failure in words a person can act on. say holds the provider's own short message, never a key. */
 internal class Trouble(val kind: Kind, val say: String = "") : Exception(kind.name) {
-    enum class Kind { OFFLINE, KEY, MONEY, BUSY, MODEL, LONG, REFUSED, SLOW, SERVER, LIMIT, GITHUB, GITHUB_KEY, OTHER }
+    enum class Kind { OFFLINE, KEY, MONEY, BUSY, MODEL, LONG, REFUSED, SLOW, SERVER, LIMIT, GITHUB, GITHUB_KEY, CAP, TIME, OTHER }
 
     fun title(l: Lang) = when (kind) {
         Kind.OFFLINE -> l.of("پەیوەندی ئینتەرنێت نییە. هێڵەکەت بپشکنە و دووبارە هەوڵ بدەوە.", "No connection. Check your internet and try again.")
@@ -40,11 +40,15 @@ internal class Trouble(val kind: Kind, val say: String = "") : Exception(kind.na
         Kind.REFUSED -> l.of("مۆدێلەکە ئامادە نەبوو وەڵامی ئەمە بداتەوە.", "The model declined to answer this.")
         Kind.SLOW -> l.of("وەڵام نەهات و پەیوەندییەکە پچڕا. دووبارە هەوڵ بدەوە.", "No answer arrived and the connection closed. Try again.")
         Kind.SERVER -> l.of("لای پرۆڤایدەر هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەوە.", "Something went wrong at the provider. Try again.")
-        Kind.LIMIT -> l.of("سنووری مانگانەی تۆکنەکانت پڕ بووە. لە سێتینگ دەتوانیت بیگۆڕیت.", "You reached your monthly token limit. You can change it in settings.")
+        Kind.LIMIT -> l.of("سنووری مانگانەت پڕ بووە. لە سێتینگ دەتوانیت بیگۆڕیت.", "You reached your monthly limit. You can change it in settings.")
         Kind.GITHUB -> l.of("GitHub ئەم داواکارییەی جێبەجێ نەکرد.", "GitHub did not carry out this request.")
         Kind.GITHUB_KEY -> l.of("پەیوەندی GitHub کار ناکات. لە سێتینگ دووبارە بیبەستەوە.", "The GitHub connection does not work. Connect it again in settings.")
+        Kind.CAP -> l.of("سنووری تۆکنی ئەم داواکارییە پڕ بوو، بۆیە ئەلفا وەستا.", "This request reached its token limit, so Alfa stopped.")
+        Kind.TIME -> l.of("کاتی ئەم ئامانجە تەواو بوو، بۆیە ئەلفا وەستا.", "The time for this goal is up, so Alfa stopped.")
         Kind.OTHER -> l.of("داواکارییەکە سەرکەوتوو نەبوو.", "The request did not succeed.")
     }
+    /** A limit that the person set for one request. Going on is their choice. */
+    val spent get() = kind == Kind.CAP || kind == Kind.TIME
     val again get() = kind in setOf(Kind.BUSY, Kind.SLOW, Kind.SERVER, Kind.OFFLINE)
 }
 

@@ -1,0 +1,33 @@
+{
+ "cause": {
+  "money.js": "export function toCents(amount) {\n  return Math.round(amount * 100)\n}\n"
+ },
+ "green": {
+  "title.js": "const SMALL = new Set([\"a\", \"an\", \"and\", \"of\", \"the\"])\nexport function titleCase(s) {\n  return String(s).split(\" \").map((w, i) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(\" \")\n}\n"
+ },
+ "places": {
+  "limits.js": "export const MAX_UPLOAD = 250\n",
+  "validate.js": "import { MAX_UPLOAD } from \"./limits.js\"\n\nexport function accepts(size) {\n  return Number(size) <= MAX_UPLOAD\n}\n"
+ },
+ "limit": {
+  "maplimit.js": "export async function mapLimit(xs, limit, fn) {\n  const out = new Array(xs.length)\n  let next = 0\n  const worker = async () => {\n    while (next < xs.length) {\n      const i = next++\n      out[i] = await fn(xs[i])\n    }\n  }\n  await Promise.all(Array.from({ length: Math.min(limit, xs.length) }, worker))\n  return out\n}\n"
+ },
+ "retry": {
+  "retry.js": "export async function retry(fn, attempts) {\n  let last\n  for (let i = 0; i < attempts; i++) {\n    try { return await fn() } catch (e) { last = e }\n  }\n  throw last\n}\n"
+ },
+ "report": {
+  "report.py": "import csv\nimport io\nfrom decimal import Decimal\n\n\ndef totals(text):\n    result = {}\n    for row in csv.DictReader(io.StringIO(text, newline=\"\")):\n        result[row[\"city\"]] = result.get(row[\"city\"], Decimal(0)) + Decimal(row[\"amount\"])\n    return result\n\n\nif __name__ == \"__main__\":\n    with open(\"sales.csv\", encoding=\"utf-8\", newline=\"\") as f:\n        for city, amount in totals(f.read()).items():\n            print(city, amount)\n"
+ },
+ "todo": {
+  "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>To do</title>\n<h1>To do <span id=\"count\">0</span></h1>\n<input id=\"text\" aria-label=\"New line\">\n<button id=\"add\">Add</button>\n<ul id=\"list\"></ul>\n<script>\nconst list = document.querySelector('#list')\nconst count = document.querySelector('#count')\nconst tell = () => { count.textContent = list.children.length }\ndocument.querySelector('#add').onclick = () => {\n  const box = document.querySelector('#text')\n  if (!box.value.trim()) return\n  const line = document.createElement('li')\n  line.textContent = box.value\n  const remove = document.createElement('button')\n  remove.textContent = 'x'\n  remove.onclick = () => { line.remove(); tell() }\n  line.append(remove)\n  list.append(line)\n  tell()\n  box.value = ''\n}\n</script>\n</html>\n"
+ },
+ "page": {
+  "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Split the bill</title>\n<style>label { display: block; margin: 1rem 0 }</style>\n<h1>Split the bill</h1>\n<label>Bill <input id=\"bill\" inputmode=\"decimal\"></label>\n<label>Tip % <input id=\"tip\" inputmode=\"decimal\"></label>\n<label>People <input id=\"people\" inputmode=\"numeric\"></label>\n<p>Each pays <output id=\"each\"></output></p>\n<script>\nconst of = (id) => { const v = document.getElementById(id).value.trim(); return v === '' ? NaN : Number(v) }\ndocument.addEventListener('input', () => {\n  const [bill, tip, people] = ['bill', 'tip', 'people'].map(of)\n  const ok = bill >= 0 && tip >= 0 && Number.isInteger(people) && people > 0\n  document.getElementById('each').textContent = ok ? (bill * (1 + tip / 100) / people).toFixed(2) : ''\n})\n</script>\n</html>\n"
+ },
+ "words": {
+  "ckb.json": "{\n  \"save\": \"پاشەکەوتکردن\",\n  \"cancel\": \"پاشگەزبوونەوە\",\n  \"welcome\": \"بەخێربێیت بۆ Alfa، {name}!\",\n  \"files\": \"{count} فایل لە {folder} سڕانەوە\",\n  \"settings\": {\n    \"title\": \"ڕێکخستنەکان\",\n    \"language\": \"زمان\",\n    \"dark\": \"ڕووکاری تاریک\"\n  },\n  \"error\": \"هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەوە.\"\n}\n"
+ },
+ "order": {
+  "names.js": "const ORDER = \"ئابپتجچحخدرڕزژسشعغفڤقکگلڵمنوۆهەیێ\"\n\nexport function sortNames(names) {\n  return [...names].sort((a, b) => {\n    for (let i = 0; i < Math.min(a.length, b.length); i++) {\n      const d = ORDER.indexOf(a[i]) - ORDER.indexOf(b[i])\n      if (d) return d\n    }\n    return a.length - b.length\n  })\n}\n"
+ }
+}

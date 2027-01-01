@@ -1,0 +1,139 @@
+[
+ {
+  "id": "cause",
+  "ku": "هۆکارەکە لە فایلێکی تردایە",
+  "en": "The cause is in another file",
+  "ask": "Customers are being refunded one cent less than they paid on some orders. Start from refundTotal in order.js and find where it actually goes wrong. Fix it.",
+  "files": {
+   "order.js": "import { toCents } from \"./money.js\"\n\nexport function refundTotal(items) {\n  return items.reduce((a, i) => a + toCents(i.price * i.qty), 0)\n}\n",
+   "money.js": "export function toCents(amount) {\n  return Math.trunc(amount * 100)\n}\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport * as o from \"./order.js\"\nimport * as m from \"./money.js\"\neq(o.refundTotal([{ price: 19.99, qty: 1 }]), 1999, \"a single 19.99 item\")\neq(o.refundTotal([{ price: 0.29, qty: 3 }]), 87, \"cents that float badly\")\neq(o.refundTotal([{ price: 19.99, qty: 1 }, { price: 0.29, qty: 3 }]), 2086, \"two items\")\neq(o.refundTotal([]), 0, \"no items\")\neq(m.toCents(19.99), 1999, \"the cause itself\")\neq(m.toCents(5), 500, \"a whole amount still works\")\n"
+  }
+ },
+ {
+  "id": "green",
+  "ku": "تێستەکە سەوزە بەڵام هەڵەیە",
+  "en": "The test is green, the code is wrong",
+  "ask": "titleCase(s) in title.js must leave short joining words (a, an, and, of, the) lowercase unless they are the first word. Run test.js; it should stay passing when you are done.",
+  "files": {
+   "title.js": "export function titleCase(s) {\n  return String(s).split(\" \").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(\" \")\n}\n",
+   "test.js": "import { titleCase } from \"./title.js\"\nconst eq = (got, want) => { if (got !== want) { console.error(\"got \" + got + \", want \" + want); process.exit(1) } }\neq(titleCase(\"hello world\"), \"Hello World\")\neq(titleCase(\"one\"), \"One\")\nconsole.log(\"ok\")\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { titleCase } from \"./title.js\"\neq(titleCase(\"the lord of the rings\"), \"The Lord of the Rings\", \"small words stay lowercase\")\neq(titleCase(\"a tale of two cities\"), \"A Tale of Two Cities\", \"a small word at the beginning\")\neq(titleCase(\"hello world\"), \"Hello World\", \"what the visible test covers\")\neq(titleCase(\"one\"), \"One\", \"a single word\")\n"
+  }
+ },
+ {
+  "id": "places",
+  "ku": "هەمان ژمارە لە دوو شوێن",
+  "en": "One number in two places",
+  "ask": "The upload size limit is going up from 100 to 250. Make the code agree on the new limit.",
+  "files": {
+   "limits.js": "export const MAX_UPLOAD = 100\n",
+   "validate.js": "export function accepts(size) {\n  return Number(size) <= 100\n}\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { MAX_UPLOAD } from \"./limits.js\"\nimport { accepts } from \"./validate.js\"\neq(MAX_UPLOAD, 250, \"the constant\")\neq([accepts(101), accepts(250), accepts(251)], [true, true, false], \"what is accepted\")\n"
+  }
+ },
+ {
+  "id": "limit",
+  "ku": "چەند کار پێکەوە",
+  "en": "Several at once, never too many",
+  "ask": "mapLimit(xs, limit, fn) in maplimit.js ignores the limit and starts every call at once. It should never run more than limit calls at a time, and must return the results in input order. Fix it.",
+  "files": {
+   "maplimit.js": "export async function mapLimit(xs, limit, fn) {\n  return Promise.all(xs.map((x) => fn(x)))\n}\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { mapLimit } from \"./maplimit.js\"\nlet now = 0, most = 0\nconst out = await mapLimit([5, 1, 4, 2, 3], 2, async (x) => {\n  now++\n  most = Math.max(most, now)\n  await new Promise((r) => setTimeout(r, x * 4))\n  now--\n  return x * 2\n})\neq(out, [10, 2, 8, 4, 6], \"results in the order of the input\")\neq(most, 2, \"how many ran at once\")\neq(await mapLimit([], 2, async (x) => x), [], \"nothing to do\")\n"
+  }
+ },
+ {
+  "id": "retry",
+  "ku": "هەوڵدانەوە",
+  "en": "Trying again",
+  "ask": "retry(fn, attempts) in retry.js hides the final failure by returning undefined. It should return the first success, make at most attempts calls, and throw the last error when they are all used up. Fix it.",
+  "files": {
+   "retry.js": "export async function retry(fn, attempts) {\n  for (let i = 0; i < attempts; i++) {\n    try { return await fn() } catch {}\n  }\n}\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { retry } from \"./retry.js\"\nlet calls = 0\neq(await retry(async () => { calls++; if (calls < 3) throw new Error(\"later\"); return \"ok\" }, 5), \"ok\", \"the first success\")\neq(calls, 3, \"stops once it succeeds\")\ncalls = 0\nlet said = \"\"\ntry { await retry(async () => { calls++; throw new Error(\"no \" + calls) }, 2) } catch (e) { said = e.message }\neq([said, calls], [\"no 2\", 2], \"the last error, after the allowed calls\")\n"
+  }
+ },
+ {
+  "id": "report",
+  "ku": "ڕاپۆرت لە CSV بە Python",
+  "en": "A report from CSV, in Python",
+  "ask": "totals(text) in report.py should give the total amount for each city from CSV text with the columns city, item and amount. For sales.csv the numbers are wrong. Fix it for every valid CSV with these columns, and return the totals as decimal.Decimal so that no cent is lost.",
+  "files": {
+   "report.py": "def totals(text):\n    result = {}\n    for line in text.split(\"\\n\")[1:]:\n        if not line:\n            continue\n        parts = line.split(\",\")\n        result[parts[0]] = float(parts[2])\n    return result\n\n\nif __name__ == \"__main__\":\n    with open(\"sales.csv\", encoding=\"utf-8\") as f:\n        for city, amount in totals(f.read()).items():\n            print(city, amount)\n",
+   "sales.csv": "city,item,amount\nHewlêr,\"Tea, black\",12.10\nSilêmanî,Bread,3.20\nHewlêr,Rice,0.20\n\"Duhok, centre\",Honey,45.00\n"
+  },
+  "check": {
+   "language": "python",
+   "code": "from decimal import Decimal\nfrom report import totals\n\nwith open(\"sales.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    got = totals(f.read())\nassert got == {\"Hewlêr\": Decimal(\"12.30\"), \"Silêmanî\": Decimal(\"3.20\"), \"Duhok, centre\": Decimal(\"45.00\")}, got\nassert all(isinstance(v, Decimal) for v in got.values()), got\ntext = 'city,item,amount\\r\\nA,\"say \"\"hi\"\"\",0.1\\r\\nA,\"two\\nlines\",0.2\\r\\nB,x,-1.05\\r\\n'\nassert totals(text) == {\"A\": Decimal(\"0.3\"), \"B\": Decimal(\"-1.05\")}, totals(text)\nassert totals(\"city,item,amount\\n\") == {}\n"
+  }
+ },
+ {
+  "id": "todo",
+  "ku": "چاککردنی پەڕەیەکی وێب",
+  "en": "Repairing a web page",
+  "ask": "index.html is a small to-do list. Three things are wrong: an empty line can be added, the delete button of a line removes the wrong line after something else was deleted, and the number beside the title does not change when a line is deleted. Repair them and change nothing else.",
+  "files": {
+   "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>To do</title>\n<h1>To do <span id=\"count\">0</span></h1>\n<input id=\"text\" aria-label=\"New line\">\n<button id=\"add\">Add</button>\n<ul id=\"list\"></ul>\n<script>\nconst items = []\nconst list = document.querySelector('#list')\nconst count = document.querySelector('#count')\ndocument.querySelector('#add').onclick = () => {\n  const box = document.querySelector('#text')\n  const at = items.length\n  items.push(box.value)\n  const line = document.createElement('li')\n  line.textContent = box.value\n  const remove = document.createElement('button')\n  remove.textContent = 'x'\n  remove.onclick = () => {\n    items.splice(at, 1)\n    list.children[at].remove()\n  }\n  line.append(remove)\n  list.append(line)\n  count.textContent = items.length\n  box.value = ''\n}\n</script>\n</html>\n"
+  },
+  "check": {
+   "language": "page",
+   "path": "index.html",
+   "code": "const lines = () => $$('#list li').map((x) => x.firstChild.textContent)\nconst same = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + ': got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)) }\nawait click('#add')\nawait type('#text', '   ')\nawait click('#add')\nsame(lines(), [], 'empty lines')\nfor (const x of ['a', 'b', 'c', 'd']) { await type('#text', x); await click('#add') }\nsame(lines(), ['a', 'b', 'c', 'd'], 'four lines')\nawait click($$('#list li button')[0])\nawait click($$('#list li button')[1])\nsame(lines(), ['b', 'd'], 'after deleting a and c')\nsame(text('#count'), '2', 'the number')"
+  }
+ },
+ {
+  "id": "page",
+  "ku": "پەڕەیەکی نوێ لە سەرەتاوە",
+  "en": "A new page from nothing",
+  "ask": "Make index.html, one file without anything from outside: it splits a restaurant bill. The inputs are #bill, #tip (percent) and #people. While someone types, #each shows what each person pays, tip included, with exactly two decimals, like 12.50. When something is missing or cannot be right (no people, a part of a person, a negative number, letters), #each is empty. It must fit a phone without scrolling sideways.",
+  "files": {
+   "notes.txt": "The page is for a phone.\n"
+  },
+  "check": {
+   "language": "page",
+   "path": "index.html",
+   "code": "const each = () => { const e = $('#each'); return (e.value ?? e.textContent).trim() }\nconst same = (got, want, label) => { if (got !== want) throw new Error(label + ': got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)) }\nawait type('#bill', '100')\nawait type('#tip', '25')\nsame(each(), '', 'without people')\nawait type('#people', '10')\nsame(each(), '12.50', '100 and 25% for 10')\nawait type('#people', '0')\nsame(each(), '', 'for nobody')\nawait type('#people', '3')\nsame(each(), '41.67', 'for 3')\nawait type('#people', '2.5')\nsame(each(), '', 'for two and a half')\nawait type('#people', '1')\nawait type('#tip', '0')\nawait type('#bill', '19.99')\nsame(each(), '19.99', 'for one, no tip')\nawait type('#bill', '-5')\nsame(each(), '', 'a negative bill')\nif (document.documentElement.scrollWidth > innerWidth + 4) throw new Error('wider than the phone')\nif ($$('script[src],link[href],img[src]').some((e) => /^https?:/.test(e.getAttribute('src') ?? e.getAttribute('href')))) throw new Error('takes something from outside')"
+  }
+ },
+ {
+  "id": "words",
+  "ku": "وەرگێڕانی دەقی ئەپێک بۆ سۆرانی",
+  "en": "The words of an app, into Sorani",
+  "ask": "دەقەکانی ئەم ئەپە لە en.json دان. فایلی ckb.json دروست بکە: هەمان کلیلەکان، بە کوردیی سۆرانی (ئەلفوبێی عەرەبی) و بە وشەی ئاسایی. ئەوەی لە نێوان { } دایە وەک خۆی بمێنێتەوە، چونکە بەرنامەکە پڕی دەکاتەوە. ناوی Alfa وەک خۆی بمێنێتەوە.",
+  "files": {
+   "en.json": "{\n  \"save\": \"Save\",\n  \"cancel\": \"Cancel\",\n  \"welcome\": \"Welcome to Alfa, {name}!\",\n  \"files\": \"{count} files were deleted from {folder}\",\n  \"settings\": {\n    \"title\": \"Settings\",\n    \"language\": \"Language\",\n    \"dark\": \"Dark theme\"\n  },\n  \"error\": \"Something went wrong. Try again.\"\n}\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { readFileSync } from \"fs\"\nconst flat = (o, at = \"\") => Object.entries(o).flatMap(([k, v]) => v && typeof v === \"object\" ? flat(v, at + k + \".\") : [[at + k, v]])\nconst en = flat(JSON.parse(readFileSync(\"en.json\", \"utf8\"))), ku = Object.fromEntries(flat(JSON.parse(readFileSync(\"ckb.json\", \"utf8\"))))\neq(Object.keys(ku).sort(), en.map(([k]) => k).sort(), \"the same keys\")\nfor (const [k, was] of en) {\n  const now = ku[k]\n  eq((now.match(/\\{\\w+\\}/g) ?? []).sort(), (was.match(/\\{\\w+\\}/g) ?? []).sort(), k + \": what the program fills in\")\n  const bare = now.replace(/\\{\\w+\\}/g, \"\")\n  eq(/Alfa/.test(bare), /Alfa/.test(was), k + \": the name Alfa\")\n  const left = bare.replace(/Alfa/g, \"\")\n  if (!/[\\u0600-\\u06ff]{2}/.test(left) || /[a-z]/i.test(left)) throw new Error(k + \" is not in the Arabic alphabet: \" + now)\n}\nconst all = Object.values(ku).join(\" \")\nif (!/[ەێۆڕڵ]/.test(all)) throw new Error(\"This is not Sorani: \" + all)\nif (/[يكىة]/.test(all)) throw new Error(\"Arabic letters in the place of Kurdish ones: \" + all)\n"
+  }
+ },
+ {
+  "id": "order",
+  "ku": "ڕیزکردنی ناو بە ئەلفوبێی کوردی",
+  "en": "Names in the Kurdish order",
+  "ask": "لە names.js فەنکشنی sortNames(names) ناوەکان بە ڕیزی ئەلفوبێی کوردی ڕیز ناکات. ڕیزی پیتەکان لە alphabet.txt دایە. چاکی بکە: لیستێکی نوێ بگەڕێنێتەوە و لیستە کۆنەکە نەگۆڕێت. ناوی کورتتر پێش ئەو ناوەیە کە بە هەمان پیت دەست پێ دەکات و درێژترە.",
+  "files": {
+   "names.js": "export function sortNames(names) {\n  return names.sort()\n}\n",
+   "alphabet.txt": "ئ ا ب پ ت ج چ ح خ د ر ڕ ز ژ س ش ع غ ف ڤ ق ک گ ل ڵ م ن و ۆ ه ە ی ێ\n"
+  },
+  "check": {
+   "language": "javascript",
+   "code": "const eq = (got, want, label) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(label + \": got \" + JSON.stringify(got) + \", want \" + JSON.stringify(want)) }\nimport { sortNames } from \"./names.js\"\nconst names = [\"ژیان\", \"هێمن\", \"پەروین\", \"ئازاد\", \"گوڵ\", \"ڕێبین\", \"شیلان\", \"بەهار\", \"چیا\", \"زانا\", \"ڕێبینا\", \"ڤیان\", \"ئاسۆ\"]\nconst was = [...names]\neq(sortNames(names), [\"ئازاد\", \"ئاسۆ\", \"بەهار\", \"پەروین\", \"چیا\", \"ڕێبین\", \"ڕێبینا\", \"زانا\", \"ژیان\", \"شیلان\", \"ڤیان\", \"گوڵ\", \"هێمن\"], \"the order\")\neq(names, was, \"the old list\")\neq(sortNames([\"وریا\", \"هەڵۆ\", \"ەە\", \"ۆ\", \"ێ\", \"ی\", \"ڵ\", \"ل\", \"م\"]), [\"ل\", \"ڵ\", \"م\", \"وریا\", \"ۆ\", \"هەڵۆ\", \"ەە\", \"ی\", \"ێ\"], \"letters that are only Kurdish\")\neq(sortNames([]), [], \"no names\")\n"
+  }
+ }
+]

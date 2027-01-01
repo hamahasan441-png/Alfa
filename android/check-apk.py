@@ -18,6 +18,9 @@ def require(condition, reason):
 # The offline build must stay unable to reach any network. The connected one may
 # reach the provider a person adds, and finish its work with a notice.
 PILOT, ALFA = "org.alfa.mobile.pilot", "org.alfa.mobile"
+# A phone accepts an update only from the key that signed the app it has. A build host
+# without the owner's key makes its own, which is fine for tests and not for an update.
+OWNER = "2765fbbcfc873b3f337a9474bd46edb62452214552bb06d51c34f17ad3ab643a"
 PERMISSIONS = {
     PILOT: set(),
     ALFA: {"android.permission." + name for name in (
@@ -33,6 +36,7 @@ def check(apk, package):
 
     signature = run(tools / "apksigner", "verify", "--print-certs", apk)
     print(next(line for line in signature.splitlines() if "certificate SHA-256 digest" in line))
+    print("Signed with", "the owner's key: it updates the installed app" if OWNER in signature else "another key: it cannot update the app the owner has")
     run(tools / "zipalign", "-c", "-P", "16", "4", apk)
     manifest = run(tools / "aapt", "dump", "badging", apk)
     for field in (f"package: name='{package}'", "sdkVersion:'29'",
@@ -53,8 +57,10 @@ def check(apk, package):
         require(not any(n.lower().endswith(".litertlm") for n in z.namelist()), "Bundled model")
         for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt"):
             require(len(z.read("assets/licenses/" + name)) > 0, "Missing " + name)
-        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt"):
+        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "Superpowers-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
+        skills = [n for n in z.namelist() if re.fullmatch(r"assets/skills/[a-z0-9-]+/SKILL\.md", n)]
+        require(len(skills) == 24, "Review the list of skills")
         # Everything a program may use is in the app: it has no network to fetch the rest.
         lock = json.loads(z.read("assets/run/py/pyodide-lock.json"))["packages"]
         for library in lock.values():

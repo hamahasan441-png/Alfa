@@ -7,8 +7,8 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /** A tool a model may ask for. needs: a name it cannot be used without. */
-internal class Tool(val name: String, val say: String, val needs: List<String>, val fields: Map<String, JsonObject>, val changes: Boolean = false) {
-    fun schema() = JsonObject().apply {
+internal class Tool(val name: String, val say: String, val needs: List<String>, val fields: Map<String, JsonObject>, val changes: Boolean = false, private val raw: JsonObject? = null) {
+    fun schema() = raw ?: JsonObject().apply {
         addProperty("type", "object")
         add("properties", JsonObject().apply { fields.forEach { (k, v) -> add(k, v) } })
         add("required", JsonArray().apply { needs.forEach { add(it) } })
@@ -39,28 +39,40 @@ internal interface Forge {
 }
 
 /** Alfa's own abilities. They stay inside the files of one chat, kept in the app's private storage. */
-internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null) {
+internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null,
+    /** Ways of working that are switched on, and what servers of the person offer. */
+    skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null) {
+    @Volatile var skills = skills; private set
+    /** Tools that came with a server which was added in this turn. */
+    @Volatile var gained = emptyList<Far>(); private set
     /** Each file as this agent last knew it. Another chat may be working on the same project. */
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
-    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN)
-    fun tools(change: Boolean): List<Tool> = ALL.filter { (change || !it.changes) && has(it) }
-    /** The same files and abilities for a helper, which knows only what it has read itself. */
-    fun another() = Toolbox(shelf, memory, project, web, forge, lab)
+    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER)
+    fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
+    /** The server behind a tool, when it is not one of the app's own. */
+    fun far(name: String) = (far + gained).find { it.tool.name == name }
+    /** What the person is shown before something is added, and why it cannot be shown yet. */
+    fun offer(call: Part.Call) = market?.offer(call.word("link"), call.word("how"))
+    fun unready(call: Part.Call): Outcome? = if (call.broken || ADDER.needs.any { call.word(it).isEmpty() }) run(call) else market!!.unready(call.word("link"), call.word("how"))?.let(::fail)
+    private fun Part.Call.word(key: String) = args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty().trim()
+    /** The same files and abilities for a helper, which knows only what it has read itself. It does not add new ones. */
+    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
         fun s(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-        return listOf("path", "query", "url", "expression", "text", "question", "number", "code").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120).orEmpty()
+        return listOf("path", "query", "url", "expression", "text", "question", "number", "code", "name", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
     }
 
     fun run(call: Part.Call, halt: Halt = Halt(), hear: (String) -> Unit = {}): Outcome {
-        val tool = ALL.find { it.name == call.name && has(it) } ?: return fail("There is no tool named ${call.name}.")
+        val away = far(call.name)
+        val tool = away?.tool ?: ALL.find { it.name == call.name && has(it) } ?: return fail("There is no tool named ${call.name}.")
         if (call.broken) return fail("The arguments were not valid JSON, or were cut off. Nothing was done. Send the call again, in smaller pieces if the text is long.")
         val missing = tool.needs.filter { call.args.get(it) == null || call.args.get(it).isJsonNull }
         if (missing.isNotEmpty()) return fail("Missing: ${missing.joinToString()}. Nothing was done.")
         return try {
-            Args(call.args).run(tool, halt, hear)
+            if (away != null) away.call(call.args, halt) else Args(call.args).run(tool, halt, hear)
         } catch (e: DocumentError) {
             fail(when (e.problem) {
                 Problem.TYPE -> "That file type is not supported. Use one of: ${DocumentFormat.entries.joinToString { "." + it.extension }}. Nothing was done."
@@ -78,11 +90,10 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         } catch (e: java.io.IOException) {
             fail("That did not work: ${e.message ?: e.javaClass.simpleName}")
         } catch (e: Trouble) {
-            fail("GitHub did not answer that: ${e.say.ifBlank { e.kind.name }}")
+            fail("${away?.server ?: "GitHub"} did not answer that: ${e.say.ifBlank { e.kind.name }}")
         }
     }
 
-    private class Refuse(why: String) : Exception(why)
     private fun fail(why: String) = Outcome(why, error = true)
     private fun read(path: String): Pair<Entry, String> {
         val entry = shelf.at(path) ?: run { known.remove(path); throw Refuse("There is no file at $path. Use list_files to see what exists.") }
@@ -235,6 +246,19 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 memory.add(project, text("text"))
                 Outcome("Remembered for this project.")
             }
+            SKILL -> {
+                val s = skills.find { it.name == text("name") } ?: throw Refuse("There is no skill named ${text("name")}. There are: ${skills.joinToString { it.name }}.")
+                val file = text("file").trim().removePrefix("./")
+                if (file.isEmpty()) Outcome(s.given())
+                else Outcome(s.files[file]?.let { if (it.length <= 60_000) it else it.take(60_000) + "\n… the rest is left out." } ?: throw Refuse("This skill has no file $file. It has: ${s.files.keys.joinToString().ifEmpty { "none" }}."))
+            }
+            FINDER -> market!!.find(text("query").trim().take(200), text("link").trim(), text("file").trim().removePrefix("./"), halt)
+            ADDER -> {
+                val (out, more) = market!!.add(text("link").trim(), text("name").trim(), text("how").trim(), halt)
+                gained = gained + more
+                market.skills().let { skills = it }
+                out
+            }
             NOW -> Outcome(ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm z", java.util.Locale.ENGLISH)))
             SUM -> Outcome("${text("expression")} = ${calculate(text("expression"))}", short = calculate(text("expression")))
             FIND -> Outcome(web!!.search(text("query")))
@@ -266,6 +290,12 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val EDIT = Tool("edit_file", "Replace exact text in a file. old must occur once unless all is true.", listOf("path", "old", "new"),
             mapOf("path" to field("string", "Relative path"), "old" to field("string", "Exact text that is there now"), "new" to field("string", "Text to put in its place"), "all" to field("boolean", "Replace every occurrence")), changes = true)
         val DELETE = Tool("delete_file", "Delete a file. Only when the request needs it.", listOf("path"), mapOf("path" to field("string", "Relative path")), changes = true)
+        val SKILL = Tool("use_skill", "Open one of your skills: proven advice for one kind of work. Open it before you begin such work, once.", listOf("name"),
+            mapOf("name" to field("string", "Name from the list of skills"), "file" to field("string", "A further file of the skill, when its text sends you there")))
+        val FINDER = Tool("find_ability", "Look for an ability that you lack: a skill (expert advice, sometimes with programs) or an MCP server (live tools). Give query, or link, or link and file. Nothing is added.", emptyList(),
+            mapOf("query" to field("string", "One or two English words for what is needed"), "link" to field("string", "A GitHub repository or folder: lists its skills. One skill, there or in a folder of this project: the app checks it and you read it"), "file" to field("string", "A file of the skill at link, to read or to try with run_code")))
+        val ADDER = Tool("add_ability", "Ask the person to add a skill that you have looked at, or a server that you found. After their yes it is ready at once and in later chats.", listOf("link", "how"),
+            mapOf("link" to field("string", "The link, exactly as find_ability gave it"), "how" to field("string", "When you will use it on this phone, and with which of your tools you do what it asks for. It is kept with the skill. In the person's language"), "name" to field("string", "A short name, for a server")), changes = true)
         val PLAN = Tool("set_plan", "Show the person the steps of a longer task and keep them current. Send the whole list each time.", listOf("steps"), mapOf("steps" to JsonObject().apply {
             addProperty("type", "array")
             add("items", JsonObject().apply {
@@ -319,9 +349,28 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val BACKTEST = Tool("backtest_csv", "Read a project CSV of closed candles (timestamp,open,high,low,close,volume) and simulate a fixed rule. Timestamps must be UTC ISO, epoch seconds or milliseconds, ordered and equally spaced. Uses defaults, never places orders. Report costs and limitations.", listOf("path", "strategy"), mapOf(
             "path" to field("string", "Project CSV path"),
             "strategy" to field("string", "EMA, RSI or BREAKOUT").apply { add("enum", JsonArray().apply { Strategy.entries.forEach { add(it.name) } }) }))
+        private val PROGRAM = mapOf(
+            "language" to field("string", "What the program is written in. page: steps on an .html file of the project").apply { add("enum", JsonArray().apply { Language.entries.forEach { add(it.id) } }) },
+            "code" to field("string", "The program, as for run_code. It must end with an error, such as a failed assert or a thrown Error, unless the condition holds"),
+            "path" to field("string", "Only for page: the .html file to open"))
+        private fun rows(say: String, needs: List<String>, fields: Map<String, JsonObject>) = JsonObject().apply {
+            addProperty("type", "array"); addProperty("description", say)
+            add("items", JsonObject().apply {
+                addProperty("type", "object")
+                add("properties", JsonObject().apply { fields.forEach { (k, v) -> add(k, v.deepCopy()) } })
+                add("required", JsonArray().apply { needs.forEach { add(it) } })
+                addProperty("additionalProperties", false)
+            })
+        }
+        val PROOFS = Tool("set_proofs", "Set the conditions that prove the goal. The app runs each program itself on the project's files, now and after every round, and nobody who does the work can change them. You get how each one stands now. Send the whole list again to replace it.", listOf("proofs"), mapOf(
+            "proofs" to rows("One to twelve conditions that together mean the goal is reached", listOf("text"), mapOf("text" to field("string", "What must hold, in the person's language, in one short sentence")) + PROGRAM)))
+        val WAYS = Tool("try_ways", "Have two or three helpers solve the same hard part in different ways, each on a copy of the files of its own. The app runs your program on every copy. You get what each one changed and whether its copy passed. Nothing reaches the project until you call keep_way.", listOf("title", "ask", "ways"), mapOf(
+            "title" to field("string", "What is being solved, in the person's language, in a few words"), "ask" to field("string", "The whole job for someone who knows nothing of this conversation: goal, files, limits"),
+            "ways" to rows("Two or three ways that really differ", listOf("name", "ask"), mapOf("name" to field("string", "Two to five words, in the person's language"), "ask" to field("string", "How this one goes about it")))) + PROGRAM)
+        val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, BACKTEST)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
@@ -379,3 +428,6 @@ internal fun calculate(text: String): String {
     require(i == s.size)
     return value.stripTrailingZeros().let { if (it.precision() - it.scale() in -20..40) it.toPlainString() else it.toString() }
 }
+
+/** Why a tool did not do what it was asked, in words for the model. */
+internal class Refuse(why: String) : Exception(why)

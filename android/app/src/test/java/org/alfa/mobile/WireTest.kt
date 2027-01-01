@@ -96,7 +96,7 @@ class WireTest {
         val w = claude()
         val a = w.answer(ask(level = Level.DEEP), Halt()) { heard += it }
         assertEquals(Why.TOOLS, a.why)
-        assertEquals(Used(105, 9), a.used)
+        assertEquals(105L to 9L, a.used.input to a.used.output)
         assertEquals(listOf(Heard.Thinking("hm"), Heard.Calling("read_file")), heard.toList())
         val b = got[0].body
         assertEquals("/v1/messages", got[0].path)
@@ -180,6 +180,25 @@ class WireTest {
         val from = System.nanoTime()
         assertThrows(Stopped::class.java) { openai().answer(ask(), halt) { thread { Thread.sleep(100); halt.stop() } } }
         assertTrue(System.nanoTime() - from < 5_000_000_000)
+    }
+
+    @Test fun whatAnAnswerCost() {
+        // Claude: the page's price, with the cache apart.
+        val start = """{"type":"message_start","message":{"usage":{"input_tokens":1000,"cache_read_input_tokens":8000,"cache_creation_input_tokens":1000}}}"""
+        replies += Reply(200, sse(start, """{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":100}}""", """{"type":"message_stop"}"""))
+        val u = Wire(Link(provider("anthropic")!!, base, "k", "claude-opus-5-6", listed("anthropic", "claude-opus-5-6"))).answer(ask(), Halt()) { }.used
+        assertEquals(listOf(10_000L, 8000L, 1000L, 100L), listOf(u.input, u.read, u.written, u.output))
+        assertEquals(0.0126, u.cost!!, 1e-9)
+        // OpenRouter says it itself, and a key of the person's own there is paid elsewhere as well.
+        fun via(usage: String): Used { replies += Reply(200, sse("""{"choices":[{"delta":{"content":"a"},"finish_reason":"stop"}]}""", """{"choices":[],"usage":$usage}""", "[DONE]")); return openai(id = "openrouter").answer(ask(), Halt()) { }.used }
+        assertEquals(0.002, via("""{"prompt_tokens":9,"completion_tokens":1,"total_tokens":10,"cost":0.002,"is_byok":false,"cost_details":{"upstream_inference_cost":0}}""").cost!!, 1e-9)
+        assertEquals(0.012, via("""{"prompt_tokens":9,"completion_tokens":1,"cost":0.002,"is_byok":true,"cost_details":{"upstream_inference_cost":0.01}}""").cost!!, 1e-9)
+        // Without a price there is none, and thinking that was left out of the answer is still counted.
+        val x = via("""{"prompt_tokens":9,"completion_tokens":1,"total_tokens":110,"prompt_tokens_details":{"cached_tokens":4}}""")
+        assertEquals(Used(9, 101, read = 4), x)
+        // Tokens that were only guessed get no price.
+        replies += Reply(200, sse("""{"choices":[{"delta":{"content":"a"},"finish_reason":"stop"}]}""", "[DONE]"))
+        assertNull(Wire(Link(provider("openai")!!, base, "k", "gpt-5.5", listed("openai", "gpt-5.5"))).answer(ask(), Halt()) { }.used.cost)
     }
 
     @Test fun modelLists() {
