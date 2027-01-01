@@ -22,8 +22,11 @@ the same size class as the English text and 14 of 30 the same intent.
 - **SDKs in Alfa's own folder** (`alfa sdk`): the exact version a project asks
   for, from its publisher, checked against the publisher's checksum, on your yes.
   Node, Python, JDK, Gradle, Android, Go, Rust.
-- **Android test app**: the chat and settings screens in Sorani, light and dark.
-  No model runs in it yet; every sample reply is labelled.
+- **Android test app**, in Sorani and English, light and dark: separate chats, and
+  an agent that plans, works on a project's files, checks its own work and can be
+  undone. No model is inside. You connect a provider with your own key, kept in
+  the phone's Keystore; until then it sends nothing. A second build has no
+  internet permission and only a labelled sample.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

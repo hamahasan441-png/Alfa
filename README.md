@@ -138,9 +138,11 @@ development and tests. `NODE_ENV=production` switches them on again.
 ## On the phone
 
 [`android/`](android/README.md) is a private test app for arm64 phones with
-Android 10 or newer: the chat and settings screens in Sorani, plus real files
-and drafts. Its replies are samples, each marked «نموونە», because no model runs
-in it yet. It has no internet permission. The plan it follows is
+Android 10 or newer, in Sorani and English: separate chats, an agent that works
+on your projects' files step by step, and undo for every change. There is no
+model inside it. You connect a provider with your own key, or your own server;
+until then it shows one labelled sample and sends nothing. It has not been
+tested on a real phone yet. The plan it follows is
 [plan 3.1](docs/android-master-plan/MASTER-PLAN-3.1.md)
 ([بە سۆرانی](docs/android-master-plan/README.md)).
 

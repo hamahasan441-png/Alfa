@@ -1,27 +1,71 @@
-# Alfa Android offline pilot
+# Alfa for Android
 
-B01 development build for an arm64 phone, Android 10 (API 29) or later.
-Temporary package ID `org.alfa.mobile.pilot`. This is a private debug app.
+A private development app for an arm64 phone, Android 10 (API 29) or later, in
+Sorani and English, light and dark. One source, two apps that can be installed
+side by side:
 
-The app opens on the chat screen of the agreed design
-(`docs/android-master-plan/design`), in Sorani, right to left, light or dark:
+| Build | Package | Network | Answers |
+|---|---|---|---|
+| `connected` | `org.alfa.mobile` | internet permission | from a provider you connect |
+| `offline` | `org.alfa.mobile.pilot` | no internet permission | labelled samples only |
 
-- **Chat**: five modes, five thinking levels and a runtime choice. Every reply
-  is a sample, carries the label «نموونە» and comes from text inside the app.
-  A request without a sample is told that no model is connected, and which mode
-  and runtime it would use. Stop, plan-then-carry-out and the memory strip follow
-  the rules in `Chat.kt`, which the real chat will keep.
-- **Settings**: models, providers, phone, agents and more, over sample data.
-  Nothing there connects, asks for a key or starts a model. Three parts are real:
-  the look, clearing the chat, and the phone test, which times one processor
-  core, memory copies and the screen, not a model.
-- **Files and draft**: real, and described below. Open it from the chat's menu.
+**There is no model inside either app.** The connected app asks a provider you
+choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
+Mistral, xAI, or your own compatible server (Ollama, LM Studio). Until you add
+one, nothing is sent anywhere.
 
-Mode, thinking level, runtime and look are kept in private preferences. The chat
-and the sample settings survive rotation and a system restart of the process, and
-are gone once the app is closed for good.
+## Chat
 
-The files screen lets you edit one Sorani draft, explicitly save it to private preferences
+- **Separate chats**, each with its own history and unsent message. New chat,
+  search, rename, pin, share, delete, and a branch from any earlier message.
+- **Five modes.** *Auto* decides whether to answer or to work. *Chat* only
+  answers. *Agent* works through the task until its own plan has nothing open.
+  *Plan* reads and changes nothing. *Meta* uses three roles, one after another:
+  a planner, a worker, and a checker who did not do the work.
+- **Thinking level**, in the form each model accepts.
+- **Real work on the files of the chat's project**: list, read, search, write,
+  edit and delete, a visible plan, exact arithmetic, and lasting notes. Every
+  step is shown. Every changed file can be viewed, compared and put back.
+- **Alfa asks before it deletes.** Settings can make it ask before every change,
+  or never. Stop ends a turn at once and keeps what was really done.
+- **Web search and reading pages** are off until you switch them on. Search words
+  then go to DuckDuckGo.
+- Pictures and text files can be attached. HTML files have a preview with no
+  network, files or other pages.
+
+Code cannot be run on the phone, and the model is told so. A turn that reaches
+its step limit, was stopped, or could not be confirmed by the checker says so
+instead of claiming to be finished.
+
+### What leaves the phone
+
+Your message, the chat so far, and what the model reads from the project go to
+the provider you connected, and nowhere else. In settings this is automatic, asked for each
+chat, or never. The monthly token limit (5 million until you change it) stops
+further requests. Tokens of an answer that was stopped half way may be missing
+from the count, because providers report them at the end.
+
+The key is encrypted with a key held by Android's Keystore, kept out of backups,
+and never written to a chat or a file. It is sent only to the provider's own
+address, over HTTPS. Plain HTTP is accepted only for an address inside your own
+network. For Claude models on `api.anthropic.com`, the request lets Anthropic
+answer with another of its models when a safety check declines.
+
+With *Work in the background* on, a long turn goes on while another app is open,
+with a notification. If Android ends the app, the turn is marked as stopped.
+
+### Where things are
+
+`Agent.kt` is the engine and `Toolbox.kt` its tools. `Wire.kt` talks to
+providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
+the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
+`src/connected` and `src/offline` hold what differs between the two apps.
+
+## Files and draft
+
+Open it from *Projects and files*.
+
+The files screen lets you edit one draft, explicitly save it to private preferences
 or discard it with confirmation. Save replaces the previous draft. The
 editor accepts up to 8,000 UTF-16 code units. Unsaved edits can be lost
 when the process stops. Preferences are sandboxed, without app-level encryption.
@@ -42,7 +86,8 @@ Providers decide what is offered and how it is stored.
 | Markdown | .md | Raw source. No HTML rendering, media requests or link following. |
 | JSON | .json | One strict value, unique decoded keys per object, up to 32 containers deep. No numeric reformatting. |
 | CSV | .csv | Comma-separated, rectangular, LF or CRLF, doubled quotes and multiline quoted cells. |
-| Kotlin, Python, JavaScript | .kt, .py, .js | Inert source text. No compilation, execution or syntax check. |
+| Kotlin, Python, JavaScript, TypeScript, Java, CSS, XML, YAML, SQL | .kt, .py, .js, .ts, .java, .css, .xml, .yaml, .sql | Inert source text. No compilation, execution or syntax check. |
+| HTML | .html | Source text. The chat's file view can show it as a closed page. |
 
 Choosing a format saves the current source, without conversion. A recognized
 name supplies a hint when a provider reports generic text or octet-stream.
@@ -64,7 +109,7 @@ as text even if their label suggests a structured format. The format is
 suggested from the label and validated for export. The saved draft retains
 text only.
 
-Save up to 32 named copies in private no-backup storage. Relative names
+Save up to 64 named copies in private no-backup storage. Relative names
 (up to 150 UTF-8 bytes) are labels such as work/notes.txt. NFC-equivalent labels
 cannot be saved twice. Delete a copy explicitly to reuse its name.
 Open notes.txt to see matching paths or ./notes.txt for the root copy.
@@ -75,7 +120,7 @@ alone. Deleting a draft does not delete copies or exports.
 
 Open the files panel and use the project menu to create or switch projects.
 The original library stays in place. The active project survives relaunch.
-Each of up to 12 named projects has a separate set of up to 32 copies.
+Each of up to 12 named projects has a separate set of up to 64 copies.
 The single editor draft is shared and remains unchanged on project switch,
 import or deletion. Save a named copy to include an edit in a project.
 Project names have an 80-byte UTF-8 limit. Deletion requires confirmation
@@ -95,11 +140,10 @@ project, file versions or ZIP bytes invalidates the approval. Keep the .zip
 suffix in the Android picker. Success requires exact provider read-back.
 An interrupted write may leave an incomplete external file.
 
-This pilot handles classic stored or deflated ZIPs up to 1 MiB and 64
-records including directories. It accepts 1–32 files in the seven formats
-above with up to 8 path components, 150 UTF-8 path bytes and 8,000 UTF-16
-units per file. The reader probes at most 24,001 bytes per file and limits
-the combined file data to 768,000 bytes. It rejects the whole archive for
+This pilot handles classic stored or deflated ZIPs up to 1 MiB and 128
+records including directories. It accepts 1–64 files in the formats
+above with up to 8 path components, 150 UTF-8 path bytes and 40,000 UTF-16
+units per file. The reader stops at the first byte over a file's limit. It rejects the whole archive for
 unsupported data, malformed structures, CRC errors, links, special files,
 unsafe paths or collisions after NFC normalization and uppercasing. It
 requires matching local and central record order. No nested archives,
@@ -107,9 +151,8 @@ ZIP64, encrypted entries or archive comments. Only timestamp and numeric
 ownership extra fields are accepted and neither is applied. Paths and
 contents round-trip, while ZIP compression and metadata may change.
 
-No model is installed or invoked. No agent or provider configuration
-runs inside this APK. Existing CLI providers are separate.
-Do not enter keys or sensitive material in the draft.
+The draft is never sent anywhere. Files saved here are the files Alfa works on in
+that project's chats. Do not enter keys in a draft, a file or a chat.
 
 ## Build and inspect
 
@@ -124,14 +167,18 @@ Once cached, repeat with `--offline` before the task names.
 
 ```sh
 ./gradlew :app:tasks --all
-./gradlew clean :app:pilotInventory :app:assembleOfflineDebug \
-  :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
+./gradlew clean :app:pilotInventory :app:assembleOfflineDebug :app:assembleConnectedDebug \
+  :app:assembleOfflineDebugAndroidTest :app:assembleConnectedDebugAndroidTest \
+  :app:testOfflineDebugUnitTest :app:testConnectedDebugUnitTest \
+  :app:lintOfflineDebug :app:lintConnectedDebug
 cmp pilot-runtime.sha256 app/build/reports/pilot-runtime.sha256
 python3 check-apk.py
 python3 check-formats.py
 ```
 
-The app is at `app/build/outputs/apk/offline/debug/app-offline-debug.apk`.
+The apps are `app/build/outputs/apk/connected/debug/app-connected-debug.apk` and
+`app/build/outputs/apk/offline/debug/app-offline-debug.apk`. Both are signed
+with a debug key.
 The checker verifies the signature, permissions, SDK, launcher, native inventory,
 ELF and ZIP alignment. The format check uses the compiled Kotlin classes,
 two digest-checked Gradle cache JARs and Python's CSV and JSON writers to
@@ -160,20 +207,25 @@ adb devices
 adb shell getprop ro.product.cpu.abi
 adb shell getprop ro.build.version.sdk
 adb shell getconf PAGE_SIZE
-./gradlew :app:connectedOfflineDebugAndroidTest
+./gradlew :app:connectedConnectedDebugAndroidTest :app:connectedOfflineDebugAndroidTest
 ```
 
-Check the connected test report for skips. The chat tests cover the label on
-every reply, recreation, stop, plan and carry out, and the kept look. The Compose test covers recreation,
-explicit save, fresh activity, cancelled deletion and confirmed deletion.
+Check the connected test report for skips. The chat tests use a scripted model
+and storage of their own: separate chats, a file written and put back, a delete
+that waits for an answer, stop, the sample, both languages, and the question
+before a chat is sent. The notebook tests cover recreation, explicit save,
+cancelled deletion and confirmed deletion.
 The library test needs an empty library and exercises a restored choice
 and preview. Additional tests cover a local content provider, picker
 intents and cancellation of an invalid export across rotation.
-In the chat, run each of the four samples, stop one half way, and check the
-label «نموونە» on every reply. Repeat with the phone on its side, with the
-largest system text, in the dark look and with TalkBack. Run the phone test in
-settings three times and note the numbers and the heat.
-Open the files screen from the menu. Manually import one Sorani sample per format, cancel and repeat with
+By hand, in the connected app: connect one provider, then run a task in each mode,
+stop one half way, leave the app during another and wait for the notification,
+turn the phone, and undo a changed file. Close and reopen the app and check that
+every chat is there. Turn the network off and send a message. Open the preview of
+an HTML file whose script and pictures point at the internet and confirm on a
+monitored network that nothing is requested. Repeat with the phone on its side,
+the largest system text, both languages, the dark look and TalkBack.
+Open *Files and draft* from *Projects and files*. Manually import one Sorani sample per format, cancel and repeat with
 confirmation. Export and verify exact UTF-8 content. Check a provider
 that denies read-back, a changed suffix and a CSV formula-like field. Check invalid UTF-8,
 oversize input and picker cancellation preserve the draft. Save two copies
@@ -194,9 +246,9 @@ Remove only the disposable pilot profile to roll back. The CLI has its own tests
 
 ## Automated build
 
-The Android offline pilot workflow builds the app and instrumentation APK on
+The Android workflow builds both apps and their instrumentation APKs on
 Ubuntu with JDK 21 and the pinned SDK components. It then removes build outputs
 and rebuilds with Gradle offline mode, compares the runtime inventory and checks
 the APK permissions and 16 KB alignment. Successful runs retain development APKs
-and reports as the alfa-offline-pilot-debug Actions artifact for seven days.
+and reports as the alfa-android-debug Actions artifact for seven days.
 The workflow compiles instrumentation tests. The device gate above remains open.
