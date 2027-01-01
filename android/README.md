@@ -13,7 +13,7 @@ side by side:
 choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
 Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download.
 
-## Trading Studio and on-device AI · Android 0.9.0
+## Trading Studio and on-device AI · Android 0.10.0
 
 Open **Trading Studio** in the drawer. Both builds work without a server or a model.
 Start with the 480 synthetic hourly candles or use **Change data** to import
@@ -45,13 +45,41 @@ There is no background feed, broker login or order placement.
   Changing settings resets it. Open positions are marked to market.
 - The engineering agent can use `backtest_csv` on a CSV in its current project
   with default settings. It cannot read the separate Studio import through that
-  tool. The summary goes to the chat provider during tool use.
+  tool. The active model receives the summary.
 - **On-device AI** in the drawer uses FOT's separate-process LiteRT-LM bridge.
   Import a trusted ARM64-compatible `.litertlm` model, preferably with its
   publisher's SHA-256. Start with CPU. GPU support depends on the device.
-  There are no bundled weights. This text assistant has no tool or order access.
+  There are no bundled weights. The temporary text chat on this screen has no tool or order access.
   **Ask local AI** prepares a report for review before you send it locally.
   Its chat is temporary. Imported models and series are outside project backups.
+
+### On-device agent
+
+Choose **On-device AI → Use in main chat** to enable the imported model for saved chats,
+workflows, helpers, goals and **Settings → Try out the model**. The CPU or GPU choice is
+saved with the model fingerprint on this device. A missing or replaced model stops the
+turn until you select a model again. The app never falls back to a provider. To leave this
+mode, turn off the local agent in On-device AI. A chat with local turns needs consent before
+it can be sent to a provider. Separate actions such as downloading market data still use
+the network in the connected build.
+
+- Chat is text only. Auto and Agent expose the current project's local tools including
+  enabled skills, code execution and CSV backtests. Plan keeps its read-only permissions.
+  File approvals and undo follow the usual settings. Cloud helpers, web, MCP, discovery
+  and GitHub requests are excluded from local inference. Only cached repository branches work.
+- The model must follow the single-call text protocol. Alfa validates JSON against the
+  current tool schema and routes accepted calls through the usual Agent checks. Some
+  models will only reply in prose. Use a short task and a model trained for instructions.
+- Context is bounded to 11,500 characters. Older history and large results may be shortened.
+  Oversized current requests and image attachments are rejected. The service runs one
+  generation at a time. Depending on free RAM, model size, core count and power saving,
+  a turn shares 6, 12 or 24 inference calls across its workers. Android low-memory and
+  severe thermal signals pause further work until a retry. The per-turn limits still apply.
+  Local token counts are estimates and do not consume the provider's monthly allowance.
+- For a device check, select **Before every change**, then ask the agent to calculate
+  17 × 9 and save the result to a Markdown file. Check the approval, the file, undo and
+  stopping a turn. Run the built-in tasks on CPU before trying GPU. The emulator test
+  scripts generation and exercises the real tools and permissions without model weights.
 
 The trading code adapts Foxtrader revision `64a81ea` and FOT revision `8b5295ab`.
 The two paths use the same fills and costs in Alfa. They do not reproduce the

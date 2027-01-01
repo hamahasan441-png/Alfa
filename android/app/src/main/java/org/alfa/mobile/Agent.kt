@@ -508,7 +508,7 @@ internal class Agent(
             gate.spend(Used())
             // A server that the person just let in is there from the next step on.
             val now = if (Toolbox.ADDER in tools) tools + box.gained.map { it.tool } else tools
-            val answer = who.answer(Request(system, notes, now, level, picture), halt, ::hear)
+            val answer = who.answer(Request(system, notes, now, level, start.lastIndex, picture), halt, ::hear)
             gate.spend(answer.used)
             set { it.copy(used = it.used + answer.used) }
             if (answer.note.parts.isNotEmpty()) add(answer.note)

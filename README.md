@@ -144,8 +144,8 @@ every change. It can work in your GitHub repositories and open a draft pull requ
 when you press the button, and it runs Python, JavaScript, TypeScript and web pages
 on the phone to test its own work. Give it a goal and it works in rounds until
 programs show that the goal is reached. The Trading Studio runs simulations on
-the phone. The separate on-device assistant accepts an imported LiteRT-LM model.
-No model ships with the APK. The engineering agent uses your connected provider.
+the phone. An imported LiteRT-LM model can run the engineering agent locally or answer in a separate temporary chat.
+No model ships with the APK. Both Android builds support the on-device agent.
 The combined app has not been
 tested on a real phone yet. The plan it follows is
 [plan 3.1](docs/android-master-plan/MASTER-PLAN-3.1.md)

@@ -59,13 +59,16 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
     Column(Modifier.fillMaxSize()) {
         TopBar(t("سێتینگ", "Settings"), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).widthIn(max = WIDE).align(Alignment.CenterHorizontally), Arrangement.spacedBy(22.dp)) {
-            if (desk.connected) Section(t("مۆدێل", "Model")) {
-                val p = provider(c.provider)
-                Line(Icons.key, t("پرۆڤایدەر و مۆدێل", "Provider and model"), if (p != null && desk.ready) "${p.title(l)} · ${c.model}" else t("هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected")) { go(Screen.CONNECT) }
-                Line(Icons.share, t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), c.outside.title(l)) { open = "outside" }
-                val used by produceState(Triple(0L, 0.0, 0L), desk.runs, desk.exam?.busy) { value = Triple(desk.month, desk.spent, desk.blind) }
-                Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), listOfNotNull(l.cap(c.limit * 1000).takeIf { c.limit > 0 || c.dollars == 0 }, l.money(c.dollars.toDouble()).takeIf { c.dollars > 0 }).joinToString(t("، ", ", ")) + t(" · بەکارهاتوو: ", " · used: ") + (l.short(used.first) + t(" تۆکن", " tokens")) + if (used.second > 0) t("، ", ", ") + l.money(used.second) + if (used.third > 0) "+" else "" else "") { open = "limit" }
-                if (p != null && desk.ready) Line(Icons.coin, t("نرخی مۆدێلەکە", "Price of the model"), priceLine(desk, p, l)) { open = "price" }
+            Section(t("مۆدێل", "Model")) {
+                Line(Icons.phone, t("زیرەکی ناوخۆیی", "On-device AI"), desk.phone?.label ?: t("هەڵبژاردنی مۆدێل", "Choose a model")) { go(Screen.LOCAL_AI) }
+                if (desk.connected && !desk.local) {
+                    val p = provider(c.provider)
+                    Line(Icons.key, t("پرۆڤایدەر و مۆدێل", "Provider and model"), if (p != null && desk.ready) "${p.title(l)} · ${c.model}" else t("هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected")) { go(Screen.CONNECT) }
+                    Line(Icons.share, t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), c.outside.title(l)) { open = "outside" }
+                    val used by produceState(Triple(0L, 0.0, 0L), desk.runs, desk.exam?.busy) { value = Triple(desk.month, desk.spent, desk.blind) }
+                    Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), listOfNotNull(l.cap(c.limit * 1000).takeIf { c.limit > 0 || c.dollars == 0 }, l.money(c.dollars.toDouble()).takeIf { c.dollars > 0 }).joinToString(t("، ", ", ")) + t(" · بەکارهاتوو: ", " · used: ") + (l.short(used.first) + t(" تۆکن", " tokens")) + if (used.second > 0) t("، ", ", ") + l.money(used.second) + if (used.third > 0) "+" else "" else "") { open = "limit" }
+                    if (p != null && desk.ready) Line(Icons.coin, t("نرخی مۆدێلەکە", "Price of the model"), priceLine(desk, p, l)) { open = "price" }
+                }
                 if (desk.ready && desk.lab != null) Line(Icons.target, t("تاقیکردنەوەی مۆدێلەکە", "Try out the model"), t("دە ئەرکی ڕاستەقینە، ئەپەکە خۆی وەڵامەکان دەپشکنێت", "Ten real tasks, and the app itself checks the answers")) { go(Screen.EXAM) }
             }
             if (desk.connected) Section(t("پەیوەندییەکان", "Connections")) {
@@ -74,7 +77,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             }
             Section(t("ئەجێنت", "Agent")) {
                 Line(Icons.eye, t("پرسیار پێش گۆڕینی فایل", "Ask before changing files"), c.ask.title(l)) { open = "ask" }
-                if (desk.connected) {
+                if (desk.connected && !desk.local) {
                     Toggle(Icons.spark, t("دۆزینەوەی سکێڵ و ئامراز", "Find skills and tools"), t("ئەلفا خۆی دەگەڕێت و دەیانپشکنێت. وشەی گەڕان بۆ GitHub و تۆماری MCP دەچێت. زیادکردن هەمیشە بە ڕەزامەندیی تۆیە", "Alfa searches and checks them by itself. Search words go to GitHub and the MCP registry. Adding always needs your yes"), c.finds) { desk.choose(c.copy(finds = it)) }
                     Toggle(Icons.globe, t("گەڕان لە وێب", "Web search"), t("وشەی گەڕان بۆ DuckDuckGo دەچێت", "Search words go to DuckDuckGo"), c.web) { desk.choose(c.copy(web = it)) }
                     Toggle(Icons.bell, t("کارکردن لە پشتەوە", "Work in the background"), t("کاتێک ئەپێکی تر دەکەیتەوە بەردەوام دەبێت", "Keeps going while another app is open"), c.background) { desk.choose(c.copy(background = it)) }
@@ -83,10 +86,10 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                 Line(Icons.edit, t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions.ifBlank { t("ئەلفا چۆن وەڵامت بداتەوە؟", "How should Alfa answer you?") }) { open = "instructions" }
                 Line(Icons.save, t("بیرگەی پرۆژەکان", "Project memory"), t("ئەو شتانەی ئەلفا لەبیری دەمێنێت", "What Alfa remembers")) { open = "memory" }
             }
-            if (desk.connected) Section(t("ئەڵترا و ئامانج", "Ultra and goals")) {
+            if (desk.connected || desk.local) Section(t("ئەڵترا و ئامانج", "Ultra and goals")) {
                 Line(Icons.clock, t("سنوورەکان", "Limits"), l.span(c.minutes) + t(" بۆ هەر ئامانجێک، ", " for a goal, ") + l.cap(c.cap) + t(" بۆ هەر داواکارییەک", " for one request")) { open = "limits" }
                 Toggle(Icons.branch, t("تاقیکردنەوەی چەند ڕێگایەک", "Try several ways"), t("بەشە سەختەکان بە دوو سێ شێوە دروست دەکات و باشترینیان دەهێڵێتەوە. تۆکنی زیاتری دەوێت", "Builds a hard part in two or three ways and keeps the best. It uses more tokens"), c.ways) { desk.choose(c.copy(ways = it)) }
-                Sort.entries.forEach { s -> Line(when (s) { Sort.READ -> Icons.search; Sort.WRITE -> Icons.edit; Sort.CHECK -> Icons.eye }, l.of("مۆدێلی ${s.title(l)}", "Model for the ${s.title(l).lowercase()}"), c.helpers[s]?.let { h -> "${provider(h.substringBefore('|'))?.title(l)} · \u2068${h.substringAfter('|')}\u2069" } ?: t("هەمان مۆدێلی چات", "The model of the chat")) { open = "helper." + s.name } }
+                if (!desk.local) Sort.entries.forEach { s -> Line(when (s) { Sort.READ -> Icons.search; Sort.WRITE -> Icons.edit; Sort.CHECK -> Icons.eye }, l.of("مۆدێلی ${s.title(l)}", "Model for the ${s.title(l).lowercase()}"), c.helpers[s]?.let { h -> "${provider(h.substringBefore('|'))?.title(l)} · \u2068${h.substringAfter('|')}\u2069" } ?: t("هەمان مۆدێلی چات", "The model of the chat")) { open = "helper." + s.name } }
             }
             Section(t("ئەپ", "App")) {
                 Line(Icons.globe, t("زمان", "Language"), l.title) { open = "lang" }
@@ -101,7 +104,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                 val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
                 val rows = remember(l) { listOf(l.of("وەشان", "Version") to l.num(version)) + facts(context, l) }
                 rows.forEach { (name, value) -> Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp)) { Text(name, Modifier.weight(0.4f), palette.muted, style = MaterialTheme.typography.bodyMedium); Text(value, Modifier.weight(0.6f), style = MaterialTheme.typography.bodyMedium) } }
-                Small(if (desk.connected) t("چات، فایل و کلیلەکانت لەسەر ئەم مۆبایلە دەمێننەوە. پەیامەکانت تەنها بۆ ئەو پرۆڤایدەرە دەچن کە خۆت هەڵتبژاردووە.", "Your chats, files and keys stay on this phone. Messages go only to the provider you chose.") else t("ئەم وەشانە مۆڵەتی ئینتەرنێتی نییە، بۆیە تەنها نموونە وەڵام دەداتەوە.", "This version has no internet permission, so only the sample answers."), Modifier.padding(16.dp))
+                Small(if (desk.connected) t("چات، فایل و کلیلەکانت لەسەر ئەم مۆبایلە دەمێننەوە. پەیامەکانت تەنها بۆ ئەو پرۆڤایدەرە دەچن کە خۆت هەڵتبژاردووە.", "Your chats, files and keys stay on this phone. Messages go only to the provider you chose.") else t("ئەم وەشانە مۆڵەتی ئینتەرنێتی نییە. مۆدێلی ناوخۆیی یان نموونە بەکاربهێنە.", "This version has no internet permission. Use an imported model or try the sample."), Modifier.padding(16.dp))
             }
             Spacer(Modifier.height(12.dp))
         }

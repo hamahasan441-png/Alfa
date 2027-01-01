@@ -149,7 +149,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                     Chip(Icons.think, if (c.level == Level.AUTO) t("بیرکردنەوە", "Thinking") else c.level.title(l), t("گۆڕینی ئاستی بیرکردنەوە", "Change thinking level")) { levels = true }
                     if (c.mode == Mode.GOAL) Chip(Icons.clock, l.span(c.minutes), t("گۆڕینی سنووری کات و تۆکن", "Change the time and token limits")) { limits = true }
                     if (ultra) Chip(Icons.team, t("ئەڵترا", "Ultra"), t("ناچالاککردنی ئەڵترا", "Turn off Ultra")) { desk.ultra(false) }
-                    if (c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
+                    if (!desk.local && c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
                 }
                 val stop = mine && !can || mine
                 FilledIconButton(
@@ -171,10 +171,10 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
         Small(t("هەر مۆدێلێک نزیکترین ئاستی خۆی بەکاردێنێت. هەندێک مۆدێل ئاستیان نییە.", "Each model uses the nearest level it has. Some models have none."), Modifier.padding(14.dp))
     }
     if (adding) Sheet(t("زیادکردن بۆ پەیام", "Add to your message"), { adding = false }) {
-        Option(t("وێنە", "Picture"), t("لە گەلەرییەوە", "From your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
+        if (!desk.local) Option(t("وێنە", "Picture"), t("لە گەلەرییەوە", "From your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
         Option(t("فایلی دەق یان کۆد", "Text or code file"), t("لە مۆبایلەکەتەوە", "From your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent()) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
         Option(t("فایلی پرۆژە", "Project file"), desk.names[talk.project]?.let { if (talk.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else it }.orEmpty(), Icons.folder) { adding = false; choosing = true }
-        if (desk.connected) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
+        if (desk.connected && !desk.local) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
     }
     if (choosing) FileSheet({ desk.shelf(talk) }, { choosing = false }) { shelf, e ->
         choosing = false

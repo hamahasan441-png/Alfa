@@ -69,7 +69,7 @@ internal fun Alfa(desk: Desk) {
                     Screen.EXAM -> ExamScreen(desk, back)
                     Screen.SKILLS -> SkillsScreen(desk, go, back)
                     Screen.TRADING -> TradingScreen(desk, back) { localQuestion = it; go(Screen.LOCAL_AI) }
-                    Screen.LOCAL_AI -> LocalModelScreen(localQuestion, back)
+                    Screen.LOCAL_AI -> LocalModelScreen(desk, localQuestion, back) { go(Screen.CHAT) }
                     Screen.SERVERS -> ServersScreen(desk, back)
                 }
             }

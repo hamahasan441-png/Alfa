@@ -456,7 +456,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
                 Text(trouble.title(l), style = MaterialTheme.typography.bodyMedium)
                 if (trouble.say.isNotBlank()) Text(trouble.say, color = palette.muted, style = MaterialTheme.typography.bodySmall.said, maxLines = 5, overflow = TextOverflow.Ellipsis)
                 if (last) Row {
-                    if (trouble.kind == Trouble.Kind.KEY || trouble.kind == Trouble.Kind.MODEL || trouble.kind == Trouble.Kind.LIMIT || trouble.kind == Trouble.Kind.GITHUB_KEY) TextButton(acts.settings) { Text(l.of("سێتینگ", "Settings")) }
+                    if (trouble.kind == Trouble.Kind.LOCAL || trouble.kind == Trouble.Kind.KEY || trouble.kind == Trouble.Kind.MODEL || trouble.kind == Trouble.Kind.LIMIT || trouble.kind == Trouble.Kind.GITHUB_KEY) TextButton(acts.settings) { Text(l.of("سێتینگ", "Settings")) }
                     TextButton(acts.again) { Text(l.of("دووبارە هەوڵ بدەوە", "Try again")) }
                 }
             }

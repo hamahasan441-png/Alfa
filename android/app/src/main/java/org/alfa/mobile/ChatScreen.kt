@@ -78,9 +78,10 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
         Confirm(t("ئەم چاتە بنێردرێت؟", "Send this chat?"), t("پەیامەکانی ئەم چاتە و ئەو فایلانەی ئەلفا دەیانخوێنێتەوە بۆ ${p?.title(l)} دەنێردرێن.", "The messages of this chat, and the files Alfa reads for it, go to ${p?.title(l)}."), t("بینێرە", "Send"), onClose = { desk.agree(false) }) { desk.agree(true) }
     }
     if (connect) Sheet(t("مۆدێلێک ببەستەوە", "Connect a model"), { connect = false }) {
-        Text(t("ئەلفا مۆدێلی لە ناودا نییە. بۆ وەڵامی ڕاستەقینە کلیلی پرۆڤایدەرێک یان سێرڤەرەکەی خۆت زیاد بکە. پەیامەکەت لێرە دەمێنێتەوە.", "Alfa has no model inside it. For real answers, add a provider's key or your own server. Your message stays here."), Modifier.padding(horizontal = 8.dp), palette.muted, style = MaterialTheme.typography.bodyMedium)
+        Text(t("مۆدێلێکی ناوخۆیی هەڵبژێرە یان بە پرۆڤایدەرێکەوە ببەستەوە. پەیامەکەت لێرە دەمێنێتەوە.", "Import a local model or connect a provider. Your message stays here."), Modifier.padding(horizontal = 8.dp), palette.muted, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(16.dp))
         Button({ connect = false; go(Screen.CONNECT) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) { Text(t("بەستنەوە", "Connect")) }
+        TextButton({ connect = false; go(Screen.LOCAL_AI) }, Modifier.fillMaxWidth()) { Text(t("زیرەکی ناوخۆیی", "On-device AI")) }
         TextButton({ connect = false; desk.send(talk.draft, sample = true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("نموونەیەک ببینە", "See a sample")) }
     }
 }
@@ -95,13 +96,13 @@ private fun Header(desk: Desk, talk: Talk, onMenu: (() -> Unit)?, go: (Screen) -
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onMenu != null) Plain(Icons.menu, t("بەشەکانی ئەلفا", "Alfa's menu"), onClick = onMenu) else Spacer(Modifier.width(12.dp))
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("گۆڕینی مۆدێل", "Change model"), role = Kind.Button) { if (desk.ready) models = true else go(if (desk.connected) Screen.CONNECT else Screen.SETTINGS) }
+            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("گۆڕینی مۆدێل", "Change model"), role = Kind.Button) { if (desk.local || !desk.connected) go(Screen.LOCAL_AI) else if (desk.ready) models = true else go(Screen.CONNECT) }
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp),
             Arrangement.Center
         ) {
             Text(talk.title.ifBlank { t("ئەلفا", "Alfa") }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Small(if (desk.ready) "\u2068${desk.choices.model.substringAfterLast('/')}\u2069" else if (desk.connected) t("مۆدێلێک ببەستەوە", "Connect a model") else t("وەشانی تاقیکاری", "Test version"), Modifier.weight(1f, fill = false), if (desk.ready) palette.muted else palette.accent)
+                Small(if (desk.ready) "\u2068${desk.modelLabel.substringAfterLast('/')}\u2069" else if (desk.connected) t("مۆدێلێک ببەستەوە", "Connect a model") else t("وەشانی تاقیکاری", "Test version"), Modifier.weight(1f, fill = false), if (desk.ready) palette.muted else palette.accent)
                 Icon(Icons.down, null, Modifier.padding(start = 3.dp).size(13.dp), tint = palette.muted)
             }
         }
@@ -185,7 +186,7 @@ private fun Turns(desk: Desk, talk: Talk, go: (Screen) -> Unit, modifier: Modifi
         run = { desk.send(desk.lang.of("پلانەکە جێبەجێ بکە.", "Carry out the plan."), emptyList(), emptyList(), Mode.AGENT, last.sample, flow = null, skill = null) },
         answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample, flow = null, skill = null) },
         undo = { t, c -> desk.undo(talk, t, c) }, picture = desk.chats::picture,
-        settings = { go(when (last.trouble?.kind) { Trouble.Kind.LIMIT -> Screen.SETTINGS; Trouble.Kind.GITHUB_KEY -> Screen.GITHUB; else -> Screen.CONNECT }) },
+        settings = { go(when (last.trouble?.kind) { Trouble.Kind.LOCAL -> Screen.LOCAL_AI; Trouble.Kind.LIMIT -> Screen.SETTINGS; Trouble.Kind.GITHUB_KEY -> Screen.GITHUB; else -> Screen.CONNECT }) },
         keep = { t, name -> t.asFlow(name)?.let(desk::keep) }, further = { desk.further(it) },
         skill = { name -> desk.skills.find { it.name == name }?.title(desk.lang) ?: name }
     )

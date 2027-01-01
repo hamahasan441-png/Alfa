@@ -71,7 +71,8 @@ internal class Desk(
     /** The skills that came with the app: folder name to SKILL.md. */
     private val shipped: () -> Map<String, String> = { emptyMap() },
     private val talkTo: (Gatepass) -> Mcp = { Mcp(it, ::jpeg) },
-    private val registry: Registry = Registry()
+    private val registry: Registry = Registry(),
+    private val phoneBrain: (PhoneSelection, Lang) -> Brain = { _, _ -> throw Trouble(Trouble.Kind.LOCAL) }
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -113,8 +114,20 @@ internal class Desk(
     var skill by mutableStateOf<Skill?>(null)
     var skills by mutableStateOf<List<Skill>>(emptyList()); private set
     var servers by mutableStateOf<List<Server>>(emptyList()); private set
-    /** The provider has a key, or needs none. */
-    var ready by mutableStateOf(false); private set
+    private var providerReady by mutableStateOf(false)
+    // Device-specific, excluded from portable choices and backups. Never fall back to a provider.
+    var phone by mutableStateOf(prefs.getString("local.sha", null)?.let {
+        PhoneSelection(it, prefs.getBoolean("local.gpu", false))
+    }); private set
+    val local get() = phone != null
+    val ready get() = local || providerReady
+    val modelLabel get() = phone?.label ?: choices.model
+    fun selectPhone(selection: PhoneSelection?) {
+        consent = null
+        allowed = emptySet()
+        prefs.edit().putString("local.sha", selection?.sha).putBoolean("local.gpu", selection?.gpu == true).apply()
+        phone = selection
+    }
     var loaded by mutableStateOf(false); private set
     private var allowed = setOf<String>()
 
@@ -164,7 +177,7 @@ internal class Desk(
     }
 
     private suspend fun check() {
-        ready = withContext(Dispatchers.IO) { link() != null }
+        providerReady = withContext(Dispatchers.IO) { link() != null }
         account = withContext(Dispatchers.IO) { if (connected) hub.badge() else null }
     }
 
@@ -348,7 +361,10 @@ internal class Desk(
         val ask = text.trim().take(ASK_LIMIT)
         val id = into.id
         if (moving != null || id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
-        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal, skill) }; return null }
+        val device = phone.takeUnless { sample }
+        if (device != null) allowed = allowed - id
+        val hasLocalHistory = into.turns.any { it.model.startsWith(LOCAL_PREFIX) }
+        if (!sample && device == null && (choices.outside == Outside.ASK || hasLocalHistory) && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal, skill) }; return null }
         // Another message may be half written while this one comes from a button.
         if (files === this.files && pictures === photos) { this.files = emptyList(); photos = emptyList(); this.flow = null; this.skill = null }
         val typed = text.trim() == into.draft.trim()
@@ -361,7 +377,7 @@ internal class Desk(
         val asked = into.turns.lastOrNull()?.takeIf { goal == null && !replace && mode == Mode.GOAL && it.end == End.ASKED }?.let { t ->
             t.goal?.let { g -> g.copy(text = g.text + "\n\n" + (t.blocks.lastOrNull { it is Block.Question } as? Block.Question)?.text.orEmpty() + "\n" + ask) }
         }
-        val first = Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
+        val first = Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, device?.label.orEmpty(), files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
             changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), skill = skill?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
@@ -378,24 +394,31 @@ internal class Desk(
                 fun update(t: Turn) { scope.launch { if (runs[id] === run && run.talk.turns.last().busy) run.talk = talk(t) } }
                 var start = first
                 try {
-                    val brain = if (sample) Demo(chosen.lang) else brainOf(link() ?: throw Trouble(Trouble.Kind.KEY))
+                    val brain = when {
+                        sample -> Demo(chosen.lang)
+                        device != null -> phoneBrain(device, chosen.lang)
+                        else -> brainOf(link() ?: throw Trouble(Trouble.Kind.KEY))
+                    }
                     start = first.copy(model = brain.name, pictures = first.pictures + pictures.map(chats::keep))
                     disk.withLock { chats.save(talk(start)) }
                     last?.shots?.forEach { runCatching { chats.picture(it).delete() } }
                     val repo = repos.find(into.project)
                     val project = projects.find(into.project)
-                    val shelf = if (repo == null) projects.library(project) else prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = listOf(b)); update(start) }
+                    val shelf = if (repo == null) projects.library(project)
+                    else if (device != null) shelf(into) ?: throw Trouble(Trouble.Kind.LOCAL, chosen.lang.of("پرۆژەیەکی ناوخۆیی هەڵبژێرە.", "Choose a local project or an already downloaded repository."))
+                    else prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = listOf(b)); update(start) }
                     val place = repo?.let { "Your tools work on the files of the GitHub repository ${it.name}, on a branch that belongs to this chat and began at ${(shelf as Branch).work.from}. Nothing reaches GitHub until the person sends it with a button, so never say that something was pushed or that a pull request was opened. Keep to the repository's own ways; an AGENTS.md, CLAUDE.md or CONTRIBUTING.md tells how it is built and tested." }.orEmpty()
-                    val web = if (chosen.web && !sample) PublicWeb(run.halt) else null
-                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
-                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf))
+                    val network = connected && !sample && device == null
+                    val web = if (chosen.web && network) PublicWeb(run.halt) else null
+                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
+                        if (sample) emptyList() else ways.all().filter { it.on }, if (network) reach() else emptyList(), if (!network || !chosen.finds) null else market(shelf))
                     // A message sent again keeps exactly what the model was given the first time.
                     val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
                     val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
                     var saved = System.nanoTime()
-                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep,
-                        team = { sort -> if (sample) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() }) { t ->
+                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box, device != null), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep,
+                        team = { sort -> if (sample || device != null) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() }) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
                         if (System.nanoTime() - saved > 4_000_000_000L) { saved = System.nanoTime(); runCatching { chats.save(talk(t)) } }
@@ -471,7 +494,7 @@ internal class Desk(
         }.apply()
     }
 
-    private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean, box: Toolbox) = object : Gate {
+    private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean, box: Toolbox, onPhone: Boolean) = object : Gate {
         private val here = java.util.concurrent.atomic.AtomicLong()
         private val until = if (c.minutes > 0 && run.talk.turns.last().mode == Mode.GOAL) System.nanoTime() + c.minutes * 60_000_000_000L else 0
         override fun allow(call: Part.Call, about: String, halt: Halt): Boolean {
@@ -494,6 +517,7 @@ internal class Desk(
             val so = here.addAndGet(used.all)
             if (used.all == 0L && c.cap > 0 && so >= c.cap * 1000L) throw Trouble(Trouble.Kind.CAP)
             if (used.all == 0L && until != 0L && System.nanoTime() > until) throw Trouble(Trouble.Kind.TIME)
+            if (onPhone) return
             if (used.all > 0) count(used)
             else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
         }
@@ -593,10 +617,11 @@ internal class Desk(
     /** Gives the connected model every task. cap: tokens after which it stops. Only the person's tap starts it. */
     fun examine(deep: Boolean, cap: Long) {
         val engine = lab ?: return
-        val p = provider(choices.provider) ?: return
+        val device = phone
+        val providerId = if (device != null) "local" else provider(choices.provider)?.id ?: return
         if (!ready || exam?.busy == true || moving != null) return
         val c = choices
-        val first = Exam(UUID.randomUUID().toString(), System.currentTimeMillis(), c.model, p.id, c.level, deep, all = tasks.size, now = "")
+        val first = Exam(UUID.randomUUID().toString(), System.currentTimeMillis(), modelLabel, providerId, c.level, deep, all = tasks.size, now = "")
         val h = Halt()
         examHalt = h
         exam = first
@@ -605,9 +630,13 @@ internal class Desk(
         scope.launch {
             val done = withContext(Dispatchers.IO) {
                 try {
-                    val link = link() ?: throw Trouble(Trouble.Kind.KEY)
-                    Examiner(tasks, File(root, "exam"), engine, c.lang, cap, { brainOf(link) }, { helper(c, it)?.let(brainOf) }, { used ->
-                        if (used.all > 0) count(used) else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
+                    val remote = if (device == null) link() ?: throw Trouble(Trouble.Kind.KEY) else null
+                    Examiner(tasks, File(root, "exam"), engine, c.lang, cap,
+                        { if (device != null) phoneBrain(device, c.lang) else brainOf(requireNotNull(remote)) },
+                        { if (device != null) null else helper(c, it)?.let(brainOf) }, { used ->
+                            if (device == null) {
+                                if (used.all > 0) count(used) else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
+                            }
                     }).run(first, h) { e -> scope.launch { if (exam?.busy == true && exam?.id == e.id) exam = e } }
                 } catch (e: Trouble) { first.copy(now = null, trouble = e)
                 } catch (e: Exception) { first.copy(now = null, trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
@@ -802,7 +831,7 @@ internal class Desk(
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
                 Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
-                    shipped = { shipped(app.assets) })
+                    shipped = { shipped(app.assets) }, phoneBrain = PhoneRuntime(app)::brain)
             }.also { one = it }
         }
     }

@@ -244,8 +244,8 @@ private fun WorkSheet(desk: Desk, talk: Talk, repo: Repo, onConnect: () -> Unit,
                 FlowRowOf {
                     if (following) OutlinedButton({ desk.unfollow(talk.id) }, shape = RoundedCornerShape(14.dp)) { Text(t("وەستانی بەدواداچوون", "Stop following")) }
                     else if (s.pull?.open != false && !s.behind) {
-                        if (!s.green && desk.ready && !working) Button({ desk.follow(talk); onClose() }, shape = RoundedCornerShape(14.dp), enabled = s.pending.isEmpty()) { Text(t("تا سەوز دەبێت بەدوایدا بچۆ", "Follow until green")) }
-                        if (s.red && desk.ready && !working) OutlinedButton({ desk.send(repairWords(l), emptyList(), emptyList(), Mode.AGENT, flow = null, skill = null); onClose() }, shape = RoundedCornerShape(14.dp)) { Text(t("چاکی بکە", "Repair")) }
+                        if (!s.green && !desk.local && desk.ready && !working) Button({ desk.follow(talk); onClose() }, shape = RoundedCornerShape(14.dp), enabled = s.pending.isEmpty()) { Text(t("تا سەوز دەبێت بەدوایدا بچۆ", "Follow until green")) }
+                        if (s.red && !desk.local && desk.ready && !working) OutlinedButton({ desk.send(repairWords(l), emptyList(), emptyList(), Mode.AGENT, flow = null, skill = null); onClose() }, shape = RoundedCornerShape(14.dp)) { Text(t("چاکی بکە", "Repair")) }
                         if (desk.ready && !working) OutlinedButton({ desk.send(l.of("تێبینییەکانی سەر داواکاری تێکەڵکردنەکە بخوێنەوە، ئەوانەی ڕاستن جێبەجێیان بکە، و بۆ ئەوانی تر بڵێ بۆچی نا.", "Read the comments on the pull request. Carry out those that are right, and say why not for the others."), emptyList(), emptyList(), Mode.AGENT, flow = null, skill = null); onClose() }, shape = RoundedCornerShape(14.dp)) { Text(t("تێبینییەکان جێبەجێ بکە", "Act on comments")) }
                     }
                     if (s.work.url.startsWith("https://")) OutlinedButton({ runCatching { links.openUri(s.work.url) } }, shape = RoundedCornerShape(14.dp)) { Text(t("لە GitHub بیبینە", "See it on GitHub")) }

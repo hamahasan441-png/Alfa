@@ -16,6 +16,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
+import java.util.function.BooleanSupplier;
 
 /**
  * Asks the model in its own process, one question at a time. The process stays for a while after an answer, because a new
@@ -59,6 +60,10 @@ public final class PhoneModelClient {
 
     /** Blocks until the model answered, or until it is clear that it will not. Never from the main thread. */
     public ModelAnswer ask(ModelSetup setup, ModelQuestion question, IntConsumer characters) {
+        return ask(setup, question, characters, () -> false);
+    }
+
+    public ModelAnswer ask(ModelSetup setup, ModelQuestion question, IntConsumer characters, BooleanSupplier stopped) {
         if (Looper.myLooper() == Looper.getMainLooper()) throw new IllegalStateException("The model answers after seconds.");
         synchronized (asking) {
             main.removeCallbacks(leave);
@@ -69,6 +74,8 @@ public final class PhoneModelClient {
                 this.characters = characters;
                 heardMs = SystemClock.elapsedRealtime();
                 try {
+                    // A stop may arrive between registering the closer and entering this method.
+                    if (stopped.getAsBoolean()) return end(ModelAnswer.of(ModelAnswer.State.STOPPED, ""));
                     if (connection == null && !bind()) return end(ModelAnswer.of(ModelAnswer.State.FAILED, "Android did not start the process of the model."));
                     boolean sent = false;
                     while (answer == null) {
