@@ -153,10 +153,11 @@ internal object Icons {
     val sum = icon("sum", "M5 7h6M8 4v6M14 7h5M5 16.500h6M14 15h5M14 18.500h5")
     val branch = icon("branch", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500c0 4-4 4-10 6")
     val merge = icon("merge", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 15.500V9a3 3 0 0 0-3-3h-2.500M13.500 3.500L11 6l2.500 2.500")
+    val target = icon("target", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 12h.01")
     val clock = icon("clock", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3.500 2")
 }
 
-internal val Mode.icon get() = when (this) { Mode.AUTO -> Icons.spark; Mode.CHAT -> Icons.chat; Mode.AGENT -> Icons.run; Mode.PLAN -> Icons.list; Mode.META -> Icons.team }
+internal val Mode.icon get() = when (this) { Mode.AUTO -> Icons.spark; Mode.CHAT -> Icons.chat; Mode.AGENT -> Icons.run; Mode.PLAN -> Icons.list; Mode.META -> Icons.team; Mode.GOAL -> Icons.target }
 
 /** The launcher's mark, small, beside what Alfa says. */
 @Composable

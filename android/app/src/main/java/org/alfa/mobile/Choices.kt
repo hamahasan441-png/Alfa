@@ -36,7 +36,13 @@ internal data class Choices(
     val ask: Ask = Ask.DELETE, val outside: Outside = Outside.AUTO, val web: Boolean = false, val limit: Int = 5,
     val background: Boolean = true, val instructions: String = "",
     /** The public name of a GitHub App, when the person registered one of their own. */
-    val client: String = ""
+    val client: String = "",
+    /** Thousands of tokens for one request, and minutes for one goal; 0 is no limit. */
+    val cap: Int = 2000, val minutes: Int = 60,
+    /** Ultra and goals may build several solutions of a hard part and keep the best. */
+    val ways: Boolean = true,
+    /** Kind of helper to "provider|model". Without one it uses the model of the chat. */
+    val helpers: Map<Sort, String> = emptyMap()
 ) {
     val model get() = models[provider].orEmpty()
 
@@ -44,6 +50,8 @@ internal data class Choices(
         put("lang", lang.name); put("look", look.name); put("mode", mode.name); put("level", level.name)
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
         put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
+        put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways")
+        for (s in Sort.entries) put("helper." + s.name, helpers[s].orEmpty())
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
     }
     companion object {
@@ -57,7 +65,9 @@ internal data class Choices(
                 get("provider").orEmpty().takeIf { provider(it) != null }.orEmpty(),
                 PROVIDERS.mapNotNull { p -> get("model." + p.id)?.takeIf { it.isNotBlank() }?.let { p.id to it } }.toMap(),
                 get("server").orEmpty(), one("ask", Ask.entries, d.ask), one("outside", Outside.entries, d.outside), yes("web", d.web),
-                get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS), get("client")?.takeIf { Regex("[A-Za-z0-9.]{10,60}").matches(it) }.orEmpty()
+                get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS), get("client")?.takeIf { Regex("[A-Za-z0-9.]{10,60}").matches(it) }.orEmpty(),
+                get("cap")?.toIntOrNull()?.takeIf { it in CAPS } ?: d.cap, get("minutes")?.toIntOrNull()?.takeIf { it in MINUTES } ?: d.minutes, yes("ways", d.ways),
+                Sort.entries.mapNotNull { s -> get("helper." + s.name)?.takeIf { '|' in it && provider(it.substringBefore('|')) != null }?.let { s to it } }.toMap()
             )
         }
     }

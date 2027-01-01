@@ -67,6 +67,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     val c = desk.choices
     var modes by remember { mutableStateOf(false) }
     var levels by remember { mutableStateOf(false) }
+    var limits by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -123,6 +124,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
             }
             val hint = when {
                 mine -> t("دوای ئەم وەڵامە بنووسە…", "Write your next message…")
+                c.mode == Mode.GOAL && talk.turns.lastOrNull()?.end != End.ASKED -> t("ئامانجەکەت بنووسە…", "Write your goal…")
                 talk.turns.lastOrNull()?.end == End.ASKED -> t("وەڵامەکەت بنووسە…", "Write your answer…")
                 else -> t("داوا لە ئەلفا بکە…", "Message Alfa…")
             }
@@ -138,6 +140,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     Chip(c.mode.icon, c.mode.title(l), t("گۆڕینی شێوازی کار", "Change mode")) { modes = true }
                     Chip(Icons.think, if (c.level == Level.AUTO) t("بیرکردنەوە", "Thinking") else c.level.title(l), t("گۆڕینی ئاستی بیرکردنەوە", "Change thinking level")) { levels = true }
+                    if (c.mode == Mode.GOAL) Chip(Icons.clock, l.span(c.minutes), t("گۆڕینی سنووری کات و تۆکن", "Change the time and token limits")) { limits = true }
                     if (ultra) Chip(Icons.team, t("ئەڵترا", "Ultra"), t("ناچالاککردنی ئەڵترا", "Turn off Ultra")) { desk.ultra(false) }
                     if (c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
                 }
@@ -151,9 +154,10 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     }
 
     if (modes) Sheet(t("شێوازی کار", "Mode"), { modes = false }) { Mode.entries.forEach { m -> Option(m.title(l), m.say(l), m.icon, c.mode == m) { desk.choose(c.copy(mode = m)); modes = false } } }
+    if (limits) Limits(desk) { limits = false }
     if (levels) Sheet(t("ئاستی بیرکردنەوە", "Thinking level"), { levels = false }) {
         val used = remember { desk.month }
-        Option(t("ئەڵترا", "Ultra"), t("تیمێک لە یاریدەدەران پێکەوە تێدەگەن، دەگۆڕن و دەپشکنن، بە بیرکردنەوەی زۆر قووڵ. چەند قات تۆکن بەکاردێنێت. ئەم مانگە: ${l.short(used)}", "A team of helpers understands, changes and checks at once, with very deep thinking. It uses several times the tokens. This month: ${l.short(used)}") +
+        Option(t("ئەڵترا", "Ultra"), t("تیمێک لە یاریدەدەران پێکەوە تێدەگەن، دەگۆڕن و دەپشکنن، بە بیرکردنەوەی زۆر قووڵ. کۆدەکە خۆی تاقی دەکاتەوە. چەند قات تۆکن بەکاردێنێت. ئەم مانگە: ${l.short(used)}", "A team of helpers understands, changes and checks at once, with very deep thinking. What can run is run before it counts as done. It uses several times the tokens. This month: ${l.short(used)}") +
             (if (c.limit == 0) "" else t(" لە ${l.short(c.limit * 1_000_000L)}", " of ${l.short(c.limit * 1_000_000L)}")), Icons.team, ultra) { desk.ultra(!ultra); levels = false }
         HorizontalDivider(Modifier.padding(vertical = 6.dp), color = palette.line)
         Level.entries.forEach { v -> Option(v.title(l), v.say(l), null, c.level == v) { desk.choose(c.copy(level = v)); levels = false } }

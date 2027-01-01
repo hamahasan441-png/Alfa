@@ -103,6 +103,31 @@ register, once:
 The token is encrypted by Android's Keystore like a provider's key, and is sent
 only to `api.github.com` and `github.com`.
 
+## Goals
+
+Choose *Goal* as the mode, write what you want reached, and leave it to work:
+
+1. Alfa reads the project, asks if something decides what the goal means, and sets
+   up to twelve **conditions**. Each has a program that fails until it holds. You
+   can open every condition and read its program.
+2. It works in **rounds**. After each one the app itself, not a model, runs all the
+   programs. When fewer conditions hold than before, that round's changes are taken
+   back.
+3. When all hold, two checkers who did not do the work look for what the programs
+   miss, and send it back at most three times.
+4. It ends as *reached* only when the programs and the checkers agree. Otherwise it
+   says what does not hold.
+
+A goal stops at the time and token limits you set (1 hour and 2 million tokens at
+first), after twelve rounds, or after three rounds without progress, once it has
+looked whether a condition itself was mistaken; you are told if one was changed.
+*Go on with the goal* continues from there with new limits. If the phone closes the
+app, the goal is shown as stopped and its conditions as not tried.
+
+It still asks before deleting a file, and sends nothing to GitHub by itself. A
+program shows only what it checks. What cannot run on the phone, such as an
+Android build, is judged by reading and is marked so.
+
 ## Ultra and workflows
 
 *Ultra*, in the thinking sheet, lets the model hand parts of a large task to
@@ -110,7 +135,14 @@ helpers: some read, some change files, and others check work they did not do. Up
 four work at once, 25 in one turn. Each is shown with its steps and tokens. It
 costs several times an ordinary answer and stays under your monthly limit. Start a
 message with "ultra" to use it once. If files were changed and no checker
-confirmed them, the turn ends as *not sure*.
+confirmed them, the turn ends as *not sure*. The same holds when a program was
+changed that can run here and nobody has run it since. Under the changed files, every
+turn says whether the code was run after its last change.
+
+For a hard part Alfa may build two or three solutions on separate copies of the
+files, run the same program on each, and take one over. In settings you can switch
+this off, limit the tokens of one request, and give readers, writers and checkers
+models of their own, also from another provider you have connected.
 
 *Workflows* are fixed phases of helpers: find and fix a bug, review, repair the
 checks of a pull request, research, and a change across many files. When a check
@@ -121,7 +153,7 @@ not the request.
 ### What leaves the phone
 
 Your message, the chat so far, and what the model reads from the project go to
-the provider you connected. Requests to GitHub are made only in chats on a
+the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made only in chats on a
 repository. In settings this is automatic, asked for each
 chat, or never. The monthly token limit (5 million until you change it) stops
 further requests. Tokens of an answer that was stopped half way may be missing

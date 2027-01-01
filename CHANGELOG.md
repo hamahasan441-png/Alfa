@@ -32,6 +32,11 @@ the same size class as the English text and 14 of 30 the same intent.
   (three at most). It never merges. Up to four chats work at once.
 - **Ultra and workflows in the app**: helpers that read, change and check side by
   side, counted and limited, and ways of working that can be saved.
+- **Goals in the app**: conditions with programs that the app itself runs after
+  every round, until all of them hold or a limit of time or tokens is reached. A
+  round that makes things worse is taken back. Checkers must run what can run, a
+  hard part may be built in several ways, and each kind of helper may use a model
+  of its own. One request stops at 2 million tokens unless you change it.
 - **The app runs code**: Python with its usual libraries and pytest, JavaScript,
   TypeScript, and whole pages that it clicks through, with their errors and a
   picture. All of it on the phone, without a network, on copies of the files.

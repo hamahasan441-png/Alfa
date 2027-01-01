@@ -90,4 +90,30 @@ class EngineTest {
         val next = go(Language.PAGE, null, "b.html", mapOf("b.html" to "<p>fine"))
         assertTrue(next.out, "fine" in next.out)
     }
+
+    /** Words are played here, but every condition is a real program and a real page. */
+    @Test fun aGoalIsProvenByRealPrograms() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = java.io.File(app.cacheDir, "goal-${java.util.UUID.randomUUID()}").also { check(it.mkdirs()) }
+        try {
+            val files = ProjectStore(root).let { it.library(it.state().active) }
+            fun text(s: String) = com.google.gson.Gson().toJson(s)
+            val proofs = calls("set_proofs", """{"proofs":[
+                {"text":"Python adds","language":"python","code":${text("from calc import add\nassert add(2, 3) == 5")}},
+                {"text":"The page counts","language":"page","path":"index.html","code":${text("await click('#more'); if (text('#n') !== '1') throw new Error('it shows ' + text('#n'))")}}]}""")
+            fun write(path: String, s: String) = calls("write_file", """{"path":"$path","text":${text(s)}}""")
+            fun page(by: Int) = "<button id=more onclick='n.textContent = +n.textContent + $by'>+</button><p id=n>0</p>"
+            val look = calls("run_code", """{"path":"calc.py"}""")
+            val yes = calls("verdict", """{"ok":true,"say":"right"}""")
+            val brain = Cast("plan" to listOf(proofs, says("plan")), "check" to listOf(look, look, yes, yes),
+                "work" to listOf(write("calc.py", "def add(a, b): return a + b"), write("index.html", page(2)), says("first"), write("index.html", page(1)), says("second")), "end" to listOf(says("Ready")))
+            val gate = object : Gate { override fun allow(call: Part.Call, about: String, halt: Halt) = true; override fun spend(used: Used) {} }
+            val t = Agent(brain, Toolbox(files, Memories(java.io.File(root, "memory")), "default", null, null, engine), gate, Guide(Lang.EN, ""), { null }) {}
+                .run(Turn("t", "go", 0, Mode.GOAL, Level.AUTO, "test/model"), emptyList(), listOf(Part.Text("go")), Halt())
+            assertEquals(t.trouble?.say, End.DONE, t.end)
+            assertEquals(listOf(Block.Round(1, 1, 2), Block.Round(2, 2, 2)), t.blocks.filterIsInstance<Block.Round>())
+            assertEquals(true, t.tried)
+            assertTrue(brain.seen.joinToString("\n"), brain.seen.any { it.first == "plan" && "No module named 'calc'" in it.second } && brain.seen.any { it.first == "work" && "it shows 2" in it.second })
+        } finally { root.deleteRecursively() }
+    }
 }

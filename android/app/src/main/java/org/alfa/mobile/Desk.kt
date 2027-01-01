@@ -142,15 +142,20 @@ internal class Desk(
     }
 
     /** null when nothing is connected, or chats may not leave the phone. */
-    private fun link(): Link? {
-        if (!connected || choices.outside == Outside.NEVER) return null
-        val p = provider(choices.provider) ?: return null
-        val model = choices.model.ifBlank { return null }
+    private fun link(): Link? = provider(choices.provider)?.let { link(it, choices.model) }
+    private fun link(p: Provider, model: String): Link? {
+        if (!connected || choices.outside == Outside.NEVER || model.isBlank()) return null
         val key = vault.get(p.id)
         if (key == null && !p.own) return null
         val base = address(if (p.own) choices.server else p.base) ?: return null
         return Link(p, base, key.orEmpty(), model)
     }
+
+    /** The model chosen for helpers of one kind, while its provider still has a key. Otherwise the model of the chat. */
+    private fun helper(c: Choices, sort: Sort): Link? = c.helpers[sort]?.let { h -> provider(h.substringBefore('|'))?.let { link(it, h.substringAfter('|')) } }
+    fun model(p: Provider, id: String) = choose(choices.copy(provider = p.id, models = choices.models + (p.id to id)))
+    fun helper(sort: Sort, model: String?) = choose(choices.copy(helpers = if (model == null) choices.helpers - sort else choices.helpers + (sort to model)))
+    suspend fun keyed(): List<Provider> = withContext(Dispatchers.IO) { PROVIDERS.filter { if (it.own) choices.server.isNotBlank() else vault.get(it.id) != null } }
 
     /** Tries a key by asking for the list of models. Nothing is kept unless that works. */
     suspend fun connect(p: Provider, key: String?, server: String): List<Offer> = withContext(Dispatchers.IO) {
@@ -167,7 +172,7 @@ internal class Desk(
     fun disconnect(p: Provider) {
         scope.launch {
             withContext(Dispatchers.IO) { vault.remove(p.id) }
-            choose(choices.copy(provider = if (choices.provider == p.id) "" else choices.provider, models = choices.models - p.id))
+            choose(choices.copy(provider = if (choices.provider == p.id) "" else choices.provider, models = choices.models - p.id, helpers = choices.helpers.filterValues { it.substringBefore('|') != p.id }))
         }
     }
 
@@ -242,12 +247,12 @@ internal class Desk(
     /** sample: run the built-in sample instead of a model. replace: answer the last message again. into: the chat it belongs to. */
     fun send(
         text: String, files: List<Attached> = this.files, pictures: List<ByteArray> = photos, mode: Mode = choices.mode, sample: Boolean = false, replace: Boolean = false,
-        flow: Flow? = this.flow, into: Talk = shown
+        flow: Flow? = this.flow, into: Talk = shown, goal: Goal? = null
     ): Job? {
         val ask = text.trim().take(ASK_LIMIT)
         val id = into.id
         if (id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
-        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into) }; return null }
+        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal) }; return null }
         // Another message may be half written while this one comes from a button.
         if (files === this.files && pictures === photos) { this.files = emptyList(); photos = emptyList(); this.flow = null }
         val typed = text.trim() == into.draft.trim()
@@ -255,10 +260,14 @@ internal class Desk(
         val last = into.turns.lastOrNull().takeIf { replace }
         val before = if (last != null) into.turns.dropLast(1) else into.turns
         // Only the person's own words, at the very beginning, switch it on for one message.
-        val deep = !sample && flow == null && (id in ultra || Regex("^(ultra|ئەڵترا)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(ask))
-        val first = Turn(UUID.randomUUID().toString(), ask, now, mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
+        val deep = !sample && flow == null && (id in ultra || Regex("^(ultra|ئە[ڵل]ترا)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(ask))
+        // The answer to a question about a goal belongs to that goal.
+        val asked = into.turns.lastOrNull()?.takeIf { goal == null && !replace && mode == Mode.GOAL && it.end == End.ASKED }?.let { t ->
+            t.goal?.let { g -> g.copy(text = g.text + "\n\n" + (t.blocks.lastOrNull { it is Block.Question } as? Block.Question)?.text.orEmpty() + "\n" + ask) }
+        }
+        val first = Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
-            changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty())
+            changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
         val run = Run(into.copy(turns = before + first, at = now, draft = if (typed) "" else into.draft, title = into.title.ifBlank { titleOf(ask.ifEmpty { files.firstOrNull()?.name ?: lang.of("وێنە", "Picture") }) }))
         // Earlier messages are read from the running chat: a file of theirs may have been put back meanwhile.
@@ -286,9 +295,10 @@ internal class Desk(
                     // A message sent again keeps exactly what the model was given the first time.
                     val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + Part.Text(ask.ifEmpty { "(See what is attached.)" })
-                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place)
+                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
                     var saved = System.nanoTime()
-                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep) { t ->
+                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep,
+                        team = { sort -> if (sample) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() }) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
                         if (System.nanoTime() - saved > 4_000_000_000L) { saved = System.nanoTime(); runCatching { chats.save(talk(t)) } }
@@ -336,6 +346,9 @@ internal class Desk(
     /** Answers the last message again, in the mode and level chosen now. */
     fun again(mode: Mode = choices.mode) { val t = shown.turns.lastOrNull() ?: return; send(t.ask, emptyList(), emptyList(), mode, t.sample, replace = true, flow = t.flow.takeIf { it.isNotEmpty() }?.let { name -> (flows + builtIn(Lang.KU) + builtIn(Lang.EN)).find { it.name == name } }) }
 
+    /** Goes on with a goal that was not proven, with its conditions and what is known, and with new limits. */
+    fun further(turn: Turn) { turn.goal?.let { send(lang.of("لەسەر ئامانجەکە بەردەوام بە.", "Go on with the goal."), emptyList(), emptyList(), Mode.GOAL, flow = null, goal = it.stale()) } }
+
     /** A copy of the chat up to before one message, to go another way without losing the first. */
     fun branch(turn: Turn) {
         val from = shown
@@ -348,6 +361,8 @@ internal class Desk(
     }
 
     private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean) = object : Gate {
+        private val here = java.util.concurrent.atomic.AtomicLong()
+        private val until = if (c.minutes > 0 && run.talk.turns.last().mode == Mode.GOAL) System.nanoTime() + c.minutes * 60_000_000_000L else 0
         override fun allow(call: Part.Call, about: String, halt: Halt): Boolean {
             if (call.name == Toolbox.REMEMBER.name || c.ask == Ask.NEVER || c.ask == Ask.DELETE && call.name != Toolbox.DELETE.name) return true
             val reply = CompletableFuture<Boolean>()
@@ -360,6 +375,10 @@ internal class Desk(
         }
         override fun spend(used: Used) {
             if (sample) return
+            // Checked before every request, so the last answer may go a little past a limit.
+            val so = here.addAndGet(used.all)
+            if (used.all == 0L && c.cap > 0 && so >= c.cap * 1000L) throw Trouble(Trouble.Kind.CAP)
+            if (used.all == 0L && until != 0L && System.nanoTime() > until) throw Trouble(Trouble.Kind.TIME)
             val key = "used." + YearMonth.now()
             // Several chats and helpers count at the same time.
             val now = synchronized(prefs) { (prefs.getLong(key, 0) + used.all).also { if (used.all > 0) prefs.edit().putLong(key, it).apply() } }
@@ -372,7 +391,7 @@ internal class Desk(
     /** Puts one file back. False when it has been changed since, and then nothing is touched. */
     suspend fun undo(talk: Talk, turn: Turn, change: Change): Boolean {
         val ok = withContext(Dispatchers.IO) { runCatching { undo(shelf(talk)!!, change) }.getOrDefault(false) }
-        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }) }) }
+        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }, goal = x.goal?.stale(), tried = if (x.tried == true) false else x.tried) }) }
         look(talk)
         return ok
     }
