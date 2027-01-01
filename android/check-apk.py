@@ -39,7 +39,8 @@ def check(apk):
         native = [n for n in z.namelist() if n.endswith(".so")]
         require(native == ["lib/arm64-v8a/libandroidx.graphics.path.so"], "Review native inventory")
         require(not any(n.lower().endswith(".gguf") for n in z.namelist()), "Bundled GGUF")
-        require("assets/notices/Apache-2.0.txt" in z.namelist(), "Missing license")
+        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt"):
+            require("assets/notices/" + name in z.namelist(), "Missing license " + name)
         for entry in native:
             lib = Path(work) / "lib.so"
             lib.write_bytes(z.read(entry))

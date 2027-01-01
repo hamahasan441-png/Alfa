@@ -18,10 +18,18 @@ class NotebookTest {
         ui.onNodeWithText(text).performScrollTo().performClick()
     }
 
+    /** The app opens on the chat; the draft and files are one step away. */
+    private fun openFiles() {
+        ui.onNodeWithContentDescription("بەشەکانی ئەلفا").performClick()
+        awaitText("فایل و ڕەشنووس")
+        ui.onNodeWithText("فایل و ڕەشنووس").performClick()
+    }
+
     @Test fun saveRecreateCancelDeleteAndReopen() {
         val prefs = ui.activity.getSharedPreferences("private_draft", Context.MODE_PRIVATE)
         assumeTrue("Requires a clean test profile", !prefs.contains("text"))
         val note = "تەنها README.md بخوێنەوە"
+        openFiles()
         awaitText("هیچ ڕەشنووسێک هەڵنەگیراوە.")
         ui.onNode(hasSetTextAction()).performTextInput(note)
         ui.activityRule.scenario.recreate()
@@ -31,6 +39,7 @@ class NotebookTest {
         ui.activityRule.scenario.close()
         // A fresh Activity has no saved instance state to hide a failed save.
         androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { fresh ->
+            openFiles()
             awaitText(note)
             tap("سڕینەوەی ڕەشنووس")
             ui.onNodeWithText("پاشگەزبوونەوە").performClick()
@@ -55,6 +64,7 @@ class NotebookTest {
         lib.find("a.txt")
         try {
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { fresh ->
+                openFiles()
                 awaitText("کام فایل مەبەستتە؟")
                 fresh.recreate()
                 awaitText("two/a.txt")
@@ -74,6 +84,7 @@ class NotebookTest {
     @Test fun invalidExportSurvivesRecreationAndCancelPreservesDraft() {
         assumeTrue(!ui.activity.getSharedPreferences("private_draft", Context.MODE_PRIVATE).contains("text"))
         assumeTrue(Library(java.io.File(ui.activity.noBackupFilesDir, "library")).state().pending == null)
+        openFiles()
         awaitText("هیچ ڕەشنووسێک هەڵنەگیراوە.")
         val note = "{bad json}"
         ui.onNode(hasSetTextAction()).performTextInput(note)
@@ -94,6 +105,7 @@ class NotebookTest {
         val store = ProjectStore(ui.activity.noBackupFilesDir)
         val original = store.state()
         assumeTrue(original.projects.size == 1 && original.files.pending == null)
+        openFiles()
         awaitText("فایلەکان • هاوردە و هەناردە")
         tap("فایلەکان • هاوردە و هەناردە")
         val picker = "پرۆژە • ${DEFAULT_PROJECT.name} ▾"

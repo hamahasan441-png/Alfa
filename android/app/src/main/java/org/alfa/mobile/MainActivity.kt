@@ -1,48 +1,45 @@
 package org.alfa.mobile
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+
+internal enum class Screen { CHAT, SETTINGS, FILES }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        val store = getSharedPreferences("private_draft", MODE_PRIVATE)
+        val store = getSharedPreferences("choices", MODE_PRIVATE)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(
-                primary = Color(0xFF006B5C), surface = Color(0xFFF5F8F7),
-                secondaryContainer = Color(0xFFD8EEE8)
-            )) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    var initial by remember { mutableStateOf<String?>(null) }
-                    LaunchedEffect(Unit) {
-                        initial = withContext(Dispatchers.IO) { store.getString("text", "").orEmpty() }
-                    }
-                    initial?.let { value ->
-                        Notebook(value) { text ->
-                            withContext(Dispatchers.IO) {
-                                // Keep the durability result so the UI can report disk errors.
-                                val edit = store.edit()
-                                if (text.isEmpty()) edit.remove("text") else edit.putString("text", text)
-                                edit.commit()
-                            }
-                        }
-                    }
+            var choices by remember { mutableStateOf(Choices.read { store.getString(it, null) }) }
+            val dark = when (choices.look) {
+                Look.SYSTEM -> isSystemInDarkTheme()
+                Look.LIGHT -> false
+                Look.DARK -> true
+            }
+            LaunchedEffect(dark) {
+                // The header is teal in both looks, so the status bar icons stay light.
+                enableEdgeToEdge(
+                    SystemBarStyle.dark(Color.TRANSPARENT),
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                )
+            }
+            AlfaTheme(dark) {
+                Alfa(choices) { next ->
+                    choices = next
+                    store.edit().apply { next.write { key, value -> putString(key, value) } }.apply()
                 }
             }
         }
@@ -50,78 +47,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Notebook(initial: String, write: suspend (String) -> Boolean) {
-    var saved by remember { mutableStateOf(initial) }
-    var text by rememberSaveable { mutableStateOf(initial) }
-    var tooLong by rememberSaveable { mutableStateOf(false) }
-    var confirm by rememberSaveable { mutableStateOf(false) }
-    var pending by rememberSaveable { mutableStateOf<String?>(null) }
-    var error by rememberSaveable { mutableStateOf(false) }
-    // Replaying the same replacement after recreation is idempotent.
-    LaunchedEffect(pending) {
-        val value = pending ?: return@LaunchedEffect
-        error = !write(value)
-        if (!error) {
-            tooLong = false
-            saved = value
-            text = value
-        }
-        pending = null
-    }
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text("Alfa", style = MaterialTheme.typography.headlineLarge)
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("وەشانی تاقیکاری • ئۆفلاین", style = MaterialTheme.typography.titleMedium)
-                    Text("دەتوانیت یەک ڕەشنووس لەسەر ئەم ئامێرە هەڵبگریت. هێشتا مۆدێل پەیوەست نەکراوە و هیچ کارێک جێبەجێ ناکرێت.")
-                }
+internal fun Alfa(choices: Choices, onChoices: (Choices) -> Unit) {
+    var screen by rememberSaveable { mutableStateOf(Screen.CHAT) }
+    var chat by rememberSaveable(stateSaver = ChatSaver) { mutableStateOf(Chat()) }
+    var sample by rememberSaveable(stateSaver = SampleSaver) { mutableStateOf(Sample()) }
+    val kept = rememberSaveableStateHolder()
+    val back = { screen = Screen.CHAT }
+    BackHandler(screen != Screen.CHAT, back)
+    Box(Modifier.fillMaxSize().background(palette.ground)) {
+        kept.SaveableStateProvider(screen) {
+            when (screen) {
+                Screen.CHAT -> ChatScreen(chat, { chat = it(chat) }, choices, onChoices) { screen = it }
+                Screen.SETTINGS -> SettingsScreen(sample, { sample = it }, choices, onChoices, { chat = Chat() }, back)
+                Screen.FILES -> Notebook(back)
             }
-            Documents(text, pending != null) { text = it; tooLong = false; error = false }
-            Text("دەتەوێت چی بکەیت؟", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    tooLong = it.length > LIMIT
-                    if (!tooLong) {
-                        text = it
-                        error = false
-                    }
-                },
-                isError = tooLong,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = pending == null,
-                placeholder = { Text("ئامانج، فایلەکان و سنوورەکانی کار بنووسە…") },
-                minLines = 6, maxLines = 12,
-                supportingText = { Text(if (tooLong) "دەقەکە زۆر درێژە. سنوورەکە $LIMIT ـە." else "${text.length} / $LIMIT") }
-            )
-            Button(
-                onClick = { pending = text },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = pending == null && canSave(text, saved)
-            ) { Text("هەڵگرتنی ڕەشنووس") }
-            Text(when {
-                pending != null -> "چاوەڕێ بکە…"
-                error -> "هەڵگرتن سەرکەوتوو نەبوو. دووبارە هەوڵ بدەوە."
-                text != saved -> "گۆڕانکارییەکان هەڵنەگیراون."
-                saved.isNotEmpty() -> "لەسەر ئەم ئامێرە هەڵگیرا."
-                else -> "هیچ ڕەشنووسێک هەڵنەگیراوە."
-            }, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-            TextButton(
-                enabled = pending == null && (text.isNotEmpty() || saved.isNotEmpty()),
-                onClick = { confirm = true }
-            ) { Text("سڕینەوەی ڕەشنووس") }
         }
     }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text("ڕەشنووسەکە بسڕێتەوە؟") },
-        text = { Text("دەقە هەڵگیراوەکە و گۆڕانکارییەکان دەسڕێنەوە.") },
-        confirmButton = { TextButton(onClick = { confirm = false; pending = "" }) { Text("بسڕەوە") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("پاشگەزبوونەوە") } }
-    )
 }

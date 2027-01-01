@@ -1,0 +1,6 @@
+<resources>
+    <color name="ground">#0B1815</color>
+    <style name="Alfa" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
+</resources>

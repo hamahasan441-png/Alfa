@@ -15,6 +15,9 @@ Gson and Error Prone annotations (Google and contributors)
 https://github.com/google/gson
 https://github.com/google/error-prone
 
-The Apache License, Version 2.0 is included here.
+Vazirmatn font (Saber Rastikerdar and contributors), SIL Open Font License 1.1
+https://github.com/rastikerdar/vazirmatn
+
+The Apache License, Version 2.0 and the font's license are included here.
 The app repository contains the resolved dependency list and build instructions.
 No user models or model weights are distributed with this app.
