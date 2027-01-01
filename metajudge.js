@@ -327,7 +327,23 @@ export async function judgeSegment(ctx) {
       ts.setNextAction(`verify: run ${v.missing.join(" / ")} before declaring success`)
       ts.transition(TASK_STATUS.VERIFYING, { reason: "requesting risk-proportional evidence" })
       emit({ type: "STRATEGY_CHANGED", taskId, runId: taskRunId, segmentId, nodeId: currentNodeId, reason: `objective met but evidence is thin for risk=${finalRiskLevel} — run ${v.missing.join(", ")} to verify`, missing: v.missing })
-      runState.lastVerifierReport = (await requestVerification({ agent, config, provider: runState.prov, signal, emit, state, missing: v.missing, ts, ledger, ctxEngine, taskRunId, taskId, segmentId, nodeId: currentNodeId, risk: finalRiskLevel, impact }))?.report ?? null
+      // the project's own check first: Alfa runs it itself, without a model
+      if (v.missing.some((m) => m === "focused_test" || m === "regression_test")) {
+        try {
+          const { runNamedCheck } = await import("./namedcheck.js")
+          const own = await runNamedCheck({ cwd: process.cwd(), config, objective: state.objective, files: changedRel })
+          runState.namedCheck = own
+          if (own.ran) {
+            const rec = ledger.recordCommand(own.command, own.output, { exitCode: own.exitCode, taskId, segmentId, affectedFiles: changedRel, verificationEpoch: state.verification_epoch ?? 0 })
+            ts.noteVerification(rec)
+            ts.noteTest({ command: rec.command, exit_code: rec.exitCode, passed: rec.passed })
+            emit({ type: "FORGE_CHECK_RAN", taskId, runId: taskRunId, segmentId, nodeId: currentNodeId, kind: "tests", command: own.command, passed: rec.passed, files: changedRel, summary: rec.evidence })
+            emit({ type: rec.passed ? "VERIFICATION_PASSED" : "VERIFICATION_FAILED", taskId, runId: taskRunId, segmentId, nodeId: currentNodeId, vtype: rec.type, command: rec.command, exitCode: rec.exitCode, evidence: rec.evidence, verificationId: rec.verification_id })
+            v = ledger.status(finalRiskLevel, changedRel, { nodeId: currentNodeId, cwd: process.cwd() })
+          }
+        } catch { /* the model verifier below still gets the chance */ }
+      }
+      if (!v.ok && !v.anyFailure) runState.lastVerifierReport = (await requestVerification({ agent, config, provider: runState.prov, signal, emit, state, missing: v.missing, ts, ledger, ctxEngine, taskRunId, taskId, segmentId, nodeId: currentNodeId, risk: finalRiskLevel, impact }))?.report ?? null
       // the verifier produced new evidence: the node may now be completed
       completeNodeIfVerified(currentNodeId, { risk: finalRiskLevel, segmentId, phase: "after-verification" })
       const outcome = await attemptCompletion({ text: answerOf(res), segment, segmentId, nodeId: currentNodeId })
@@ -355,17 +371,22 @@ export async function judgeSegment(ctx) {
         files: [...changedFiles].sort().map((f) => { try { return `${f}:${crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex")}` } catch { return `${f}:gone` } }),
       })
       runState.noProgress = runState.noProgress?.sig === sig ? { sig, count: runState.noProgress.count + 1 } : { sig, count: 1 }
-      const STALL_LIMIT = Number(config?.agent?.stallLimit) > 0 ? Number(config.agent.stallLimit) : 3
+      const STALL_LIMIT = Number(config?.agent?.stallLimit) > 0 ? Number(config.agent.stallLimit) : runState.namedCheck ? 2 : 3
       if (runState.noProgress.count >= STALL_LIMIT) {
-        let hint = ""
-        try { const { focusedVerify } = await import("./verify.js"); hint = focusedVerify(process.cwd(), changedRel).command || "" } catch { }
+        let hint = "", question = `Tell me how to check this, then continue with \`alfa tasks --resume ${taskId}\`.`
+        try {
+          const { namedCheckFor, questionFor } = await import("./namedcheck.js")
+          const check = runState.namedCheck ?? namedCheckFor({ cwd: process.cwd(), config, objective: state.objective, files: changedRel })
+          hint = check.named || ""
+          if (v.missing?.length) question = questionFor({ check, v, taskId, files: changedRel })
+        } catch { }
         const missing = v.missing?.length ? `missing evidence: ${v.missing.join(", ")}` : (runState.lastGate?.blockers ?? []).map((b) => b.reason).slice(0, 2).join("; ")
         runState.finalStatus = FINAL.WAITING
         runState.finalState = TASK_STATUS.WAITING
-        runState.finalText = `${answerOf(res) ? `${answerOf(res)}\n\n` : ""}**Stopped: no progress** — the same check failed to clear ${runState.noProgress.count} times in a row (${missing}).${hint ? ` Run \`${hint}\` (or tell Alfa how to check this),` : " Tell Alfa how to check this,"} then continue with \`alfa tasks --resume ${taskId}\`.`
+        runState.finalText = `${answerOf(res) ? `${answerOf(res)}\n\n` : ""}**Stopped: no progress** — the same check failed to clear ${runState.noProgress.count} times in a row (${missing}).\n\n**One question:** ${question}`
         ts.transition(TASK_STATUS.WAITING, { reason: `no progress: ${missing}`.slice(0, 300) })
         ts.setNextAction(`verify: ${missing}`.slice(0, 300))
-        emit({ type: "TASK_STALLED", taskId, runId: taskRunId, segment, segmentId, nodeId: currentNodeId, attempts: runState.noProgress.count, missing: v.missing ?? [], hint: hint || null })
+        emit({ type: "TASK_STALLED", taskId, runId: taskRunId, segment, segmentId, nodeId: currentNodeId, attempts: runState.noProgress.count, missing: v.missing ?? [], hint: hint || null, question })
         persistCritical()
         return "break"
       }

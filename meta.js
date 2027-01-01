@@ -92,7 +92,7 @@ import { makeReplan } from "./metareplan.js"
 // replanMemory moved with the replan; re-exported so `import { replanMemory } from "./meta.js"` keeps working
 export { replanMemory } from "./metareplan.js"
 import { requestLimits } from "./requestlimits.js"
-import { suiteCoversChange } from "./suitecover.js"
+import { suiteCoversChange, testRelation } from "./suitecover.js"
 import { modelScopeReason, withModelScope } from "./modelscope.js"
 import fs from "node:fs"
 import path from "node:path"
@@ -349,7 +349,7 @@ async function metaRun({ config, provider, task, onEvent = null, signal = null, 
       emit({ type: "ENVIRONMENT_DRIFT", taskId, runId: taskRunId, signals: envCheck.drift.signals.slice(0, 6), note: formatDrift(envCheck.drift), advisory: true })
     }
   } catch { /* environment fingerprinting is advisory, never load-bearing */ }
-  const ledger = createLedger({ dockerInspect: engineInspect, suiteCover: suiteCoversChange })
+  const ledger = createLedger({ dockerInspect: engineInspect, suiteCover: suiteCoversChange, testRelation, namedCheck: typeof config.agent?.check === "string" ? config.agent.check : null })
   if (Array.isArray(state.verification_results)) ledger.load(state.verification_results)
   const resources = createResourceManager({ config, cwd: process.cwd() })
   // v94 masterwise (§8/§10/§29): ONE authoritative ExecutionController. It owns

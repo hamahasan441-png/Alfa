@@ -21,6 +21,7 @@ const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuilt
 import path from "node:path"
 import { dockerInvocation, normalizeCommand } from "./checkcmd.js"
 import { exitMarkerCode } from "./cmdout.js"
+import { isTestFile } from "./lang.js"
 
 export const VTYPE = {
   SYNTAX: "syntax",
@@ -184,6 +185,12 @@ export function inapplicableEvidence(required = [], changedFiles = [], { cwd = p
 // project tested that way (forge itself) could never show test evidence.
 const TEST_CMD = /(^|[\s/])(test|jest|vitest|mocha|pytest|cargo[ _]test|go[ _]test|rspec|unittest)([\s]|$)|\bnode\s+(?:--?[\w-]+(?:=\S+)?\s+)*--test\b|\b(?:bun|deno)\s+test\b/i
 const BUILD_CMD = /\b(build|tsc|webpack|vite build|cargo build|make|compile|babel)\b/i
+// A test script run by its interpreter: `node test.js`, `python3 tests/test_x.py`.
+// Classified RUNTIME, it never counted as test evidence and finished work
+// stayed WAITING for a test that had just passed (plan 3.1, F4).
+const SCRIPT_CMD = /(?:^|[\s;&|(])(?:node|nodejs|bun|deno\s+run|tsx|ts-node|python[\d.]*|ruby|php|perl|bash|sh)\s+((?:-[-\w=.,:/@]+\s+)*)(['"]?)([^\s'"|;&<>()]+\.\w+)\2(?=$|[\s|;&)])/
+/** `run-all.mjs`, `tests/index.js`: runs every test, so it is a suite, not one test. */
+const SUITE_FILE = /^(?:run|runner|all|index|main|suite)\b|(?:^|[-_.])(?:run|all|runner|suite)s?$/i
 const SECURITY_CMD = /\b(audit|npm audit|snyk|trivy|semgrep|bandit|gosec|lint)\b/i
 
 // v129: was classifyCommand — shellguard.js owns that name for SHELL SAFETY
@@ -197,7 +204,13 @@ export function classifyCheckCommand(command = "") {
     const hasTarget = /[\w/.-]+(?:spec|test)\.\w+|::|(-k\s)|(-t\s)|(--grep)|(-m\s)|(run\s+[\w/.-]+)/i.test(c)
     const bare = /^\s*(npm|pnpm|yarn|bun|cargo|go)\s+(run\s+)?test\s*$/.test(c.trim())
     if (hasTarget && !bare) return VTYPE.FOCUSED_TEST
+    // a runner given one test file by its path (`pytest tests/test_x.py`)
+    if (!bare && c.split(/\s+/).some((w) => /\.\w+$/.test(w) && /\//.test(w) && isTestFile(w.replace(/^['"]|['"]$/g, "")))) return VTYPE.FOCUSED_TEST
     return VTYPE.REGRESSION_TEST
+  }
+  const script = SCRIPT_CMD.exec(c)
+  if (script && !/(?:^|\s)-(?:e|c|p|-eval|-print)(?:\s|=|$)/.test(script[1]) && isTestFile(script[3])) {
+    return SUITE_FILE.test(path.posix.basename(script[3]).replace(/\.\w+$/, "")) ? VTYPE.REGRESSION_TEST : VTYPE.FOCUSED_TEST
   }
   return VTYPE.RUNTIME
 }
@@ -476,7 +489,9 @@ function extractEvidence(out, type) {
   return String(pick).slice(0, 300)
 }
 
-export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
+const normalizeCheck = (c) => String(c ?? "").trim().replace(/\s+/g, " ")
+
+export function createLedger({ dockerInspect = null, suiteCover = null, testRelation = null, namedCheck = null } = {}) {
   const records = []
   let epoch = 0
 
@@ -599,8 +614,10 @@ export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
     const required = profile.filter((t) => !dropped.has(t))
     const changed = changedFiles.map(norm2)
     const byType = new Map()
+    const focused = [] // passing focused tests: which change is each about?
     const scopedFailures = []
     const stale = []
+    let named = false
 
     for (const r of validRecords()) {
       // --- P0 ATTRIBUTION -------------------------------------------------
@@ -625,7 +642,23 @@ export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
       const covered = (r.affectedFiles ?? r.affected_files ?? []).map(norm2)
       const covers = !covered.length || !changed.length || covered.some((f) => changed.includes(f) || changed.some((c) => c.endsWith("/" + f) || f.endsWith("/" + c) || c === f))
       if (!covers) continue
-      byType.set(r.type, r)
+      // the check the PERSON named is the test evidence they asked for
+      if (namedCheck && normalizeCheck(r.command) === normalizeCheck(namedCheck)) { byType.set(VTYPE.FOCUSED_TEST, r); byType.set(VTYPE.REGRESSION_TEST, r); named = true }
+      else if (r.type === VTYPE.FOCUSED_TEST) { focused.push(r); if (!named) byType.set(r.type, r) }
+      else if (!(named && r.type === VTYPE.REGRESSION_TEST)) byType.set(r.type, r)
+    }
+
+    // A passing test is evidence only for what it tests: one that is shown to
+    // have nothing to do with the changed code does not count, and says so.
+    let unrelated = null
+    if (testRelation && cwd && changed.length && !named && required.includes(VTYPE.FOCUSED_TEST) && focused.length) {
+      let about = null
+      for (const r of focused) {
+        const rel = testRelation({ cwd, command: r.command, files: changed })
+        if (rel?.related === false) unrelated = rel
+        else { about = r; break }
+      }
+      if (about) { byType.set(VTYPE.FOCUSED_TEST, about); unrelated = null } else byType.delete(VTYPE.FOCUSED_TEST)
     }
 
     // A06: a passing FULL run is focused evidence too when a test in it is
@@ -694,7 +727,9 @@ export function createLedger({ dockerInspect = null, suiteCover = null } = {}) {
           ? (scopedFailures.every((f) => f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)
             ? `a verification command did not finish inside its time budget (${scopedFailures.map(f => f.type).join(", ")}) — narrow the check or raise its timeout; it did not fail`
             : `a verification command FAILED in scope: ${scopedFailures.filter(f => !(f.failureShape === "timeout" || f.timed_out === true || f.exitCode === 124)).map(f => f.type).join(", ") || scopedFailures.map(f => f.type).join(", ")} — repair before completing`)
-          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}${suite && !suite.covers ? ` — ${suite.why}` : ""}`,
+          : `insufficient evidence for risk=${risk}: missing ${missing.join(", ")}${suite && !suite.covers ? ` — ${suite.why}` : unrelated ? ` — ${unrelated.why}` : ""}`,
+      // why the test that ran does not count, for the question Alfa asks
+      why: ok ? null : suite && !suite.covers ? suite.why : unrelated?.why ?? null,
     }
   }
 

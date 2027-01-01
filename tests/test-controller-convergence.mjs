@@ -186,16 +186,25 @@ try {
     ok("the completion level is IMPLEMENTED, not VERIFIED", /Completion: IMPLEMENTED/.test(r.text), r.text)
   }
 
-  console.log("== nobody runs the tests: stop early, say what to run ==")
+  console.log("== nobody runs the tests: Alfa runs the project's own ==")
   {
     const r = await controller({ task: "add an add(a, b) function to util.js", setup: withNodeTests,
       script: writesOnce("util.js", "export const add = (a, b) => a + b\n", "Added add() to util.js.") })
+    ok("COMPLETED in one segment (it waited for a test the project names itself)", r.status === "COMPLETED" && r.segments === 1, `status=${r.status} segments=${r.segments} ${r.text}`)
+    ok("in at most 10 model calls (it took 134, then 30)", r.calls <= 10, `calls=${r.calls}`)
+    ok("…because Alfa ran `npm test`, and the record says so", r.events.some((e) => e.type === "FORGE_CHECK_RAN" && e.kind === "tests" && /npm test/.test(e.command) && e.passed === true))
+    ok("Alfa ran the syntax check itself (no model asked for it)", r.events.some((e) => e.type === "FORGE_CHECK_RAN" && e.kind === "syntax" && e.passed === true))
+  }
+
+  console.log("== nobody may run the tests: stop early, ask one thing ==")
+  {
+    const r = await controller({ task: "add an add(a, b) function to util.js. Do not run any commands.", setup: withNodeTests,
+      script: writesOnce("util.js", "export const add = (a, b) => a + b\n", "Added add() to util.js.") })
     ok("not COMPLETED: the change has no test evidence", r.status !== "COMPLETED", r.status)
-    ok("WAITING after a few segments (it ran to the 32-segment fuse)", r.status === "WAITING" && r.segments <= 4, `status=${r.status} segments=${r.segments}`)
-    ok("in at most 30 model calls (it took 134)", r.calls <= 30, `calls=${r.calls}`)
-    ok("the answer names what is missing, the check to run and how to resume", /Stopped: no progress/.test(r.text) && /focused_test/.test(r.text) && /`npm test`/.test(r.text) && /alfa tasks --resume task-/.test(r.text), r.text)
-    ok("a TASK_STALLED event records it", r.events.some((e) => e.type === "TASK_STALLED" && e.attempts >= 3))
-    ok("forge ran the syntax check itself (no model asked for it)", r.events.some((e) => e.type === "FORGE_CHECK_RAN" && e.kind === "syntax" && e.passed === true))
+    ok("WAITING after a few segments (it ran to the 32-segment fuse)", r.status === "WAITING" && r.segments <= 3, `status=${r.status} segments=${r.segments}`)
+    ok("in at most 20 model calls (it took 134)", r.calls <= 20, `calls=${r.calls}`)
+    ok("the answer names what is missing, the check and how to resume", /Stopped: no progress/.test(r.text) && /focused_test/.test(r.text) && /`npm test`/.test(r.text) && /alfa tasks --resume task-/.test(r.text), r.text)
+    ok("a TASK_STALLED event records it, with the question", r.events.some((e) => e.type === "TASK_STALLED" && e.attempts >= 2 && /May I run/.test(e.question)))
   }
 
   console.log("== the verifier runs `node --test`: COMPLETED ==")
@@ -208,7 +217,7 @@ try {
       if (tools === 0) return toolCall(`c${n}`, "write_file", { path: "util.js", content: "export const add = (a, b) => a + b\n" })
       return say("Added add() to util.js.")
     }
-    const r = await controller({ task: "add an add(a, b) function to util.js", setup: withNodeTests, script })
+    const r = await controller({ task: "add an add(a, b) function to util.js", setup: (d) => { withNodeTests(d); fs.writeFileSync(path.join(d, "package.json"), JSON.stringify({ name: "x", type: "module" })) }, script })
     ok("COMPLETED in one segment", r.status === "COMPLETED" && r.segments === 1, `status=${r.status} segments=${r.segments} ${r.text.slice(0, 200)}`)
     const passed = r.events.filter((e) => e.type === "VERIFICATION_PASSED")
     ok("the verifier's `node --test` is the evidence, announced as the ledger recorded it", passed.some((e) => e.vtype === "focused_test" && /node --test/.test(e.command)) && !r.events.some((e) => e.type === "VERIFICATION_FAILED"))

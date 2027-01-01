@@ -78,6 +78,9 @@ export function defaultConfig() {
     agent: {
       maxSteps: b.maxSteps, timeoutSec: b.timeoutSec, maxToolOutput: b.maxToolOutput, maxToolCalls: b.maxToolCalls,
       delegateTimeoutSec: b.delegateTimeoutSec, maxParallelSubAgents: b.maxParallelSubAgents,
+      // the command that checks your project, when Alfa cannot tell it from the
+      // project itself ("make check"). Alfa runs it, and its pass is evidence.
+      check: "",
       // v21 autonomous orchestration: autonomous runs through the meta
       // controller (segment loop, DAG, model strategy, workers, resources,
       // verification ledger, recovery). maxSteps remains the PER-SEGMENT safety
@@ -236,6 +239,8 @@ export function sanitizeProjectConfig(proj) {
   } else if ("tools" in out && out.tools !== undefined) {
     dropped.push("tools"); delete out.tools
   }
+  // a command Alfa runs by itself is the user's to name, not the project's
+  if (out.agent && typeof out.agent === "object" && "check" in out.agent) { out.agent = { ...out.agent }; dropped.push("agent.check"); delete out.agent.check }
   // a project may not point the search tool at an arbitrary URL that then
   // receives the model's queries (exfil channel)
   if (out.tools && "searchUrl" in out.tools) { dropped.push("tools.searchUrl"); delete out.tools.searchUrl }

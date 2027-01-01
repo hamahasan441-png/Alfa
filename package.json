@@ -124,6 +124,7 @@
     "lessons.js",
     "lsp.js",
     "markdown.js",
+    "namedcheck.js",
     "mcp.js",
     "mcpcatalog.js",
     "mcpcatalog.generated.js",
