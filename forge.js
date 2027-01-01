@@ -8,7 +8,7 @@
  *   forge --pick               the classic model chooser (Enter = default, ✓/FREE badges)
  *   forge ask "question"       one-shot answer (pipes: echo q | forge ask)
  *   forge chat -m "hi"         one-shot chat        --continue resumes last session
- *   forge chat --deep          DEEP THINKING (high reasoning effort, bigger budgets)
+ *   forge chat --think <level> how hard to think: low|medium|high|xhigh|max|auto (--deep = high)
  *   forge agent "fix the bug"  autonomous coding agent with tools (--deep = deep think)
  *   forge agent --plan "task"  read-only plan first, confirm, then execute
  *   forge undo                 restore files changed by the last tool edit
@@ -532,6 +532,20 @@ async function main() {
     }
   }
 
+  // --think <level> for this run; --deep is the same as --think high. Set in
+  // the environment so attempts and background workers run at the same level.
+  if (flags.think !== undefined) {
+    const { parseLevel, isDeepLevel, THINKING_LEVELS } = await import("./thinking.js")
+    const level = parseLevel(flags.think)
+    if (!level) {
+      err(`unknown thinking level "${flags.think === true ? "" : String(flags.think).slice(0, 40)}" — use: ${THINKING_LEVELS.join(" | ")} | auto`)
+      process.exit(2)
+      return
+    }
+    process.env.FORGE_THINKING = level
+    if (isDeepLevel(level)) flags.deep = true // routing and planning follow the level
+  } else if (flags.deep === true) process.env.FORGE_THINKING = "high"
+
   switch (cmd) {
     case "": {
       let cfg = await onboardIfMissing(config)
@@ -824,6 +838,7 @@ async function main() {
           if (typeof flags.provider === "string") pass.push("--provider", flags.provider)
           if (typeof flags.model === "string") pass.push("--model", flags.model)
           if (flags["max-steps"] !== undefined) pass.push("--max-steps", String(flags["max-steps"]))
+          if (flags.think !== undefined) pass.push("--think", String(flags.think))
           for (const b of ["deep", "single", "auto", "headless"]) if (flags[b] === true) pass.push(`--${b}`)
           for (const m of [].concat(flags["mcp-config"] ?? [])) if (typeof m === "string") pass.push("--mcp-config", path.resolve(invokedFrom, m))
           const { runTries, formatTries, spawnAttempt, attemptPassed } = await import("./tries.js")
@@ -1209,7 +1224,8 @@ async function main() {
       const { appHtml } = await import("./webui.js")
       const { streamChatResilient } = await import("./providers.js")
       const Q = await import("./taskqueue.js")
-      const agentTurn = async ({ task, mode = null, deep, onEvent, signal, onWorkspace = null }) => {
+      const { withThinking } = await import("./thinking.js")
+      const agentTurn = async ({ task, mode = null, thinking = null, onEvent, signal, onWorkspace = null }) => {
         const { adoptInvocationSource } = await import("./sourceresolve.js")
         const bound = await adoptInvocationSource({ task, cwd: process.cwd() })
         if (!bound.ok) {
@@ -1230,7 +1246,7 @@ async function main() {
         const bindNow = bound.action === "target" || bound.action === "reuse-workspace" || bound.action === "explicit"
         if (bindNow) process.env.FORGE_SOURCE_LOCK = "bound"
         try {
-          return await runTask({ task, config: cfg, provider: pNow, runAgent, createForgeCore, mode: chosen, onEvent, signal, deep: deep === true ? true : undefined })
+          return await runTask({ task, config: withThinking(cfg, thinking), provider: pNow, runAgent, createForgeCore, mode: chosen, onEvent, signal })
         } finally {
           if (bindNow) { if (lockPrev) process.env.FORGE_SOURCE_LOCK = lockPrev; else delete process.env.FORGE_SOURCE_LOCK }
         }
@@ -1247,7 +1263,7 @@ async function main() {
         chat: createWebChat({
           config: cfg, cwd: process.cwd(), getProvider: () => pNow, stream: streamChatResilient,
           systemPrompt: async (c, opts) => (await loadChat()).chatSystemPrompt(c, opts),
-          runAgentTurn: ({ task, deep, onEvent, signal, onWorkspace }) => agentTurn({ task, deep, onEvent, signal, onWorkspace }),
+          runAgentTurn: ({ task, thinking, onEvent, signal, onWorkspace }) => agentTurn({ task, thinking, onEvent, signal, onWorkspace }),
           gitStatus: gitStatusMap,
         }),
         settings: createWebSettings({ config: cfg, providerRef, version: VERSION }),
@@ -1292,8 +1308,10 @@ async function main() {
       // without them the preview could name a model the run never uses
       const rp = resourceProfile()
       const { resolveRunEffort } = await loadAgent()
-      const deepFlag = flags.deep === true
-      const runDeep = deepFlag || resolveRunEffort({ config, task, klass, tier: rp.tier }).deep === true
+      const { resolveThinking, isDeepLevel } = await import("./thinking.js")
+      const chosen = resolveThinking({ config })
+      const deepFlag = chosen.pinned ? isDeepLevel(chosen.level) : flags.deep === true
+      const runDeep = chosen.pinned ? deepFlag : deepFlag || resolveRunEffort({ config, task, klass, tier: rp.tier }).deep === true
       const run = routeRun({ config, provider: p, task, klass, deep: runDeep, cwd: process.cwd() })
       const ctl = routeController({ config, provider: p, task, deep: deepFlag, resources: { tier: rp.tier ?? null, burst: rp.burst === true } })
       const roles = []
@@ -3768,7 +3786,8 @@ ${bold("usage")}
 ${bold("terminal + deep (v19/v20)")}
   in chat: type Linux commands (${cyan("ls")}, ${cyan("git status")}, ${cyan("cat file")}) — they EXECUTE in the chat like a real terminal
   ${cyan("!<command>")}               force-execute a shell command • cd/export persist • output shared with the model
-  ${cyan("--deep")} / ${cyan("/deep")}             DEEP THINKING — high reasoning effort (OpenRouter/o-series), bigger budgets, verify-first
+  ${cyan("--think")} / ${cyan("/think")} <level>    how hard to think: low | medium | high | xhigh | max | auto ${dim("(/think saves it; a level the model does not offer becomes the nearest one it does)")}
+  ${cyan("--deep")} / ${cyan("/deep")}             DEEP THINKING — the same as --think high: bigger budgets, verify-first
   ${cyan("--profile")} / ${cyan("/profile")}       effort profile: fast | balanced | deep | auto (auto = deep for complex tasks)
 
 ${bold("control (v88 shell + v122 YOLO — one switch, one report)")}
@@ -3803,7 +3822,7 @@ ${bold("resilience")}
   ${cyan("forge memory")}                  curate long-term memory: list | add | forget <n> | clear | prune
 
 ${bold("flags")}
-  --provider <name>  --model <id>  --key <api-key>  --base-url <url>  --deep  --pick  --profile <p>  --yolo  --safe
+  --provider <name>  --model <id>  --key <api-key>  --base-url <url>  --think <level>  --deep  --pick  --profile <p>  --yolo  --safe
   --yolo / --safe     full control for this process (nothing refused, nothing paused, nothing frozen) / the opposite
   --json (machine-readable output: sessions/models/plugins/skills --check/memory list)  •  FORGE_DEBUG=1 (agent trace)
   --config <path>    --cwd <dir> (agent)  --plan (agent)  --continue  --resume <n|id>  -m "message"  --no-color

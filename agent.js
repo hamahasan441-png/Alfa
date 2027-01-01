@@ -21,7 +21,7 @@
  *   - every execution event carries taskId, runId, segmentId, nodeId, toolCallId
  *   - deterministic node execution via executeNode/markCompleted
  */
-import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth, providerInScope } from "./providers.js"
+import { chatOnce, budgetText, retryWaitMs, retryText, paceText, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, cacheHealth, providerInScope, listedThinking } from "./providers.js"
 import { readHealth, recordHealth } from "./health.js"
 import { buildLevel2Brief } from "./autonomy-level2.js"
 import { makeToolContext, WRITE_TOOLS, BUILTIN_TOOL_NAMES, hasWriteRedirection, getProcessManager, renderFindings, isReadOnlyViolation, verificationAllows, readOnlyOpts } from "./tools.js"
@@ -724,6 +724,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // gate existed only on the failover path, which never ran. Same inputs as
   // before, just computed early; the value is reused below, not recomputed.
   const resProfile = resourceProfile()
+  const { resolveThinking, isDeepLevel, thinkingFor, outputRoomFor, requestTimeFor, afterCheck } = await import("./thinking.js")
   let deepEffort = deep
   let v4Depth = null
   let v4Budget = null
@@ -732,8 +733,19 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     deepEffort = eff.deep
     v4Depth = eff.v4Depth
     v4Budget = eff.v4Budget
-    if (eff.profile === "auto" && deepEffort) onEvent?.({ type: "info", text: eff.why, ...identityMeta() })
+    if (eff.profile === "auto" && deepEffort && !resolveThinking({ config }).pinned) onEvent?.({ type: "info", text: eff.why, ...identityMeta() })
     onEvent?.({ type: "V4_COGNITIVE_DEPTH", depth: v4Depth, adaptiveBudget: v4Budget, ...identityMeta() })
+  }
+  // one thinking level for the run: the user's, or "high" for deep work
+  const think = resolveThinking({ config, deep: deepEffort === true })
+  if (think.pinned) deepEffort = isDeepLevel(think.level)
+  // told once per model: the level it was asked for is not one it offers
+  const thinkTold = new Set()
+  const tellThinking = () => {
+    if (!think.level || thinkTold.has(p.model)) return
+    thinkTold.add(p.model)
+    const t = thinkingFor({ protocol: p.protocol, baseUrl: p.baseUrl, model: p.model, level: think.level, listed: listedThinking(p) })
+    if (think.pinned && t.note) onEvent?.({ type: "info", text: `thinking: ${t.note}`, ...identityMeta() })
   }
   // V5 — ONE ROUTING DECISION PER TASK. A controller (meta: its segments,
   // repair, verifier, crew roles, worktree nodes) that already routed this
@@ -1996,6 +2008,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           ...lastAuth,
           allow: (plugins || []).filter((p) => p && p.readOnly).map((p) => p.name),
         }) : tools.defs)
+        tellThinking()
         msg = await chatOnce({
           protocol: p.protocol,
           baseUrl: p.baseUrl,
@@ -2006,11 +2019,12 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           tools: offered,
           signal,
           deep: deepEffort,
-          maxTokens: deepEffort ? 16384 : undefined,
+          thinking: think.level,
+          maxTokens: outputRoomFor(think.level) ?? undefined,
           onBudget: budgetNotice,
           onPace: paceNotice,
           connectMs: config.retry?.connectMs,
-          requestTimeoutMs: config.retry?.requestTimeoutMs,
+          requestTimeoutMs: requestTimeFor(think.level, config.retry?.requestTimeoutMs),
           systemStable: promptParts?.stable,
           systemVolatile: promptParts?.volatile,
         })
@@ -2306,6 +2320,11 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 // through the controller's event stream — counted once)
                 try { if (!cognition?.understandingAdopted) cognition?.observeEvent?.({ type: "command_check", command: command.slice(0, 200), exitCode, passed: exitCode === 0 && !timedOut, tail }) } catch { }
                 if (exitCode === 0 && !timedOut) await learnFromGreenCheck(command.slice(0, 300))
+                // two changes in a row that did not pass their check: think one step harder
+                if (!statusUnknown) {
+                  const raised = afterCheck(think, { passed: exitCode === 0 && !timedOut, writes: writesSoFar.length, provider: p, spent: tokenUsage.total, budget: Number(config?.agent?.tokenBudget) || 0, listed: listedThinking(p) })
+                  if (raised) onEvent?.({ type: "info", text: `thinking harder: ${raised.from ?? "default"} → ${raised.to} (${raised.why})`, thinking: raised, ...identityMeta() })
+                }
               } else if (looksLikeStateChange(command)) {
                 // Only a command that SUCCEEDED can be what fixed something.
                 // Mutating calls run serially in call order (toolintel's

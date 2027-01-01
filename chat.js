@@ -26,7 +26,7 @@ import { writeStateFile } from "./securefs.js"
 import path from "node:path"
 import readline from "node:readline"
 import { execFile } from "node:child_process"
-import { streamChatResilient, chatOnce, budgetText, retryText, paceText, listModels, CATALOG, getCatalog, envKeyFor, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, isFreeModelId } from "./providers.js"
+import { streamChatResilient, chatOnce, budgetText, retryText, paceText, listModels, CATALOG, getCatalog, envKeyFor, ProviderError, fallbackChain, isFailoverWorthy, nextCompatibleFallback, isFreeModelId, listedThinking } from "./providers.js"
 import { readHealth, recordHealth } from "./health.js"
 import { saveConfig, maskKey, DEFAULT_DIR, pushRecentModel, AGENT_BUDGETS } from "./config.js"
 import { makeToolContext, toolCount, BUILTIN_TOOL_NAMES, disposeToolManagers } from "./tools.js"
@@ -121,7 +121,8 @@ export const COMMANDS = [
   ["tools", "[on|off]", `list the ${toolCount()} agent tools, or toggle auto-tools in chat`],
   ["shell", "[on|off]", "terminal mode info / toggle Linux-command auto-detect"],
   ["yolo", "[on|off|status]", "FULL CONTROL — nothing refused, nothing paused, nothing frozen (default ON); status prints every layer"],
-  ["deep", "", "toggle DEEP THINKING (high reasoning effort + bigger budgets)"],
+  ["think", "[level]", "how hard to think: low | medium | high | xhigh | max | auto (saved)"],
+  ["deep", "", "toggle DEEP THINKING (the same as /think high)"],
   ["compact", "", "force context compaction (older turns → summary)"],
   ["usage", "", "session token totals + est. cost"],
   ["tokens", "", "context gauge — % of the model window used (auto-compact at ~55%)"],
@@ -204,7 +205,8 @@ ${bold("setup")}
   /yolo [on|off|status] FULL CONTROL — everything allowed, nothing frozen; status prints every layer (default ON)
   /shell [on|off]       terminal mode info / toggle Linux-command auto-detect
   !<command>            force-execute a shell command right here (always works)
-  /deep                 toggle DEEP THINKING (high reasoning effort + bigger budgets)
+  /think [level]        how hard to think: low | medium | high | xhigh | max | auto (saved)
+  /deep                 toggle DEEP THINKING (the same as /think high)
   /system [text]        show or set extra system prompt
   /stream               toggle streaming
   /settings [k [v]]     UI settings: dock on|off • thinking on|off • ascii on|off • a11y on|off
@@ -647,6 +649,21 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   // v19 deep think: --deep flag or persisted chat.deep; v20 profile resolves
   // the default when nothing explicit is set (auto → per-task classification)
   let deep = !!(deepFlag || config.chat?.deep)
+  const thinking = await import("./thinking.js")
+  /** The person's level from here on ("auto" gives it back), saved. */
+  const setThinking = (level) => {
+    delete process.env.FORGE_THINKING
+    config.agent = { ...(config.agent ?? {}) }
+    if (level === "auto") delete config.agent.thinking
+    else config.agent.thinking = level
+    config.chat = { ...(config.chat ?? {}) }
+    delete config.chat.deep
+    deepFlag = undefined
+    deep = level !== "auto" && thinking.isDeepLevel(level)
+    saveConfig(config)
+  }
+  const thinkingLabel = () => { const t = thinking.resolveThinking({ config, deep }); return t.level ? green(t.level) : "auto" }
+  const thinkingHere = (level) => thinking.thinkingFor({ protocol: p.protocol, baseUrl: p.baseUrl, model: p.model, level, listed: listedThinking(p) })
   const chatToolsEnabled = () => config.chat?.tools !== false
   const memoryPath = path.join(DEFAULT_DIR, "memory.md")
   const resolvedSkillsDir = resolveSkillsDir(config.skills?.dir)
@@ -1124,14 +1141,14 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
    *  piped sessions keep raw byte output. onText (optional) receives each
    *  delta so the caller can preserve partial output if the stream is
    *  interrupted (Ctrl-C) — v20.2 "never lose work". */
-  async function streamRound(wire, signal, deepEffort, onText) {
+  async function streamRound(wire, signal, level, onText) {
     let text = ""
     let toolCalls = []
     let started = false
     let cutOff = false
     let dropped = false // V5: the stream ended without the provider saying it was finished
     for await (const ev of streamChatResilient(
-      { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: deepEffort ? 16384 : 8192, deep: deepEffort, signal, onBudget: (b) => console.log(yellow(`  ↻ ${budgetText(b)}`)), onPace: (pc) => console.log(dim(`  · ${paceText(pc)}`)), connectMs: config.retry?.connectMs, firstByteMs: config.retry?.firstByteMs },
+      { protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, signal, onBudget: (b) => console.log(yellow(`  ↻ ${budgetText(b)}`)), onPace: (pc) => console.log(dim(`  · ${paceText(pc)}`)), connectMs: config.retry?.connectMs, firstByteMs: config.retry?.firstByteMs },
       { attempts: config.retry?.attempts ?? 3, backoffMs: config.retry?.backoffMs ?? 1500, onRetry: (r) => console.log(yellow(`  ↻ ${retryText({ ...r, left: r.attempts - r.attempt })}`)) }
     )) {
       if (ev.type === "text") {
@@ -1163,8 +1180,8 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   }
 
   /** One non-streaming round with tools. */
-  async function plainRound(wire, deepEffort) {
-    const msg = await chatOnce({ protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: deepEffort ? 16384 : 8192, deep: deepEffort, connectMs: config.retry?.connectMs, requestTimeoutMs: config.retry?.requestTimeoutMs })
+  async function plainRound(wire, level) {
+    const msg = await chatOnce({ protocol: p.protocol, baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, providerName: p.name, messages: wire, tools: chatToolsEnabled() ? chatIntel.toolDefs(tools.defs) : undefined, maxTokens: thinking.outputRoomFor(level) ?? 8192, thinking: level, connectMs: config.retry?.connectMs, requestTimeoutMs: thinking.requestTimeFor(level, config.retry?.requestTimeoutMs) })
     if (msg.reasoning && config.chat?.showReasoning !== false) {
       if (ui) md.feed(msg.reasoning.slice(0, 800))
       else console.log(dim("·thinking· " + msg.reasoning.slice(0, 800)))
@@ -1224,15 +1241,18 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
    *  profile decides otherwise (auto classifies each message — announced). */
   let lastDeepNotice = ""
   function effortFor(userText) {
-    if (deepFlag || config.chat?.deep) return { deep: true, notice: "" }
+    const pinned = thinking.resolveThinking({ config })
+    if (pinned.pinned) return { deep: thinking.isDeepLevel(pinned.level), level: pinned.level, notice: "" }
+    const on = { deep: true, level: thinking.DEFAULT_HARD_LEVEL, notice: "" }
+    if (deepFlag || config.chat?.deep) return on
     const profile = config.chat?.profile ?? "auto"
-    if (profile === "deep") return { deep: true, notice: "" }
-    if (profile === "fast" || profile === "balanced") return { deep: false, notice: "" }
+    if (profile === "deep") return on
+    if (profile === "fast" || profile === "balanced") return { deep: false, level: null, notice: "" }
     const level = classifyTaskComplexity(userText)
     const d = level === "complex" || level === "critical"
     const notice = d && lastDeepNotice !== userText ? `auto → ${level} task: deep effort for this turn` : ""
     lastDeepNotice = d ? userText : ""
-    return { deep: d, notice }
+    return { deep: d, level: d ? thinking.DEFAULT_HARD_LEVEL : null, notice }
   }
 
   let lastUserTask = ""
@@ -1354,8 +1374,8 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         let out
         try {
           out = config.chat?.stream !== false
-            ? await streamRound(wire, signal, eff.deep, (t) => { streamedPartial += t })
-            : await plainRound(wire, eff.deep)
+            ? await streamRound(wire, signal, eff.level, (t) => { streamedPartial += t })
+            : await plainRound(wire, eff.level)
           if (ui) dispatchUI({ type: "STREAMING", on: false })
         } catch (e) {
           if (e instanceof ProviderError && e.contextOverflow && overflowTries < 2) {
@@ -1451,7 +1471,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   printBanner(VERSION, p.name, p.model)
   const nSkills = indexSkills(resolvedSkillsDir).length
   console.log(dim(`cwd: ${process.cwd()}`))
-  console.log(dim(`skills: ${nSkills ? (config.skills?.enabled !== false ? `${nSkills} enabled` : "disabled") : "none found"} • auto-tools: ${chatToolsEnabled() ? green(toolCount() + " ON") : yellow("off")} • terminal: ${config.chat?.shellAuto === false ? yellow("! only") : green("on")} • deep: ${deep ? green("ON") : "off"} • profile: ${cyan(config.chat?.profile ?? "auto")} • resources: ${res.tier} • /status, /help`))
+  console.log(dim(`skills: ${nSkills ? (config.skills?.enabled !== false ? `${nSkills} enabled` : "disabled") : "none found"} • auto-tools: ${chatToolsEnabled() ? green(toolCount() + " ON") : yellow("off")} • terminal: ${config.chat?.shellAuto === false ? yellow("! only") : green("on")} • thinking: ${thinkingLabel()} • profile: ${cyan(config.chat?.profile ?? "auto")} • resources: ${res.tier} • /status, /help`))
   if (sessionSummary) console.log(dim(`resumed summary: ${sessionSummary.replace(/\s+/g, " ").slice(0, 140)}`))
   // v97 §4/§8: source-of-truth line + rehydration state block
   try {
@@ -1631,6 +1651,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
       const from = before.length - part.length
       const pick = (list) => ({ candidates: list.filter((x) => x.startsWith(part)), replaceFrom: from })
       if (cmd === "profile") return pick(["fast", "balanced", "deep", "auto"])
+      if (cmd === "think") return pick([...thinking.THINKING_LEVELS, "auto"])
       if (cmd === "tools" || cmd === "shell") return pick(["on", "off"])
       if (cmd === "settings") return part.includes("=") ? null : pick(["dock", "thinking", "ascii", "a11y", "collapse"])
       if (cmd === "provider") return pick(CATALOG.map((c) => c.name))
@@ -2613,7 +2634,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         console.log(`  cwd:        ${process.cwd()}`)
         console.log(`  turns:      ${Math.floor(messages.length / 2)} • ~${ctx.toLocaleString()} tok (${pct}% of window)`)
         console.log(`  mode:       ${mode === "agent" ? cyan("agent (autonomous engineering)") : "normal (conversational)"}`)
-        console.log(`  effort:     profile=${cyan(config.chat?.profile ?? "auto")} • deep=${deep ? green("on") : "off"} • tools=${chatToolsEnabled() ? green("on") : "off"} • shell=${config.chat?.shellAuto === false ? yellow("! only") : green("auto")}`)
+        console.log(`  effort:     profile=${cyan(config.chat?.profile ?? "auto")} • thinking=${thinkingLabel()} • tools=${chatToolsEnabled() ? green("on") : "off"} • shell=${config.chat?.shellAuto === false ? yellow("! only") : green("auto")}`)
         console.log(`  memory:     global ${mem.globalLines} lines • project ${mem.projectLines} lines`)
         console.log(`  resources:  ${res.cores} cores • ${res.freeMB}MB free • tier ${res.tier}`)
         // v122: the safety line tells the truth about EVERY layer, because
@@ -2650,6 +2671,8 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
           config.chat.profile = arg2
           saveConfig(config)
           deep = arg2 === "deep" && !deepFlag ? true : deep
+          // an old "always" choice would quietly win over the new profile
+          if (thinking.resolveThinking({ config }).pinned) warn(`/think ${config.agent?.thinking ?? process.env.FORGE_THINKING} still decides how hard to think — /think auto gives it back to the profile`)
           ok(`effort profile → ${bold(arg2)}${arg2 === "auto" ? dim(" (complex tasks automatically get deep thinking)") : ""}`)
         } else if (arg2) {
           err(`unknown profile "${arg2}" — use: ${valid.join(" | ")}`)
@@ -3145,13 +3168,23 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
         console.log(`  auto-detect is ${config.chat?.shellAuto === false ? yellow("OFF") : green("ON")}  ${dim("(/shell on|off)")}`)
         break
       }
+      case "think": {
+        const want = arg ? thinking.parseLevel(arg) : null
+        if (arg && !want) { err(`unknown thinking level "${arg.slice(0, 40)}" — use: ${thinking.THINKING_LEVELS.join(" | ")} | auto`); break }
+        if (want) setThinking(want)
+        const now = thinking.resolveThinking({ config })
+        if (want) ok(now.pinned ? `thinking → ${bold(now.level)}` : `thinking → ${bold("auto")} ${dim("(high for hard work, one step more after two changes that do not pass their check)")}`)
+        else console.log(`${bold("thinking")}  ${cyan(now.pinned ? now.level : deep ? "high" : "auto")}`)
+        const here = thinkingHere(now.level ?? thinking.DEFAULT_HARD_LEVEL)
+        if (now.pinned && here.note) console.log(dim(`  ${here.note}`))
+        else if (!want) console.log(dim(here.offered ? `  ${p.model} offers: ${here.offered.join(", ")}` : `  ${here.note || `${p.model} has one thinking setting: on or off`}`))
+        if (!want) console.log(dim("  set with /think <level> or --think <level>"))
+        break
+      }
       case "deep": {
-        // v19 deep think
-        deep = !deep
-        config.chat.deep = deep
-        saveConfig(config)
-        if (deep) ok("deep mode ON — structured reasoning, high reasoning effort where the provider supports it, bigger budgets")
-        else ok("deep mode OFF")
+        setThinking(deep ? "auto" : "high")
+        if (deep) ok("deep mode ON — thinking is high where the model offers it, with bigger budgets and verify-first rules")
+        else ok("deep mode OFF — thinking is decided per task")
         break
       }
       case "system":

@@ -91,7 +91,7 @@ export async function scriptedModel(steps) {
 }
 
 /** Run one scenario through the real command line and total what was sent. */
-export async function runScenario(name, { root = ROOT, config = {}, timeoutMs = 100000, steps = null, task = null, args = null, setup = null } = {}) {
+export async function runScenario(name, { root = ROOT, config = {}, timeoutMs = 100000, steps = null, task = null, args = null, setup = null, modelId = "stub-model" } = {}) {
   const S = SCENARIOS[name] ?? { task, args: args ?? [], steps }
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "fh-"))
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "pr-"))
@@ -100,7 +100,7 @@ export async function runScenario(name, { root = ROOT, config = {}, timeoutMs = 
   const model = await scriptedModel(steps ?? S.steps)
   fs.writeFileSync(path.join(home, "config.json"), JSON.stringify({
     activeProvider: "stub",
-    providers: { stub: { protocol: "openai", baseUrl: model.url, model: "stub-model", apiKey: "k" } },
+    providers: { stub: { protocol: "openai", baseUrl: model.url, model: modelId, apiKey: "k" } },
     tools: { autoApprove: true, lsp: false }, ...config,
   }))
   const env = { PATH: process.env.PATH, HOME: home, FORGE_HOME: home, NO_PROXY: "127.0.0.1", STUB_API_KEY: "k" }

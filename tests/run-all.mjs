@@ -54,6 +54,7 @@ const suites = [
   ["measure", "node", ["test-measure.mjs"]],
   ["token-budget", "node", ["test-token-budget.mjs"]],
   ["send-less", "node", ["test-send-less.mjs"]],
+  ["thinking", "node", ["test-thinking.mjs"]],
   ["chain", "node", ["test-chain.mjs"]],
   ["combine", "node", ["test-combine.mjs"]],
   ["onebrain", "node", ["test-onebrain.mjs"]],

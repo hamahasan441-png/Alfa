@@ -31,6 +31,7 @@ import path from "node:path"
 import { execFile } from "node:child_process"
 import { saveUpload, findUpload, MAX_UPLOAD_BYTES } from "./webchat.js"
 import { mimeFor } from "./docextract.js"
+import { parseLevel } from "./thinking.js"
 
 const MAX_BODY = 64 * 1024
 const MAX_CHAT_BODY = 512 * 1024
@@ -373,7 +374,7 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
       res.on("close", () => { if (!res.writableEnded) ac.abort() })
       const write = (ev) => { try { res.write(JSON.stringify(ev) + "\n") } catch { } }
       try {
-        await chat.send({ id: String(body.id ?? ""), text: String(body.text ?? "").slice(0, 200_000), attachments: Array.isArray(body.attachments) ? body.attachments.map(String) : [], mode: String(body.mode ?? "auto"), deep: body.deep === true }, { onEvent: write, signal: ac.signal })
+        await chat.send({ id: String(body.id ?? ""), text: String(body.text ?? "").slice(0, 200_000), attachments: Array.isArray(body.attachments) ? body.attachments.map(String) : [], mode: String(body.mode ?? "auto"), thinking: parseLevel(body.thinking) ?? (body.deep === true ? "high" : null) }, { onEvent: write, signal: ac.signal })
       } catch (e) { write({ type: "error", error: String(e?.message ?? e).slice(0, 400) }) }
       finally { chatTurn = null; try { res.end() } catch { } }
       return true

@@ -90,13 +90,13 @@ export function supervisorPolicy({ restarts = 0, profile = resourceProfile(), av
 
 /**
  * The flags of the crashed command that must survive a resume: who answers
- * (--provider/--model), how hard (--deep), how much it may do (--yolo), and
+ * (--provider/--model), how hard (--think, --deep), how much it may do (--yolo), and
  * where the harness reads the outcome (--result-json). The task itself comes
  * from the task record, so the objective is not repeated.
  */
 export function carriedFlags(args = []) {
   const out = []
-  const VALUE = new Set(["--provider", "--model", "--result-json"])
+  const VALUE = new Set(["--provider", "--model", "--think", "--result-json"])
   const BOOL = new Set(["--deep", "--yolo"])
   for (let i = 0; i < args.length; i++) {
     const a = String(args[i])

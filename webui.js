@@ -291,7 +291,8 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
           <button type="button" data-mode="chat" title="A streamed answer, no tools">Chat</button>
           <button type="button" data-mode="agent" title="The agent: reads, edits and runs things in the project">Agent</button>
         </div>
-        <button type="button" class="toggle" id="deep" aria-pressed="false" title="Think longer before answering">Deep</button>
+        <label class="sr" for="think">Thinking</label>
+        <select class="toggle" id="think" title="How hard to think before answering"></select>
         <span class="grow"></span>
         <button id="send" type="submit" disabled><span id="sendLabel">Send</span><svg class="icon"><use href="#i-send"/></svg></button>
       </div>
@@ -324,7 +325,7 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
 "use strict";
 var TOKEN = __FORGE_TOKEN__;
 var $ = function(id){ return document.getElementById(id) };
-var S = { cwd:"", settings:null, list:[], current:null, busy:false, mode:"auto", deep:false, pending:[], uploading:0, controller:null, filter:"" };
+var S = { cwd:"", settings:null, list:[], current:null, busy:false, mode:"auto", think:"auto", pending:[], uploading:0, controller:null, filter:"" };
 var store = { get:function(k,d){ try{ var v=localStorage.getItem("forge."+k); return v===null?d:JSON.parse(v) }catch(e){ return d } }, set:function(k,v){ try{ localStorage.setItem("forge."+k, JSON.stringify(v)) }catch(e){} } };
 
 // ---- tiny helpers --------------------------------------------------------
@@ -529,7 +530,10 @@ window.addEventListener("dragleave",function(){ dragDepth=Math.max(0,dragDepth-1
 window.addEventListener("dragover",function(e){ e.preventDefault() });
 window.addEventListener("drop",function(e){ e.preventDefault(); dragDepth=0; comp.classList.remove("drag"); if(e.dataTransfer) [].forEach.call(e.dataTransfer.files,upload) });
 [].forEach.call(document.querySelectorAll(".seg button"),function(b){ b.onclick=function(){ setMode(b.dataset.mode) } });
-$("deep").onclick=function(){ S.deep=!S.deep; this.setAttribute("aria-pressed",String(S.deep)) };
+var THINK={auto:"Auto",low:"Low",medium:"Medium",high:"High",xhigh:"Extra high",max:"Maximum"};
+function thinkOptions(sel,t,chosen){ sel.innerHTML=["auto"].concat(t.levels).map(function(l){ var off=l!=="auto"&&t.offered&&t.offered.indexOf(l)<0; return '<option value="'+l+'"'+(l===chosen?" selected":"")+">"+(sel.id==="think"?"Thinking: ":"")+THINK[l]+(off?" (not on this model)":"")+"</option>" }).join("") }
+function setThink(l){ S.think=l; if(S.settings) thinkOptions($("think"),S.settings.thinking,l); $("think").setAttribute("data-on",String(l!=="auto")) }
+$("think").onchange=function(){ setThink(this.value) };
 comp.addEventListener("submit",function(e){ e.preventDefault(); if(S.busy) stop(); else submit() });
 document.addEventListener("keydown",function(e){ if(e.key==="Escape" && S.busy) stop() });
 
@@ -557,7 +561,7 @@ function send(text, atts){
     var ansEl=function(){ var all=document.querySelectorAll("#thread .msg.assistant"); return all[all.length-1] };
     var pendingRender=false, rerender=function(full){ if(full){ var old=ansEl(); if(old) old.replaceWith(renderMsg(reply,true)); scrollDown(); return } if(pendingRender) return; pendingRender=true; requestAnimationFrame(function(){ pendingRender=false; var el=ansEl(); if(!el) return; var a=el.querySelector(".answer"); if(a) a.innerHTML=md(reply.text)||"<p></p>"; scrollDown() }) };
     S.controller=new AbortController();
-    fetch("/api/chat",{method:"POST",headers:{"x-forge-token":TOKEN,"content-type":"application/json"},body:JSON.stringify({id:S.current.id,text:text,attachments:atts.map(function(a){ return a.id }),mode:S.mode,deep:S.deep}),signal:S.controller.signal})
+    fetch("/api/chat",{method:"POST",headers:{"x-forge-token":TOKEN,"content-type":"application/json"},body:JSON.stringify({id:S.current.id,text:text,attachments:atts.map(function(a){ return a.id }),mode:S.mode,thinking:S.think}),signal:S.controller.signal})
       .then(function(r){
         if(!r.ok) return r.json().catch(function(){ return {} }).then(function(j){ throw new Error(j.error||("HTTP "+r.status)) });
         var reader=r.body.getReader(), dec=new TextDecoder(), buf="";
@@ -634,7 +638,7 @@ $("dlPatch").setAttribute("download",""); $("dlZip").setAttribute("download","")
 
 // ---- settings -------------------------------------------------------------
 function showModel(){ var a=S.settings&&S.settings.active; $("modelBtn").textContent=a&&a.provider?a.provider+" / "+a.model:"Choose a model" }
-function loadSettings(){ return api("/api/settings").then(function(s){ S.settings=s; showModel(); if(!S.modeInit){ S.modeInit=true; setMode(s.web&&s.web.defaultMode||"auto"); S.deep=!!(s.web&&s.web.deep); $("deep").setAttribute("aria-pressed",String(S.deep)) } return s }) }
+function loadSettings(){ return api("/api/settings").then(function(s){ S.settings=s; showModel(); if(!S.modeInit){ S.modeInit=true; setMode(s.web&&s.web.defaultMode||"auto"); S.think=s.thinking.level } setThink(S.think); return s }) }
 function saveSettings(body, msg){ return api("/api/settings",{body:body}).then(function(s){ S.settings=s; showModel(); toast(msg||"Saved"); renderPane(); return true }).catch(function(e){ toast(e.message,true); return false }) }
 var tab="model";
 function openSettings(t){ tab=t||tab; loadSettings().then(function(){ renderPane(); var d=$("settings"); if(!d.open) d.showModal() }) }
@@ -671,11 +675,12 @@ function renderPane(){
   } else if(tab==="behaviour"){
     var dm=s.web.defaultMode;
     p.innerHTML=field("How forge answers by default",'<div class="choice">'+[["auto","Auto"],["chat","Chat"],["agent","Agent"]].map(function(o){ return '<label><input type="radio" name="dm" value="'+o[0]+'"'+(dm===o[0]?" checked":"")+">"+o[1]+"</label>" }).join("")+"</div>","Auto gives a plain answer to questions and uses the agent when you ask it to change or run something.")
-      +field("Thinking",'<label class="chk"><input type="checkbox" id="dDeep"'+(s.web.deep?" checked":"")+"> Start every chat with Deep on</label>")
+      +field("How hard to think",'<select class="in" id="dThink"></select>',s.thinking.note||"Auto thinks hard only when the work is hard. Higher costs more and is not always better.")
       +field("Other providers",'<label class="chk"><input type="checkbox" id="fo"'+(s.failover?" checked":"")+"> Let forge move to another provider when this one fails or measures worse</label>","Off: forge stays on the provider you chose and stops when it fails.")
       +field("Attempts per agent task",'<input class="in" type="number" min="1" max="8" id="tries" value="'+esc(s.tries)+'" style="max-width:100px">',"More than 1 runs several attempts and keeps the one your tests pass (costs more).")
       +'<div class="row" style="justify-content:flex-end"><button class="btn primary" id="saveBeh" type="button">Save</button></div>';
-    $("saveBeh").onclick=function(){ var m=(p.querySelector('input[name="dm"]:checked')||{}).value; saveSettings({web:{defaultMode:m,deep:$("dDeep").checked},failover:$("fo").checked,tries:Number($("tries").value)||1}).then(function(ok){ if(ok) setMode(m) }) };
+    thinkOptions($("dThink"),s.thinking,s.thinking.level);
+    $("saveBeh").onclick=function(){ var m=(p.querySelector('input[name="dm"]:checked')||{}).value; var th=$("dThink").value; saveSettings({web:{defaultMode:m},thinking:th,failover:$("fo").checked,tries:Number($("tries").value)||1}).then(function(ok){ if(ok){ setMode(m); setThink(th) } }) };
   } else {
     var th=store.get("theme","system");
     p.innerHTML=field("Theme",'<div class="choice">'+[["system","Match the system"],["light","Light"],["dark","Dark"]].map(function(o){ return '<label><input type="radio" name="th" value="'+o[0]+'"'+(th===o[0]?" checked":"")+">"+o[1]+"</label>" }).join("")+"</div>")
