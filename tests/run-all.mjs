@@ -197,6 +197,7 @@ const suites = [
   ["projectfiles", "node", ["test-projectfiles.mjs"]],
   ["subagents", "node", ["test-subagents.mjs"]],
   ["bundle", "node", ["test-bundle.mjs"]],
+  ["sdk", "node", ["test-sdk.mjs"]],
   ["prices", "node", ["test-prices.mjs"]],
   ["fresh-task", "node", ["test-fresh-task.mjs"]],
   ["tries", "node", ["test-tries.mjs"]],

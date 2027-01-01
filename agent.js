@@ -877,6 +877,15 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
     config = project.withServers(config)
     if (sub == null) for (const text of project.notes) onEvent?.({ type: "info", text, ...identityMeta() })
   } catch (e) { swallowed("agent", "read project files", e); project = null }
+  // SDKs Alfa installed for this project go first on PATH; one that is
+  // nowhere is said at the start, not discovered by a failing build (sdk.js)
+  let sdkText = ""
+  try {
+    const { useProjectSdks, sdkNotes } = await import("./sdk.js")
+    const found = useProjectSdks(process.cwd())
+    if (sub == null) for (const text of sdkNotes(found)) onEvent?.({ type: "info", text, ...identityMeta() })
+    if (found.missing.length) sdkText = `\n\nSDKS: ${sdkNotes({ using: [], missing: found.missing }).join(". ")}. Only the user can install it; until then say that a build or test needing it was not run.`
+  } catch (e) { swallowed("agent", "project SDKs", e) }
   const roleProfile = role ? project?.roles.get(role) ?? null : null
   let plugins = []
   let pluginHost = null // v21.1: isolated plugin workers, closed in `finally`
@@ -1319,7 +1328,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // independent retrievals, one after another, on the event loop.
   const endContext = tracer.span(PHASE.CONTEXT)
   let promptParts = null
-  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, projectText: project?.block ?? "", roleText: roleProfile ? `You are the sub-agent "${roleProfile.name}" of this project. Its instructions:\n${roleProfile.text}` : "", continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, projectText: `${project?.block ?? ""}${sdkText}`.trim(), roleText: roleProfile ? `You are the sub-agent "${roleProfile.name}" of this project. Its instructions:\n${roleProfile.text}` : "", continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
   if (project && sub == null && !isDelegatedSubAgent) {
     try { const said = await project.start(String(task ?? "")); if (said) extraContext = extraContext ? `${extraContext}\n\n${said}` : said } catch { /* shown by the hook itself */ }
   }

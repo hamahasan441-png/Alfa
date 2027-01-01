@@ -3469,7 +3469,7 @@ async function main() {
     // forge's own agent in a throwaway worktree, and keeps the change only as
     // a commit on a alfa/improve-… branch when the gate passes on the CHANGED
     // code. Never merged, pushed or applied to this checkout.
-    case "project": case "add": case "bundles": case "remove": case "work": case "changes":
+    case "project": case "add": case "bundles": case "remove": case "work": case "changes": case "sdk":
       await (await import("./projectcmds.js")).runProjectCommand(cmd, { flags, positional, config, json: JSON_OUT, emitJson, say: { ok, info, err }, color: { bold, dim, green, yellow, red, cyan } })
       return
     case "goal": {
@@ -3895,6 +3895,7 @@ ${bold("usage")}
   ${cyan("alfa selfaudit [dir]")}        capability that exists but nothing calls ${dim("(--limit N, --json)  the analysis that produced v100–v104, mechanized")}
   ${cyan("alfa project")}                 what this project has for agents (AGENTS.md, CLAUDE.md, .cursor/, .claude/) ${dim("(allow [name] | deny <name> for its skills, servers and hooks)")}
   ${cyan("alfa add <link|zip|folder>")}   look at a skill, plugin, MCP server or rules, then install on your yes ${dim("(--here copies rules into this project; alfa bundles | alfa remove <name>)")}
+  ${cyan("alfa sdk")}                     the SDKs this project asks for ${dim("(install <name[@version]> | update | remove <name> | check [-- command])")}
   ${cyan("alfa work")}                    everything running, waiting and finished here ${dim("(--all --json)")}
   ${cyan("alfa changes [file]")}          what the last run changed, block by block ${dim("(changes drop <file> [1,3] | changes keep [file] [2])")}
   ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget \"2h, 500k tokens, $3, battery 20%\" · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}

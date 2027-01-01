@@ -750,6 +750,7 @@ export async function runChat({ config, provider, oneShot, resumeFile, deep: dee
   async function chatProject() {
     const { projectForRun } = await import("./projectrun.js")
     const pr = await projectForRun(process.cwd(), { config, onEvent: (ev) => out(dim(`  · ${ev.text}`)) }).catch(() => null)
+    await import("./sdk.js").then((m) => m.useProjectSdks(process.cwd())).catch(() => null)
     if (!pr) return { block: "", commands: new Map() }
     tools.ctx.projectSkills = pr.skills
     tools.ctx.projectRoles = pr.roles
