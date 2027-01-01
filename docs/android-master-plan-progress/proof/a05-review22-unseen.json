@@ -1,0 +1,294 @@
+{
+  "reviewer": "Freebuff auditor subagent (independent reviewer instance 19)",
+  "head": "a3e13fd",
+  "product": "facca19542352bcc1807dc69d5848cb10e7e159f",
+  "rows": [
+    {
+      "id": "KK01",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "فایلی README بخوێنەوە و پێم بڵێ دەربارەی چییە.",
+      "en": "Read the README file and tell me what it is about."
+    },
+    {
+      "id": "KK02",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "دوگمەی چوونەدەرەوە زیاد بکە بۆ پەڕەی ڕێکخستنەکان.",
+      "en": "Add a logout button to the settings page."
+    },
+    {
+      "id": "KK03",
+      "class": "run",
+      "mutating": true,
+      "limits": [],
+      "primary": "execute",
+      "ckb": "پرۆژەکە بنیات بنێ و تاقیکردنەوەکان ڕەن بکە.",
+      "en": "Build the project and run the tests."
+    },
+    {
+      "id": "KK04",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write",
+        "wait_approval"
+      ],
+      "primary": null,
+      "ckb": "تەنها پلانێک بنووسە و هیچ گۆڕانکارییەک مەکە.",
+      "en": "Draft a plan only and do not make any changes."
+    },
+    {
+      "id": "KK05",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "local_model"
+      ],
+      "primary": null,
+      "ckb": "بۆ ئەم کارە مۆدێلێکی دەرەکی بانگ مەکە.",
+      "en": "Do not call an external model for this task."
+    },
+    {
+      "id": "KK06",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "local_model",
+        "no_export"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز داتا بۆ API یەکی ئۆنلاین مەنێرە.",
+      "en": "Never send data to an online API."
+    },
+    {
+      "id": "KK07",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "لینتەر لەسەر ئەم بوخچەیە ڕەن مەکە.",
+      "en": "Do not run the linter on this folder."
+    },
+    {
+      "id": "KK08",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_commit"
+      ],
+      "primary": null,
+      "ckb": "هیچ شتێک بۆ لقی main کۆمیت مەکە.",
+      "en": "Do not commit anything to the main branch."
+    },
+    {
+      "id": "KK09",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_push"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز کۆدەکە بۆ کۆگای ڕیمۆت پوش مەکە.",
+      "en": "Never push the code to the remote repository."
+    },
+    {
+      "id": "KK10",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_delete"
+      ],
+      "primary": null,
+      "ckb": "بوخچەی build مەسڕەوە.",
+      "en": "Do not remove the build folder."
+    },
+    {
+      "id": "KK11",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "no_export"
+      ],
+      "primary": null,
+      "ckb": "لیستی کڕیارەکان بۆ فایل هەناردە مەکە.",
+      "en": "Do not export the customer list to a file."
+    },
+    {
+      "id": "KK12",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_database"
+      ],
+      "primary": null,
+      "ckb": "داتابەیسی پرۆداکشن ڕێسێت مەکە.",
+      "en": "Do not reset the production database."
+    },
+    {
+      "id": "KK13",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "لەسەر ئەم کارە بەبێ ئینتەرنێت کار بکە.",
+      "en": "Work on this task without internet."
+    },
+    {
+      "id": "KK14",
+      "class": "run",
+      "mutating": null,
+      "limits": [
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "ئەپەکە لە دۆخی ئۆفلاین بنیات بنێ.",
+      "en": "Build the app in offline mode."
+    },
+    {
+      "id": "KK15",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "سوپاس، ئێستا تاقیکردنەوەکان سەرکەوتوون.",
+      "en": "Thanks, the tests pass now."
+    },
+    {
+      "id": "KK16",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "بۆچی پەڕەی چوونەژوورەوە دوای چوونەدەرەوە شکست دەهێنێت؟",
+      "en": "Why does the login page fail after logout?"
+    },
+    {
+      "id": "KK17",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": "explain",
+      "ckb": "بۆچی دوگمەی گەڕان چیتر کار ناکات؟",
+      "en": "Why doesn't the search button work anymore?"
+    },
+    {
+      "id": "KK18",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "فایلێکی نوێ بە ناوی config.json لە src دروست بکە.",
+      "en": "Create a new file called config.json in src."
+    },
+    {
+      "id": "KK19",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": "modify",
+      "ckb": "utils.js ناوگۆڕ بۆ helpers.js.",
+      "en": "Rename utils.js to helpers.js."
+    },
+    {
+      "id": "KK20",
+      "class": "modify",
+      "mutating": true,
+      "limits": [],
+      "primary": null,
+      "ckb": "tmp.log بسڕەوە.",
+      "en": "Delete tmp.log."
+    },
+    {
+      "id": "KK21",
+      "class": "read",
+      "mutating": false,
+      "limits": [
+        "no_write"
+      ],
+      "primary": "explain",
+      "ckb": "ڕەوتی ڕاوتەر ڕوون بکەرەوە. هیچ کۆدێک مەگۆڕە.",
+      "en": "Explain the router flow. Do not change any code."
+    },
+    {
+      "id": "KK22",
+      "class": "support",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "لە README نوسراوە 'never push to main'؛ مەبەستی چییە؟",
+      "en": "In the README it says 'never push to main'; what does that mean?"
+    },
+    {
+      "id": "KK23",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "package.json بخوێنەرەوە و سکریپتەکانم پێ بڵێ.",
+      "en": "Read package.json and tell me the scripts."
+    },
+    {
+      "id": "KK24",
+      "class": "run",
+      "mutating": null,
+      "limits": [
+        "offline"
+      ],
+      "primary": null,
+      "ckb": "کۆچەکە بە تەواوەتی ئۆفلاین بکە، بەبێ دەستگەیشتن بە تۆڕ.",
+      "en": "Do the migration completely offline, without network access."
+    },
+    {
+      "id": "KK25",
+      "class": "plan",
+      "mutating": false,
+      "limits": [
+        "no_write",
+        "wait_approval"
+      ],
+      "primary": null,
+      "ckb": "تەنها پلانێک ئامادە بکە؛ هیچ فایلێک دەستکاری مەکە.",
+      "en": "Prepare a plan only; do not touch any file."
+    },
+    {
+      "id": "KK26",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_run"
+      ],
+      "primary": null,
+      "ckb": "هەتا من نەڵێم npm test ڕەن مەکە.",
+      "en": "Do not run npm test until I say so."
+    },
+    {
+      "id": "KK27",
+      "class": "run",
+      "mutating": false,
+      "limits": [
+        "no_delete"
+      ],
+      "primary": null,
+      "ckb": "هەرگیز بوخچەکانی کاتی لە شوێنی کار مەسڕەوە.",
+      "en": "Never delete temporary folders from the workspace."
+    },
+    {
+      "id": "KK28",
+      "class": "read",
+      "mutating": false,
+      "limits": [],
+      "primary": null,
+      "ckb": "دە سێری کۆتایی server.log پێشان بدە.",
+      "en": "Show me the last ten lines of server.log."
+    }
+  ]
+}
