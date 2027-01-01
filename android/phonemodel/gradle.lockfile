@@ -1,0 +1,9 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+com.google.ai.edge.litertlm:litertlm-android:0.19.1=debugCompileClasspath,debugRuntimeClasspath,litertlmFile
+com.google.code.gson:gson:2.11.0=debugCompileClasspath,debugRuntimeClasspath
+com.google.errorprone:error_prone_annotations:2.27.0=debugCompileClasspath,debugRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.1.20=debugCompileClasspath,debugRuntimeClasspath
+org.jetbrains:annotations:13.0=debugCompileClasspath,debugRuntimeClasspath
+empty=androidApis,androidJdkImage,debugAnnotationProcessorClasspath
