@@ -196,6 +196,13 @@ the same size class as the English text and 14 of 30 the same intent.
   these commits" bans push only — `goal-contract.js` no longer reads the
   object "commits" of "push" as a commit ban ("do not push or commit" keeps
   both); Sorani `کۆمیت` nouns gloss "commit(s)".
+- **Found by the twentieth independent review** (26 reviewer-authored pairs
+  at `26dea9a`, 16/26 first run, parity 24/26, now `tests/test-sorani.mjs`
+  §3u): (JJ14) "Never delete old log files from the server." / "Do not delete
+  temporary files." keep `no_delete` in English, like Sorani — the delete
+  object accepts determiner-less adjective + `files`; (JJ04) Sorani `ئامادە`
+  maps to "prepare" (light verb), so `تەنها پلانێک ئامادە بکە، هیچ کۆدێک
+  مەنووسە.` glosses "only prepare plan, …" and keeps `wait_approval`.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 

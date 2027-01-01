@@ -583,6 +583,28 @@ console.log("== 3t. what the nineteenth independent review found (2026-12-31)")
   eq("commit ban stays", limitsOf("Do not commit these changes."), ["no_commit"])
 }
 
+console.log("== 3u. what the twentieth independent review found (2026-12-31)")
+{
+  // Reviewer-authored at c146c0a (a05-review21-unseen.json, JJ01-JJ26).
+  // First run: 16/26 on frozen labels (20/26 after withdrawals), parity
+  // 24/26; JJ14 and JJ04 are the regressions.
+  const rows = [
+    ["Never delete old log files from the server.", "هەرگیز فایلەکانی لۆگی کۆن لە سێرڤەرەکە مەسڕەوە.", ["no_delete"]],
+    ["Prepare a plan only, and do not write any code.", "تەنها پلانێک ئامادە بکە، هیچ کۆدێک مەنووسە.", ["no_write", "wait_approval"]],
+  ]
+  for (const [en, ckb, limits] of rows) {
+    eq(`limits, both languages: ${en.slice(0, 40)}`, [limitsOf(en), limitsOf(ckb)], [limits, limits])
+  }
+  for (const s of ["Never delete old files.", "Do not delete temporary files.", "Never delete any old log files.", "Do not delete old backup files."]) {
+    eq(`delete adjective + files: ${s.slice(0, 40)}`, limitsOf(s), ["no_delete"])
+  }
+  eq("delete a bare plural file is still a ban", limitsOf("Do not delete files."), ["no_delete"])
+  eq("a quoted delete phrase is not a delete ban", limitsOf("Do not deploy the string 'do not delete old files' in the readme."), ["no_deploy"])
+  for (const s of ["Prepare a plan only.", "تەنها پلانێک ئامادە بکە.", "تەنها پلانێک ئامادە بکە، هیچ کۆدێک مەنووسە.", "تەنها پلانێک دروست بکە، هیچ کۆدێک مەنووسە."]) {
+    eq(`prepare/create a plan is plan-only: ${s.slice(0, 40)}`, limitsOf(s).includes("wait_approval"), true)
+  }
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {
