@@ -55,7 +55,7 @@ const ATTEMPT_TIMEOUT_MS = 45 * 60 * 1000
 const SEED_MAX_FILES = 5000
 const SEED_MAX_BYTES = 200 * 1024 * 1024
 const EXCLUDE = [":(exclude).forge", ":(exclude).forge/**"]
-const IDENT = ["-c", "user.name=forge", "-c", "user.email=forge@localhost", "-c", "commit.gpgsign=false"]
+const IDENT = ["-c", "user.name=Alfa", "-c", "user.email=alfa@localhost", "-c", "commit.gpgsign=false"]
 const firstLine = (s) => String(s ?? "").split("\n").find((l) => l.trim())?.trim() ?? ""
 const tail = (s, n = 1500) => { const t = String(s ?? ""); return t.length > n ? "…" + t.slice(-n) : t }
 
@@ -134,7 +134,7 @@ async function plantSeed({ root, dir, seed, base, scratch }) {
   let add = await runGit(["add", "-A", "--", ".", ...EXCLUDE], { cwd: dir })
   if (add.err && /ignored by one of your \.gitignore files/i.test(add.errText)) add = await runGit(["add", "-A", "--", "."], { cwd: dir })
   if (add.err) return { ok: false, reason: "git add failed in the attempt: " + firstLine(add.errText) }
-  const c = await runGit([...IDENT, "commit", "-q", "--no-verify", "--allow-empty", "-m", "forge tries: your uncommitted work"], { cwd: dir })
+  const c = await runGit([...IDENT, "commit", "-q", "--no-verify", "--allow-empty", "-m", "Alfa tries: your uncommitted work"], { cwd: dir })
   if (c.err) return { ok: false, reason: "could not record your uncommitted work in the attempt: " + firstLine(c.errText) }
   const sha = await runGit(["rev-parse", "HEAD"], { cwd: dir })
   return sha.err ? { ok: false, reason: "rev-parse failed" } : { ok: true, sha: String(sha.out).trim() }

@@ -66,7 +66,7 @@ const { pluginFile, grants } = JSON.parse(process.argv[2] || "{}")
 const bare = (s) => String(s).replace(/^node:/, "")
 
 function deny(what) {
-  const e = new Error(`plugin capability denied: ${what} (declare it in the plugin's "capabilities" and grant it in ~/.forge/config.json tools.pluginGrants)`)
+  const e = new Error(`plugin capability denied: ${what} (declare it in the plugin's "capabilities" and grant it in Alfa's config.json tools.pluginGrants)`)
   e.code = "ERR_PLUGIN_CAPABILITY"
   throw e
 }
@@ -112,7 +112,7 @@ export function initialize(list) { allowed = new Set(list) }
 const bare = (s) => String(s).replace(/^node:/, "")
 function gate(spec) {
   if (isBuiltin(spec) && !allowed.has(bare(spec))) {
-    const e = new Error("plugin capability denied: " + spec + " (declare it in the plugin capabilities and grant it in ~/.forge/config.json tools.pluginGrants)")
+    const e = new Error("plugin capability denied: " + spec + " (declare it in the plugin capabilities and grant it in Alfa's config.json tools.pluginGrants)")
     e.code = "ERR_PLUGIN_CAPABILITY"
     throw e
   }

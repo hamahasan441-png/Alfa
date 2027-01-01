@@ -193,7 +193,7 @@ await t("forge.js wires the queue command", () => {
   assert.match(src, /case "queue": \{/)
   assert.match(src, /import\("\.\/taskqueue\.js"\)/)
   assert.match(src, /"stop-on-fail"/)
-  assert.match(src, /forge queue add "task"/)
+  assert.match(src, /alfa queue add "task"/)
 })
 
 console.log(`\n== taskqueue suite: ${n} passed, ${process.exitCode ? "some" : 0} failed ==`)

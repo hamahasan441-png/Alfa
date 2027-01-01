@@ -428,7 +428,7 @@ export function createForgeCore({
       const st = rec.status ?? task.status
       if (st === TASK_STATUS.COMPLETED) return { action: "none", why: "task COMPLETED — nothing pending", detail: null }
       if (st === TASK_STATUS.WAITING || st === TASK_STATUS.WAITING_FOR_USER || st === TASK_STATUS.PAUSED) {
-        return { action: "continue", why: `task is ${st}${rec.waiting_reason ? ` (${String(rec.waiting_reason).slice(0, 120)})` : ""} — resume it (forge tasks --resume <id>)`, detail: { nextAction: rec.next_action ?? null } }
+        return { action: "continue", why: `task is ${st}${rec.waiting_reason ? ` (${String(rec.waiting_reason).slice(0, 120)})` : ""} — resume it (alfa tasks --resume <id>)`, detail: { nextAction: rec.next_action ?? null } }
       }
       return { action: "inspect", why: `task ended ${st}${rec.waiting_reason ? ` (${String(rec.waiting_reason).slice(0, 120)})` : ""}`, detail: { nextAction: rec.next_action ?? null } }
     }

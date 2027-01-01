@@ -95,7 +95,7 @@ export function designTool({
   outputSchema = null,
   capabilities = [],
   relatedFiles = [],
-  author = "forge",
+  author = "Alfa",
   probeSteps = null,            // v94 todowise: optional multi-step behavioral probe script
 } = {}) {
   const id = String(name || "").trim()
@@ -164,7 +164,7 @@ function generatedToolSrc(record) {
     capabilities: record.capabilities,
     provenance: record.provenance,
   }, null, 2)
-  return `/** forge created tool — generated, isolated, read-only. Performs a bounded local search; it does not echo metadata. */
+  return `/** Alfa created tool — generated, isolated, read-only. Performs a bounded local search; it does not echo metadata. */
 import fs from "node:fs"
 import path from "node:path"
 const DESIGN = ${safe}

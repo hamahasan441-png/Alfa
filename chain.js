@@ -111,7 +111,7 @@ export function chainSpecs(config, roleOrSlot, { primary = null } = {}) {
 export function providerForSpec(config, spec, build) {
   if (spec.prov) return { provider: spec.prov, why: null }
   const p = build(config, spec.provider)
-  if (!p) return { provider: null, why: `provider "${spec.provider}" is not usable — unknown, or no API key (forge config set providers.${spec.provider}.apiKey <KEY>)` }
+  if (!p) return { provider: null, why: `provider "${spec.provider}" is not usable — unknown, or no API key (alfa config set providers.${spec.provider}.apiKey <KEY>)` }
   return { provider: { ...p, model: spec.model }, why: null }
 }
 

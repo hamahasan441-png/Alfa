@@ -256,7 +256,7 @@ export function lastSessionFile() {
 }
 
 /** Test/bench seam: point the session store at a scratch directory
- *  (FORGE-BENCH case 19 exercises the save→lookup→transcript round-trip
+ *  (ALFA-BENCH case 19 exercises the save→lookup→transcript round-trip
  *  WITHOUT touching the real store). Pair with clearSessionStoreOverride()
  *  in a finally block. */
 export function setSessionStoreOverride(dir) {

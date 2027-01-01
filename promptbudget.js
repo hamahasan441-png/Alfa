@@ -163,7 +163,7 @@ export function classifyVolatileChunk(text) {
   // continued task, or the lessons matched to this one. Kept or dropped
   // whole, ranked with memory: it used to be split at its blank lines, and a
   // small task kept the header and footer and dropped the lesson between them.
-  if (/^(CONTINUITY —|WHAT FORGE HAS LEARNED)/.test(t)) return { id: "continuity", keep: KEEP.PREFER, rank: 72 }
+  if (/^(CONTINUITY —|WHAT (?:ALFA|FORGE) HAS LEARNED)/.test(t)) return { id: "continuity", keep: KEEP.PREFER, rank: 72 }
   // v215: the user's standing instructions ("from now on…") are part of what
   // was asked, not context — memory.js promises a stated rule reaches every
   // later run. It fell through to "other" and was dropped like filler; it is

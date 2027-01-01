@@ -162,9 +162,9 @@ function noteMutationTargets(ctx, cwd, targets) {
   } catch { /* counting is bookkeeping — never breaks a mutation */ }
 }
 function blastNote(b) {
-  if (b.unknown) return "[forge] blast: unknown — file outside the project graph; verify importers manually"
-  if (!b.radius) return "[forge] blast: radius 0 — no importers found in the project graph (leaf change)"
-  const bits = [`[forge] blast: radius ${b.radius}`, b.scope ? `scope ${b.scope}` : ""]
+  if (b.unknown) return "[alfa] blast: unknown — file outside the project graph; verify importers manually"
+  if (!b.radius) return "[alfa] blast: radius 0 — no importers found in the project graph (leaf change)"
+  const bits = [`[alfa] blast: radius ${b.radius}`, b.scope ? `scope ${b.scope}` : ""]
   if (b.importers?.length) bits.push(`importers: ${b.importers.join(", ")}`)
   if (b.tests?.length) bits.push(`tests: ${b.tests.join(", ")}`)
   bits.push("check the importers still behave")
@@ -282,7 +282,7 @@ export function createToolIntel({
     // turns YOLO on mid-session must not keep an old one.
     const ceiling = control().maxRisk
     if (ceiling && riskRank(risk) > riskRank(ceiling)) {
-      return `BLOCKED: operation risk ${risk} exceeds the configured ceiling (tools.maxRisk=${ceiling}) — narrow the operation or run \`forge yolo on\` to lift it.`
+      return `BLOCKED: operation risk ${risk} exceeds the configured ceiling (tools.maxRisk=${ceiling}) — narrow the operation or run \`alfa yolo on\` to lift it.`
     }
     // §8/§14 — never blindly repeat a call that already failed the same way
     if (!enabled) return null
@@ -305,7 +305,7 @@ export function createToolIntel({
       const last = hard[hard.length - 1]
       const plan = recoveryPlan(last.failure, { tool: name, attempts: hard.length, idempotent: meta.idempotent })
       const esc = shouldEscalate({ code: last.failure, attempts: hard.length, tool: name, blockedRepeat: true, autoApprove })
-      return `BLOCKED: ${name} already failed ${hard.length}× with identical arguments (${last.failure}: ${last.error ?? "see previous result"}). Repeating it cannot succeed — change strategy: ${plan.summary}.${esc.escalate ? `\n[forge] ask the user: ${esc.question}` : ""}`
+      return `BLOCKED: ${name} already failed ${hard.length}× with identical arguments (${last.failure}: ${last.error ?? "see previous result"}). Repeating it cannot succeed — change strategy: ${plan.summary}.${esc.escalate ? `\n[alfa] ask the user: ${esc.question}` : ""}`
     }
     return null
   }
@@ -487,7 +487,7 @@ export function createToolIntel({
     }
 
     const idemNote = !d.failed ? null : idempotencyNote(name, args, result)
-    if (idemNote) result += `\n[forge] ${idemNote}`
+    if (idemNote) result += `\n[alfa] ${idemNote}`
 
     // deepwise: the pre-mutation critique reaches the model through the same
     // additive one-line budget as the blast note (never "created"/"deleted",
@@ -587,7 +587,7 @@ export function createToolIntel({
         providerClass: d.providerClass ?? null,
       })
       if (esc.escalate) {
-        result += `\n[forge] ask the user: ${esc.question}`
+        result += `\n[alfa] ask the user: ${esc.question}`
         // an escalation is a REQUEST for judgement, not a refusal — the UI must
         // not render it as "blocked" (v20.5.1)
         emit({ type: "TOOL_ESCALATION", tool: name, callId, taskId, runId, step, question: esc.question, why: esc.why, code: d.code })
@@ -595,7 +595,7 @@ export function createToolIntel({
       const alt = nextAction({ task, history: records, lastResult: { tool: name, argsHash: hash, failure: d.code, status: "failed" }, registry: reg, context: { cwd } })
       if (alt?.specific && alt.tool && alt.tool !== name) {
         emit({ type: "TOOL_FALLBACK", tool: name, callId, step, alternative: alt.tool, reason: alt.why })
-        result += `\n[forge] next: ${alt.tool} — ${alt.why}`
+        result += `\n[alfa] next: ${alt.tool} — ${alt.why}`
       }
     } else if (enabled) {
       // v117: the hint is gated on what THIS project measured, not on the rule
@@ -605,7 +605,7 @@ export function createToolIntel({
       const cheaper = cheaperAlternative(name, args, { registry: reg, ctx: { cwd }, searchEvidence })
       if (cheaper) {
         emit({ type: "TOOL_FALLBACK", tool: name, callId, step, alternative: cheaper.tool, reason: cheaper.why })
-        result += `\n[forge] cheaper next time: ${cheaper.tool} — ${cheaper.why}`
+        result += `\n[alfa] cheaper next time: ${cheaper.tool} — ${cheaper.why}`
       }
     }
 

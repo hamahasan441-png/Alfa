@@ -190,6 +190,7 @@ const suites = [
   ["strategic-gaps", "node", ["test-strategic-gaps.mjs"]],
   ["step-replan", "node", ["test-step-replan.mjs"]],
   ["portable-data", "node", ["test-portable-data.mjs"]],
+  ["one-name", "node", ["test-one-name.mjs"]],
   ["prices", "node", ["test-prices.mjs"]],
   ["fresh-task", "node", ["test-fresh-task.mjs"]],
   ["tries", "node", ["test-tries.mjs"]],

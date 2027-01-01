@@ -1,8 +1,8 @@
 ---
-name: forge-api
+name: alfa-api
 description: "Design or patch HTTP APIs with validation and tests"
 ---
-# forge-api
+# alfa-api
 
 - Validate input. Map errors. Do not leak internals.
 - Add or update a test that hits the new route.

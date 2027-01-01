@@ -34,7 +34,7 @@ import readline from "node:readline/promises"
 import path from "node:path"
 import fs from "node:fs"
 import { saveConfig, maskKey, USER_CONFIG_PATH, KEYS_PATH, pushRecentModel, safeView } from "./config.js"
-import { legacyDataDir } from "./datadir.js"
+import { legacyDataDir, readMoved } from "./datadir.js"
 import { CATALOG, getCatalog, envKeyFor, listModels, listOpenRouterModels, OPENROUTER_FREE_FALLBACK, listApinexModels, APINEX_FREE_FALLBACK, probe } from "./providers.js"
 import { writeModelCache, freeFromCache } from "./modelcache.js"
 import { resolveSkillsDir, indexSkills } from "./skills.js"
@@ -88,7 +88,7 @@ async function ask(rl, q, fallback) {
   } else {
     a = await rl.question("")
   }
-  if (a === null) throw new Error("input ended — run `forge onboard` again (progress is saved automatically)")
+  if (a === null) throw new Error("input ended — run `alfa onboard` again (progress is saved automatically)")
   return a
 }
 
@@ -100,7 +100,7 @@ async function askHidden(rl, q) {
   if (PIPED_LINES) {
     const a = PIPED_LINES.length ? PIPED_LINES.shift() : null
     process.stdout.write(a === null ? "(end)\n" : "*".repeat(Math.min(a.length, 12)) + "\n")
-    if (a === null) throw new Error("input ended — run `forge onboard` again (progress is saved automatically)")
+    if (a === null) throw new Error("input ended — run `alfa onboard` again (progress is saved automatically)")
     return a
   }
   if (!process.stdin.isTTY) {
@@ -309,7 +309,7 @@ async function askApiKey(rl, prov, config) {
     if (prov.envKey) console.log(`  ${dim("or export:")} ${cyan(`${prov.envKey}=<your-key>`)}`)
     const want = String(await ask(rl, `enter ${prov.label} API key now? (Y/n)`, "Y") ?? "").trim().toLowerCase()
     if (want === "n") {
-      warn(`skipped — set later with: ${cyan(`forge config set providers.${prov.name}.apiKey <KEY>`)} or /key in chat`)
+      warn(`skipped — set later with: ${cyan(`alfa config set providers.${prov.name}.apiKey <KEY>`)} or /key in chat`)
     } else {
       apiKey = String(await askHidden(rl, "API key:") ?? "").trim()
       if (!apiKey) warn("empty key — this provider will not work until a key is set")
@@ -322,7 +322,7 @@ async function askApiKey(rl, prov, config) {
 function diagFor(r, prov, model) {
   const status = r.status
   if (status === 401 || status === 403) return `API key rejected by ${prov.name}${prov.keyUrl ? ` — get/check a valid key: ${cyan(prov.keyUrl)}` : ""}`
-  if (status === 404) return `model "${model}" not found or wrong base URL — run ${cyan("forge models")} for valid ids`
+  if (status === 404) return `model "${model}" not found or wrong base URL — run ${cyan("alfa models")} for valid ids`
   if (status === 402) return `quota/billing exhausted on ${prov.name} — top up or switch key`
   if (status === 429) return "rate limited — the key WORKS, quota is hit (safe to save and retry later)"
   if (status && status >= 500) return "provider server error (transient — retry usually fixes it)"
@@ -389,11 +389,11 @@ export async function wizardProviderSteps(rl, config, prov) {
   // 4. verify + recovery loop — no dead ends
   let verified = false
   if (!apiKey && prov.needsKey) {
-    warn("no key yet — skipping the live probe (run `forge doctor` after setting one)")
+    warn("no key yet — skipping the live probe (run `alfa doctor` after setting one)")
   } else {
     const wantTest = String(await ask(rl, `test connection to ${prov.name} now? (Y/n)`, "Y") ?? "").trim().toLowerCase()
     if (wantTest === "n") {
-      warn("skipped — run `forge doctor` to probe later")
+      warn("skipped — run `alfa doctor` to probe later")
     } else {
       while (true) {
         const v = await verifyOnce(rl, { prov, baseUrl, apiKey, model })
@@ -406,7 +406,7 @@ export async function wizardProviderSteps(rl, config, prov) {
         if (a === "u") baseUrl = await askBaseUrl(rl, prov, baseUrl)
         else if (a === "k") apiKey = String(await askHidden(rl, "API key:") ?? "").trim()
         else if (a === "m") model = await pickModel(rl, prov, { recents: entry.models, apiKey, baseUrl })
-        else if (a === "q" || a === "n") { warn("progress saved — rerun `forge` or `forge onboard` anytime"); break }
+        else if (a === "q" || a === "n") { warn("progress saved — rerun `alfa` or `alfa onboard` anytime"); break }
         else if (a !== "r") break // s / y / enter → save anyway
         entry.apiKey = apiKey
         entry.baseUrl = baseUrl
@@ -429,7 +429,7 @@ export async function wizardProviderSteps(rl, config, prov) {
 function wizardSigint() {
   const h = () => {
     console.log()
-    warn("setup cancelled — everything entered so far is saved; run `forge` to continue")
+    warn("setup cancelled — everything entered so far is saved; run `alfa` to continue")
     process.exit(130)
   }
   process.on("SIGINT", h)
@@ -442,15 +442,15 @@ export async function runOnboarding(config) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
   const offSig = wizardSigint()
   console.log()
-  console.log(bold(magenta("Welcome to forge — terminal AI agent")))
+  console.log(bold(magenta("Welcome to Alfa — terminal AI agent")))
   console.log(dim("Setup: provider → model → API key → verify — every step is saved as you go"))
   console.log(dim(`Config file: ${USER_CONFIG_PATH}${KEYS_PATH ? `  •  API keys: ${KEYS_PATH}` : ""}`))
   // forge now keeps its data in its own folder: an older forge's settings and
   // keys in ~/.forge are not read until they are moved — say so before asking
   try {
     const legacyCfg = path.join(legacyDataDir(), "config.json")
-    if (path.resolve(legacyCfg) !== path.resolve(USER_CONFIG_PATH) && fs.existsSync(legacyCfg)) {
-      console.log(yellow(`An older forge's settings and API keys are in ${legacyCfg}.`) + dim(` Skip setup and move them instead: ${cyan("forge data migrate")}`))
+    if (path.resolve(legacyCfg) !== path.resolve(USER_CONFIG_PATH) && fs.existsSync(legacyCfg) && readMoved(path.dirname(USER_CONFIG_PATH))?.state !== "done") {
+      console.log(yellow(`An older Alfa's settings and API keys are in ${legacyCfg}.`) + dim(` Skip setup and move them instead: ${cyan("alfa data migrate")}`))
     }
   } catch { /* a hint only */ }
   let next = config
@@ -475,10 +475,10 @@ export async function runOnboarding(config) {
 
     console.log()
     console.log(bold(green("Ready. Start now:")))
-    console.log(`  ${cyan("forge")}                    ${dim("# picks a working model, starts chat with all tools")}`)
-    console.log(`  ${cyan('forge chat -m "hi"')}     ${dim("# one-shot")}`)
-    console.log(`  ${cyan('forge agent "task"')}     ${dim("# autonomous coding agent")}`)
-    console.log(dim(`  later: forge config (menu) • forge doctor • forge use <provider> --model <id>`))
+    console.log(`  ${cyan("alfa")}                    ${dim("# picks a working model, starts chat with all tools")}`)
+    console.log(`  ${cyan('alfa chat -m "hi"')}     ${dim("# one-shot")}`)
+    console.log(`  ${cyan('alfa agent "task"')}     ${dim("# autonomous coding agent")}`)
+    console.log(dim(`  later: alfa config (menu) • alfa doctor • alfa use <provider> --model <id>`))
     console.log()
     return next
   } catch (e) {
@@ -486,9 +486,9 @@ export async function runOnboarding(config) {
     err(`setup interrupted: ${e?.message ?? e}`)
     try {
       const savedPath = saveConfig(next)
-      warn(`everything entered so far is saved to ${savedPath} — run ${cyan("forge")} to continue`)
+      warn(`everything entered so far is saved to ${savedPath} — run ${cyan("alfa")} to continue`)
     } catch {
-      warn(`could not write ${USER_CONFIG_PATH} — check permissions, then rerun ${cyan("forge onboard")}`)
+      warn(`could not write ${USER_CONFIG_PATH} — check permissions, then rerun ${cyan("alfa onboard")}`)
     }
     return next
   } finally {
@@ -508,7 +508,7 @@ export async function runConfigMenu(config) {
     while (true) {
       const active = config.activeProvider || "(none)"
       console.log()
-      console.log(bold(magenta("forge config")) + dim(`  active: ${active} • ${USER_CONFIG_PATH}`))
+      console.log(bold(magenta("alfa config")) + dim(`  active: ${active} • ${USER_CONFIG_PATH}`))
       console.log(`  ${bold("1")}. add / update a provider   ${dim("(provider → model → API key → verify)")}`)
       console.log(`  ${bold("2")}. switch active provider`)
       console.log(`  ${bold("3")}. change default model`)

@@ -36,11 +36,11 @@ console.log("== every runtime user-agent uses that version ==")
   ok("no hardcoded forge-agent/XX in tools.js", !/forge-agent\/\d+\.\d+/.test(src))
   ok("no hardcoded forge/XX browser agent", !/Mozilla[^\n]*forge\/\d+/.test(src))
   ok("the version is imported", /import\s*{\s*VERSION\s*}\s*from\s*"\.\/version\.js"/.test(src))
-  ok("the UA is built from it", /forge-agent\/\$\{VERSION\}/.test(src))
+  ok("the UA is built from it", /alfa-agent\/\$\{VERSION\}/.test(src))
 
   const prov = fs.readFileSync(path.join(FORGE, "providers.js"), "utf8")
-  ok("no hardcoded forge-agent/XX in providers.js", !/forge-agent\/\d+\.\d+/.test(prov))
-  ok("BASE_HEADERS uses VERSION", /forge-agent\/\$\{VERSION\}/.test(prov))
+  ok("no hardcoded agent/XX in providers.js", !/(?:alfa|forge)-agent\/\d+\.\d+/.test(prov))
+  ok("BASE_HEADERS uses VERSION", /alfa-agent\/\$\{VERSION\}/.test(prov))
 
   // statically scan every module for a literal version string that is not this one
   const files = fs.readdirSync(FORGE).filter((f) => f.endsWith(".js"))
@@ -92,7 +92,7 @@ console.log("== the CLI agrees with package.json ==")
   const out = execFileSync(process.execPath, [path.join(FORGE, "forge.js"), "--version"], {
     encoding: "utf8", cwd: HOME, env: { ...process.env, FORGE_HOME: HOME },
   }).trim()
-  ok(`\`forge --version\` prints v${VERSION}`, out.includes(`forge v${VERSION}`))
+  ok(`\`alfa --version\` prints v${VERSION}`, out.includes(`Alfa v${VERSION}`))
 }
 
 console.log("== no suite pins the package version ==")

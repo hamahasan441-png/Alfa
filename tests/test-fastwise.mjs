@@ -264,7 +264,7 @@ console.log("== fastwise: meta wiring — warm hook beside the knowwise bootstra
   ok("knowwise KG bootstrap untouched", /ensureKnowledgeGraph\(\{ cwd: process\.cwd\(\) \}\)/.test(metaSrc) && /kgTimer\.unref/.test(metaSrc))
 
   const forgeSrc = fs.readFileSync(new URL("../forge.js", import.meta.url), "utf8")
-  ok("--help documents FORGE_FASTWISE", forgeSrc.includes("FORGE_FASTWISE"))
+  ok("--help documents ALFA_FASTWISE", forgeSrc.includes("ALFA_FASTWISE"))
 
   const fwSrc = fs.readFileSync(new URL("../fastwise.js", import.meta.url), "utf8")
   ok("fastwise honors the house disable convention", fwSrc.includes("FORGE_FASTWISE"))

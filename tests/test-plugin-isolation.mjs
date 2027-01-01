@@ -258,7 +258,7 @@ ok("declared-but-ungranted write denied", /DENIED:ERR_ACCESS_DENIED/.test(uw) &&
 console.log("== grant policy: what can never be granted ==")
 {
   const g = resolveGrants("x.mjs", { read: [FORGE, "/", HOME, PROJ], write: [FORGE] }, { read: [FORGE, "/", HOME, PROJ], write: [FORGE] }, { cwd: PROJ, pluginDir: PLUG })
-  ok("~/.forge can never be granted (read)", !g.read.includes(FORGE) && /forge's own state/.test(g.notes.join("\n")))
+  ok("~/.forge can never be granted (read)", !g.read.includes(FORGE) && /Alfa's own state/.test(g.notes.join("\n")))
   ok("~/.forge can never be granted (write)", !g.write.includes(FORGE))
   ok("/ can never be granted", !g.read.includes("/") && /filesystem root/.test(g.notes.join("\n")))
   ok("declared+granted project read is accepted", g.read.includes(PROJ))

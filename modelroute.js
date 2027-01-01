@@ -69,7 +69,7 @@ export function lockModelEnv(env = process.env) {
  */
 export function locked(config, env = process.env, provider = null) {
   if (provider?.pinned) return `you chose ${label(provider)} (${provider.pinned})`
-  if (lockModelEnv(env)) return "FORGE_LOCK_MODEL is on"
+  if (lockModelEnv(env)) return "ALFA_LOCK_MODEL is on"
   if (config?.agent?.modelStrategy === false) return "agent.modelStrategy: false"
   return null
 }

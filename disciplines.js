@@ -267,7 +267,7 @@ export const DISCIPLINE_CASES = [
     id: "harness-thinking-param-matches-model",
     name: "extended thinking is sent in the shape the model accepts",
     discipline: DISCIPLINE.HARNESS, how: "exercised",
-    why: "`budget_tokens` is a 400 on Claude 4.7+, and forge's own default Anthropic models include two of them — so deep mode died at the first call on exactly the tasks it exists for",
+    why: "`budget_tokens` is a 400 on Claude 4.7+, and Alfa's own default Anthropic models include two of them — so deep mode died at the first call on exactly the tasks it exists for",
     async check() {
       const prov = await import("./providers.js")
       // One from each side of the 4.6 line, plus the ids forge actually ships

@@ -556,7 +556,7 @@ const WORK_INTENT = /\b(update|fix|repair|implement|patch|refactor|rewrite|migra
 const MENTION_INTENT = /\b(see also|see the|see docs|documented|documentation|docs|for example|e\.g\.|example|reference|according to|inspired by|similar to|cf\.|as described|readme says)\b/i
 const GH_URL = /(?:https?:\/\/)?(?:www\.)?github\.com\/[^\s<>"'`)\]]+/gi
 const BARE_REPO = /(?:^|[\s"'`(])([A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w-]*)(?=$|[\s"'`),.:;!?])/g
-const PATHISH_OWNER = new Set(["src", "lib", "app", "test", "tests", "doc", "docs", "bin", "dist", "build", "packages", "pkg", "internal", "cmd", "scripts", "config", "node_modules", "public", "assets", "components", "pages", "routes", "hooks", "utils", "util", "core", "tools", "vendor", "spec", "fixtures", "migrations", "api", "web", "server", "client", "frontend", "backend", "shared", "common", "types", "static", "images", "img", "css", "js", "ts", "forge"])
+const PATHISH_OWNER = new Set(["src", "lib", "app", "test", "tests", "doc", "docs", "bin", "dist", "build", "packages", "pkg", "internal", "cmd", "scripts", "config", "node_modules", "public", "assets", "components", "pages", "routes", "hooks", "utils", "util", "core", "tools", "vendor", "spec", "fixtures", "migrations", "api", "web", "server", "client", "frontend", "backend", "shared", "common", "types", "static", "images", "img", "css", "js", "ts", "Alfa"])
 // "the repo" in this codebase means the checkout you are already in.
 // Ask only when GitHub itself is the unnamed target.
 const UNNAMED_GITHUB_REPO = /\bgithub\s+(?:repository|repo)\b/i

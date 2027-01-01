@@ -106,7 +106,7 @@ try {
     const { continuityBlock } = await import("../continuity.js")
     const fresh = await continuityBlock({ cwd: REPO, query: "add a README that explains the project", workState: false })
     ok("a new task's block has the matching lesson", /first line a level-1 heading/.test(fresh), fresh.slice(0, 400))
-    ok("…headed as learning, not as earlier work", /^WHAT FORGE HAS LEARNED/.test(fresh) && !/CONTINUITY —/.test(fresh))
+    ok("…headed as learning, not as earlier work", /^WHAT ALFA HAS LEARNED/.test(fresh) && !/CONTINUITY —/.test(fresh))
     ok("…and no work state: no open question, no other task", !/STILL WAITING|Which storage backend|ALREADY UNDERWAY|ALREADY SAID/.test(fresh), fresh)
     const cont = await continuityBlock({ cwd: REPO, query: "add a README that explains the project" })
     ok("a continued task's block still has the work state", /STILL WAITING/.test(cont) && /^CONTINUITY —/.test(cont), cont.slice(0, 300))

@@ -78,13 +78,13 @@ export function listPlans(cwd = process.cwd()) {
  */
 export function readPlan(ref, cwd = process.cwd()) {
   const plans = listPlans(cwd)
-  if (!plans.length) return { ok: false, error: "no saved plans (run: forge agent --plan \"task\")" }
+  if (!plans.length) return { ok: false, error: "no saved plans (run: alfa agent --plan \"task\")" }
   const r = String(ref ?? "").trim()
   let hit = null
   const n = Number(r)
   if (r && Number.isInteger(n) && n >= 1 && n <= plans.length) hit = plans[n - 1]
   else hit = plans.find((p) => p.slug === r) || (r ? null : plans[0])
-  if (!hit) return { ok: false, error: `no plan "${r}" — use forge plan list` }
+  if (!hit) return { ok: false, error: `no plan "${r}" — use alfa plan list` }
   try {
     return { ok: true, file: hit.file, slug: hit.slug, text: fs.readFileSync(hit.file, "utf8") }
   } catch (e) {
@@ -366,9 +366,9 @@ export function checklistBrief(state) {
   if (!steps.length) return ""
   const mark = { COMPLETED: "[x]", SKIPPED_WITH_REASON: "[-]", RUNNING: "[~]", FAILED: "[!]", BLOCKED: "[!]" }
   return [
-    "PLAN CHECKLIST (tracked by forge — the todo tool holds it; item N is step N):",
+    "PLAN CHECKLIST (tracked by Alfa — the todo tool holds it; item N is step N):",
     ...steps.map((s, i) => `  ${mark[s.state] || "[ ]"} ${i + 1}. ${s.goal}${s.state !== STEP_STATE.PENDING && s.state !== STEP_STATE.READY ? ` — ${s.state}` : ""}`),
-    "Mark each step as you work: todo update id=N status=doing when you start it, status=done when it is finished. A step you decide not to do: status=skipped with a reason; one you cannot do: status=blocked with a reason. The run is not complete while any step is open, and a step is recorded with what forge saw happen while it was being worked on.",
+    "Mark each step as you work: todo update id=N status=doing when you start it, status=done when it is finished. A step you decide not to do: status=skipped with a reason; one you cannot do: status=blocked with a reason. The run is not complete while any step is open, and a step is recorded with what Alfa saw happen while it was being worked on.",
   ].join("\n")
 }
 

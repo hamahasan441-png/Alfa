@@ -18,7 +18,7 @@ import { writeStateFile } from "./securefs.js"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { resolveDataDir, chooseDataDir, keysFilePath, collectKeys, withoutKeys, keysToTree, readKeysFile, keysFileBody } from "./datadir.js"
+import { resolveDataDir, chooseDataDir, keysFilePath, legacyKeysFilePath, collectKeys, withoutKeys, keysToTree, readKeysFile, keysFileBody } from "./datadir.js"
 export { resolveDataDir }
 
 /** How this process chose its data folder: { dir, source, fallback }. */
@@ -28,7 +28,9 @@ export const DEFAULT_DIR = DATA_DIR_CHOICE.dir
 export const USER_CONFIG_PATH = process.env.FORGE_CONFIG || path.join(DEFAULT_DIR, "config.json")
 /** Where provider API keys live, or null when they stay in the config file. */
 export const KEYS_PATH = keysFilePath()
-export const PROJECT_CONFIG_NAME = "forge.config.json"
+export const PROJECT_CONFIG_NAME = "alfa.config.json"
+/** The same file under its old name: used when there is no new one. */
+export const OLD_PROJECT_CONFIG_NAME = "forge.config.json"
 export const SESSIONS_DIR = path.join(DEFAULT_DIR, "sessions")
 
 /**
@@ -249,7 +251,7 @@ export function loadConfig(explicitPath) {
   // provider API keys first, so a key still written in config.json (an older
   // forge, or a hand edit) wins — it moves to the keys file on the next save
   if (KEYS_PATH && !explicitPath) {
-    const k = readKeysFile(KEYS_PATH)
+    const k = readKeysFile(KEYS_PATH, legacyKeysFilePath())
     if (Object.keys(k.keys).length) { cfg = deepMerge(cfg, keysToTree(k.keys)); sources.push(KEYS_PATH) }
   }
   const userCfg = explicitPath ? readJson(explicitPath) : readJson(USER_CONFIG_PATH)
@@ -258,7 +260,8 @@ export function loadConfig(explicitPath) {
     sources.push(userPath)
   }
 
-  const projPath = path.join(process.cwd(), PROJECT_CONFIG_NAME)
+  const projName = fs.existsSync(path.join(process.cwd(), PROJECT_CONFIG_NAME)) ? PROJECT_CONFIG_NAME : OLD_PROJECT_CONFIG_NAME
+  const projPath = path.join(process.cwd(), projName)
   const projRaw = readJson(projPath)
   if (projRaw) {
     const { cfg: projCfg, dropped } = sanitizeProjectConfig(projRaw)
@@ -266,12 +269,12 @@ export function loadConfig(explicitPath) {
       cfg = deepMerge(cfg, projCfg)
       sources.push(projPath)
     }
-    for (const k of dropped) ignored.push(`${PROJECT_CONFIG_NAME}: "${k}" ignored — only ~/.forge/config.json may set it`)
+    for (const k of dropped) ignored.push(`${projName}: "${k}" ignored — only Alfa's own config.json may set it`)
   }
 
   if (process.env.FORGE_PROVIDER && !cfg.activeProvider) {
     cfg.activeProvider = process.env.FORGE_PROVIDER
-    sources.push("env:FORGE_PROVIDER")
+    sources.push("env:ALFA_PROVIDER")
   }
   return { config: cfg, sources, ignored }
 }
@@ -386,12 +389,12 @@ export function configKeyWarning(key, { defaults = defaultConfig(), sourceDir = 
   if (!topKnown) {
     const options = [...new Set([...Object.keys(defaults), ...[...reads].filter((r) => !r.includes("."))])]
     const n = near(top, options)
-    return `"${top}" is not a setting forge reads${n ? ` — did you mean "${[n, ...parts.slice(1)].join(".")}"?` : ""} (saved anyway)`
+    return `"${top}" is not a setting Alfa reads${n ? ` — did you mean "${[n, ...parts.slice(1)].join(".")}"?` : ""} (saved anyway)`
   }
   const section = defaults[top]
   if (sub === undefined || !isMap(section) || !Object.keys(section).length) return null // a leaf, or a user-keyed map
   if (sub in section || reads.has(`${top}.${sub}`)) return null
   const options = [...new Set([...Object.keys(section), ...[...reads].filter((r) => r.startsWith(`${top}.`)).map((r) => r.slice(top.length + 1))])]
   const n = near(sub, options)
-  return `"${top}.${sub}" is not a setting forge reads${n ? ` — did you mean "${[top, n, ...parts.slice(2)].join(".")}"?` : ""} (saved anyway)`
+  return `"${top}.${sub}" is not a setting Alfa reads${n ? ` — did you mean "${[top, n, ...parts.slice(2)].join(".")}"?` : ""} (saved anyway)`
 }

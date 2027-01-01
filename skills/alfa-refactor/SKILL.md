@@ -1,8 +1,8 @@
 ---
-name: forge-refactor
+name: alfa-refactor
 description: "Behavior-preserving refactor with focused verify"
 ---
-# forge-refactor
+# alfa-refactor
 
 - No behavior change. Rename / extract / move only.
 - Keep public APIs stable unless the task says otherwise.

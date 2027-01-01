@@ -81,10 +81,10 @@ export function taskTargetsForge(task = "") {
   const t = String(task ?? "")
   if (!t.trim()) return false
   return (
-    /\bforge\b[^.\n]{0,24}\b(itself|repo|repository|source|codebase|runtime|cli|agent)\b/i.test(t) ||
-    /\b(improve|upgrade|fix|refactor|audit|extend|debug|test)\b[^.\n]{0,24}\bforge\b/i.test(t) ||
+    /\b(?:alfa|forge)\b[^.\n]{0,24}\b(itself|repo|repository|source|codebase|runtime|cli|agent)\b/i.test(t) ||
+    /\b(improve|upgrade|fix|refactor|audit|extend|debug|test)\b[^.\n]{0,24}\b(?:alfa|forge)\b/i.test(t) ||
     /\b(this|the)\s+(agent|cli|tool)'?s?\s+own\b/i.test(t) ||
-    /\bforge\/[a-z0-9_-]+\.js\b/i.test(t)
+    /\b(?:alfa|forge)\/[a-z0-9_-]+\.js\b/i.test(t)
   )
 }
 
@@ -191,7 +191,7 @@ export function resolveWorkspace({ cwd = process.cwd(), explicit = null, task = 
     conflict: ambiguous
       ? {
           kind: "target-is-forge-runtime",
-          detail: `the working directory is forge's own source tree (${forgeRoot}) and the task does not name forge as its subject`,
+          detail: `the working directory is Alfa's own source tree (${forgeRoot}) and the task does not name Alfa as its subject`,
         }
       : null,
   }
@@ -228,7 +228,7 @@ export function workspaceDecision({ cwd = process.cwd(), task = "", bound = null
   // a folder, file, archive or local project the task named (taskpaths.js)
   if (bound && bound.action === "target" && bound.kind === "local" && bound.localPath) {
     const where = bound.localPath
-    const from = bound.previousCwd && path.resolve(bound.previousCwd) !== path.resolve(where) ? `, not the directory forge was started in (${bound.previousCwd})` : ""
+    const from = bound.previousCwd && path.resolve(bound.previousCwd) !== path.resolve(where) ? `, not the directory Alfa was started in (${bound.previousCwd})` : ""
     const line = bound.localKind === "zip"
       ? `the task names the archive ${bound.archive}; it was unpacked to ${where}, and that copy is the workspace${from}.`
       : bound.localKind === "new-dir"
@@ -245,8 +245,8 @@ export function workspaceDecision({ cwd = process.cwd(), task = "", bound = null
     return {
       kind: "other-repo",
       certain: true,
-      workspace: { ...ws, decisionKind: "other-repo", decisionLine: `the task named ${identity}. That repository is the workspace, not the directory forge was launched from.${focusLine}`, focus },
-      line: `the task named ${identity}. That repository is the workspace, not the directory forge was launched from.${focusLine}`,
+      workspace: { ...ws, decisionKind: "other-repo", decisionLine: `the task named ${identity}. That repository is the workspace, not the directory Alfa was launched from.${focusLine}`, focus },
+      line: `the task named ${identity}. That repository is the workspace, not the directory Alfa was launched from.${focusLine}`,
     }
   }
   const ws = resolveWorkspace({ cwd: here, task })
@@ -256,7 +256,7 @@ export function workspaceDecision({ cwd = process.cwd(), task = "", bound = null
     return { kind: "file", certain: true, file, workspace: { ...ws, decisionKind: "file", decisionLine: line }, line }
   }
   if (ws.targetIsForge && ws.selfTargeted) {
-    const line = `the task names forge. The workspace is forge's own source tree (${ws.forgeRoot}).`
+    const line = `the task names Alfa. The workspace is Alfa's own source tree (${ws.forgeRoot}).`
     return { kind: "self", certain: true, workspace: { ...ws, decisionKind: "self", decisionLine: line }, line }
   }
   if (/\b(another|other|different)\s+(?:github\s+)?(?:repo|repository)\b/i.test(task)) {
@@ -275,7 +275,7 @@ export function workspaceDecision({ cwd = process.cwd(), task = "", bound = null
     return { kind: "ask", certain: false, workspace: { ...ws, decisionKind: "ask", decisionLine: line }, line }
   }
   if (ws.conflict && /\bmy\s+project\b|\ba\s+project\b|\bnew\s+project\b|\bfor\s+my\s+app\b/i.test(task)) {
-    const line = `this directory is forge's own source (${ws.forgeRoot}), and the task describes a different project. Name the repository, pass --cwd <dir>, or say the task is about forge.`
+    const line = `this directory is Alfa's own source (${ws.forgeRoot}), and the task describes a different project. Name the repository, pass --cwd <dir>, or say the task is about Alfa.`
     return { kind: "ask", certain: false, workspace: { ...ws, decisionKind: "ask", decisionLine: line }, line }
   }
   if (ws.conflict) {
@@ -301,13 +301,13 @@ export function formatWorkspace(ws) {
   if (ws.decisionLine && ws.decisionKind && ws.decisionKind !== "unsaid") return `[workspace] ${about}\n[workspace] ${ws.decisionLine}`
   if (ws.conflict) {
     return [
-      `[workspace] WARNING: this working directory IS forge's own source tree (${ws.forgeRoot}).`,
-      `The task does not say it is about forge, so this is probably NOT where the user's project lives.`,
+      `[workspace] WARNING: this working directory IS Alfa's own source tree (${ws.forgeRoot}).`,
+      `The task does not say it is about Alfa, so this is probably NOT where the user's project lives.`,
       `Do not create project files here. Ask which directory the project is in, or work only where the user pointed you.`,
     ].join(" ")
   }
   if (ws.targetIsForge && ws.selfTargeted) {
-    return `[workspace] working ON forge itself — ${ws.targetWorkspace} is forge's own source tree, and the task names it. Treat edits here as changes to the agent's own code.`
+    return `[workspace] working ON Alfa itself — ${ws.targetWorkspace} is Alfa's own source tree, and the task names it. Treat edits here as changes to the agent's own code.`
   }
   if (ws.resolutionSource !== RESOLUTION.CWD) {
     return `[workspace] target project: ${ws.targetWorkspace}${ws.projectType ? ` (${ws.projectType})` : ""} — selected by ${ws.resolutionSource}, not by the working directory.`

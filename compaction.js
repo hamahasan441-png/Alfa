@@ -62,8 +62,8 @@ const MASK_LINE_CHARS = 160
 export function maskObservation(text) {
   const s = String(text ?? "")
   const lines = s.split("\n")
-  const header = /^\[forge tool result/.test(lines[0] ?? "") ? [lines[0]] : []
-  const body = (header.length ? lines.slice(1) : lines).filter((l) => l.trim() && !l.startsWith("[forge] ") && !/^\[tool output shrunk/.test(l))
+  const header = /^\[(?:alfa|forge) tool result/.test(lines[0] ?? "") ? [lines[0]] : []
+  const body = (header.length ? lines.slice(1) : lines).filter((l) => l.trim() && !/^\[(?:alfa|forge)\] /.test(l) && !/^\[tool output shrunk/.test(l))
   const cut = (l) => l.length > MASK_LINE_CHARS ? `${l.slice(0, MASK_LINE_CHARS - 1)}…` : l
   const head = body.slice(0, 2)
   const tail = body.length > 4 ? body.slice(-2) : body.slice(2)
@@ -219,7 +219,7 @@ export function isCompactionSummary(m) {
 // That includes tool output forge feeds back in a user turn — "(acquire …)"
 // carries text from repository files, and keeping it as a "user instruction"
 // would let a file's contents stand as an order from the user.
-const SYNTHETIC_USER = /^(\(system\)|\(critique\)|\(forge[:\s]|\(acquire\b|\(vision\)|\(governor|TASK NOT COMPLETE|AUTO-COMPACTED|\[agent task\]|\[requirement delta\]|Use this skill for my next requests)/
+const SYNTHETIC_USER = /^(\(system\)|\(critique\)|\((?:alfa|forge)[:\s]|\(acquire\b|\(vision\)|\(governor|TASK NOT COMPLETE|AUTO-COMPACTED|\[agent task\]|\[requirement delta\]|Use this skill for my next requests)/
 
 /** True for a user turn the USER wrote (not a forge nudge or a compaction summary). */
 export function isUserInstruction(m) {

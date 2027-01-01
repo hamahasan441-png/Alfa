@@ -135,9 +135,9 @@ export function adversarialReview(input = {}) {
       ok: strayed.length === 0,
       blocker: strayed.length > 0,
       detail: strayed.length
-        ? `created ${strayed.length} new file(s) inside forge's own source tree for a task that never named forge: ${strayed.slice(0, 3).map((f) => f.split("/").pop()).join(", ")}`
+        ? `created ${strayed.length} new file(s) inside Alfa's own source tree for a task that never named Alfa: ${strayed.slice(0, 3).map((f) => f.split("/").pop()).join(", ")}`
         : ws.conflict
-          ? "working directory is forge's own tree, but nothing new was created there"
+          ? "working directory is Alfa's own tree, but nothing new was created there"
           : `target workspace ${ws.targetWorkspace} (${ws.resolutionSource})`,
     })
   }
@@ -170,7 +170,7 @@ export function adversarialReview(input = {}) {
 
 export function formatReview(rev) {
   if (!rev || !rev.required) return ""
-  const bits = [`[forge] review=${rev.ok ? "ok" : "block"} class=${rev.klass}`]
+  const bits = [`[alfa] review=${rev.ok ? "ok" : "block"} class=${rev.klass}`]
   if (rev.blockers?.length) bits.push(`blockers: ${rev.blockers.map((b) => b.id).join(", ")}`)
   if (rev.findings?.length) bits.push(`findings: ${rev.findings.map((f) => f.id).join(", ")}`)
   return bits.join(" • ")

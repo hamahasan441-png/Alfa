@@ -167,7 +167,7 @@ console.log("== it is wired in, not an island ==")
   ok("agentview drives it from the STATE", /term\.setWindowTitle\?\.\(windowTitleFor\(s\)\)/.test(view))
   ok("…never from the per-second tick, which carries only elapsed time",
     !/function tick\(\)[\s\S]{0,400}?setWindowTitle/.test(view))
-  ok("…and returns the tab to plain forge when the view stops", /term\.setWindowTitle\?\.\("forge"\)/.test(view))
+  ok("…and returns the tab to plain Alfa when the view stops", /term\.setWindowTitle\?\.\("Alfa"\)/.test(view))
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"))
   ok("osc.js is shipped", pkg.files.includes("osc.js"))

@@ -1,5 +1,5 @@
 /**
- * forge — FORGE-SUITE: one score, several lanes (v129, zero dependencies)
+ * forge — ALFA-SUITE: one score, several lanes (v129, zero dependencies)
  *
  * WHY THIS EXISTS
  *
@@ -2627,7 +2627,7 @@ export function summarizeSuite(lanes, { discipline = null, ms = 0 } = {}) {
 
   return {
     version: VERSION,
-    name: "FORGE-SUITE",
+    name: "ALFA-SUITE",
     discipline: discipline ?? null,
     passed,
     failed: total - passed,
@@ -2648,7 +2648,7 @@ export function formatSuite(summary, { json = false } = {}) {
   if (json) return JSON.stringify(summary, null, 2)
   const lines = []
   const slice = summary.discipline ? `  [discipline: ${Array.isArray(summary.discipline) ? summary.discipline.join(",") : summary.discipline}]` : ""
-  lines.push(`FORGE-SUITE v${summary.version}  ${summary.passed}/${summary.total}  score ${summary.score}%  ${summary.ms}ms${slice}`)
+  lines.push(`ALFA-SUITE v${summary.version}  ${summary.passed}/${summary.total}  score ${summary.score}%  ${summary.ms}ms${slice}`)
   for (const [name, s] of Object.entries(summary.lanes)) {
     if (!s.ran) { lines.push(`  ${name.padEnd(11)} SKIPPED  ${s.skipped ?? ""}`); continue }
     lines.push(`  ${name.padEnd(11)} ${String(s.passed).padStart(3)}/${String(s.total).padEnd(3)}  ${s.score}%`)

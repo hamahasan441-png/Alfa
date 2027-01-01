@@ -54,7 +54,7 @@ export const PLUGIN_PLAYBOOKS = [
     name: "patch_apply", description: "Apply one atomic unified diff and checkpoint", readOnly: false, tags: ["patch", "edit", "apply"],
     steps: [
       "Read every file the diff touches with `read_file`, so the context lines match what is on disk.",
-      "Apply the whole diff in one `apply_patch` call — not piece by piece — so it lands or fails as a unit (forge checkpoints before writing).",
+      "Apply the whole diff in one `apply_patch` call — not piece by piece — so it lands or fails as a unit (Alfa checkpoints before writing).",
       "If it is rejected, re-read the file and fix the hunk's context; do not force it.",
       "Verify right after: run the project's test or build command, then show `git_diff` of what changed.",
     ],
@@ -79,7 +79,7 @@ export function playbookText(name) {
     "",
     b.description + (b.readOnly ? " (read-only)." : "."),
     "",
-    "Follow these steps with forge's own tools — no plugin-host is needed:",
+    "Follow these steps with Alfa's own tools — no plugin-host is needed:",
     ...b.steps.map((s, i) => `${i + 1}. ${s}`),
   ].join("\n")
 }

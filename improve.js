@@ -25,7 +25,7 @@
  *              now passes;
  *            - the fast test suite passes (unless the gate is lowered to
  *              `bench`, which the result then says).
- *   KEEP   a kept change is a COMMIT ON A BRANCH (forge/improve-…). It is never
+ *   KEEP   a kept change is a COMMIT ON A BRANCH (alfa/improve-…). It is never
  *          merged, pushed or applied to your checkout: a person reviews it.
  *          Anything that fails the gate is deleted, branch and all.
  *
@@ -76,11 +76,11 @@ export function planImprovements({ suite = null, audit = null, limit = 10 } = {}
       title: regression ? `bench case ${r.id} regressed` : `bench case ${r.id} is not met yet`,
       evidence: detail,
       task: regression
-        ? `The forge bench case "${r.id}" used to pass and now fails: ${detail}\n` +
-          `Find the cause in forge's code and fix it. Do not edit benchsuite.js, bench.js, evalbench.js or tests/run-all.mjs — the case is the judge, not the defendant. ` +
+        ? `The alfa bench case "${r.id}" used to pass and now fails: ${detail}\n` +
+          `Find the cause in Alfa's code and fix it. Do not edit benchsuite.js, bench.js, evalbench.js or tests/run-all.mjs — the case is the judge, not the defendant. ` +
           `Run \`node forge.js bench --lane ${r.lane}\` to confirm the case passes, and keep the existing tests passing.`
-        : `The forge bench programme case "${r.id}" fails — this is a capability forge does not have yet: ${detail}\n` +
-          `Implement the capability in forge's code so the case passes. Do not edit benchsuite.js, bench.js, evalbench.js or tests/run-all.mjs — changing the case is not implementing it. ` +
+        : `The alfa bench programme case "${r.id}" fails — this is a capability Alfa does not have yet: ${detail}\n` +
+          `Implement the capability in Alfa's code so the case passes. Do not edit benchsuite.js, bench.js, evalbench.js or tests/run-all.mjs — changing the case is not implementing it. ` +
           `Add a focused test under tests/ for the new behaviour, run \`node forge.js bench --lane programme\` to confirm, and keep the existing tests passing.`,
     })
   }
@@ -92,9 +92,9 @@ export function planImprovements({ suite = null, audit = null, limit = 10 } = {}
       file: f.file, name: f.name, testRefs: f.testRefs ?? 0,
       title: `${f.file}:${f.name} is tested but never called`,
       evidence: f.evidence,
-      task: `forge's self-audit reports: ${f.evidence}.\n` +
+      task: `Alfa's self-audit reports: ${f.evidence}.\n` +
         `Read ${f.name} in ${f.file} and the tests that exercise it, then decide:\n` +
-        `- if forge's production path should be using it, wire it in where it belongs and add a test that proves the production path now calls it;\n` +
+        `- if Alfa's production path should be using it, wire it in where it belongs and add a test that proves the production path now calls it;\n` +
         `- if it is genuinely not needed on the production path, change nothing and say why.\n` +
         `Do not delete tests, and keep the existing tests passing.`,
     })
@@ -108,7 +108,7 @@ export function planImprovements({ suite = null, audit = null, limit = 10 } = {}
       file: f.duplicates[0].file, name: f.name, bytes: f.bytes ?? 0,
       title: `${f.name} is implemented identically in ${f.duplicates.length} modules`,
       evidence: f.evidence,
-      task: `forge's self-audit reports accidental duplication: ${where} share an identical ${f.bytes ?? "?"}-byte body.\n` +
+      task: `Alfa's self-audit reports accidental duplication: ${where} share an identical ${f.bytes ?? "?"}-byte body.\n` +
         `Consolidate CAREFULLY — the Alpha rule is to unify, not to add another layer:\n` +
         `- choose one module as the owner (prefer the one the others already depend on, or the more general-purpose of the two);\n` +
         `- export the single implementation there, and have the other call site(s) import it — do not leave a second copy or a re-export that just forwards;\n` +
@@ -121,7 +121,7 @@ export function planImprovements({ suite = null, audit = null, limit = 10 } = {}
 }
 
 export function formatPlan(items, { suite = null, audit = null } = {}) {
-  const lines = ["FORGE IMPROVE — what forge would work on next, most urgent first", ""]
+  const lines = ["ALFA IMPROVE — what Alfa would work on next, most urgent first", ""]
   if (suite) lines.push(`  bench:     ${suite.passed}/${suite.total} · ${suite.regressions?.length ?? 0} regression(s) · ${suite.notYet ?? 0} not yet`)
   if (audit?.stats) lines.push(`  selfaudit: ${audit.stats.orphaned} orphaned capabilit${audit.stats.orphaned === 1 ? "y" : "ies"} (tested, never called)${audit.stats.duplicateBodies ? ` · ${audit.stats.duplicateBodies} duplicate-body group(s)` : ""}`)
   lines.push("")
@@ -134,9 +134,9 @@ export function formatPlan(items, { suite = null, audit = null } = {}) {
     lines.push(`      ${String(it.evidence).replace(/\s+/g, " ").slice(0, 200)}`)
     lines.push(`      id: ${it.id}`)
   })
-  lines.push("", "  forge improve --run            hand item 1 to forge's own agent, in a throwaway worktree",
-    "  forge improve --run --item ID  pick one",
-    "  a change is kept only if the gate passes, as a commit on a forge/improve-… branch — never merged for you")
+  lines.push("", "  alfa improve --run            hand item 1 to Alfa's own agent, in a throwaway worktree",
+    "  alfa improve --run --item ID  pick one",
+    "  a change is kept only if the gate passes, as a commit on a alfa/improve-… branch — never merged for you")
   return lines.join("\n")
 }
 
@@ -247,7 +247,7 @@ export async function runImprovement({
   git = runGit, onEvent = null, timeoutMs = 20 * 60_000, now = Date.now,
 } = {}) {
   const emit = (e) => { try { onEvent?.(e) } catch { /* reporting never fails the run */ } }
-  const branch = `forge/improve-${slug(item.id)}-${now().toString(36)}`
+  const branch = `alfa/improve-${slug(item.id)}-${now().toString(36)}`
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "forge-improve-"))
   fs.rmSync(dir, { recursive: true, force: true })
   const base = { item: item.id, branch: null, files: [], gate: null }
@@ -312,7 +312,7 @@ export async function runImprovement({
   // forge's own run state (.forge/**) is written into the worktree by the run
   // itself — never part of the change (gitship's shipSafeRel rule, here too)
   const internal = await git(["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ".forge"], { cwd: dir })
-  if (internal.err) return fail(VERDICT.ERROR, `could not leave forge's run state out of the change: ${internal.errText.trim().slice(0, 200)}`)
+  if (internal.err) return fail(VERDICT.ERROR, `could not leave Alfa's run state out of the change: ${internal.errText.trim().slice(0, 200)}`)
   const diff = await git(["diff", "--cached", "--name-status", "-M", baseSha], { cwd: dir })
   if (diff.err) return fail(VERDICT.ERROR, `could not read the change: ${diff.errText.trim().slice(0, 200)}`)
   const changes = parseNameStatus(diff.out)
@@ -335,8 +335,8 @@ export async function runImprovement({
     return fail(VERDICT.DISCARDED, `gate failed at ${failed?.name ?? "?"}: ${failed?.note ?? ""}`, { files, gate: verdict })
   }
 
-  const who = (await git(["config", "user.email"], { cwd: dir })).out.trim() ? [] : ["-c", "user.name=forge", "-c", "user.email=forge@localhost"]
-  const msg = `forge improve: ${item.title}\n\nitem: ${item.id}\ngate: ${verdict.steps.map((s) => `${s.name} ${s.skipped ? "skipped" : s.ok ? "ok" : "FAIL"}`).join(", ")}\nagent status: ${agentStatus}\n`
+  const who = (await git(["config", "user.email"], { cwd: dir })).out.trim() ? [] : ["-c", "user.name=Alfa", "-c", "user.email=alfa@localhost"]
+  const msg = `alfa improve: ${item.title}\n\nitem: ${item.id}\ngate: ${verdict.steps.map((s) => `${s.name} ${s.skipped ? "skipped" : s.ok ? "ok" : "FAIL"}`).join(", ")}\nagent status: ${agentStatus}\n`
   const commit = await git([...who, "commit-tree", tree.out.trim(), "-p", baseSha, "-m", msg], { cwd: dir })
   if (commit.err || !commit.out.trim()) return fail(VERDICT.ERROR, `commit failed: ${commit.errText.trim().slice(0, 200)}`, { files, gate: verdict })
   const ref = await git(["update-ref", `refs/heads/${branch}`, commit.out.trim()], { cwd: dir })

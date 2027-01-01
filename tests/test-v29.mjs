@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * forge — v29 information-gain experiments + FORGE-BENCH.
+ * forge — v29 information-gain experiments + ALFA-BENCH.
  *
- * Repair picks the next experiment by information gain. FORGE-BENCH is a
+ * Repair picks the next experiment by information gain. ALFA-BENCH is a
  * 12-case deterministic eval with no live model. nextRepair().action is
  * unchanged (Ω/∞). MICRO never gets a full suite. assumeYes stays false.
  *
@@ -119,7 +119,7 @@ console.log("== Ω kernel: nextRepair.action frozen; experiment is additive ==")
   eq("looping experiment is different_cause", k3.nextRepair().experiment.id, XID.DIFFERENT_CAUSE)
 }
 
-console.log("== FORGE-BENCH 20/20, no live model ==")
+console.log("== ALFA-BENCH 20/20, no live model ==")
 {
   eq("24 cases", BENCH_CASES.length, 24) // v98 shipwise: +artifact-evidence, +injection-fence
   const summary = runBench()
@@ -131,7 +131,7 @@ console.log("== FORGE-BENCH 20/20, no live model ==")
   ok("ladder starts at simple bug", ids[0] === "01-simple-bug")
   ok("ladder ends at long-running", ids[11] === "12-long-running")
   const report = formatReport(summary)
-  ok("report names FORGE-BENCH", /FORGE-BENCH/.test(report))
+  ok("report names ALFA-BENCH", /ALFA-BENCH/.test(report))
   ok("tokens metric is 0 (no model)", summary.results.every((r) => r.got.tokens === 0))
 
   const recov = runCase(BENCH_CASES.find((c) => c.id === "10-crash-recovery"))
@@ -167,11 +167,11 @@ console.log("== CLI: forge bench --list / --json ==")
   const ran = JSON.parse(run)
   eq("run json passed 24", ran.passed, 24)
   eq("run json failed 0", ran.failed, 0)
-  eq("…and it is still FORGE-BENCH", ran.name, "FORGE-BENCH")
+  eq("…and it is still ALFA-BENCH", ran.name, "ALFA-BENCH")
 
   // The default suite reports measured results, including completed cases.
   const suite = JSON.parse(execFileSync("node", [forge, "bench", "--json"], { env, encoding: "utf8" }))
-  eq("the default is now FORGE-SUITE", suite.name, "FORGE-SUITE")
+  eq("the default is now ALFA-SUITE", suite.name, "ALFA-SUITE")
   ok("…which reports its measured score", suite.total > 0 && suite.score === Math.round(suite.passed / suite.total * 1000) / 10, String(suite.score))
   ok("…and its open cases are 'not yet', not regressions", suite.regressed === false && suite.notYet === suite.results.filter((r) => r.lane === "programme" && !r.ok).length,
     JSON.stringify({ regressed: suite.regressed, notYet: suite.notYet }))

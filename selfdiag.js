@@ -13,12 +13,12 @@ import { classifyFailure, FAILURE } from "./diagnose.js"
 
 export const ORIGIN = {
   PROJECT: "PROJECT",
-  FORGE: "FORGE",
+  FORGE: "ALFA",
   UNKNOWN: "UNKNOWN",
 }
 
 const FORGE_PATH = /(?:^|[\\/])(meta|omega|agent|tools|plugin-host|diagnose|shellguard|netguard|securefs|taskstate|verifyledger|recovery|cmdout|classify|hypothesis|causal|selfdiag)\.js\b/i
-const FORGE_SIGNAL = /plugin (crashed|timed out)|tool host (exited|died)|plugin process (exited|died|terminated)|CRITICAL_PERSISTENCE_FAILED|forge internal|\[forge\]/i
+const FORGE_SIGNAL = /plugin (crashed|timed out)|tool host (exited|died)|plugin process (exited|died|terminated)|CRITICAL_PERSISTENCE_FAILED|forge internal|alfa internal|\[(?:alfa|forge)\]/i
 
 /**
  * @param result  tool result string or Error
@@ -34,16 +34,16 @@ export function classifyOrigin(result, meta = {}) {
   const files = (meta.files || []).map(String)
 
   if (d.code === FAILURE.TOOL_FAILURE || FORGE_SIGNAL.test(text)) {
-    return { origin: ORIGIN.FORGE, why: "tool/plugin host died — this is a forge failure, not the project", code: d.code, retryable: false }
+    return { origin: ORIGIN.FORGE, why: "tool/plugin host died — this is an Alfa failure, not the project", code: d.code, retryable: false }
   }
   if (d.code === FAILURE.SAFETY_BLOCK) {
-    return { origin: ORIGIN.FORGE, why: "a forge safety control refused the call — do not patch the project around it", code: d.code, retryable: false }
+    return { origin: ORIGIN.FORGE, why: "an Alfa safety control refused the call — do not patch the project around it", code: d.code, retryable: false }
   }
   if (FORGE_PATH.test(stack) && !files.length) {
-    return { origin: ORIGIN.FORGE, why: "stack points at forge internals", code: d.code, retryable: false }
+    return { origin: ORIGIN.FORGE, why: "stack points at Alfa internals", code: d.code, retryable: false }
   }
   if (d.code === FAILURE.CANCELLED) {
-    return { origin: ORIGIN.FORGE, why: "user interrupt — forge stopped, the project did not fail", code: d.code, retryable: false }
+    return { origin: ORIGIN.FORGE, why: "user interrupt — Alfa stopped, the project did not fail", code: d.code, retryable: false }
   }
 
   const projectCodes = new Set([
@@ -68,7 +68,7 @@ export function classifyOrigin(result, meta = {}) {
 export function formatOrigin(o) {
   if (!o || o.origin === ORIGIN.UNKNOWN) return ""
   if (o.origin === ORIGIN.FORGE) {
-    return `[forge] origin=FORGE — ${o.why}. Do NOT edit the project to paper over a forge/tool failure. Escalate or switch tool.`
+    return `[alfa] origin=ALFA — ${o.why}. Do NOT edit the project to paper over an Alfa or tool failure. Escalate or switch tool.`
   }
-  return `[forge] origin=PROJECT — ${o.why}`
+  return `[alfa] origin=PROJECT — ${o.why}`
 }

@@ -48,7 +48,7 @@ ok("auth=required returns required environment entries", searchCatalog("", { aut
 ok("auth=none excludes required environment entries", searchCatalog("", { auth: "none" }).every((entry) => !requiredEnvironment(entry).some((item) => item.required)))
 ok("remote runtime needs no local binary", runtimeAvailable(github))
 eq("describeSpec handles HTTP", describeSpec(specForEntry(github)), github.url)
-ok("environment guidance never includes a value", envInstructions(ecc)[0].instruction === "set MCP_ENCRYPTION_KEY in the environment before running forge")
+ok("environment guidance never includes a value", envInstructions(ecc)[0].instruction === "set MCP_ENCRYPTION_KEY in the environment before running Alfa")
 
 console.log("== environment-backed credential bindings ==")
 eq("legacy literal stdio env remains compatible", resolveMcpEnvironment({ A: "literal" }, {}, "s"), { A: "literal" })

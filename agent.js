@@ -218,7 +218,7 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
   const yoloNow = yolo ?? yoloState(config ?? {})
   const fullControl = yoloNow.yolo === true && !readOnly && !planOnly
   const lines = [
-    "You are forge — an autonomous terminal coding agent running directly on the user's machine.",
+    "You are Alfa — an autonomous terminal coding agent running directly on the user's machine.",
     `Working directory: ${cwd}`,
     "Platform: " + process.platform + ", Node " + process.version,
     "",
@@ -539,7 +539,7 @@ export function outputCutOff(msg) {
   return /^(length|max_tokens|max_output_tokens)$/i.test(String(msg?.finishReason ?? ""))
 }
 export const CUTOFF_CONTINUES = 2
-export const CUTOFF_CONTINUE_NOTE = "(forge: your answer was cut off at the output-token limit. Continue exactly where it stopped — do not repeat what you already wrote.)"
+export const CUTOFF_CONTINUE_NOTE = "(alfa: your answer was cut off at the output-token limit. Continue exactly where it stopped — do not repeat what you already wrote.)"
 
 /** v170: what the model is told about a tool call whose arguments are not JSON. */
 export function incompleteArgsResult(name, cutOff) {
@@ -565,7 +565,7 @@ export const PROHIBITED_CHANGE_REFUSALS = 1
  */
 export function refusedBeforeRun(result) {
   const s = String(result ?? "")
-  if (/\[exit code: -?\d+\]/.test(s) || /timed out after/i.test(s) || /\[forge\] check status unknown/.test(s)) return false
+  if (/\[exit code: -?\d+\]/.test(s) || /timed out after/i.test(s) || /\[(?:alfa|forge)\] check status unknown/.test(s)) return false
   return /^\s*(BLOCKED|ERROR)\b/.test(s)
 }
 /** Alpha Final: finishes refused below agent.requireCompletion (opt-in) before the end gate decides. */
@@ -626,7 +626,7 @@ export function resumeNote({ steps = null, reason = "", messages = null } = {}) 
   const ambiguous = pending.length
     ? ` It stopped while ${pending.length === 1 ? "this call was" : "these calls were"} in flight, with no result recorded: ${pending.slice(0, 4).map((c) => `${c.name}(${c.args})`).join("; ")}. ${pending.length === 1 ? "It" : "Each"} may or may not have run — inspect its effect (the file, the process, the repository) before repeating it, and never repeat one that writes without checking first.`
     : ""
-  return `(forge: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
+  return `(alfa: this run CONTINUES an earlier attempt at the same task that stopped${Number.isFinite(steps) ? ` after ${steps} step(s)` : ""}${why ? ` — ${why}` : ""}. Everything above really happened: the tool results are real, and files it changed are on disk now. Continue from where it stopped. Do not repeat work whose result is already above; re-check a file only if something may have changed it since.${ambiguous})`
 }
 
 /** One run of the agent loop. Its model calls obey "no online model" (modelscope.js). */
@@ -647,7 +647,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       invocationBound = bound
       if (!bound.ok) {
         const why = bound.action === "ask"
-          ? (bound.candidates?.length ? `which project do you mean? ${bound.error}. Name the folder (e.g. ${bound.candidates[0]}) or start forge inside it.` : `which repository should I change? ${bound.error}`)
+          ? (bound.candidates?.length ? `which project do you mean? ${bound.error}. Name the folder (e.g. ${bound.candidates[0]}) or start Alfa inside it.` : `which repository should I change? ${bound.error}`)
           : `source resolution failed: ${bound.error}`
         try { onEvent?.({ type: "SOURCE_RESOLUTION_FAILED", action: bound.action, error: why }) } catch { /* a listener must not choose the workspace */ }
         return { text: why, steps: 0, toolLog: [], wrote: false, status: "INCOMPLETE", reason: why, runId: null }
@@ -950,7 +950,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         mcpClients = mcp.clients
       }
       for (const e of mcp.errors) onEvent?.({ type: "info", text: `mcp server skipped: ${e}`, ...identityMeta() })
-      if (mcp.errors.length) onEvent?.({ type: "info", text: `mcp: ${mcp.errors.length} server(s) not available — \`forge mcp doctor\` checks each one and says how to fix it`, ...identityMeta() })
+      if (mcp.errors.length) onEvent?.({ type: "info", text: `mcp: ${mcp.errors.length} server(s) not available — \`alfa mcp doctor\` checks each one and says how to fix it`, ...identityMeta() })
     } catch (e) { swallowed("agent", "load mcp tools", e) }
   }
 
@@ -1658,7 +1658,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
       for (const t of toolLog) if (t.name === "process") { const m = /^spawned (\S+)/.exec(String(t.result)); if (m) mine.add(m[1]) }
       if (mine.size) {
         const live = (getProcessManager().list()?.live ?? []).filter((e) => mine.has(e.id))
-        if (live.length) onEvent?.({ type: "info", text: `still running from this run: ${live.map((e) => `${e.id}${e.pid ? ` (pid ${e.pid})` : ""}`).join(", ")} — stop with the process tool (kill) or they end when forge exits`, ...identityMeta() })
+        if (live.length) onEvent?.({ type: "info", text: `still running from this run: ${live.map((e) => `${e.id}${e.pid ? ` (pid ${e.pid})` : ""}`).join(", ")} — stop with the process tool (kill) or they end when Alfa exits`, ...identityMeta() })
       }
     } catch { /* a notice must never break the run's end */ }
     if (log && !extra.keepRunning) log.end(status, extra)
@@ -2282,13 +2282,13 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
                 const timedOut = /timed out after/i.test(rstr)
                 // V5: a pipeline whose check status the shell could not report
                 // is neither a pass nor a fail — no verdict, like a timeout
-                const statusUnknown = /\[forge\] check status unknown/.test(rstr)
+                const statusUnknown = /\[(?:alfa|forge)\] check status unknown/.test(rstr)
                 const exitCode = timedOut ? 124 : exitM != null ? exitM : 0
                 // v155: the command's own output, not forge's hints about it.
                 // diagnose.js and toolintel.js append "[forge] failure=… /
                 // next: …" lines to the result; kept in the tail they crowded
                 // out the real error and became a lesson's recorded symptom.
-                const lastLines = rstr.split("\n").filter((l) => l && !l.startsWith("[forge] ")).slice(-6)
+                const lastLines = rstr.split("\n").filter((l) => l && !l.startsWith("[alfa] ")).slice(-6)
                 const tail = lastLines.join(" ").slice(0, 500)
                 // V5: a check run inside a container records which one (image,
                 // digest, container, env NAMES) — loaded only for such a check
@@ -2469,7 +2469,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         continue
       }
       if (cutText) {
-        msg.content = cutText + msg.content + (outputCutOff(msg) ? `\n\n(forge: this answer reached the output-token limit ${cutStreak + 1} times and may be incomplete)` : "")
+        msg.content = cutText + msg.content + (outputCutOff(msg) ? `\n\n(alfa: this answer reached the output-token limit ${cutStreak + 1} times and may be incomplete)` : "")
         cutText = ""
       }
       cutStreak = 0

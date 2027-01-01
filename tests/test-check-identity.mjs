@@ -105,7 +105,7 @@ console.log("== 3b. v172: a check piped through tee ==")
   const ctx = { cwd: work, root: work, assumeYes: true, timeoutSec: 60 }
   const run = async (command) => String(await T.execTool(ctx, "bash", { command }))
   const r = await run("npm test 2>&1 | tee test.log")
-  ok("`npm test 2>&1 | tee test.log` reports the tests' exit code", /\[exit code: 1\]/.test(r) && /forge wrote the same output to that file/.test(r), r)
+  ok("`npm test 2>&1 | tee test.log` reports the tests' exit code", /\[exit code: 1\]/.test(r) && /Alfa wrote the same output to that file/.test(r), r)
   try { execFileSync("sh", ["-c", "npm test 2>&1 | tee shell.log >/dev/null"], { cwd: work, stdio: "ignore" }) } catch { /* the shell's tee exits 0 anyway */ }
   ok("…and the file holds exactly what the shell's tee writes", fs.readFileSync(path.join(work, "test.log"), "utf8") === fs.readFileSync(path.join(work, "shell.log"), "utf8"), JSON.stringify(fs.readFileSync(path.join(work, "test.log"), "utf8")))
   await run("npm test 2>&1 | tee -a test.log")

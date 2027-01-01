@@ -246,7 +246,7 @@ export function localTargetsInTask(text = "", { cwd = process.cwd(), home = os.h
     // started in a project: only an explicit "in/at <another project folder>" moves the run
     const moves = candidates.filter((f) => f.kind === "dir" && f.workLoc && looksLikeProject(f.root))
     const roots = [...new Set(moves.map((f) => f.root))]
-    if (roots.length !== 1) return stay("forge was started in a project; places named elsewhere are told, not bound")
+    if (roots.length !== 1) return stay("Alfa was started in a project; places named elsewhere are told, not bound")
     const named = moves.find((f) => f.root === roots[0])
     return { action: "target", root: roots[0], kind: fs.existsSync(path.join(roots[0], ".git")) ? "repo" : "folder", focus: focusOf(roots[0]), outsideFiles: outsideNamed.filter((p) => !under(p, roots[0])), reason: `the task says to work in ${named.token}` }
   }
@@ -286,7 +286,7 @@ export function namedProjectInTask(text = "", { cwd = process.cwd(), home = os.h
   if (!wanted.length) return { action: "none", reason: "the task names no project" }
   const here = realOf(cwd)
   const inProject = launchIsWorkspace ?? (looksLikeProject(here) || Boolean(gitRootOf(here) && gitRootOf(here) !== realOf(home)))
-  if (inProject) return { action: "none", reason: "forge was started inside a project" }
+  if (inProject) return { action: "none", reason: "Alfa was started inside a project" }
   const places = [here, home, ...["projects", "Projects", "project", "src", "code", "Code", "dev", "git", "repos", "work", "workspace", "Documents", "Desktop", "github", "GitHub"].map((d) => path.join(home, d)),
     "/sdcard", "/sdcard/Download", "/sdcard/Documents", "/storage/emulated/0"]
   const hits = new Set()

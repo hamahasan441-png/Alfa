@@ -703,7 +703,7 @@ export async function downloadTool(url, opts = {}) {
  */
 export function ingestLocal(src, { env = process.env, now = Date.now } = {}) {
   const raw = String(src || "").trim()
-  if (!raw) return { ok: false, error: "usage: forge skill ingest <zip|folder>" }
+  if (!raw) return { ok: false, error: "usage: alfa skill ingest <zip|folder>" }
   const p = path.resolve(raw)
   if (p.includes("\0")) return { ok: false, error: "invalid path" }
   let st
@@ -858,7 +858,7 @@ export function formatDownloadReport(result) {
     // on its own — but the report used to END here, leaving the user at a dead
     // end with no idea what the next command was. Naming it costs nothing and
     // bypasses nothing.
-    `Next:  forge skill verify ${name}   (pass → VERIFIED, then it can be promoted)`,
+    `Next:  alfa skill verify ${name}   (pass → VERIFIED, then it can be promoted)`,
   ].join("\n") + "\n"
 }
 
@@ -1055,7 +1055,7 @@ function issuesForTool(id, rec, env) {
   if (!/\b(run|execute)\s*\(/.test(src)) issues.push("no run()")
   if (KERNEL_HINT.test(src)) issues.push("kernel path / assumeYes / plugin-host — refused")
   if (TOOL_DENY.test(src)) issues.push("forbidden API (child_process / eval / plugin-host)")
-  if (/PLUGINS_DIR|~\/\.forge\/tools|forge\/tools/.test(src)) issues.push("writes ~/.forge/tools — refused")
+  if (/PLUGINS_DIR|~\/\.forge\/tools|(?:alfa|forge)\/tools/.test(src)) issues.push("writes <data>/tools — refused")
   return issues
 }
 
@@ -1270,7 +1270,7 @@ export function readDownloadedToolPlaybook(name, env = process.env) {
     "",
     "## What to run",
     "Follow the description as a hostless playbook. Do not spawn plugin-host.",
-    "Do not write ~/.forge/tools. Do not flip assumeYes.",
+    "Do not write <data>/tools. Do not flip assumeYes.",
   ]
   if (url) lines.push("", `Source: ${url}`)
   return lines.join("\n") + "\n"

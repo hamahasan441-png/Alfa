@@ -540,7 +540,7 @@ export function formatForPrompt(u, { intents = null, extra = [], compact = false
   if (u.knowledge.length && !compact) L.push(`- known about this project (verified): ${u.knowledge.slice(-3).map((k) => k.text).join("; ")}`)
   if (u.drift.length) L.push(`- possible drift: ${u.drift.slice(-2).map((d) => d.why).join("; ")} — re-align with the goal or say why`)
   for (const e of extra) if (e) L.push(e)
-  L.push("- types: EXPLICIT = the user said it · INFERRED/ASSUMED = forge's reading (check it) · VERIFIED = evidence · CONTRADICTED = evidence says no. IMPLEMENTED ≠ TESTED ≠ VERIFIED ≠ ACCEPTED ≠ COMPLETE.")
+  L.push("- types: EXPLICIT = the user said it · INFERRED/ASSUMED = Alfa's reading (check it) · VERIFIED = evidence · CONTRADICTED = evidence says no. IMPLEMENTED ≠ TESTED ≠ VERIFIED ≠ ACCEPTED ≠ COMPLETE.")
   return L.join("\n")
 }
 

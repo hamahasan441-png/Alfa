@@ -107,6 +107,11 @@ export function loadSkillLife(cwd = process.cwd()) {
     const j = JSON.parse(fs.readFileSync(skillLifePath(cwd), "utf8"))
     if (!j || typeof j !== "object") return { v: 1, skills: {} }
     if (!j.skills || typeof j.skills !== "object") j.skills = {}
+    // what was measured under a playbook's older name still counts
+    for (const old of Object.keys(j.skills)) {
+      const now = /^forge-(review|test|debug|refactor|security|docs|git|api|sql|frontend|devops)$/.test(old) ? `alfa-${old.slice(6)}` : null
+      if (now && !j.skills[now]) { j.skills[now] = j.skills[old]; delete j.skills[old] }
+    }
     return j
   } catch {
     return { v: 1, skills: {} }
@@ -340,7 +345,7 @@ export function formatSkillMd({ name, description, task, repair, files = [], com
   if (command) {
     lines.push("", "## Verify", `Recommended (do not invent a toolchain): \`${redact(String(command)).slice(0, 80)}\``)
   }
-  lines.push("", "Do not edit forge kernel files. Do not flip assumeYes.")
+  lines.push("", "Do not edit Alfa kernel files. Do not flip assumeYes.")
   return lines.join("\n") + "\n"
 }
 

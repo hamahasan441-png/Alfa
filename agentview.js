@@ -32,16 +32,16 @@ const THINK_VERBS = { THINKING: "Thinking", PLANNING: "Planning", EXECUTING: "Wo
  *  the connect guard gets its own advice). */
 export function nextStepFor(error, one = false) {
   const e = String(error || "").toLowerCase()
-  if (/context.*(large|length|exceed)/.test(e)) return one ? "switch to a larger-context model (forge use <provider> --model …) and re-run" : "start a new conversation (/new) or switch to a larger-context model (/model)"
+  if (/context.*(large|length|exceed)/.test(e)) return one ? "switch to a larger-context model (alfa use <provider> --model …) and re-run" : "start a new conversation (/new) or switch to a larger-context model (/model)"
   // v165: before the 401 rule — a 402 body can mention the key ("create a key with a higher limit")
-  if (/\b402\b|out of credits|insufficient (credits|balance|quota)|exceed your available credits/.test(e)) return one ? "top up the provider's credits and re-run — or keep going elsewhere: forge config set failover true" : "top up the provider's credits, then /retry — or /provider to switch (forge config set failover true fails over by itself)"
-  if (/401|403|api key|unauthorized/.test(e)) return one ? "fix the API key (forge onboard) and re-run" : "fix the API key (/key <key>) and /retry"
+  if (/\b402\b|out of credits|insufficient (credits|balance|quota)|exceed your available credits/.test(e)) return one ? "top up the provider's credits and re-run — or keep going elsewhere: alfa config set failover true" : "top up the provider's credits, then /retry — or /provider to switch (alfa config set failover true fails over by itself)"
+  if (/401|403|api key|unauthorized/.test(e)) return one ? "fix the API key (alfa onboard) and re-run" : "fix the API key (/key <key>) and /retry"
   // v167: the provider accepted nothing within the connect guard — a reported
   // run ended here with "/details for diagnostics", which could not help
-  if (/did not respond within|connect guard/.test(e)) return one ? "the provider stopped answering — re-run it; if it keeps happening, allow longer: forge config set retry.connectMs 60000" : "the provider stopped answering — /retry continues from where it stopped; if it keeps happening: forge config set retry.connectMs 60000 (or /provider to switch)"
-  if (/429|rate limit|overloaded|503|502|timeout|fetch failed|unreachable/.test(e)) return `wait a moment and ${one ? "re-run" : "/retry"} — or enable failover: forge config set failover true`
+  if (/did not respond within|connect guard/.test(e)) return one ? "the provider stopped answering — re-run it; if it keeps happening, allow longer: alfa config set retry.connectMs 60000" : "the provider stopped answering — /retry continues from where it stopped; if it keeps happening: alfa config set retry.connectMs 60000 (or /provider to switch)"
+  if (/429|rate limit|overloaded|503|502|timeout|fetch failed|unreachable/.test(e)) return `wait a moment and ${one ? "re-run" : "/retry"} — or enable failover: alfa config set failover true`
   if (/max steps/.test(e)) return "raise agent.maxSteps or split the task"
-  return one ? "forge doctor for diagnostics, then re-run" : "/details for diagnostics, then /retry"
+  return one ? "alfa doctor for diagnostics, then re-run" : "/details for diagnostics, then /retry"
 }
 
 export function createAgentView({ term, store, cwd = process.cwd(), plain = false, showThinking = true, silent = false, oneShot = false } = {}) {
@@ -88,9 +88,9 @@ export function createAgentView({ term, store, cwd = process.cwd(), plain = fals
    */
   function windowTitleFor(s) {
     const task = String(s?.task?.title ?? "").trim()
-    if (!isBusy(s)) return task ? `forge — ${task}` : "forge"
+    if (!isBusy(s)) return task ? `Alfa — ${task}` : "Alfa"
     const verb = THINK_VERBS[s.state] || "Working"
-    return task ? `forge · ${verb} — ${task}` : `forge · ${verb}`
+    return task ? `Alfa · ${verb} — ${task}` : `Alfa · ${verb}`
   }
 
   function refreshStatus() {
@@ -217,12 +217,12 @@ export function createAgentView({ term, store, cwd = process.cwd(), plain = fals
     const checkKeys = Object.keys(checks)
     const out = []
     if (aborted) {
-      out.push(...renderCancel("stopped", { files: files.length, undoHint: oneShot ? "forge undo --run" : "/undo --run", sessionSaved: !oneShot, inputRestored: !oneShot }, W(), o))
+      out.push(...renderCancel("stopped", { files: files.length, undoHint: oneShot ? "alfa undo --run" : "/undo --run", sessionSaved: !oneShot, inputRestored: !oneShot }, W(), o))
       lines(out)
       return
     }
     if (error) {
-      out.push(...renderFailure({ reason: error, steps: res?.steps, checkpoint: s.checkpoint, files: files.length, undoHint: oneShot ? "forge undo --run" : "/undo --run", next: nextStepFor(error, oneShot) }, W(), o))
+      out.push(...renderFailure({ reason: error, steps: res?.steps, checkpoint: s.checkpoint, files: files.length, undoHint: oneShot ? "alfa undo --run" : "/undo --run", next: nextStepFor(error, oneShot) }, W(), o))
       lines(out)
       return
     }
@@ -245,7 +245,7 @@ export function createAgentView({ term, store, cwd = process.cwd(), plain = fals
     if (failedCheck) out.push(o.th.warn(`${mark("warn", o)} FINISHED WITH FAILING CHECKS`) + o.th.muted(`  ${failedCheck}: ${checks[failedCheck].summary || "failed"}`))
     else out.push(o.th.ok(`${mark("ok", o)} COMPLETED`) + o.th.muted(`  ${summary}`))
     const row = (k, v) => { if (v !== undefined && v !== null && v !== "") out.push(`  ${padRight(k, 12)} ${v}`) }
-    if (files.length) row("Changes", `${files.length} file${files.length === 1 ? "" : "s"}` + o.th.muted(oneShot ? `  (forge undo --run rolls back)` : `  (/diff to review${res?.runId ? ", /undo --run to roll back" : ""})`))
+    if (files.length) row("Changes", `${files.length} file${files.length === 1 ? "" : "s"}` + o.th.muted(oneShot ? `  (alfa undo --run rolls back)` : `  (/diff to review${res?.runId ? ", /undo --run to roll back" : ""})`))
     row("Tests", tests)
     row("Build", build)
     // v101 P4: the shape a false completion takes is a change nobody checked.
@@ -285,7 +285,7 @@ export function createAgentView({ term, store, cwd = process.cwd(), plain = fals
       // The view is done but the terminal lives on at the prompt, so hand the
       // title back to a plain "forge" rather than leaving a finished run's name
       // in the tab. terminal.stop() is what restores the SHELL's title.
-      term.setWindowTitle?.("forge")
+      term.setWindowTitle?.("Alfa")
       unsubscribe()
     },
   }

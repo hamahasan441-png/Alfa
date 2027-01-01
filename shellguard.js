@@ -21,7 +21,7 @@ import path from "node:path"
 import { loadBuiltin } from "./lazybuiltin.js"
 const fs = loadBuiltin("fs") // node:fs without its ES-module wrapper (lazybuiltin.js)
 import os from "node:os"
-import { chooseDataDir, keysFilePath, forgeStateDirs } from "./datadir.js"
+import { chooseDataDir, keysFilePath, legacyKeysFilePath, forgeStateDirs } from "./datadir.js"
 
 export const LEVELS = ["safe", "low", "confirm", "danger", "block"]
 const LEVEL_RANK = { safe: 0, low: 1, confirm: 2, danger: 3, block: 4 }
@@ -150,7 +150,7 @@ const CREDENTIAL_FILES = [/^\.env($|\.)/, /^id_(rsa|dsa|ed25519|ecdsa)$/, /\.(pe
 /** Paths under $HOME that a write must never reach silently (relative to HOME). */
 const PROTECTED_HOME_PATHS = [
   // forge's own state: plugins auto-execute in-process, config holds API keys
-  /^\.forge(\/|$)/,
+  /^\.(?:alfa|forge)(\/|$)/,
   // shells + login init (persistence)
   /^\.(bashrc|bash_profile|bash_login|bash_logout|profile|zshrc|zprofile|zshenv|zlogin|zlogout|kshrc|cshrc|tcshrc|xinitrc|xsession|xprofile|inputrc|tmux\.conf|screenrc)$/,
   /^\.config\/fish(\/|$)/,
@@ -180,7 +180,7 @@ const PROTECTED_SYSTEM_PREFIXES = ["/etc", "/boot", "/bin", "/sbin", "/lib", "/l
 let forgeDirsCache = null
 export function forgeStatePaths() {
   if (!forgeDirsCache) {
-    try { forgeDirsCache = forgeStateDirs({ dataDir: chooseDataDir().dir, keysFile: keysFilePath() }) } catch { forgeDirsCache = [] }
+    try { forgeDirsCache = forgeStateDirs({ dataDir: chooseDataDir().dir, keysFile: keysFilePath(), older: legacyKeysFilePath() }) } catch { forgeDirsCache = [] }
   }
   return forgeDirsCache
 }
@@ -190,7 +190,7 @@ export function protectedDestinationReason(p, home, { forgeDirs = forgeStatePath
   if (!p) return null
   const abs = path.resolve(String(p))
   for (const d of forgeDirs) {
-    if (abs === d || abs.startsWith(d + path.sep)) return `writes to a protected location (forge's own state: ${d.length > 48 ? "…" + d.slice(-47) : d})`
+    if (abs === d || abs.startsWith(d + path.sep)) return `writes to a protected location (Alfa's own state: ${d.length > 48 ? "…" + d.slice(-47) : d})`
   }
   if (home) {
     const rel = path.relative(home, abs)

@@ -23,7 +23,7 @@ export function securityMode(config = {}, env = process.env) {
   const runtime = String(env?.NODE_ENV || "").trim().toLowerCase()
   const requested = parse(env?.FORGE_SECURITY_MODE) ?? parse(config?.tools?.securityMode) ?? "auto"
   if (runtime === "production") return { mode: "on", enforced: true, requested, source: "production" }
-  if (requested === "off") return { mode: "off", enforced: false, requested, source: env?.FORGE_SECURITY_MODE ? "env FORGE_SECURITY_MODE" : "tools.securityMode" }
+  if (requested === "off") return { mode: "off", enforced: false, requested, source: env?.FORGE_SECURITY_MODE ? "env ALFA_SECURITY_MODE" : "tools.securityMode" }
   return { mode: "on", enforced: true, requested, source: requested === "on" ? "explicit" : "default" }
 }
 

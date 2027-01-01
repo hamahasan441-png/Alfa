@@ -151,7 +151,7 @@ class LspClient {
       processId: process.pid,
       rootUri: this.rootUri,
       workspaceFolders: [{ uri: this.rootUri, name: "root" }],
-      clientInfo: { name: "forge", version: VERSION },
+      clientInfo: { name: "alfa", version: VERSION },
       capabilities: {
         textDocument: {
           synchronization: { didSave: false, dynamicRegistration: false },

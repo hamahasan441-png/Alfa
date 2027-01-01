@@ -149,7 +149,7 @@ export function chooseNextAction({
     })
   }
   if (failed && repair?.action === "escalate") {
-    return pick(ACTION.REPLAN, repair.reason || "origin is forge itself or a rejected cause is looping", { detail: repair })
+    return pick(ACTION.REPLAN, repair.reason || "origin is Alfa itself or a rejected cause is looping", { detail: repair })
   }
   if (failed) {
     const act = repair?.action === "inspect" ? ACTION.INSPECT : repair?.action === "test" ? ACTION.TEST : ACTION.REPAIR

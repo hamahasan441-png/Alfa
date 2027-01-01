@@ -81,7 +81,7 @@ export function resolveWorldMaxFiles() {
   if (!validCap(v)) {
     // user config, then project config (world.maxFiles is perf tuning, not a
     // privileged key — a project may legitimately size its own index)
-    for (const p of [path.join(DEFAULT_DIR, "config.json"), path.join(process.cwd(), "forge.config.json")]) {
+    for (const p of [path.join(DEFAULT_DIR, "config.json"), path.join(process.cwd(), "alfa.config.json"), path.join(process.cwd(), "forge.config.json")]) {
       try {
         const j = JSON.parse(fs.readFileSync(p, "utf8"))
         const n = j?.world?.maxFiles

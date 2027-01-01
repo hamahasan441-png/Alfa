@@ -96,7 +96,7 @@ export async function judgeSegment(ctx) {
         const cwd = process.cwd()
         const targets = changedRel.filter((f) => /\.(m?js|cjs|json)$/i.test(f) && fs.existsSync(path.resolve(cwd, f))).slice(0, 40)
         if (targets.length) {
-          const out = await runVerification({ checks: targets.map((f) => ({ kind: VERIFY_CHECK.SYNTAX, target: path.resolve(cwd, f), executor: "local", why: "forge's own syntax check" })) }, { cwd })
+          const out = await runVerification({ checks: targets.map((f) => ({ kind: VERIFY_CHECK.SYNTAX, target: path.resolve(cwd, f), executor: "local", why: "Alfa's own syntax check" })) }, { cwd })
           const ran = out.checks.filter((c) => c.ok === true || c.ok === false)
           if (ran.length) {
             const passed = ran.every((c) => c.ok === true)
@@ -106,7 +106,7 @@ export async function judgeSegment(ctx) {
               affectedFiles: ran.map((c) => c.target), scope: "syntax", type: "syntax",
               passed, exitCode: passed ? 0 : 1, exitCodeKnown: true,
               evidence: out.summary, timestamp: Date.now(),
-              command: `forge syntax check: ${ran.map((c) => c.target).join(" ")}`, output: out.summary,
+              command: `Alfa syntax check: ${ran.map((c) => c.target).join(" ")}`, output: out.summary,
             })
             try { ts.noteVerification(rec) } catch { }
             emit({ type: "FORGE_CHECK_RAN", taskId, runId: taskRunId, segmentId, nodeId: currentNodeId, kind: "syntax", passed, files: ran.map((c) => c.target), summary: out.summary })
@@ -362,7 +362,7 @@ export async function judgeSegment(ctx) {
         const missing = v.missing?.length ? `missing evidence: ${v.missing.join(", ")}` : (runState.lastGate?.blockers ?? []).map((b) => b.reason).slice(0, 2).join("; ")
         runState.finalStatus = FINAL.WAITING
         runState.finalState = TASK_STATUS.WAITING
-        runState.finalText = `${answerOf(res) ? `${answerOf(res)}\n\n` : ""}**Stopped: no progress** — the same check failed to clear ${runState.noProgress.count} times in a row (${missing}).${hint ? ` Run \`${hint}\` (or tell forge how to check this),` : " Tell forge how to check this,"} then continue with \`forge tasks --resume ${taskId}\`.`
+        runState.finalText = `${answerOf(res) ? `${answerOf(res)}\n\n` : ""}**Stopped: no progress** — the same check failed to clear ${runState.noProgress.count} times in a row (${missing}).${hint ? ` Run \`${hint}\` (or tell Alfa how to check this),` : " Tell Alfa how to check this,"} then continue with \`alfa tasks --resume ${taskId}\`.`
         ts.transition(TASK_STATUS.WAITING, { reason: `no progress: ${missing}`.slice(0, 300) })
         ts.setNextAction(`verify: ${missing}`.slice(0, 300))
         emit({ type: "TASK_STALLED", taskId, runId: taskRunId, segment, segmentId, nodeId: currentNodeId, attempts: runState.noProgress.count, missing: v.missing ?? [], hint: hint || null })

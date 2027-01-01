@@ -80,7 +80,7 @@ export function inspectUrl(raw) {
   try { u = new URL(s) } catch { return no(URL_VERDICT.MALFORMED, "the url could not be parsed") }
   const loopback = u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]" || u.hostname === "::1"
   if (u.protocol !== "https:" && !(u.protocol === "http:" && loopback)) {
-    return no(URL_VERDICT.BAD_SCHEME, `forge opens https links only (this one is "${u.protocol.replace(/:$/, "")}")`)
+    return no(URL_VERDICT.BAD_SCHEME, `Alfa opens https links only (this one is "${u.protocol.replace(/:$/, "")}")`)
   }
   // A url carrying a username or password is either a credential the server
   // should not have put there or a display trick (`https://trusted.com@evil`).

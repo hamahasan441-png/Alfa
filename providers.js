@@ -525,11 +525,11 @@ export function paceText({ perMinute, remembered = false, learnedAt = null, rais
 function hintFor(status, providerName, affordableTokens = null) {
   const cat = providerName ? getCatalog(providerName) : null
   const keyHint = cat?.keyUrl ? ` get a valid key: ${cat.keyUrl}` : ""
-  const setLine = providerName ? ` forge config set providers.${providerName}.apiKey <KEY>` : " /key"
+  const setLine = providerName ? ` alfa config set providers.${providerName}.apiKey <KEY>` : " /key"
   if (status === 401 || status === 403) return ` — API key rejected (${providerName ?? "provider"}).${keyHint} fix:${setLine}`
-  if (status === 404) return ` — model or URL not found on ${providerName ?? "provider"} (run: forge models, check providers.${providerName ?? "<name>"}.baseUrl)`
-  if (status === 429) return " — rate limited, forge retries automatically"
-  if (status === 408) return " — provider timeout, forge retries automatically"
+  if (status === 404) return ` — model or URL not found on ${providerName ?? "provider"} (run: alfa models, check providers.${providerName ?? "<name>"}.baseUrl)`
+  if (status === 429) return " — rate limited, Alfa retries automatically"
+  if (status === 408) return " — provider timeout, Alfa retries automatically"
   return ""
 }
 
@@ -638,7 +638,7 @@ function nonJsonError(res, rawText, providerName) {
   // v170: a gateway's own error page ("502 Bad Gateway") is a hiccup, not a
   // wrong URL — retried; anything else still stops with the URL advice
   if (/\b(502|503|504)\b|bad gateway|service unavailable|gateway time-?out|temporarily unavailable/i.test(sniff)) {
-    return new ProviderError(`provider's gateway answered with an error page (HTTP ${res?.status ?? "?"}): ${sniff} — forge retries`, { status: 502, retryable: true })
+    return new ProviderError(`provider's gateway answered with an error page (HTTP ${res?.status ?? "?"}): ${sniff} — Alfa retries`, { status: 502, retryable: true })
   }
   return new ProviderError(
     `provider returned a non-JSON response (HTTP ${res?.status ?? "?"}, ${ct}): ${sniff || "(empty body)"} — check ${where}. A wrong URL, a proxy, or a captive portal looks exactly like this.`,
@@ -927,7 +927,7 @@ export async function listApinexModels({ baseUrl, apiKey, timeoutMs = 8000, publ
   const pub = publicUrl || APINEX_PUBLIC_MODELS_URL
   try {
     const res = await fetch(pub, {
-      headers: { "user-agent": `forge-agent/${VERSION}` },
+      headers: { "user-agent": `alfa-agent/${VERSION}` },
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -971,11 +971,11 @@ export async function* streamChat(opts) {
   yield* run(withOutputCap(opts))
 }
 
-const BASE_HEADERS = { "user-agent": `forge-agent/${VERSION}` }
+const BASE_HEADERS = { "user-agent": `alfa-agent/${VERSION}` }
 
 function mergeHeaders(proto, apiKey, baseUrl) {
   const h = { ...BASE_HEADERS, ...headersFor(proto, apiKey) }
-  if (/openrouter\.ai/.test(baseUrl || "")) { h["http-referer"] = "https://github.com/forge-cli"; h["x-title"] = "forge" }
+  if (/openrouter\.ai/.test(baseUrl || "")) { h["http-referer"] = "https://github.com/hamahasan441-png/Alfa"; h["x-title"] = "Alfa" }
   return h
 }
 

@@ -239,7 +239,7 @@ const CLASS_TAG = {
   INFERRED: " (a note the model wrote)",
   EXECUTION_DERIVED: " (recorded from a repair)",
   IMPORTED: " (imported)",
-  LEGACY_UNKNOWN: " (no provenance — hand-edited or from an older forge)",
+  LEGACY_UNKNOWN: " (no provenance — hand-edited or from an older Alfa)",
 }
 
 export function formatProvenance(p = {}) {
@@ -467,7 +467,7 @@ export function formatRules(rules = []) {
     used += line.length + 1
   }
   const hidden = rules.length - lines.length
-  if (hidden > 0) lines.push(`- (+${hidden} more rule${hidden === 1 ? "" : "s"} not shown — see \`forge memory list --all\`)`)
+  if (hidden > 0) lines.push(`- (+${hidden} more rule${hidden === 1 ? "" : "s"} not shown — see \`alfa memory list --all\`)`)
   return [head, ...lines].join("\n")
 }
 

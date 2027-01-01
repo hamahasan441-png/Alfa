@@ -58,7 +58,7 @@ export function chooseRunMode({ task = "", config = {}, flags = {}, env = {}, pl
   if (flags?.single === true) return pick(RUN_MODE.SINGLE, "--single")
   if (flags?.auto === true) return pick(RUN_MODE.META, "--auto")
   const envMode = fromSetting(env?.FORGE_RUN_MODE)
-  if (envMode) return pick(envMode, `FORGE_RUN_MODE=${env.FORGE_RUN_MODE}`)
+  if (envMode) return pick(envMode, `ALFA_RUN_MODE=${env.FORGE_RUN_MODE}`)
   const cfgMode = fromSetting(config?.agent?.autonomous)
   if (cfgMode) return pick(cfgMode, `agent.autonomous = ${JSON.stringify(config.agent.autonomous)}`)
   if (headless) return pick(RUN_MODE.SINGLE, "headless runs stay on the single loop (pass --auto to orchestrate)")

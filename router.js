@@ -839,7 +839,7 @@ export function toolGuidance(task, { registry, cwd = process.cwd(), readOnly = f
   lines.push("- Ask 'what capability do I need?', not 'which tool do I have'. One tool per capability, cheapest first.")
   lines.push("- Discover (glob/grep) before reading; read before editing; verify every mutation with a real command.")
   lines.push("- Independent read-only calls may be issued in the SAME message — they run in parallel. Never batch two edits to the same file.")
-  if (!readOnly) lines.push("- After an edit forge checks syntax automatically; a failed check comes back in the tool result — fix it before moving on.")
+  if (!readOnly) lines.push("- After an edit Alfa checks syntax automatically; a failed check comes back in the tool result — fix it before moving on.")
   lines.push("- A failed call is classified (NOT_FOUND / TIMEOUT / SAFETY_BLOCK / TEST_FAILURE …) and the result carries the recommended recovery. Never repeat an identical failing call.")
   const disabled = registry.list({ status: "disabled" }).map((m) => m.name)
   if (disabled.length) lines.push(`- Disabled in this project (do not call): ${disabled.join(", ")}.`)

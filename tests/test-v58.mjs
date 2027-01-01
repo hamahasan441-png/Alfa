@@ -142,7 +142,7 @@ console.log("== pickSkills / formatSteer mark candidate ==")
   const steer = formatSteer({ skills: named })
   ok("steer candidate", /candidate/.test(steer), steer)
   eq("empty steer", formatSteer({}), "")
-  const fp = pickSkills("debug a crash", [{ name: "forge-debug", desc: "Reproduce, isolate root cause" }], { klass: TASK_CLASS.MEDIUM })
+  const fp = pickSkills("debug a crash", [{ name: "alfa-debug", desc: "Reproduce, isolate root cause" }], { klass: TASK_CLASS.MEDIUM })
   ok("first-party not candidate", fp.every((s) => s.lifecycle !== SKILL_LIFE.CANDIDATE), JSON.stringify(fp))
   try { fs.rmSync(dir, { recursive: true, force: true }) } catch {}
 }

@@ -40,11 +40,11 @@ export function parseRepoSpec(raw) {
   return { owner: m[1], name: m[2], slug: `${m[1]}/${m[2]}`, url: `https://github.com/${m[1]}/${m[2]}.git` }
 }
 
-/** forge/<words-of-the-task>-<6 hex>, or the name given (validated by git). */
+/** alfa/<words-of-the-task>-<6 hex>, or the name given (validated by git). */
 export function branchNameFor(task, given = null) {
   if (given) return String(given).trim()
   const words = String(task ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean).slice(0, 6).join("-") || "task"
-  return `forge/${words.slice(0, 40)}-${crypto.randomBytes(3).toString("hex")}`
+  return `alfa/${words.slice(0, 40)}-${crypto.randomBytes(3).toString("hex")}`
 }
 
 export function reposRoot(home) { return path.join(home, "repos") }
@@ -82,7 +82,7 @@ export function prepareRepo({ spec, home, base = null, branch = null, task = "",
     if (!o || o.slug.toLowerCase() !== repo.slug.toLowerCase()) return { ok: false, reason: `${dir} exists but its origin is not ${repo.slug} (${origin.out.trim() || "none"}) — move it away first` }
     const dirty = git(["status", "--porcelain", "--", ".", ":(exclude).forge", ":(exclude).forge/**"], dir)
     if (!dirty.ok) return { ok: false, reason: `git status failed in ${dir}: ${first(dirty.err)}` }
-    if (dirty.out.trim()) return { ok: false, reason: `the clone at ${dir} has uncommitted changes — they are yours, so forge will not reset them. Commit, stash or discard them first` }
+    if (dirty.out.trim()) return { ok: false, reason: `the clone at ${dir} has uncommitted changes — they are yours, so Alfa will not reset them. Commit, stash or discard them first` }
     const f = git(["fetch", "--prune", "origin"], dir)
     if (!f.ok) return { ok: false, reason: `git fetch failed: ${first(f.err)}` }
   }

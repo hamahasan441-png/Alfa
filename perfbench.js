@@ -1,5 +1,5 @@
 /**
- * forge — FORGE-PERF (v116 "measurewise-2", zero dependencies)
+ * forge — ALFA-PERF (v116 "measurewise-2", zero dependencies)
  *
  * Why this module exists, stated plainly: until now nothing in forge measured
  * how long forge takes. `bench.js` scores decision QUALITY against a fixed
@@ -690,7 +690,7 @@ export function formatPerfReport(run, { json = false } = {}) {
   if (json) return JSON.stringify(run, null, 1)
   const s = summarize(run)
   const out = []
-  out.push(`FORGE-PERF ${run.forge} • node ${run.node} • ${run.platform}`)
+  out.push(`ALFA-PERF ${run.forge} • node ${run.node} • ${run.platform}`)
   out.push(`machine: ${run.machine.cores} cores • ${run.machine.totalMB}MB • tier ${run.machine.tier}${run.machine.burst ? " (burst)" : ""}`)
   out.push(`project: ${run.cwd}`)
   out.push("")

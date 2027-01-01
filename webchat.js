@@ -394,11 +394,11 @@ export function createWebChat(o) {
     if (format === "json") return { filename: `${base}.json`, type: "application/json", body: JSON.stringify({ id: s.id, title, model: s.model ?? null, exportedAt: new Date().toISOString(), messages: msgs, modelMessages: s.messages }, null, 2) }
     if (format === "html") {
       const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]))
-      const body = msgs.map((m) => `<section class="${m.role}"><h3>${m.role === "user" ? "You" : "Forge"} <small>${esc(when(m.at))}${m.mode ? ` · ${esc(m.mode)}` : ""}</small></h3>${(m.attachments ?? []).map((a) => `<div class="att">📎 ${esc(a.name)} (${esc(a.kind)})</div>`).join("")}<div class="text">${esc(m.text)}</div>${(m.files ?? []).length ? `<div class="files">files changed: ${m.files.map((f) => esc(f.path)).join(", ")}</div>` : ""}</section>`).join("\n")
+      const body = msgs.map((m) => `<section class="${m.role}"><h3>${m.role === "user" ? "You" : "Alfa"} <small>${esc(when(m.at))}${m.mode ? ` · ${esc(m.mode)}` : ""}</small></h3>${(m.attachments ?? []).map((a) => `<div class="att">📎 ${esc(a.name)} (${esc(a.kind)})</div>`).join("")}<div class="text">${esc(m.text)}</div>${(m.files ?? []).length ? `<div class="files">files changed: ${m.files.map((f) => esc(f.path)).join(", ")}</div>` : ""}</section>`).join("\n")
       return { filename: `${base}.html`, type: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 16px;color:#1b1b1b}h1{font-size:22px}section{border-top:1px solid #ddd;padding:12px 0}h3{margin:0 0 6px;font-size:14px}small{color:#777;font-weight:400}.text{white-space:pre-wrap}.att,.files{color:#555;font-size:13px}.user h3{color:#2f5fb3}@media print{body{margin:0}}</style><h1>${esc(title)}</h1>\n${body}` }
     }
     const md = [`# ${title}`, "", ...msgs.flatMap((m) => [
-      `### ${m.role === "user" ? "You" : "Forge"}${m.at ? ` · ${when(m.at)}` : ""}${m.mode ? ` · ${m.mode}` : ""}`, "",
+      `### ${m.role === "user" ? "You" : "Alfa"}${m.at ? ` · ${when(m.at)}` : ""}${m.mode ? ` · ${m.mode}` : ""}`, "",
       ...(m.attachments ?? []).map((a) => `> 📎 ${a.name} (${a.kind})`), (m.attachments ?? []).length ? "" : null,
       m.text ?? "", "",
       ...((m.files ?? []).length ? [`_files changed: ${m.files.map((f) => f.path).join(", ")}_`, ""] : []),

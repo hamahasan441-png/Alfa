@@ -1,8 +1,8 @@
 ---
-name: forge-debug
+name: alfa-debug
 description: "Reproduce, isolate root cause, then one minimal fix"
 ---
-# forge-debug
+# alfa-debug
 
 1. Reproduce with the smallest command.
 2. Name ROOT vs PROXIMATE. Do not retry a REJECTED root.

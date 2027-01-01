@@ -43,7 +43,7 @@ console.log("== SHELL_COMMANDS and chatSystemPrompt ==")
 ok("SHELL_COMMANDS contains core utilities", SHELL_COMMANDS.has("ls") && SHELL_COMMANDS.has("git") && SHELL_COMMANDS.has("grep"))
 {
   const sp1 = chatSystemPrompt({ chat: { system: "Custom user rule" } }, { toolsEnabled: true, deep: true, query: "test" })
-  ok("chatSystemPrompt contains assistant identity", sp1.includes("You are forge"))
+  ok("chatSystemPrompt contains assistant identity", sp1.includes("You are Alfa"))
   ok("chatSystemPrompt mentions tools when enabled", sp1.includes("TOOLS:"))
   ok("chatSystemPrompt mentions deep thinking when deep=true", sp1.includes("DEEP THINKING MODE"))
   ok("chatSystemPrompt includes custom user instructions", sp1.includes("USER INSTRUCTIONS: Custom user rule"))

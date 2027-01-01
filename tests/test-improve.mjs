@@ -93,7 +93,7 @@ fs.writeFileSync(path.join(repo, "tests", "test-a.mjs"), "// a test\n")
 git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "init")
 const head0 = git(repo, "rev-parse", "HEAD")
 const item = { id: "orphan:lib.js:x", kind: ITEM_KIND.ORPHANED, title: "lib.js:x is tested but never called", task: "wire x in" }
-const branches = () => git(repo, "branch", "--list", "forge/*").split("\n").map((s) => s.trim()).filter(Boolean)
+const branches = () => git(repo, "branch", "--list", "alfa/*").split("\n").map((s) => s.trim()).filter(Boolean)
 const passGate = async () => ({ ok: true, steps: [{ name: "bench", ok: true, note: "fine" }, { name: "tests", ok: true, note: "fine" }] })
 const failGate = async () => ({ ok: false, steps: [{ name: "bench", ok: true, note: "fine" }, { name: "tests", ok: false, note: "1 suite failed" }] })
 let n = 0
@@ -112,7 +112,7 @@ let seenCwd = null
   eq("the person's checkout is untouched", [git(repo, "rev-parse", "HEAD"), fs.readFileSync(path.join(repo, "lib.js"), "utf8")], [head0, "export const x = 1\n"])
   ok("the commit message records the gate", /gate: bench ok, tests ok/.test(git(repo, "log", "-1", "--format=%B", r.branch)))
   eq("the worktree is gone afterwards", git(repo, "worktree", "list").split("\n").length, 1)
-  ok("the report tells the person how to review it", /git diff HEAD\.\.\.forge\/improve-/.test(formatRun(r)))
+  ok("the report tells the person how to review it", /git diff HEAD\.\.\.alfa\/improve-/.test(formatRun(r)))
 }
 {
   const before = branches()
@@ -188,7 +188,7 @@ console.log("== 4. what CodeRabbit found on #102 ==")
     runAgent: async () => { fs.writeFileSync("lib.js", "export const x = 8\n"); execFileSync("git", ["-c", "user.email=a@a", "-c", "user.name=a", "commit", "-qam", "own"]); return { status: "COMPLETED" } } })
   eq("an agent that committed a good change is still kept", r.verdict, VERDICT.KEPT)
   eq("…as ONE commit on top of the base", git(repo, "rev-list", "--count", `${head0}..${r.branch}`), "1")
-  ok("…with forge's message", /^forge improve:/.test(git(repo, "log", "-1", "--format=%s", r.branch)))
+  ok("…with Alfa's message", /^alfa improve:/.test(git(repo, "log", "-1", "--format=%s", r.branch)))
 
   r = await runImprovement({ root: repo, item, now,
     gate: async ({ dir }) => { fs.writeFileSync(path.join(dir, "gate-output.log"), "written by the gate\n"); return passGate() },

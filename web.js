@@ -464,7 +464,7 @@ export function createWebServer({ cwd = process.cwd(), info = {}, run, runRepo =
 export function pageHtml({ token }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>forge workspace</title>
+<title>Alfa workspace</title>
 <style>
 :root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e3e2dc;--accent:#2f5bd3;--ok:#1f7a3f;--fail:#b3261e;--warn:#9a6a00;--add:#e6f4ea;--del:#fdecea;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#121211;--panel:#1b1b19;--ink:#ecebe6;--muted:#9a9993;--line:#2c2b28;--accent:#7d9cff;--ok:#5cc184;--fail:#ff8a80;--warn:#e6b450;--add:#16301f;--del:#3a1a18}}
@@ -489,7 +489,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0}
 .answer{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .files li{display:flex;gap:8px}.empty{color:var(--muted)}
 </style></head><body>
-<header><b>forge</b><span id="where" class="meta"></span><span id="status" class="pill">idle</span><span id="mode" class="pill" hidden></span><span id="model" class="meta"></span></header>
+<header><b>Alfa</b><span id="where" class="meta"></span><span id="status" class="pill">idle</span><span id="mode" class="pill" hidden></span><span id="model" class="meta"></span></header>
 <main>
 <section aria-label="Task and queue">
 <h2>Task</h2>

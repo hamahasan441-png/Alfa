@@ -256,7 +256,7 @@ export function createKernel({ cwd = process.cwd() } = {}) {
 }
 
 export function omegaBanner(version) {
-  return `forge v${version} — ∞ autonomous engineering`
+  return `Alfa v${version} — ∞ autonomous engineering`
 }
 
 export { strategyFor, needsReview, formatReview, formatOrigin, counterfactual, formatExperiment }

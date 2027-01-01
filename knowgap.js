@@ -32,7 +32,7 @@ import path from "node:path"
 import { writeStateFile } from "./securefs.js"
 import { projectDir, projectHash } from "./memory.js"
 import { DEFAULT_DIR, DATA_DIR_CHOICE, KEYS_PATH } from "./config.js"
-import { legacyDataDir } from "./datadir.js"
+import { legacyDataDir, readMoved } from "./datadir.js"
 import { TASK_CLASS } from "./classify.js"
 import { namedIn, scoreAgainst } from "./evaluate.js"
 import { githubImpliedByTask, actionForTask, ghInspect } from "./github.js"
@@ -83,14 +83,14 @@ const ACQUIRE_TOOLS = {
 }
 
 const SKILL_FOR = {
-  payment: "forge-api",
-  api: "forge-api",
-  auth: "forge-security",
-  security: "forge-security",
-  database: "forge-sql",
-  testing: "forge-test",
-  deploy: "forge-devops",
-  ui: "forge-frontend",
+  payment: "alfa-api",
+  api: "alfa-api",
+  auth: "alfa-security",
+  security: "alfa-security",
+  database: "alfa-sql",
+  testing: "alfa-test",
+  deploy: "alfa-devops",
+  ui: "alfa-frontend",
   architecture: "coding-agent",
   types: "coding-agent",
   config: "coding-agent",
@@ -930,7 +930,7 @@ export function dataStatus(cwd = process.cwd()) {
   const root = DEFAULT_DIR
   // install = forge's own folder (the default); fallback = that folder was
   // not writable, so ~/.forge (and `fallback` says why)
-  const via = DATA_DIR_CHOICE.source === "install" ? "forge's folder" : DATA_DIR_CHOICE.source
+  const via = DATA_DIR_CHOICE.source === "install" ? "Alfa's folder" : DATA_DIR_CHOICE.source
   const hash = projectHash(cwd)
   const pdir = projectDir(cwd)
   const rootFiles = listStateFiles(root, [
@@ -966,16 +966,17 @@ export function dataStatus(cwd = process.cwd()) {
     keys: KEYS_PATH ?? null,
     // data an older forge left in ~/.forge (`forge data migrate` moves it)
     legacy: (() => { const l = legacyDataDir(); try { return path.resolve(l) !== path.resolve(root) && fs.readdirSync(l).length ? l : null } catch { return null } })(),
+    moved: readMoved(root)?.state === "done" ? { from: readMoved(root).from, at: readMoved(root).at } : null,
   }
 }
 
 export function formatDataStatus(s) {
   if (!s) return ""
   const lines = [
-    `forge data  root ${s.root}  (${s.via})`,
-    ...(s.fallback ? [`  ! ${s.fallback} — using ${s.root}; set FORGE_HOME to choose`] : []),
-    `api keys    ${s.keys ?? "in the config file (an explicit FORGE_HOME / FORGE_CONFIG keeps them there)"}`,
-    ...(s.legacy ? [`older data  ${s.legacy} — move it here with: forge data migrate`] : []),
+    `alfa data  root ${s.root}  (${s.via})`,
+    ...(s.fallback ? [`  ! ${s.fallback} — using ${s.root}; set ALFA_HOME to choose`] : []),
+    `api keys    ${s.keys ?? "in the config file (an explicit ALFA_HOME / ALFA_CONFIG keeps them there)"}`,
+    ...(s.legacy ? [s.moved?.from === s.legacy ? `older data  ${s.legacy} — already copied here; remove it with: alfa data migrate --remove-old` : `older data  ${s.legacy} — move it here with: alfa data migrate`] : []),
     `project     ${s.project}  ${s.projectDir}`,
     `sessions    ${s.sessions}   checkpoints ${s.checkpoints}   gap-domains ${s.gaps}`,
     `downloads   skills ${s.skillDownloads ?? 0}   tools ${s.toolDownloads ?? 0}  (CANDIDATE until verify)`,

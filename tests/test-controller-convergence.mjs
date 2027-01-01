@@ -193,7 +193,7 @@ try {
     ok("not COMPLETED: the change has no test evidence", r.status !== "COMPLETED", r.status)
     ok("WAITING after a few segments (it ran to the 32-segment fuse)", r.status === "WAITING" && r.segments <= 4, `status=${r.status} segments=${r.segments}`)
     ok("in at most 30 model calls (it took 134)", r.calls <= 30, `calls=${r.calls}`)
-    ok("the answer names what is missing, the check to run and how to resume", /Stopped: no progress/.test(r.text) && /focused_test/.test(r.text) && /`npm test`/.test(r.text) && /forge tasks --resume task-/.test(r.text), r.text)
+    ok("the answer names what is missing, the check to run and how to resume", /Stopped: no progress/.test(r.text) && /focused_test/.test(r.text) && /`npm test`/.test(r.text) && /alfa tasks --resume task-/.test(r.text), r.text)
     ok("a TASK_STALLED event records it", r.events.some((e) => e.type === "TASK_STALLED" && e.attempts >= 3))
     ok("forge ran the syntax check itself (no model asked for it)", r.events.some((e) => e.type === "FORGE_CHECK_RAN" && e.kind === "syntax" && e.passed === true))
   }

@@ -1,8 +1,8 @@
 ---
-name: forge-sql
+name: alfa-sql
 description: "Schema and query changes with rollback and indexes"
 ---
-# forge-sql
+# alfa-sql
 
 - Forward migration + rollback note.
 - Index the columns you filter or join on.

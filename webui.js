@@ -15,7 +15,7 @@ const PAGE = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>forge</title>
+<title>Alfa</title>
 <style>
 :root{
   --bg:#EEF1F4; --panel:#F7F9FB; --surface:#FFFFFF; --sunk:#E3E8EE; --line:#D3DAE2;
@@ -259,7 +259,7 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
 </svg>
 
 <aside id="side" aria-label="Conversations">
-  <div class="brand"><svg class="icon" style="width:20px;height:20px;color:var(--temper)"><use href="#i-anvil"/></svg><b>forge</b><span class="proj" id="proj" title=""></span></div>
+  <div class="brand"><svg class="icon" style="width:20px;height:20px;color:var(--temper)"><use href="#i-anvil"/></svg><b>Alfa</b><span class="proj" id="proj" title=""></span></div>
   <button class="newchat" id="newChat"><svg class="icon"><use href="#i-plus"/></svg>New chat</button>
   <input class="search" id="search" type="search" placeholder="Search chats" aria-label="Search chats">
   <nav id="convs"></nav>
@@ -282,12 +282,12 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
     <form id="composer" autocomplete="off">
       <div id="chips"></div>
       <label class="sr" for="input">Message</label>
-      <textarea id="input" rows="1" placeholder="Ask anything, or tell forge what to change"></textarea>
+      <textarea id="input" rows="1" placeholder="Ask anything, or tell Alfa what to change"></textarea>
       <div class="crow">
         <button type="button" class="ibtn" id="attach" title="Attach files (or drop / paste them)"><svg class="icon"><use href="#i-clip"/></svg></button>
         <input type="file" id="file" multiple hidden>
-        <div class="seg" role="group" aria-label="How forge answers">
-          <button type="button" data-mode="auto" title="forge decides: a chat answer, or the agent when you ask it to change or run something">Auto</button>
+        <div class="seg" role="group" aria-label="How Alfa answers">
+          <button type="button" data-mode="auto" title="Alfa decides: a chat answer, or the agent when you ask it to change or run something">Auto</button>
           <button type="button" data-mode="chat" title="A streamed answer, no tools">Chat</button>
           <button type="button" data-mode="agent" title="The agent: reads, edits and runs things in the project">Agent</button>
         </div>
@@ -326,7 +326,7 @@ dialog::backdrop{background:rgba(20,26,34,.45)}
 var TOKEN = __FORGE_TOKEN__;
 var $ = function(id){ return document.getElementById(id) };
 var S = { cwd:"", settings:null, list:[], current:null, busy:false, mode:"auto", think:"auto", pending:[], uploading:0, controller:null, filter:"" };
-var store = { get:function(k,d){ try{ var v=localStorage.getItem("forge."+k); return v===null?d:JSON.parse(v) }catch(e){ return d } }, set:function(k,v){ try{ localStorage.setItem("forge."+k, JSON.stringify(v)) }catch(e){} } };
+var store = { get:function(k,d){ try{ var v=localStorage.getItem("Alfa."+k); return v===null?d:JSON.parse(v) }catch(e){ return d } }, set:function(k,v){ try{ localStorage.setItem("Alfa."+k, JSON.stringify(v)) }catch(e){} } };
 
 // ---- tiny helpers --------------------------------------------------------
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c] }) }
@@ -416,7 +416,7 @@ function renderThread(){
   if(!S.current || !S.current.messages.length){
     var w=h("div",{class:"welcome"});
     w.appendChild(h("h1",{text:"What are we working on?"}));
-    w.appendChild(h("p",{text:"Ask a question, attach files, or tell forge what to change in "+(S.cwd||"this project")+". Auto picks a plain answer or the agent for each message."}));
+    w.appendChild(h("p",{text:"Ask a question, attach files, or tell Alfa what to change in "+(S.cwd||"this project")+". Auto picks a plain answer or the agent for each message."}));
     var g=h("div",{class:"starts"});
     STARTS.forEach(function(s){ var b=h("button",{class:"start",type:"button"},"<b>"+esc(s[0])+"</b><span>"+esc(s[1])+"</span>"); b.onclick=function(){ $("input").value=s[1]; grow(); $("input").focus(); updateSend() }; g.appendChild(b) });
     w.appendChild(g); th.appendChild(w); return;
@@ -618,7 +618,7 @@ function refreshChanges(){ return api("/api/changes").then(function(d){ var n=(d
 function openDrawer(){
   refreshChanges().then(function(d){
     var b=$("drawerBody"); b.innerHTML="";
-    if(!d||!d.git){ b.appendChild(h("p",{text:"This folder is not a git repository, so forge cannot list what changed."})); $("dlPatch").hidden=$("dlZip").hidden=true }
+    if(!d||!d.git){ b.appendChild(h("p",{text:"This folder is not a git repository, so Alfa cannot list what changed."})); $("dlPatch").hidden=$("dlZip").hidden=true }
     else if(!d.files.length){ b.appendChild(h("p",{text:"Nothing has changed since the last commit."})); $("dlPatch").hidden=$("dlZip").hidden=true }
     else {
       $("dlPatch").hidden=$("dlZip").hidden=false;
@@ -665,7 +665,7 @@ function renderPane(){
     }).join("");
     var have={}; s.providers.forEach(function(x){ have[x.name]=1 });
     var opts=s.catalog.filter(function(c){ return !have[c.name] }).map(function(c){ return '<option value="'+esc(c.name)+'">'+esc(c.label)+"</option>" }).join("");
-    p.innerHTML=field("Your providers",rows||"<p>None yet.</p>","Keys are stored outside forge's folder, readable only by you, and never shown again here.")
+    p.innerHTML=field("Your providers",rows||"<p>None yet.</p>","Keys are stored outside Alfa's folder, readable only by you, and never shown again here.")
       +field("Add a provider",'<div class="row"><select class="in" id="addSel">'+opts+'<option value="__custom">Custom (OpenAI-compatible)</option></select></div><div id="customRow" hidden style="margin-top:8px"><div class="row"><input class="in" id="cName" placeholder="name, e.g. mylab"><select class="in" id="cProto" style="flex:0 0 140px"><option value="openai">OpenAI protocol</option><option value="anthropic">Anthropic protocol</option></select></div><input class="in" id="cUrl" style="margin-top:8px" placeholder="Base URL — starts with https and usually ends in /v1"><input class="in" id="cModel" style="margin-top:8px" placeholder="Model id"></div><div class="row" style="margin-top:8px"><input class="in" type="password" id="addKey" placeholder="API key (optional for local servers)" autocomplete="off"><button class="btn primary" id="addBtn" type="button">Add</button></div>');
     $("addSel").onchange=function(){ $("customRow").hidden=this.value!=="__custom" };
     $("customRow").hidden=$("addSel").value!=="__custom";
@@ -674,9 +674,9 @@ function renderPane(){
     [].forEach.call(p.querySelectorAll("[data-rm]"),function(b){ b.onclick=function(){ if(confirm("Remove "+b.dataset.rm+" and its settings?")) saveSettings({removeProvider:b.dataset.rm},"Removed") } });
   } else if(tab==="behaviour"){
     var dm=s.web.defaultMode;
-    p.innerHTML=field("How forge answers by default",'<div class="choice">'+[["auto","Auto"],["chat","Chat"],["agent","Agent"]].map(function(o){ return '<label><input type="radio" name="dm" value="'+o[0]+'"'+(dm===o[0]?" checked":"")+">"+o[1]+"</label>" }).join("")+"</div>","Auto gives a plain answer to questions and uses the agent when you ask it to change or run something.")
+    p.innerHTML=field("How Alfa answers by default",'<div class="choice">'+[["auto","Auto"],["chat","Chat"],["agent","Agent"]].map(function(o){ return '<label><input type="radio" name="dm" value="'+o[0]+'"'+(dm===o[0]?" checked":"")+">"+o[1]+"</label>" }).join("")+"</div>","Auto gives a plain answer to questions and uses the agent when you ask it to change or run something.")
       +field("How hard to think",'<select class="in" id="dThink"></select>',s.thinking.note||"Auto thinks hard only when the work is hard. Higher costs more and is not always better.")
-      +field("Other providers",'<label class="chk"><input type="checkbox" id="fo"'+(s.failover?" checked":"")+"> Let forge move to another provider when this one fails or measures worse</label>","Off: forge stays on the provider you chose and stops when it fails.")
+      +field("Other providers",'<label class="chk"><input type="checkbox" id="fo"'+(s.failover?" checked":"")+"> Let Alfa move to another provider when this one fails or measures worse</label>","Off: Alfa stays on the provider you chose and stops when it fails.")
       +field("Attempts per agent task",'<input class="in" type="number" min="1" max="8" id="tries" value="'+esc(s.tries)+'" style="max-width:100px">',"More than 1 runs several attempts and keeps the one your tests pass (costs more).")
       +'<div class="row" style="justify-content:flex-end"><button class="btn primary" id="saveBeh" type="button">Save</button></div>';
     thinkOptions($("dThink"),s.thinking,s.thinking.level);
@@ -684,7 +684,7 @@ function renderPane(){
   } else {
     var th=store.get("theme","system");
     p.innerHTML=field("Theme",'<div class="choice">'+[["system","Match the system"],["light","Light"],["dark","Dark"]].map(function(o){ return '<label><input type="radio" name="th" value="'+o[0]+'"'+(th===o[0]?" checked":"")+">"+o[1]+"</label>" }).join("")+"</div>")
-      +field("About",'<p style="margin:0">forge '+esc(s.version||"")+" · working in "+esc(S.cwd)+"</p>");
+      +field("About",'<p style="margin:0">Alfa '+esc(s.version||"")+" · working in "+esc(S.cwd)+"</p>");
     [].forEach.call(p.querySelectorAll('input[name="th"]'),function(r){ r.onchange=function(){ store.set("theme",r.value); applyTheme() } });
   }
 }

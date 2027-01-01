@@ -211,7 +211,7 @@ console.log("== forge data CLI + dataStatus ==")
   eq("DEFAULT_DIR is HOME", DEFAULT_DIR, HOME)
   ok("project hash", typeof s.project === "string" && s.project.length === 12)
   ok("projectDir under HOME", s.projectDir.startsWith(HOME))
-  ok("format lists root", /forge data/.test(formatDataStatus(s)))
+  ok("format lists root", /alfa data/.test(formatDataStatus(s)))
   persistGaps(WORK, detectGaps(PAY, { klass: TASK_CLASS.LARGE }), { task: PAY })
   const out = execFileSync(process.execPath, [FORGE_BIN, "data", "status"], {
     encoding: "utf8", cwd: WORK, env: { ...process.env, FORGE_HOME: HOME, NO_COLOR: "1" },

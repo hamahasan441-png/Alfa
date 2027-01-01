@@ -92,7 +92,7 @@ console.log("== load_skill matches payment via forge-api ==")
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "forge-v56-sk-"))
   ingestAcquire({
     cwd: dir, task: PAY, klass: TASK_CLASS.LARGE,
-    records: [{ tool: "load_skill", status: "ok", arguments_summary: "forge-api" }],
+    records: [{ tool: "load_skill", status: "ok", arguments_summary: "alfa-api" }],
   })
   const rec = loadGapStats(dir).domains.payment
   ok("tried skill", rec && rec.tried && rec.tried.includes(METHOD.SKILL), JSON.stringify(rec))
@@ -102,7 +102,7 @@ console.log("== load_skill matches payment via forge-api ==")
 
 console.log("== planAcquire skips tried, then verify ==")
 {
-  const skill = planAcquire(GAP, { skills: [{ name: "forge-api" }], tried: [METHOD.SKILL] })
+  const skill = planAcquire(GAP, { skills: [{ name: "alfa-api" }], tried: [METHOD.SKILL] })
   ok("skips skill", skill && skill.method !== METHOD.SKILL, JSON.stringify(skill))
   const web = planAcquire(GAP, { skills: [], world: { files: [] }, tried: [METHOD.SKILL] })
   eq("falls to web", web?.method, METHOD.WEB)
@@ -117,11 +117,11 @@ console.log("== detectGaps after ingest skips the tried method ==")
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "forge-v56-det-"))
   ingestAcquire({
     cwd: dir, task: PAY, klass: TASK_CLASS.LARGE,
-    records: [{ tool: "load_skill", status: "ok", arguments_summary: "forge-api" }],
+    records: [{ tool: "load_skill", status: "ok", arguments_summary: "alfa-api" }],
   })
   const g = detectGaps(PAY, {
     cwd: dir, klass: TASK_CLASS.LARGE,
-    skills: [{ name: "forge-api" }], world: { files: [] },
+    skills: [{ name: "alfa-api" }], world: { files: [] },
   })
   const pay = (g.learn || []).find((l) => l.id === "payment")
   ok("payment still learns", !!pay, JSON.stringify(g.learn))

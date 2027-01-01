@@ -117,9 +117,9 @@ function forbiddenGrantPath(abs, pluginDir) {
   const real = (() => { try { return fs.realpathSync(abs) } catch { return abs } })()
   if (real === path.parse(real).root) return "the filesystem root"
   if (real === home) return "the whole home directory"
-  if (pathInside(real, DEFAULT_DIR) || pathInside(DEFAULT_DIR, real)) return "forge's own state directory (~/.forge)"
-  if (pathInside(real, path.join(home, ".forge")) || pathInside(path.join(home, ".forge"), real)) return "forge's own state directory (~/.forge)"
-  if (KEYS_PATH && (pathInside(real, path.dirname(KEYS_PATH)) || pathInside(path.dirname(KEYS_PATH), real))) return "forge's provider-keys folder"
+  if (pathInside(real, DEFAULT_DIR) || pathInside(DEFAULT_DIR, real)) return "Alfa's own state directory"
+  for (const d of [".alfa", ".forge"]) if (pathInside(real, path.join(home, d)) || pathInside(path.join(home, d), real)) return "Alfa's own state directory"
+  if (KEYS_PATH && (pathInside(real, path.dirname(KEYS_PATH)) || pathInside(path.dirname(KEYS_PATH), real))) return "Alfa's provider-keys folder"
   if (pluginDir && (pathInside(real, pluginDir) || pathInside(pluginDir, real))) return "the plugin directory itself"
   for (const d of [".ssh", ".aws", ".gnupg", ".kube", ".docker", ".config/gcloud"]) if (pathInside(real, path.join(home, d))) return `credentials (~/${d})`
   return null
