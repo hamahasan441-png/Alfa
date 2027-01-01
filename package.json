@@ -220,6 +220,7 @@
     "terminal.js",
     "textdiff.js",
     "toolcreate.js",
+    "tooldefer.js",
     "toolintel.js",
     "tracer.js",
     "treesitter.js",

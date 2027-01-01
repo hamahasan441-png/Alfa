@@ -584,6 +584,9 @@ async function metaRun({ config, provider, task, onEvent = null, signal = null, 
 
   const riskLevel = riskForChange({ task: state.objective })
   const classified = classifyTask(state.objective, { resume: Boolean(resumeRec) })
+  // The size of the WORK, for the runs that execute it. A resume is RECOVERY
+  // for planning, but its segments still execute the objective.
+  const execKlass = classified.underlying ?? classified.class
   // v122 "yolowise": the autonomous lifecycle honours the SAME control state
   // the one-shot agent does. Before this, `forge agent --auto` under YOLO still
   // froze tools on the governor's action, because meta built its cognition
@@ -957,7 +960,7 @@ async function metaRun({ config, provider, task, onEvent = null, signal = null, 
       await new Promise((resolve) => setTimeout(resolve, admission.backoffMs))
     }
     let recovered = false
-    try { recovered = await repairSegment(repairArgs) } catch { recovered = false }
+    try { recovered = await repairSegment({ klass: execKlass, ...repairArgs }) } catch { recovered = false }
     const outcome = repairRetry.record({ nodeId, fingerprint: admission.fingerprint, ok: recovered })
     try { ts.noteRecovery({ level: RECOVERY_LEVEL.REPAIR_OPERATION, kind: "repair", reason: String(repairArgs.error ?? repairArgs.verification?.reason ?? "repair required").slice(0, 200), evidence: strategy, outcome: recovered ? "recovered" : "not recovered" }) } catch {}
     try { ts.setRetryState(repairRetry.snapshot()) } catch {}
@@ -1744,6 +1747,7 @@ async function metaRun({ config, provider, task, onEvent = null, signal = null, 
       res = await agent({
         config, provider: runState.prov, signal,
         task: segTask,
+        klass: execKlass,
         taskId,
         runId: taskRunId,
         segmentId,

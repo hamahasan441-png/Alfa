@@ -52,7 +52,7 @@ export async function buildContextBlock(ctxEngine, objective, opts, { emit = nul
   return built
 }
 
-export async function repairSegment({ agent, config, provider, signal, emit, state, error, segment, ts, ledger, ctxEngine, verification = null, taskRunId = null, taskId = null, segmentId = null, nodeId = null, omega = null, changedFiles = [], liveRisk = null, episodeSink = null, verifierReport = null }) {
+export async function repairSegment({ agent, config, provider, signal, emit, state, error, segment, ts, ledger, ctxEngine, verification = null, taskRunId = null, taskId = null, segmentId = null, nodeId = null, omega = null, changedFiles = [], liveRisk = null, episodeSink = null, verifierReport = null, klass = null }) {
   ts.transition(TASK_STATUS.REPAIRING, { reason: "diagnosing failure" })
   const ctxBlock = await buildContextBlock(ctxEngine, state.objective, { budgetTokens: 1600 },
     { emit, phase: "repair", taskId, runId: taskRunId, segmentId, nodeId })
@@ -228,7 +228,7 @@ export async function repairSegment({ agent, config, provider, signal, emit, sta
   const diag = `A previous step FAILED and needs repair. Diagnose the root cause, then fix it, then VERIFY (run the relevant focused test/build). Do NOT repeat the identical failing call — change strategy.\n\nFailure: ${failText.slice(0, 600)}${verification?.missing?.length ? `\nRequired evidence still missing: ${verification.missing.join(", ")}` : ""}${hypoHint}${experimentBlock}${steerHint}${defectBlock}\n\nIf a SELECTED EXPERIMENT is present and is read-only, execute it first and use its observed result to update the hypothesis. Then make a minimal surgical fix only when justified by evidence, and run verification. If no experiment is available, inspect the relevant files first, then make a minimal surgical fix, then run verification.`
   const repairContext = `--- relevant project context (demand-loaded) ---\n${typeof ctxBlock === "string" ? ctxBlock : ctxBlock?.text ?? ""}`
   try {
-    const r = await agent({ config, provider, signal, task: diag, taskId, runId: taskRunId, segmentId, nodeId, extraContext: repairContext, maxStepsOverride: 8, deep: true, onEvent: emit, journal: true, runIdOverride: taskRunId, suppressRunEvents: true, keepJournalRunning: true })
+    const r = await agent({ config, provider, signal, task: diag, klass, taskId, runId: taskRunId, segmentId, nodeId, extraContext: repairContext, maxStepsOverride: 8, deep: true, onEvent: emit, journal: true, runIdOverride: taskRunId, suppressRunEvents: true, keepJournalRunning: true })
     // the repair's own checks reach the ledger FIRST, so "fixed" can be read
     // from the evidence (a PASS of the same check supersedes its failure)
     const changedForScope = (state.files_changed ?? []).map((f) => path.relative(process.cwd(), f))

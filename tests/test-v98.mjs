@@ -332,7 +332,7 @@ console.log("== 7. meta wiring pins (delivery, enrichment, autostart gate) ==")
   ok("idle warm uses the chunked build", /buildAsync\(\)/.test(fastwiseSrc))
   // agent LSP gate: autostart counts (the last gated surface)
   const agentSrc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "agent.js"), "utf8")
-  ok("agent LSP tool gate includes the autostart table", /autostartAvailability\(config\)\.length > 0/.test(agentSrc) && /lspConfigured \|\| lspAutostart/.test(agentSrc))
+  ok("agent LSP tool gate includes the autostart table", /autostartAvailability\(\{ config \}\)\.length > 0/.test(agentSrc) && /lspConfigured \|\| lspAutostart/.test(agentSrc))
   // langstruct respects the tools.lsp kill switch in meta
   ok("enrichment honors tools.lsp !== false", /config\?\.tools\?\.lsp !== false/.test(metaSrc) || /config\.\?tools\.\?lsp !== false/.test(metaSrc))
   // worktree exports the shared git runner law

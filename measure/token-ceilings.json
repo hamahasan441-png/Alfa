@@ -4,6 +4,6 @@
   "tolerance": 0.05,
   "how": "node tests/token-probe.mjs",
   "main": { "commit": "3320fc6", "fix": 37179, "big": 259081, "reads": 255583, "persist": 142183 },
-  "recorded": { "fix": 37179, "big": 259081, "reads": 255583, "persist": 142183 },
+  "recorded": { "fix": 17081, "big": 82440, "reads": 165293, "persist": 73220 },
   "liveEval": { "ran": false, "reason": "no provider key was supplied; the 27 evalbench tasks have not been run against a live model" }
 }

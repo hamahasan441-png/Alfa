@@ -35,7 +35,7 @@ import { formatSelection } from "./capfabric.js"
 import { selectForTurn } from "./capindex.js"
 import { recommendForGaps, formatRecommendations, formatRoute } from "./caproute.js"
 import { recordRunOutcomes } from "./caplearn.js"
-import { createLspSession, autostartAvailability } from "./lsp.js"
+import { createLspSession, autostartAvailability, serverForFile } from "./lsp.js"
 import { shortHash, fenceToolResult, fenceEnabled, UNTRUSTED_CONTENT_RULE } from "./contentfence.js"
 import { createToolIntel, recordToolRun, loadToolStats } from "./toolintel.js"
 import { createTracer, PHASE } from "./tracer.js"
@@ -162,12 +162,41 @@ function upsertGovernorMessage(messages, text) {
   const last = messages[messages.length - 1]
   if (last?.role === "user" && String(last.content).startsWith(GOV_PREFIX)) {
     last.content = text
+    shortNoteFull.delete(last)
+    return
+  }
+  if (repeatsLastDirective(messages, text)) {
+    const note = { role: "user", content: shortDirective(text) }
+    shortNoteFull.set(note, text)
+    messages.push(note)
     return
   }
   messages.push({ role: "user", content: text })
 }
 
-function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false, planOnly = false, memoryPath, deep = false, role, task, repoMap = true, registry = null, memoryBlock = null, learningsBlock = null, repoMapBlock = null, config = null, plugins = [], skillPicks = null, skillIndex = null, workspace = null, continuity = null, cognitionBlock = null, yolo = null, v4Depth = null, v4Budget = null, extraContext = "" }) {
+// v213: the step directive rides after EVERY tool turn and stays in history,
+// so each one was re-sent on every later request — on a measured 7-step run
+// 5% of all input, 4 of the 7 notes word-for-word repeats. A directive
+// identical to the last one the model saw goes as its one-line header and a
+// pointer back; a changed directive (a new action, a completion blocker) goes
+// in full. What a short note stands for is kept here, off the wire.
+const shortNoteFull = new WeakMap()
+
+function repeatsLastDirective(messages, text) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m?.role !== "user" || !String(m.content ?? "").startsWith(GOV_PREFIX)) continue
+    return (shortNoteFull.get(m) ?? m.content) === text
+  }
+  return false
+}
+
+function shortDirective(text) {
+  const tag = /^\(governor\) GOVERNOR: (\S+ \[[^\]]+\])/.exec(String(text))
+  return tag ? `${GOV_PREFIX} unchanged: ${tag[1]} — follow the directive above.` : `${GOV_PREFIX} unchanged — see the note above.`
+}
+
+function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false, planOnly = false, memoryPath, deep = false, role, task, repoMap = true, registry = null, memoryBlock = null, learningsBlock = null, repoMapBlock = null, config = null, plugins = [], skillPicks = null, skillIndex = null, workspace = null, continuity = null, cognitionBlock = null, yolo = null, v4Depth = null, v4Budget = null, extraContext = "", klass: klassHint = null }) {
   // v122: the prompt has to agree with the policy. Until now it did not — the
   // model was told "catastrophic commands, writes outside the project, sudo
   // and publishes are blocked" four releases after v88 stopped blocking them,
@@ -220,11 +249,18 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
     "- Audits, reviews, investigations: record each problem with `finding` (action=add) the moment you find it — say if you verified it. Findings survive the run ending early; the final answer builds on them.",
     "- Long commands (full test suites, builds): `process` spawn, then ONE `process` wait (until exit or a `match`) — never a poll loop.",
     "- Complex edits: call `think` first to plan.",
-    "- Find files fast with `glob_files`; search the web with `web_search`; read pages with `fetch_url`.",
-    "- Read-only research that would flood context: `delegate` it (role=tuner: researcher/reviewer/tester/security/coder).",
-    "- Facts worth remembering later: `memory` append (scope=project for repo conventions, global for user preferences).",
+    // Deferred tool schemas (tooldefer.js): these tools are one load_tools call
+    // away rather than offered — the prompt says so instead of naming tools
+    // that are not there.
+    ...(config?.agent?.deferTools === false ? [
+      "- Find files fast with `glob_files`; search the web with `web_search`; read pages with `fetch_url`.",
+      "- Read-only research that would flood context: `delegate` it (role: researcher, reviewer, tester, security or coder).",
+      "- Facts worth remembering later: `memory` append (scope=project for repo conventions, global for user preferences).",
+    ] : [
+      "- Find files fast with `glob_files`. Not listed yet? `load_tools` adds it for the rest of the run: `web_search`/`fetch_url` (web), `delegate` (read-only research that would flood context; role: researcher, reviewer, tester, security or coder), `memory` (facts to keep across sessions), `process`, `finding`.",
+    ]),
   ]
-  const klass = task ? (() => { try { return classifyTask(task).class } catch { return null } })() : null
+  const klass = klassHint ?? (task ? (() => { try { return classifyTask(task).class } catch { return null } })() : null)
   // v103 §2 — WHERE am I doing this? Nothing in forge knew the difference
   // between its own source tree and the user's project, so a task about
   // someone else's project, run from forge's checkout, wrote into forge.
@@ -376,14 +412,37 @@ function agentSystemPromptRaw({ cwd, skillsDir, skillsEnabled, readOnly = false,
     try {
       const l2 = buildLevel2Brief({ cwd, objective: task, context: extraContext, risk: ["critical", "high"].includes(String(klass || "").toLowerCase()) ? "high" : "medium" })
       const ready = l2.decomposition.nodes.length > 0
-      if (ready) lines.push("", `LEVEL-2 AUTONOMY BRIEF: ${JSON.stringify({ decomposition: l2.decomposition.nodes.map(n => ({ id: n.id, objective: n.objective, dependencies: n.dependencies })), counterfactuals: l2.counterfactual.candidates.map(x => x.id), schedule: l2.schedule, verification: { level: l2.verification.level, impactRadius: l2.verification.blast.radius, unknown: l2.verification.blast.unknown }, contextCompressed: l2.context.truncated })}`)
+      if (ready) lines.push("", formatLevel2Brief(l2, task))
     } catch (e) { swallowed("agent", "level2 autonomy brief", e) }
   }
   if (cognitionBlock) lines.push("", cognitionBlock)
   return lines.join("\n")
 }
 
-function promptKlass(task) {
+/**
+ * The level-2 brief in words. It was JSON.stringify of internal planner state
+ * (ids, a worker schedule, `contextCompressed`): tokens the model paid for and
+ * could not act on. What it can act on: the steps when there is more than one,
+ * the approaches worth weighing, and how hard the change must be verified.
+ * The heading stays "LEVEL-2 AUTONOMY": promptbudget ranks it by that.
+ */
+export function formatLevel2Brief(l2, task = "") {
+  const nodes = l2?.decomposition?.nodes ?? []
+  const parts = []
+  const same = nodes.length === 1 && String(nodes[0].objective ?? "").trim() === String(task ?? "").trim()
+  if (nodes.length && !same) {
+    const index = new Map(nodes.map((n, i) => [n.id, i + 1]))
+    parts.push(`steps: ${nodes.map((n, i) => `${i + 1}) ${String(n.objective ?? "").slice(0, 160)}${(n.dependencies ?? []).length ? ` (after ${n.dependencies.map((d) => index.get(d) ?? d).join(", ")})` : ""}`).join("; ")}`)
+  }
+  const ways = (l2?.counterfactual?.candidates ?? []).map((c) => String(c.id ?? "")).filter(Boolean)
+  if (ways.length) parts.push(`approaches to weigh: ${ways.join(", ")}`)
+  const v = l2?.verification
+  if (v?.level) parts.push(`verify at ${v.level} (blast radius ${v.blast?.radius ?? 0}${v.blast?.unknown ? ", impact not fully known" : ""})`)
+  return parts.length ? `LEVEL-2 AUTONOMY: ${parts.join(" • ")}` : ""
+}
+
+function promptKlass(task, klassHint = null) {
+  if (klassHint) return klassHint
   if (!task) return null
   try { return classifyTask(task).class } catch { return null }
 }
@@ -394,7 +453,7 @@ function promptKlass(task) {
  */
 export function agentSystemPrompt(opts) {
   const raw = agentSystemPromptRaw(opts ?? {})
-  return budgetPrompt(raw, { klass: promptKlass(opts?.task) }).full
+  return budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task }).full
 }
 
 /**
@@ -405,7 +464,34 @@ export function agentSystemPrompt(opts) {
  */
 export function agentSystemPromptParts(opts) {
   const raw = agentSystemPromptRaw(opts ?? {})
-  return budgetPrompt(raw, { klass: promptKlass(opts?.task) })
+  return budgetPrompt(raw, { klass: promptKlass(opts?.task, opts?.klass), task: opts?.task })
+}
+
+/**
+ * v209: does any configured or auto-started language server serve a file
+ * type present in this project? Bounded: two levels deep, 400 entries, the
+ * usual vendor/build directories skipped.
+ */
+async function lspServesProject(config, cwd) {
+  const fs = await import("node:fs")
+  const exts = new Set()
+  const skip = new Set(["node_modules", ".git", "dist", "build", "target", ".venv", "venv", "__pycache__", ".forge"])
+  let seen = 0
+  const walk = (dir, depth) => {
+    let entries = []
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (++seen > 400 || exts.size >= 12) return
+      if (e.isDirectory()) { if (depth < 2 && !skip.has(e.name) && !e.name.startsWith(".")) walk(path.join(dir, e.name), depth + 1); continue }
+      const ext = path.extname(e.name).toLowerCase()
+      if (ext && ext !== ".json" && ext !== ".md" && ext !== ".txt" && ext !== ".lock") exts.add(ext)
+    }
+  }
+  walk(cwd, 0)
+  for (const ext of exts) {
+    try { if (serverForFile(config ?? {}, `probe${ext}`)) return true } catch { /* next */ }
+  }
+  return false
 }
 
 /**
@@ -414,7 +500,7 @@ export function agentSystemPromptParts(opts) {
  * commands + exit codes, errors, blocked actions) is always produced, so a
  * context-overflow retry always gets a SMALLER, well-formed history.
  */
-async function compactAgentHistory(messages, p, { onEvent, force = false, retry = null, signal = null }) {
+async function compactAgentHistory(messages, p, { onEvent, force = false, retry = null, signal = null, maskAfter = undefined }) {
   try {
     const summarize = async (digest) => {
       const s = await chatOnce({
@@ -428,7 +514,8 @@ async function compactAgentHistory(messages, p, { onEvent, force = false, retry 
       })
       return s?.content ?? null
     }
-    const r = await compactHistory(messages, { window: p.contextWindow ?? 128000, force, summarize })
+    // v207: maskAfter (config agent.maskAfterTokens; 0 turns early masking off)
+    const r = await compactHistory(messages, { window: p.contextWindow ?? 128000, force, summarize, maskAfter })
     if (r.changed) onEvent?.({ type: "compacted", before: r.stats.before, after: r.stats.after, estTok: r.stats.estTokBefore, estTokAfter: r.stats.estTokAfter, budgetTok: Math.floor((p.contextWindow ?? 128000) * 0.55), shrunk: r.stats.shrunk, folded: r.stats.folded, stage: r.stats.stage })
     return r.messages
   } catch {
@@ -549,7 +636,7 @@ export async function runAgent(o) {
   return withModelScope(modelScopeReason(o?.config, limits), () => agentRun({ ...o, provider: providerInScope(o?.config, o?.provider, o?.onEvent) }))
 }
 
-async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null }) {
+async function agentRun({ config, provider, task, extraContext = "", continueFrom = null, plan = null, onEvent, signal, readOnly = false, planOnly = false, maxStepsOverride, deep, role, sub = null, journal = true, runIdOverride = null, runId: runIdParam = null, suppressRunEvents = false, keepJournalRunning = false, noTools = false, worker = null, taskId = null, segmentId = null, nodeId = null, verifier = false, pluginStartedAt = null, routedBy = null, understanding = null, inheritedLimits = null, klass: klassHint = null }) {
   const nestedSource = sub != null || worker != null || maxStepsOverride != null || verifier === true
   let invocationBound = null
   let workspaceChoice = null
@@ -862,7 +949,11 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // unified is the DECISION: one place, one combined view, one optional shared
   // ceiling. Previously these ran at two points in the loop with no shared
   // accounting, so nothing knew the combined context cost being offered.
-  const turnKlass = (() => { try { return classifyTask(task || "").class } catch { return null } })()
+  // v212: the caller may say what this task IS. An autonomous segment's task
+  // text is forge's own continuation paragraph ("… regression + build …"),
+  // which classified LARGE whatever the objective was; meta passes the
+  // objective's class instead. Without it the text is classified, as before.
+  const turnKlass = klassHint ?? (() => { try { return classifyTask(task || "").class } catch { return null } })()
   const turnSkillIndex = (config.skills?.enabled !== false && skillsDir)
     ? (() => { try { return mergeLearnedSkills(indexSkills(skillsDir), process.cwd()) } catch { return [] } })()
     : []
@@ -944,7 +1035,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // in the ladder (v96 wired autostart diagnostics; the TOOL surface was the
   // last surface still gated on user config alone).
   const lspConfigured = Object.keys(config.lsp?.servers || {}).length > 0
-  const lspAutostart = (() => { try { return autostartAvailability(config).length > 0 } catch { return false } })()
+  const lspAutostart = (() => { try { return autostartAvailability({ config }).length > 0 } catch { return false } })()
   if (!isDelegatedSubAgent && !noTools && config.tools?.lsp !== false && (lspConfigured || lspAutostart)) {
     try {
       lspSession = createLspSession(config, { cwd: process.cwd() })
@@ -958,7 +1049,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // paths stay on explicit consent. assumeYes is NEVER auto-flipped — that
   // would also permit outside-project rm, sudo, metadata, apt-get, npm publish.
   const autonomous = !readonly && config.agent?.autonomous !== false
-  const klass = (() => { try { return classifyTask(task || "").class } catch { return null } })()
+  const klass = klassHint ?? (() => { try { return classifyTask(task || "").class } catch { return null } })()
   // v103 §2/§3: WHERE this run is allowed to be. Resolved once, here, and used
   // by both the system prompt and the completion review.
   const runWorkspace = workspaceChoice?.workspace ?? (() => {
@@ -1044,8 +1135,34 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
         }).then((r) => r.text),
   })
 
+  // v207 — DEFERRED TOOL SCHEMAS. The core is offered; every other built-in
+  // rides as a name on `load_tools` until the run loads it (tooldefer.js).
+  // Offering is not authority: the executor below accepts every tool as
+  // before, and a deferred tool called directly still runs (and is loaded).
+  const deferTools = config.agent?.deferTools !== false && !noTools
+  const { deferDefs, handleLoadTools, LOAD_TOOLS, CORE_TOOLS } = await import("./tooldefer.js") // not at boot: only a run needs it
+  const loadedDeferred = new Set()
+  const deferPreload = klass === "LARGE" || klass === "ARCHITECTURAL" ? ["delegate"] : []
+  // v209: the LSP tools are offered up front only when a language server
+  // serves a file type this project actually has (a shallow look, bounded)
+  if (lspSession && await lspServesProject(config, process.cwd())) deferPreload.push(...lspSession.tools.map((t) => t.name))
+  const allToolDefs = tools.defs
+  const offeredNow = () => deferDefs(allToolDefs, { loaded: loadedDeferred, builtins: BUILTIN_TOOL_NAMES, task, preload: deferPreload })
+  // `tools.defs` is what this run OFFERS: with deferral on, the core plus
+  // whatever has been loaded, recomputed each time it is read
+  if (deferTools) Object.defineProperty(tools, "defs", { get: () => offeredNow().offered, configurable: true, enumerable: true })
+  const execOffered = (name, args) => {
+    if (deferTools && name === LOAD_TOOLS) {
+      const { offered, deferred } = offeredNow()
+      const text = handleLoadTools(args, { deferredNames: deferred.map((d) => d.function.name), loaded: loadedDeferred, offeredNames: offered.map((d) => d.function.name) })
+      onEvent?.({ type: "info", text: `load_tools: ${text.split("\n")[0]}`, ...identityMeta() })
+      return text
+    }
+    if (deferTools && BUILTIN_TOOL_NAMES.has(name) && !CORE_TOOLS.has(name)) loadedDeferred.add(name)
+    return tools.exec(name, args)
+  }
   const intel = createToolIntel({
-    exec: tools.exec,
+    exec: execOffered,
     ctx: {
       cwd: process.cwd(),
       root: process.cwd(),
@@ -1155,7 +1272,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // independent retrievals, one after another, on the event loop.
   const endContext = tracer.span(PHASE.CONTEXT)
   let promptParts = null
-  promptParts = agentSystemPromptParts({ cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
+  promptParts = agentSystemPromptParts({ klass: klassHint, cwd: process.cwd(), workspace: runWorkspace, skillsDir, skillsEnabled: config.skills?.enabled !== false, readOnly: readonly, planOnly, memoryPath, deep: deepEffort, role, task, extraContext, repoMap: config.context?.repoMap !== false, registry: intel.registry, memoryBlock, learningsBlock, repoMapBlock, config, plugins: pickedPlugins, skillPicks: turnSelection.skills, skillIndex: turnSelection.skillIndex, continuity: continuityBlockText, cognitionBlock: cognition && !readonly ? cognition.promptBlock() : null, v4Depth, v4Budget })
   let messages = [
     { role: "system", content: promptParts.full },
     // v164: plan mode used to drop extraContext, so a plan could not be given
@@ -1221,9 +1338,12 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
   // summarised. Deliberately generous — this is a backstop against a runaway
   // log, not a routine trimmer, and a result that already fits is returned
   // untouched (byte-identical, so ordinary runs are unchanged).
+  // v210: 2500 (~10 KB, Codex CLI's cap on what a command shows the model) —
+  // the last turns are kept whole by masking, so one big result is re-sent in
+  // full several times; the summary keeps head, tail and error lines.
   const TOOL_RESULT_TOKEN_BUDGET = Number(config.agent?.toolResultTokens) > 0
     ? Number(config.agent.toolResultTokens)
-    : 4000
+    : 2500
   const EMPTY_RESPONSE_RETRIES = 2 // + the initial attempt = 3 empty turns in a row before failing
   const EMPTY_NUDGE_PREFIX = "(system) your last response was empty"
   const BUDGET_NUDGE_PREFIX = "(system) tool-call budget exhausted"
@@ -2288,7 +2408,7 @@ async function agentRun({ config, provider, task, extraContext = "", continueFro
           } catch (e) { swallowed("agent", "cognition settle", e) }
         }
         injectPendingVision(messages, tools.ctx)
-        messages = await compactAgentHistory(messages, p, { onEvent, retry: config.retry, signal })
+        messages = await compactAgentHistory(messages, p, { onEvent, retry: config.retry, signal, maskAfter: Number.isFinite(Number(config.agent?.maskAfterTokens)) && config.agent?.maskAfterTokens !== null && config.agent?.maskAfterTokens !== undefined ? Number(config.agent.maskAfterTokens) : undefined })
         continue
       }
 
