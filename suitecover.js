@@ -40,7 +40,7 @@ const FILTER = /(?:^|\s)(?:-t|-g|-k|-m|-o|-x|-f|--(?:grep|fgrep|invert|testNameP
 const readText = (f) => { try { return fs.readFileSync(f, "utf8") } catch { return "" } }
 
 /** The simple commands a test command comes down to, or null when it cannot be followed. */
-function resolveScript(command, cwd, depth = 0) {
+export function resolveScript(command, cwd, depth = 0) {
   const text = String(command ?? "").trim()
   if (!text || depth > 3 || /\|\||[;|`\n]|\$\(|(^|[^&])&([^&]|$)/.test(text.replace(/\d?>&\d/g, ""))) return null
   const out = []

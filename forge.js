@@ -3427,8 +3427,75 @@ async function main() {
     // forge's own agent in a throwaway worktree, and keeps the change only as
     // a commit on a alfa/improve-… branch when the gate passes on the CHANGED
     // code. Never merged, pushed or applied to this checkout.
+    case "goal": {
+      // work until a proof passes, inside limits (goal.js). The proof decides,
+      // never the agent's word; your files change once, when it is reached.
+      const G = await import("./goal.js")
+      const say = (s) => { if (!JSON_OUT) console.log(s) }
+      if (flags.list === true) {
+        const all = G.listGoals(DEFAULT_DIR)
+        if (JSON_OUT) { emitJson({ goals: all.map((g) => ({ id: g.id, status: g.status, objective: g.objective, proof: g.proof, cycles: g.cycles.length, updatedAt: g.updatedAt })) }); return }
+        if (!all.length) console.log(dim('no goals yet — alfa goal "<objective>" --done "<command that passes when it is reached>"'))
+        for (const g of all.slice(0, 20)) console.log(`${g.id}  ${String(g.status).padEnd(12)} ${g.objective.slice(0, 80)}`)
+        return
+      }
+      const fail = (why) => { if (JSON_OUT) emitJson({ error: why }); else err(why); process.exit(1) }
+      for (const f of ["done", "budget", "resume", "check"]) if (flags[f] !== undefined && (typeof flags[f] !== "string" || !flags[f].trim())) return fail(`--${f} needs a value`)
+      const text = positional.slice(1).join(" ").trim()
+      if (!text && !flags.resume) return fail('usage: alfa goal "<objective>" --done "<command>" [--budget "2h, 500k tokens, $3, battery 20%"]\n       alfa goal --resume <id> ["<answer or hint>"] [--budget "<more>"]   ·   alfa goal --list')
+      let limits = null
+      if (flags.budget || !flags.resume) { limits = G.parseBudget(flags.budget ?? G.DEFAULT_BUDGET); if (limits.error) return fail(limits.error) }
+      const cfg = await onboardIfMissing(config)
+      const p = needProvider(cfg)
+      if (!p) return
+      if (limits?.costUsd != null && !findPrice(loadPrices(), { provider: p.name, model: p.model })) return fail(`the price of ${p.name}/${p.model} is not known, so a $ limit cannot be kept — give a token limit instead, or add the price (alfa prices)`)
+      const { detectTestCommand } = await import("./router.js")
+      let proof = flags.done ?? null
+      if (!proof && !flags.resume) {
+        say(dim("looking for a way to prove this…"))
+        const { askForJson } = await import("./oneshot.js")
+        const offer = await G.proposeProof({
+          cwd: process.cwd(), objective: text, detectCheck: detectTestCommand,
+          askModel: async ({ objective, own }) => (await askForJson({
+            provider: p, maxTokens: 600,
+            system: 'Propose ONE shell command that fails now and exits 0 only when the goal is truly reached in this project. Prefer the project\'s own tests or tools; it must only check, never change files, and must not be passable by an empty change. Answer only JSON: {"command": "...", "why": "one short sentence"}. If no honest command exists: {"command": "", "why": "what is missing"}.',
+            content: `GOAL: ${objective}\nPROJECT FILES: ${fs.readdirSync(process.cwd()).filter((f) => !f.startsWith(".")).slice(0, 60).join(", ")}\nITS TEST COMMAND: ${own || "none found"}`,
+          })).json,
+        })
+        if (!offer.proof) return fail(`this goal has no proof yet (${offer.why}). Say what must pass: alfa goal "${text}" --done "<command>"`)
+        const { confirmUser, canAsk } = await import("./ask.js")
+        say(`  proof: ${cyan(offer.proof)}  ${dim(offer.why)}`)
+        if (JSON_OUT || !canAsk()) return fail(`no one is here to agree to this proof. Start it with: alfa goal "${text}" --done "${offer.proof}"`)
+        if (!(await confirmUser("Is the goal reached when this command passes?"))) return fail('not started. Give your own proof with --done "<command>"')
+        proof = offer.proof
+      }
+      const ac = new AbortController()
+      const onStop = () => { if (!ac.signal.aborted) say(dim("\n  stopping: saving where it is…")); ac.abort() }
+      process.on("SIGINT", onStop); process.on("SIGTERM", onStop)
+      const { spawnAttempt } = await import("./tries.js")
+      const pass = []
+      for (const f of ["provider", "model", "think", "max-steps"]) if (typeof flags[f] === "string") pass.push(`--${f}`, flags[f])
+      for (const f of ["deep", "single", "auto"]) if (flags[f] === true) pass.push(`--${f}`)
+      const own = typeof cfg.agent?.check === "string" && cfg.agent.check.trim() ? cfg.agent.check.trim() : null
+      const r = await G.runGoal({
+        cwd: process.cwd(), objective: text, note: flags.resume ? text : null, proof, limits, resume: flags.resume ?? null, dataDir: DEFAULT_DIR, signal: ac.signal,
+        check: flags.check === "none" ? null : flags.check ?? own ?? (detectTestCommand(process.cwd()) || null),
+        runCycle: ({ task, ...c }) => spawnAttempt({ forgeEntry: process.argv[1], task, args: pass, ...c }),
+        onProgress: (ev) => {
+          if (ev.type === "start") say(`${bold("alfa goal")} ${dim(ev.goal.id)}  ${ev.goal.objective}\n${dim(`  done when: ${ev.goal.proof}${ev.goal.check ? ` · and ${ev.goal.check}` : ""} · ${p.name}/${p.model}`)}`)
+          else if (ev.type === "measure") say(dim(`  · measuring ${ev.what}…`))
+          else if (ev.type === "cycle") say(dim(`  · cycle ${ev.n}: working…`))
+          else if (ev.type === "cycle-end") say(`  ${ev.cycle.kept ? green("✓ kept") : yellow("✗ discarded")}  cycle ${ev.cycle.n}: ${ev.cycle.why}`)
+        },
+      })
+      process.removeListener("SIGINT", onStop); process.removeListener("SIGTERM", onStop)
+      if (!r.ok) return fail(r.reason)
+      if (JSON_OUT) emitJson(r.goal); else console.log("\n" + G.formatGoal(r.goal))
+      process.exitCode = r.goal.status === "COMPLETED" && r.goal.applied?.ok ? 0 : 1
+      return
+    }
     case "improve": {
-      const { planImprovements, formatPlan, runImprovement, formatRun } = await import("./improve.js")
+      const { planImprovements, formatPlan, runImprovement, formatRun, improveLoop, liveFailures } = await import("./improve.js")
       // parseArgs turns a bare `--item` into `true` and takes any string for
       // --run/--gate, so each is checked here: a typo must not quietly run
       // item 1 or a weaker gate than the one asked for.
@@ -3443,12 +3510,15 @@ async function main() {
       const { analyzeModules } = await import("./selfaudit.js")
       if (!JSON_OUT) console.log(dim("measuring Alfa — bench suite + selfaudit (no model, no network)…"))
       const suite = await runSuite({ cwd: root, only: ["capability", "discipline", "programme", "speed"] })
-      const audit = analyzeModules({
-        dir: root, testDir: path.join(root, "tests"),
+      const auditOf = (dir) => analyzeModules({
+        dir, testDir: path.join(dir, "tests"),
         entryPoints: ["forge.js", "alfa.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"],
         skipDirs: ["skills"],
       })
-      const items = planImprovements({ suite, audit, limit: Number(flags.limit) > 0 ? Number(flags.limit) : 10 })
+      const { listRuns } = await import("./runlog.js")
+      const audit = auditOf(root)
+      const live = liveFailures(listRuns({ max: 200 }))
+      const items = planImprovements({ suite, audit, live, limit: Number(flags.limit) > 0 ? Number(flags.limit) : 10 })
       if (flags.run === undefined) {
         if (JSON_OUT) { emitJson({ root, items }); return }
         console.log(formatPlan(items, { suite, audit }))
@@ -3456,15 +3526,18 @@ async function main() {
       }
       const p = resolveProvider(config)
       if (!p || (!p.apiKey && p.name !== "ollama")) { err(`alfa improve --run needs a live model: ${cyan("alfa use <provider> --model <id>")}`); process.exit(1); return }
-      const pick = typeof flags.item === "string" ? items.filter((it) => it.id === flags.item) : items.slice(0, Math.max(1, Number(flags.run) || 1))
+      const pick = typeof flags.item === "string" ? items.filter((it) => it.id === flags.item) : items
       if (!pick.length) { err(typeof flags.item === "string" ? `no item ${flags.item} in the current plan (alfa improve lists them)` : "nothing to improve — the plan is empty"); process.exit(1); return }
       const level = flags.gate === "bench" ? "bench" : "full"
       const { runAgent } = await import("./agent.js")
-      const runs = []
-      for (const item of pick) {
+      const runs = await improveLoop({
+        count: typeof flags.item === "string" ? 1 : Math.max(1, Number(flags.run) || 1), items: pick,
+        replan: ({ run, skip }) => (run.measured ? planImprovements({ suite: run.measured.suite, audit: run.measured.audit, live, limit: 10, skip }) : null),
+        run: async ({ item, base }) => {
         if (!JSON_OUT) console.log(bold(`\nalfa improve`) + dim(`  ${item.id} · ${p.name}/${p.model} · gate: ${level}`))
         const r = await runImprovement({
-          root, item, runAgent, provider: p, config, level,
+          root, item, base, runAgent, provider: p, config, level,
+          measure: ({ dir, suite: s }) => ({ suite: s, audit: auditOf(dir) }),
           timeoutMs: Number(flags.timeout) > 0 ? Number(flags.timeout) * 1000 : undefined,
           onEvent: JSON_OUT ? null : (e) => {
             if (e.type === "worktree") console.log(dim(`  worktree ${e.dir} on ${e.branch}`))
@@ -3472,9 +3545,11 @@ async function main() {
             else if (e.type === "gate") console.log(dim(`  gating ${e.files.length} changed file(s) on the changed code…`))
           },
         })
-        runs.push(r)
         if (!JSON_OUT) console.log(formatRun(r))
-      }
+        return r
+        },
+      })
+      for (const r of runs) delete r.measured
       if (JSON_OUT) { emitJson({ root, runs }); return }
       const kept = runs.filter((r) => r.verdict === "KEPT")
       console.log(dim(`\n  ${kept.length}/${runs.length} kept. Nothing was merged — review each branch, then merge it yourself.`))
@@ -3772,6 +3847,7 @@ ${bold("usage")}
   ${cyan("alfa bench")}                  ALFA-SUITE — capability + discipline + programme + speed + autonomy ${dim("(--lane <name>, --discipline prompt|loop|harness|context|graph, --json)")}
   ${cyan("alfa bench --cases")}          ALFA-BENCH — the frozen decision-quality cases only ${dim("(--list, --json)")}
   ${cyan("alfa selfaudit [dir]")}        capability that exists but nothing calls ${dim("(--limit N, --json)  the analysis that produced v100–v104, mechanized")}
+  ${cyan('alfa goal "<objective>"')}      works until it is proven done ${dim("--done \"<command>\" the proof · --budget \"2h, 500k tokens, $3, battery 20%\" · --resume <id> [\"answer\"] · --list · your files change once, when it is reached")}
   ${cyan("alfa improve [--run [N]]")}     bench + selfaudit → one ranked to-do list; --run hands the top item to Alfa's own agent ${dim("(throwaway worktree; kept only if the gate passes on the changed code, as a alfa/improve-… branch — never merged for you; --item ID, --gate bench|full)")}
   ${cyan("alfa redteam [dir] --scope <f>")} AUTHORIZED, read-only weakness scan of your OWN code/config ${dim("(--init-scope writes a template; --limit N, --json)  local files only — no network, no exploits; needs a signed scope file")}
   ${cyan("alfa eval --compare p/m,…")}   Alfa's model vs other models on the SAME hidden-test tasks ${dim("(model locked; ranked by solved, then false completions, then tokens; gaps inside the noise margin are TOO CLOSE TO CALL)")}

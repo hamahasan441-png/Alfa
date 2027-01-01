@@ -54,8 +54,8 @@ const CHECK_TIMEOUT_MS = 10 * 60 * 1000
 const ATTEMPT_TIMEOUT_MS = 45 * 60 * 1000
 const SEED_MAX_FILES = 5000
 const SEED_MAX_BYTES = 200 * 1024 * 1024
-const EXCLUDE = [":(exclude).forge", ":(exclude).forge/**"]
-const IDENT = ["-c", "user.name=Alfa", "-c", "user.email=alfa@localhost", "-c", "commit.gpgsign=false"]
+export const EXCLUDE = [":(exclude).forge", ":(exclude).forge/**"]
+export const IDENT = ["-c", "user.name=Alfa", "-c", "user.email=alfa@localhost", "-c", "commit.gpgsign=false"]
 const firstLine = (s) => String(s ?? "").split("\n").find((l) => l.trim())?.trim() ?? ""
 const tail = (s, n = 1500) => { const t = String(s ?? ""); return t.length > n ? "…" + t.slice(-n) : t }
 
@@ -69,7 +69,7 @@ export function parseTries(v) {
 
 // ---- the seed: your working tree as it is now --------------------------------
 
-async function repoRoot(cwd) {
+export async function repoRoot(cwd) {
   const r = await runGit(["rev-parse", "--show-toplevel"], { cwd })
   return r.err ? null : String(r.out).trim() || null
 }
@@ -97,7 +97,7 @@ export async function readSeed(root) {
  * What was checked was the change on top of THIS; a checkout that moved
  * meanwhile was never checked. null when git cannot say.
  */
-async function checkoutState(root) {
+export async function checkoutState(root) {
   const head = await runGit(["rev-parse", "HEAD"], { cwd: root })
   const seed = await readSeed(root)
   if (head.err || !seed.ok) return null
@@ -114,7 +114,7 @@ async function checkoutState(root) {
 
 /** Put the seed into a fresh worktree and commit it there, so an attempt's
  *  change is measured from exactly what you had. Returns the seed commit. */
-async function plantSeed({ root, dir, seed, base, scratch }) {
+export async function plantSeed({ root, dir, seed, base, scratch }) {
   if (!seed.patch.trim() && !seed.untracked.length) return { ok: true, sha: base }
   if (seed.patch.trim()) {
     const pf = path.join(scratch, `seed-${path.basename(dir)}.patch`)
@@ -173,14 +173,16 @@ export async function runCheck(command, { cwd, timeoutMs = CHECK_TIMEOUT_MS, env
  * The default attempt runner: a real `forge agent` child in the attempt's
  * directory. FORGE_TRIES_CHILD stops the child from starting tries of its own.
  */
-export async function spawnAttempt({ forgeEntry, task, args = [], cwd, resultFile, logFile, timeoutMs = ATTEMPT_TIMEOUT_MS, env = process.env, signal = null }) {
+export async function spawnAttempt({ forgeEntry, task, args = [], cwd, resultFile, logFile, timeoutMs = ATTEMPT_TIMEOUT_MS, env = process.env, signal = null, onTick = null }) {
   const fd = fs.openSync(logFile, "a", 0o600)
   // the whole group, and SIGKILL for one that ignores SIGTERM: an attempt is
   // over when its time is, or --tries never ends
+  const tick = onTick ? setInterval(() => { let live = null; try { live = JSON.parse(fs.readFileSync(resultFile, "utf8")) } catch { /* not written yet */ } onTick(live) }, 400) : null
   const r = await runBounded(process.execPath, [forgeEntry, "agent", task, ...args, "--result-json", resultFile], {
     cwd, env: { ...env, FORGE_TRIES_CHILD: "1", NO_COLOR: "1" }, timeoutMs, graceMs: 5000, signal,
     onData: (d) => { try { fs.writeSync(fd, d) } catch { /* the log is a courtesy */ } },
   })
+  if (tick) clearInterval(tick)
   try { fs.closeSync(fd) } catch { }
   let result = null
   try { result = JSON.parse(fs.readFileSync(resultFile, "utf8")) } catch { }

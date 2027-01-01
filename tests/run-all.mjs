@@ -192,6 +192,7 @@ const suites = [
   ["portable-data", "node", ["test-portable-data.mjs"]],
   ["one-name", "node", ["test-one-name.mjs"]],
   ["finish-honestly", "node", ["test-finish-honestly.mjs"]],
+  ["goal", "node", ["test-goal.mjs"]],
   ["prices", "node", ["test-prices.mjs"]],
   ["fresh-task", "node", ["test-fresh-task.mjs"]],
   ["tries", "node", ["test-tries.mjs"]],

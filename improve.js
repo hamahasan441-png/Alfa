@@ -43,6 +43,7 @@ export const ITEM_KIND = Object.freeze({
   NOT_YET: "not-yet",
   ORPHANED: "orphaned-capability",
   DUPLICATE: "duplicate-body",
+  LIVE: "live-failure",
 })
 
 export const VERDICT = Object.freeze({
@@ -57,12 +58,47 @@ export const VERDICT = Object.freeze({
 // fails the gate outright — whatever the tests then say.
 export const PROTECTED = Object.freeze(["benchsuite.js", "bench.js", "evalbench.js", "disciplines.js", "improve.js", "tests/run-all.mjs"])
 
-const RANK = { [ITEM_KIND.REGRESSION]: 0, [ITEM_KIND.NOT_YET]: 1, [ITEM_KIND.ORPHANED]: 2, [ITEM_KIND.DUPLICATE]: 3 }
+const RANK = { [ITEM_KIND.REGRESSION]: 0, [ITEM_KIND.LIVE]: 1, [ITEM_KIND.NOT_YET]: 2, [ITEM_KIND.ORPHANED]: 3, [ITEM_KIND.DUPLICATE]: 4 }
+
+// A run that failed for one of these reasons says nothing about Alfa's code.
+const NOT_OURS = /\b(?:401|402|403|404|408|409|429|5\d\d)\b|api key|unauthor|forbidden|credit|quota|rate.?limit|billing|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ENOSPC|network|fetch failed|socket|certificate|abort|cancel|interrupted|time.?out|timed out|overloaded|model .{0,40}not (?:found|exist)/i
+
+/**
+ * What went wrong in real use, from the run journal: failures that came from
+ * Alfa itself, grouped by what was said. The built-in suite is at its ceiling;
+ * this is where new targets come from. Only the error text is used, with paths
+ * cut to their last name: never the task, the project or its files.
+ */
+export function liveFailures(runs = []) {
+  const groups = new Map()
+  for (const r of runs) {
+    if (r?.status !== "failed" || !r.error || NOT_OURS.test(r.error)) continue
+    const text = String(r.error).split("\n")[0].replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/:'"()]+)+[\\/]([^\s\\/:'"()]+)/g, "$1").replace(/\s+/g, " ").trim().slice(0, 240)
+    const key = text.replace(/\d+/g, "#").toLowerCase()
+    const g = groups.get(key) ?? { key, text, count: 0, tool: null, last: 0 }
+    g.count++
+    if ((r.startedAt ?? 0) >= g.last) { g.last = r.startedAt ?? 0; g.text = text; g.tool = r.lastTool?.name ?? null }
+    groups.set(key, g)
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count || b.last - a.last)
+}
 
 /** Both reports → one ranked list. Regressions first (something broke), then
  *  capabilities forge lacks, then tested-but-unwired code, best-evidenced first. */
-export function planImprovements({ suite = null, audit = null, limit = 10 } = {}) {
+export function planImprovements({ suite = null, audit = null, live = [], limit = 10, skip = [] } = {}) {
   const items = []
+  for (const f of live) {
+    items.push({
+      id: `live:${slug(f.key)}`,
+      kind: ITEM_KIND.LIVE,
+      seen: f.count,
+      title: `real runs failed ${f.count} time(s): ${f.text.slice(0, 90)}`,
+      evidence: `${f.count} recorded run(s) ended with this error${f.tool ? `, last during the ${f.tool} tool` : ""}: ${f.text}`,
+      task: `Real Alfa runs ended with this error ${f.count} time(s)${f.tool ? `, the last one during the ${f.tool} tool` : ""}: ${f.text}\n` +
+        `Find the place in Alfa's code that lets this end a run. First add a focused test under tests/ that reproduces it and fails, then fix the cause so the test passes. ` +
+        `If it cannot come from Alfa's own code, change nothing and say why. Keep the existing tests passing.`,
+    })
+  }
   for (const r of suite?.results ?? []) {
     if (r.ok) continue
     const regression = (suite.regressions ?? []).includes(r.id)
@@ -116,8 +152,29 @@ export function planImprovements({ suite = null, audit = null, limit = 10 } = {}
         `- run the existing tests and confirm they still pass. Add no behaviour; this is a move, not a rewrite.`,
     })
   }
-  items.sort((a, b) => RANK[a.kind] - RANK[b.kind] || (b.testRefs ?? 0) - (a.testRefs ?? 0) || (b.bytes ?? 0) - (a.bytes ?? 0))
-  return items.slice(0, Math.max(0, limit))
+  items.sort((a, b) => RANK[a.kind] - RANK[b.kind] || (b.seen ?? 0) - (a.seen ?? 0) || (b.testRefs ?? 0) - (a.testRefs ?? 0) || (b.bytes ?? 0) - (a.bytes ?? 0))
+  const done = new Set(skip)
+  return items.filter((it) => !done.has(it.id)).slice(0, Math.max(0, limit))
+}
+
+/**
+ * `--run N`: one item at a time, and the list is made again after each kept
+ * change, from what was measured ON that change. The next item starts from the
+ * kept branch, so gains add up; a discarded change changes nothing.
+ * `run({ item, base })` is runImprovement with everything else bound.
+ */
+export async function improveLoop({ count = 1, items = [], replan, run }) {
+  const runs = [], tried = []
+  let list = items, base = "HEAD"
+  while (runs.length < count) {
+    const item = list.find((it) => !tried.includes(it.id))
+    if (!item) break
+    tried.push(item.id)
+    const r = await run({ item, base })
+    runs.push(r)
+    if (r.verdict === VERDICT.KEPT && runs.length < count) { base = r.branch; list = replan({ run: r, skip: tried }) ?? list }
+  }
+  return runs
 }
 
 export function formatPlan(items, { suite = null, audit = null } = {}) {
@@ -134,7 +191,7 @@ export function formatPlan(items, { suite = null, audit = null } = {}) {
     lines.push(`      ${String(it.evidence).replace(/\s+/g, " ").slice(0, 200)}`)
     lines.push(`      id: ${it.id}`)
   })
-  lines.push("", "  alfa improve --run            hand item 1 to Alfa's own agent, in a throwaway worktree",
+  lines.push("", "  alfa improve --run            hand item 1 to Alfa's own agent, in a throwaway worktree; --run N does N, planned again after each kept one",
     "  alfa improve --run --item ID  pick one",
     "  a change is kept only if the gate passes, as a commit on a alfa/improve-… branch — never merged for you")
   return lines.join("\n")
@@ -209,12 +266,12 @@ export async function defaultGate({ dir, item, level = "full" }) {
   }
   if (level === "bench") {
     steps.push({ name: "tests", ok: true, skipped: true, note: "skipped (--gate bench): the fast test suite did NOT run" })
-    return { ok: true, steps }
+    return { ok: true, steps, suite }
   }
   const tests = await runNode(["tests/run-all.mjs"], { cwd: dir, env: { FORGE_FAST: "1" }, timeoutMs: 30 * 60_000 })
   const tail = tests.out.trim().split("\n").slice(-1)[0] ?? ""
   steps.push({ name: "tests", ok: tests.code === 0, note: tests.code === 0 ? tail : `failed (exit ${tests.code}): ${tail}` })
-  return { ok: tests.code === 0, steps }
+  return { ok: tests.code === 0, steps, suite }
 }
 
 /**
@@ -244,7 +301,7 @@ export function confinedConfig(config = {}, { dir, protect = [] } = {}) {
  */
 export async function runImprovement({
   root, item, runAgent, provider, config = {}, gate = defaultGate, level = "full",
-  git = runGit, onEvent = null, timeoutMs = 20 * 60_000, now = Date.now,
+  git = runGit, onEvent = null, timeoutMs = 20 * 60_000, now = Date.now, base: from = "HEAD", measure = null,
 } = {}) {
   const emit = (e) => { try { onEvent?.(e) } catch { /* reporting never fails the run */ } }
   const branch = `alfa/improve-${slug(item.id)}-${now().toString(36)}`
@@ -252,7 +309,7 @@ export async function runImprovement({
   fs.rmSync(dir, { recursive: true, force: true })
   const base = { item: item.id, branch: null, files: [], gate: null }
 
-  const add = await git(["worktree", "add", "-b", branch, dir, "HEAD"], { cwd: root })
+  const add = await git(["worktree", "add", "-b", branch, dir, from], { cwd: root })
   if (add.err) return { ...base, verdict: VERDICT.ERROR, reason: `could not create a worktree: ${add.errText.trim().slice(0, 200)}` }
   emit({ type: "worktree", dir, branch })
 
@@ -341,9 +398,12 @@ export async function runImprovement({
   if (commit.err || !commit.out.trim()) return fail(VERDICT.ERROR, `commit failed: ${commit.errText.trim().slice(0, 200)}`, { files, gate: verdict })
   const ref = await git(["update-ref", `refs/heads/${branch}`, commit.out.trim()], { cwd: dir })
   if (ref.err) return fail(VERDICT.ERROR, `could not point ${branch} at the commit: ${ref.errText.trim().slice(0, 200)}`, { files, gate: verdict })
+  // what the next plan is made from: the kept code, measured while it is here
+  let measured = null
+  try { measured = measure ? await measure({ dir, suite: verdict.suite ?? null }) : null } catch { /* then the next item comes from the old list */ }
   // The branch stays; the worktree does not. A person reviews the branch.
   await git(["worktree", "remove", "--force", dir], { cwd: root })
-  return { ...base, branch, files, gate: verdict, verdict: VERDICT.KEPT, agentStatus, reason: "gate passed" }
+  return { ...base, branch, files, gate: verdict, verdict: VERDICT.KEPT, agentStatus, reason: "gate passed", ...(measured ? { measured } : {}) }
 }
 
 export function formatRun(r) {
