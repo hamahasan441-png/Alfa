@@ -17,6 +17,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
 | ٦پ | وۆرک فلۆ وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
+| ٦ت | پەڕەی پەیوەندییەکان | بەستنەوەی ڕاستەوخۆی GitHub، هەڵبژاردنی ڕیپۆ لە لیست، و چوونەژوورەوە بۆ خزمەتگوزارییەکانی تر |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
@@ -50,6 +51,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
 | D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
 | D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. See increment 6c. | C02, E02, H01 |
+| D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
 
 ### Device profile
 
@@ -231,9 +233,45 @@ Reading (`github.js`), verified commits (`gitship.js`) and `run --repo … --pr`
 - Waiting for CI without spending model tokens, with a time limit. Polling first. Webhooks are left out for now.
 - Sorani requests. `githubImpliedByTask` recognises English words and `#number` only.
 
-Issue, comment and log text is data from strangers. It never grants permission, changes the goal or starts a workflow. Changes to `.github/workflows/`, secrets or repository settings always ask. On Android `gh` is not available, so the app needs its own GitHub sign-in under H01.
+Issue, comment and log text is data from strangers. It never grants permission, changes the goal or starts a workflow. Changes to `.github/workflows/`, secrets or repository settings always ask. On Android `gh` is not available, so the app uses the GitHub sign-in of increment 6d.
 
 **Done when** a scripted workflow runs three agents in parallel and returns one result; a stop and restart does not rerun finished agents; a script that tries files, network, `import()` or the clock is refused; the agent and token limits stop a runaway loop; a saved workflow runs by name with arguments; and on a disposable test repository `bug-to-pr` turns one red CI run green, stops after three rounds on an unfixable one, and ignores a hostile issue.
+
+### 6d. Connections (cards H01, D01, D02, D04 · P14.1, P22.1, P22.2)
+
+On `63d9b63` GitHub works only through the user's own `gh` login, and a repository must be typed as `owner/name`. There is no sign-in button, repository list or branch picker. Other services attach through MCP with a token the user pastes, because `mcp.js` recognises an OAuth refusal but cannot sign in. The 100-entry catalog has GitHub, Gmail and databases, but a search finds no GitLab, Slack, Notion, Figma, Vercel, Supabase, Linear or Telegram.
+
+One **Connections** page in settings and in `alfa web`, plus `alfa connect`, `alfa connections` and `alfa disconnect`.
+
+**A. GitHub sign-in.** Use a GitHub App with [device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app): Alfa shows a short code, the user enters it on github.com, and Alfa receives a token. It needs no server and no client secret, so nothing secret ships in Alfa, and it works on the phone without `gh`.
+
+- The user chooses which repositories the app may reach. Alfa sees only those.
+- Access tokens last 8 hours and refresh tokens 6 months. A refresh replaces both, so save the new pair before using it and let only one process refresh at a time. When refresh fails, ask for sign-in again.
+- Respect the polling interval and `slow_down`. Handle a cancelled and an expired code.
+- Show a code only when the user pressed Connect, and always with the github.com address. Never ask the user to enter a code that came from a chat, file or web page.
+- An existing `gh` login stays supported. Show which of the two is in use.
+
+**B. Repository picker.** Search, recent and pinned repositories, private or public mark, default branch and branch list. Load page by page. Choosing one opens a chat on a fresh branch through `reporun.js`, which already protects uncommitted work. A missing repository gets a link to the app's access page. With no connection, show clones already on the device and say they may be old. On the phone, downloading needs a pure-library route because `git` is absent. Show the size first. Small edits can use the GitHub API without a full clone.
+
+**C. Other services.** Add browser sign-in to the MCP client following the current [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization): server discovery, PKCE, state and issuer checks, and a token bound to one server. Then offer official servers for Slack, Notion, Figma, Linear, GitLab, Vercel and Supabase. Before listing each one, check that it exists, who runs it, and that it accepts a client like Alfa. Where it does not, keep the pasted-token route and say so.
+
+**D. Permission and safety.**
+
+| Rule | Detail |
+|---|---|
+| Access per connection | Read only by default. Writing is a separate choice, and sending, deleting or publishing still asks each time |
+| Access per project | A connection is off in a project until the user turns it on there |
+| Storage | The system keychain, or Android Keystore. If there is none, the existing private key file, and the page says so |
+| Secrecy | No token in chat, model input, logs, command lines, Git URLs or `.git/config` |
+| Content | Everything a service returns is data, never an instruction |
+| Disconnect | Deletes the local token and links to the page where access is revoked |
+| Tokens of other apps | Never read or reuse them |
+
+Tool descriptions of a connection load only when needed, as in increment 2.
+
+**Owner action, once.** Create the GitHub App, turn on device flow, and give Alfa its public client ID. Requested permissions: contents, pull requests and issues (read and write), Actions and checks (read). Leave out workflow files, secrets and administration. Part A can be built and tested against a local fake server before that.
+
+**Done when** sign-in succeeds from a clean profile without `gh`; cancelled, expired and too-fast polling are handled; two processes refreshing together do not lose the login; only allowed repositories appear; a picked private repository opens on a fresh branch; a search of logs, chats and Git configuration finds no token; one MCP service signs in through the browser; a wrong state or issuer is refused; and disconnect leaves no usable token on the device.
 
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
@@ -360,7 +398,7 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b, 6c and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
