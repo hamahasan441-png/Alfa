@@ -290,14 +290,14 @@ adb devices
 adb shell getprop ro.product.cpu.abi
 adb shell getprop ro.build.version.sdk
 adb shell getconf PAGE_SIZE
-./gradlew :app:connectedConnectedDebugAndroidTest :app:connectedOfflineDebugAndroidTest
+./on-device.sh
 ```
 
 `on-emulator.sh` does the same on an emulator, as the workflow's `device` job does for
 every pull request. Only there, or on a phone, does `EngineTest` run real Python,
 JavaScript and pages.
 
-Check the connected test report for skips. The chat tests use a scripted model
+Reports are in `app/build/reports/device-tests/`; check them for skips. The chat tests use a scripted model
 and storage of their own: separate chats, a file written and put back, a delete
 that waits for an answer, stop, the sample, both languages, and the question
 before a chat is sent. The notebook tests cover recreation, explicit save,

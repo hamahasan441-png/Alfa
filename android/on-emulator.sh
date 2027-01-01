@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts an Android emulator and runs every device test on it. Needs KVM, ANDROID_HOME, and
+# Starts an Android emulator and runs on-device.sh on it. Needs KVM, ANDROID_HOME, and
 # sdkmanager and avdmanager in PATH.
 # The engine that runs code is Android's own WebView, so nothing less than Android can test it.
 set -euo pipefail
@@ -26,8 +26,4 @@ for scale in window_animation_scale transition_animation_scale animator_duration
 "$adb" logcat -c
 "$adb" logcat > logcat.txt &
 log=$!
-failed=0
-./gradlew --no-daemon --continue -Palfa.emulator :app:connectedConnectedDebugAndroidTest || failed=1
-# The app without the internet permission runs code as well.
-./gradlew --no-daemon -Palfa.emulator :app:connectedOfflineDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.alfa.mobile.EngineTest || failed=1
-exit "$failed"
+./on-device.sh -Palfa.emulator
