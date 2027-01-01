@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ڕەنتایمەکانی ئەلفا</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="rtl" lang="ckb" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F5F8F7; color: #10211D; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 15px; line-height: 1.5">
+<div style="position: relative; width: 390px; height: 400px; flex: none; background: #06231E; color: #FFFFFF">
+<canvas ref="{{ setCanvas }}" role="img" aria-label="{{ stageLabel }}" width="780" height="800" style="position: absolute; inset: 0; width: 390px; height: 400px"></canvas>
+<div style="position: absolute; top: 12px; right: 16px; left: 16px; display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 24px; font-weight: 800; line-height: 1.3">ڕەنتایمەکان</h1>
+<a href="Chat.dc.html" style="min-height: 44px; padding: 0 16px; border-radius: 22px; background: #FFFFFF; color: #00493F; font-weight: 700; text-decoration: none; display: flex; align-items: center">گەڕانەوە</a>
+</div>
+</div>
+
+<div style="background: #10211D; color: #FFFFFF; padding: 12px 16px 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<div style="font-size: 18px; font-weight: 800">{{ title }}</div>
+<div dir="ltr" style="font-size: 14px; color: #FFC94A; font-weight: 700">{{ engine }}</div>
+</div>
+<div style="font-size: 13px; color: #CDE5DF">{{ say }}</div>
+<div aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px">
+<sc-for list="{{ cells }}" as="c" hint-placeholder-count="24"><div style="flex: 1; height: 12px; border-radius: 3px; background: {{ c.bg }}; transition: background-color .35s ease"></div></sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px"><span>{{ memText }}</span><span>{{ fpsText }}</span></div>
+</div>
+
+<div style="flex: 1; min-height: 0; padding: 12px 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px">
+<sc-for list="{{ items }}" as="r" hint-placeholder-count="12">
+<button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="min-height: 64px; padding: 4px 2px; border: 0; border-radius: 16px; background: {{ r.bg }}; color: {{ r.fg }}; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: background-color .25s ease">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg>
+<span style="font-size: 13px; font-weight: 700; line-height: 1.3">{{ r.name }}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; padding: 4px; border-radius: 16px; background: #D8EEE8">
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: {{ m.bg }}; color: {{ m.fg }}; font: inherit; font-weight: 700; cursor: pointer">{{ m.name }}</button></sc-for>
+</div>
+<div style="text-align: center; font-size: 12px; color: #47605A">نموونەی دیزاینە. تەنها خێرایی وێنەکێشان بەڕاستی پێوراوە.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const RT = [
+  ['زمان', 'llama.cpp', 'وشە بە وشە بیر دەکاتەوە و دەنووسێت', 10, 'M4 5h16v11H9l-5 4z'],
+  ['وێنە', 'stable-diffusion.cpp', 'لە ژاوەژاوەوە وێنەیەک دروست دەکات', 12, 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 4'],
+  ['بیستن', 'whisper.cpp', 'قسەکانت دەکات بە دەق', 4, 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3'],
+  ['گوتن', 'sherpa-onnx', 'دەق بە دەنگ دەخوێنێتەوە', 3, 'M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M19.500 6.500q5 5.500 0 11'],
+  ['ڤیدیۆ', 'FFmpeg', 'دەبڕێت، تێکەڵ دەکات و دەگۆڕێت', 5, 'M3 5h18v14H3zM10 9l5 3-5 3z'],
+  ['بینین', 'OpenCV', 'شتەکانی ناو وێنە دەدۆزێتەوە', 3, 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6'],
+  ['یاری', 'WebView', 'یارییەکە دەکاتەوە و خۆی تاقی دەکاتەوە', 4, 'M7 8h10a5 5 0 0 1 0 10l-3-3h-4l-3 3A5 5 0 0 1 7 8M8 11v3M6.500 12.500h3'],
+  ['٣ ڕەهەند', 'WebGL', 'جیهانێکی سێ ڕەهەندی دەجووڵێنێت', 6, 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'],
+  ['داتا', 'Python', 'ژمارەکان دەکات بە هێڵکاری', 4, 'M4 4v16h16M8 15l4-5 3 3 5-7'],
+  ['زانست', 'SymPy / NumPy', 'هێز و جووڵە هەژمار دەکات', 4, 'M12 12h.01M12 7c6 0 10 2 10 5s-4 5-10 5S2 15 2 12s4-5 10-5M12 2c3 0 5 4 5 10s-2 10-5 10-5-4-5-10 2-10 5-10'],
+  ['بیرگە', 'SQLite FTS5', 'لەنێو هەزاران تێبینیدا دەگەڕێت', 1, 'M4 6q8-5 16 0v12q-8 5-16 0zM4 6q8 5 16 0M4 12q8 5 16 0'],
+  ['بنیاتنان', 'Clang / Gradle', 'پارچەکان کۆدەکاتەوە و دەیانپشکنێت', 8, 'M14 6l4-3 3 3-3 4zM14 9L4 19l2 2L16 11']
+];
+const fa = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
+const W = 390, H = 400, TAU = Math.PI * 2;
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+
+function sky(g, shift, night) {
+  const q = g.createLinearGradient(0, 0, 0, H);
+  (night ? ['#16204F', '#5B3A78', '#E8785A'] : ['#F26B4E', '#F9A65A', '#FFE0A1']).forEach((c, i) => q.addColorStop(i / 2, c));
+  g.fillStyle = q; g.fillRect(0, 0, W, H);
+  g.fillStyle = night ? '#FFF3CF' : '#FFF6D8'; g.beginPath(); g.arc(262, 158, 38, 0, TAU); g.fill();
+  [['#B65368', 232, 46, 0.011, 0.3], ['#74344F', 272, 40, 0.017, 0.6], ['#3A1F3D', 318, 28, 0.026, 1]].forEach(([c, y, a, f, s], k) => {
+    g.fillStyle = c; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 6) { const u = x + shift * s; g.lineTo(x, y - a * Math.abs(Math.sin(u * f + k)) - 9 * Math.sin(u * f * 3.3)); }
+    g.lineTo(W, H); g.fill();
+  });
+  g.fillStyle = '#1F1226';
+  for (let i = 0; i < 13; i++) { const x = ((i * 47 - shift * 1.5) % 520 + 520) % 520 - 50, h = 34 + rnd(i) * 34, y = 372 + rnd(i + 9) * 20; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 11, y - h); g.lineTo(x + 22, y); g.fill(); }
+  g.fillRect(0, 378, W, 30);
+}
+const bg = (g, a, b) => { const q = g.createRadialGradient(195, 210, 10, 195, 210, 300); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+const txt = (g, s, x, y, size, c, al, w) => { g.font = (w || 800) + ' ' + size + 'px Vazirmatn, Tahoma, sans-serif'; g.textAlign = al || 'center'; g.direction = 'rtl'; g.fillStyle = c; g.fillText(s, x, y); };
+
+const DRAW = [
+  (g, t, q) => {
+    bg(g, '#0B5A4C', '#06231E');
+    const words = ['چرا', 'لە', 'شەوی', 'درێژدا', 'ڕێگا', 'ڕووناک', 'دەکاتەوە'], n = t * (2.4 - q * 0.5);
+    for (let i = 0; i < 46; i++) { const p = (t * 0.25 + rnd(i)) % 1, a = rnd(i + 50) * TAU, r = (1 - p) * 230; g.globalAlpha = p * 0.8; g.fillStyle = i % 5 ? '#6FD3BF' : '#FFC94A'; g.beginPath(); g.arc(195 + r * Math.cos(a), 300 + r * Math.sin(a) * 0.7, 1 + p * 2.4, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+    [[0, 1, 2, 3], [4, 5, 6]].forEach((row, k) => { g.font = '800 31px Vazirmatn, Tahoma, sans-serif'; const ws = row.map((i) => g.measureText(words[i]).width), tot = ws.reduce((a, b) => a + b, 0) + 11 * (row.length - 1); let x = 195 + tot / 2; row.forEach((i, j) => { const u = ease(n - i); g.globalAlpha = u; txt(g, words[i], x - ws[j] / 2, 140 + k * 54 + (1 - u) * 60, 31, n - i < 1 ? '#FFC94A' : '#FFFFFF'); x -= ws[j] + 11; }); });
+    g.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) { const w = (i ? 30 + 90 * rnd(i + Math.floor(n) * 7) * (1 - i * 0.14) : 220); g.fillStyle = i ? '#2F8678' : '#FFC94A'; g.beginPath(); g.roundRect(345 - w, 262 + i * 22, w, 12, 6); g.fill(); }
+  },
+  (g, t, q, me) => {
+    sky(g, 0, true);
+    const steps = [12, 20, 32][q], k = Math.min(1, Math.floor(t / 4.6 * steps) / steps), cell = [13, 10, 7.5][q];
+    if (k < 1) for (let y = 0, i = 0; y < H; y += cell) for (let x = 0; x < W; x += cell, i++) { const r = rnd(i), d = r * 0.75 + 0.25 * (Math.hypot(x - 195, y - 200) / 280); if (d < k * 1.05) continue; const v = rnd(i + Math.floor(t * 12) * 3); g.globalAlpha = clamp((d - k) * 5 + 0.25); g.fillStyle = 'hsl(' + Math.floor(v * 360) + ',' + (60 - k * 30) + '%,' + Math.floor(25 + r * 50) + '%)'; g.fillRect(x, y, cell + 0.5, cell + 0.5); }
+    g.globalAlpha = 1; me.pill(g, k < 1 ? 'هەنگاوی ' + fa(Math.round(k * steps)) + ' لە ' + fa(steps) : 'وێنەکە ئامادەیە', k);
+  },
+  (g, t, q) => {
+    bg(g, '#7A2136', '#2B0B17');
+    for (let i = 0; i < 48; i++) { const sp = Math.abs(Math.sin(i * 0.55 + t * 3.1) * Math.sin(i * 0.19 - t * 1.7)), h = 10 + 120 * sp * (1 - Math.abs(i - 24) / 30); g.fillStyle = i / 48 < (t / 5) % 1.2 ? '#FFC94A' : '#E58C9B'; g.beginPath(); g.roundRect(368 - i * 7.4, 168 - h / 2, 4.4, h, 2.2); g.fill(); }
+    const s = 'سبەی کاتژمێر نۆ کۆبوونەوەم هەیە'.split(' '), n = Math.floor(t * 1.35);
+    txt(g, s.slice(0, n).slice(0, 3).join(' '), 195, 300, 28, '#FFFFFF'); txt(g, s.slice(3, Math.max(3, n)).join(' '), 195, 344, 28, '#FFFFFF');
+  },
+  (g, t) => {
+    bg(g, '#2D4BB5', '#0D1640');
+    for (let k = 7; k > 0; k--) { g.strokeStyle = k % 2 ? '#8FB2FF' : '#FFC94A'; g.lineWidth = 2.4; g.globalAlpha = 1 - k * 0.11; g.beginPath(); for (let a = 0; a <= 90; a++) { const u = a / 90 * TAU, r = 30 + k * 15 + 9 * Math.sin(u * 5 + t * 4 - k) * Math.sin(t * 2.2 + k * 0.5), x = 195 + r * Math.cos(u), y = 200 + r * Math.sin(u); a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.globalAlpha = 1; txt(g, 'سڵاو', 195, 211, 28, '#FFFFFF'); txt(g, 'بەیانیت باش، ئەمڕۆ سێ کارت هەیە', 195, 366, 19, '#FFFFFF', 'center', 700);
+  },
+  (g, t) => {
+    sky(g, t * 46, false);
+    g.fillStyle = 'rgba(16,10,24,.86)'; g.fillRect(0, 306, W, 94);
+    for (let i = 0; i < 9; i++) { const x = i * 52 - (t * 26 % 52); g.fillStyle = ['#F26B4E', '#B65368', '#F9A65A', '#74344F'][(i + Math.floor(t * 26 / 52)) % 4]; g.beginPath(); g.roundRect(x, 322, 48, 34, 5); g.fill(); g.fillStyle = '#FFE0A1'; g.beginPath(); g.arc(x + 33, 333, 5, 0, TAU); g.fill(); }
+    for (let i = 0; i < 97; i++) { const h = 3 + 15 * Math.abs(Math.sin(i * 0.9 + t * 0.6) * Math.cos(i * 0.23)); g.fillStyle = '#6FD3BF'; g.fillRect(i * 4, 377 - h / 2, 2.4, h); }
+    g.fillStyle = '#FFC94A'; g.fillRect(194, 312, 3, 82); g.beginPath(); g.arc(195.5, 312, 7, 0, TAU); g.fill();
+  },
+  (g, t, q, me) => {
+    sky(g, 0, false);
+    const y = 60 + 300 * (0.5 - 0.5 * Math.cos(t * 1.5)); g.fillStyle = 'rgba(111,211,191,.22)'; g.fillRect(0, y - 34, W, 34); g.fillStyle = '#B9FFF0'; g.fillRect(0, y, W, 2.5);
+    [['خۆر', 214, 110, 96, 96, 0.8], ['چیا', 24, 190, 168, 100, 1.9], ['دارستان', 150, 322, 222, 70, 3]].forEach(([n, x, yy, w, h, at]) => { const u = ease((t - at) * 2.4); if (!u) return; g.globalAlpha = u; g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; const p = (1 - u) * 24; g.strokeRect(x - p, yy - p, w + 2 * p, h + 2 * p); g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(x + w - 76, yy - 15, 76, 30, 8); g.fill(); txt(g, n, x + w - 38, yy + 6, 16, '#3A1F3D'); g.globalAlpha = 1; });
+  },
+  (g, t) => {
+    bg(g, '#4A2A8C', '#170A38');
+    for (let i = 0; i < 40; i++) { g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 2 + i)); g.fillRect(rnd(i) * W, 60 + rnd(i + 70) * 330, 2, 2); } g.globalAlpha = 1;
+    const tri = (u, a, b) => a + (b - a) * Math.abs(((u % 2) + 2) % 2 - 1), bx = tri(t * 0.83, 16, 374), by = tri(t * 1.07 + 1, 196, 352);
+    const C = ['#FF7B6B', '#FFC94A', '#6FD3BF', '#8FB2FF'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) { const i = r * 7 + c, hit = 0.5 + rnd(i) * 6, u = clamp((t - hit) * 3.2); if (u >= 1) continue; g.save(); g.translate(28 + c * 48 + 23, 82 + r * 26 + u * 30); g.rotate(u * 1.6); g.globalAlpha = 1 - u; g.fillStyle = C[r]; g.beginPath(); g.roundRect(-21, -9, 42, 18, 5); g.fill(); g.restore(); }
+    for (let k = 9; k >= 0; k--) { const u = t - k * 0.022; g.globalAlpha = 1 - k * 0.1; g.fillStyle = k ? '#FFC94A' : '#FFFFFF'; g.beginPath(); g.arc(tri(u * 0.83, 16, 374), tri(u * 1.07 + 1, 196, 352), 9 - k * 0.7, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(Math.max(12, Math.min(298, bx - 40)), 366, 80, 12, 6); g.fill();
+  },
+  (g, t, q) => {
+    const k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#06303F'); k.addColorStop(0.5, '#1B8A8F'); k.addColorStop(0.52, '#08313A'); k.addColorStop(1, '#04181F'); g.fillStyle = k; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#FFC94A'; g.beginPath(); g.arc(195, 190, 54, 0, TAU); g.fill();
+    const N = [14, 18, 22][q], M = [16, 20, 24][q], off = (t * 1.6) % 1, base = Math.floor(t * 1.6);
+    const P = (i, j) => { const z = 1.1 + (j - off) * (9 / M) * 1.15, x = (i / N - 0.5) * 9, d = Math.abs(i / N - 0.5) * 2, h = d * d * 1.5 * (Math.sin((j + base) * 0.55 + i * 0.8) + 1.1); return [195 + x / z * 190, 200 + (1.15 - h) / z * 190]; };
+    for (let j = M; j > 0; j--) for (let i = 0; i < N; i++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j - 1), d = P(i, j - 1), v = 1 - j / M; g.fillStyle = 'rgb(' + Math.floor(4 + v * 10) + ',' + Math.floor(40 + v * 44) + ',' + Math.floor(50 + v * 40) + ')'; g.strokeStyle = 'rgba(130,255,230,' + (0.15 + v * 0.75).toFixed(2) + ')'; g.lineWidth = 0.5 + v * 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); g.stroke(); }
+  },
+  (g, t) => {
+    g.fillStyle = '#FFC94A'; g.fillRect(0, 0, W, H); g.fillStyle = '#10211D'; g.fillRect(0, 0, W, 68);
+    const V = [62, 96, 78, 134, 118, 176, 224];
+    V.forEach((v, i) => { const u = ease(t * 1.3 - i * 0.18), h = v * u, x = 30 + i * 48; g.fillStyle = i === 6 ? '#B3261E' : '#10211D'; g.beginPath(); g.roundRect(x, 362 - h, 36, h, 7); g.fill(); if (u > 0.6) txt(g, fa(v), x + 18, 352 - h, 16, '#10211D'); });
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 5; g.lineJoin = g.lineCap = 'round'; g.beginPath(); const e = clamp((t - 1.8) / 2) * 6; for (let i = 0; i <= e; i += 0.1) { const a = Math.floor(i), f = i - a, v = V[a] + ((V[a + 1] || V[a]) - V[a]) * f, x = 48 + i * 48, y = 388 - v; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    g.fillStyle = '#10211D'; g.fillRect(24, 364, 342, 3);
+  },
+  (g, t) => {
+    bg(g, '#1F2C5C', '#070B1E');
+    for (let i = 0; i < 70; i++) { g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.2 + rnd(i + 5) * 0.6; g.fillRect(rnd(i) * W, rnd(i + 200) * H, 1.6, 1.6); } g.globalAlpha = 1;
+    [[52, 2.3, '#FF9A76', 6], [88, 1.45, '#6FD3BF', 9], [128, 0.95, '#8FB2FF', 13], [172, 0.62, '#F2C6FF', 8]].forEach(([r, v, c, s]) => { const at = (u) => [195 + r * Math.cos(u), 224 + r * 0.72 * Math.sin(u)]; g.strokeStyle = c; for (let k = 0; k < 40; k++) { const a = at(t * v - k * 0.05), b = at(t * v - k * 0.05 - 0.05); g.globalAlpha = 1 - k / 40; g.lineWidth = s * 0.55 * (1 - k / 40); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } g.globalAlpha = 1; const p = at(t * v); g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], s, 0, TAU); g.fill(); });
+    g.fillStyle = 'rgba(255,201,74,.25)'; g.beginPath(); g.arc(195, 224, 34 + 3 * Math.sin(t * 3), 0, TAU); g.fill(); g.fillStyle = '#FFC94A'; g.beginPath(); g.arc(195, 224, 22, 0, TAU); g.fill();
+  },
+  (g, t, q, me) => {
+    bg(g, '#0B5A4C', '#052019');
+    const u = ease((t - 0.6) / 2.4);
+    for (let i = 0; i < 126; i++) { const c = i % 14, r = Math.floor(i / 14), x = 18 + c * 26, y = 78 + r * 30, hit = [38, 73, 101].indexOf(i), wave = clamp(1 - Math.abs(Math.hypot(x - 195, y - 200) - t * 190) / 42); if (hit >= 0 && u > 0) continue; g.globalAlpha = 0.24 + wave * 0.76 - u * 0.1; g.fillStyle = wave > 0.5 ? '#FFC94A' : '#6FD3BF'; g.beginPath(); g.roundRect(x, y, 20, 22, 4); g.fill(); }
+    g.globalAlpha = 1;
+    if (u > 0) ['نرخی کتێبەکان', 'ناونیشانی کڕیار', 'هەڵەی هەفتەی پێشوو'].forEach((s, k) => { const i = [38, 73, 101][k], x0 = 18 + (i % 14) * 26, y0 = 78 + Math.floor(i / 14) * 30, x = x0 + (60 - x0) * u, y = y0 + (126 + k * 72 - y0) * u, w = 20 + 250 * u, h = 22 + 34 * u; g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(x, y, w, h, 12 * u + 4); g.fill(); g.globalAlpha = clamp(u * 2 - 1); txt(g, s, x + w - 18, y + h / 2 + 7, 19, '#00493F', 'right'); g.globalAlpha = 1; });
+  },
+  (g, t, q, me) => {
+    bg(g, '#8A4B14', '#2A1405');
+    const iso = (x, y, z) => [195 + (x - y) * 33, 250 + (x + y) * 17 - z * 36];
+    const face = (p, c) => { g.fillStyle = c; g.beginPath(); p.forEach((a, i) => (i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1]))); g.closePath(); g.fill(); g.strokeStyle = 'rgba(42,20,5,.5)'; g.lineWidth = 1; g.stroke(); };
+    let i = 0;
+    for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++, i++) { const u = ease(t * 1.6 - i * 0.2), dz = z + (1 - u) * 6; if (u <= 0) continue; g.globalAlpha = u; const a = (i * 5) % 7 === 0, X = x - 1, Y = y - 1, p = (a1, b1, c1) => iso(X + a1, Y + b1, dz + c1); face([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)], a ? '#1E8A76' : '#D9781F'); face([p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), p(1, 0, 1)], a ? '#0E6454' : '#B25A10'); face([p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)], a ? '#6FD3BF' : '#FFC94A'); }
+    g.globalAlpha = 1; const k = clamp(t / 4.2); me.pill(g, k < 1 ? 'کۆکردنەوە ' + fa(Math.round(k * 100)) + '٪' : 'بنیاتنان سەرکەوتوو بوو', k);
+  }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: 1, q: 1, auto: true, fps: 0 };
+    this.t0 = 0; this.frames = 0; this.mark = 0;
+    this.setCanvas = (c) => { this.cv = c; if (c) this.g = c.getContext('2d'); };
+    this.frame = (now) => this.step(now);
+  }
+  pill(g, s, k) {
+    g.fillStyle = 'rgba(16,33,29,.88)'; g.beginPath(); g.roundRect(85, 340, 220, 42, 14); g.fill();
+    g.fillStyle = '#FFC94A'; g.beginPath(); g.roundRect(97 + 196 * (1 - k), 373, 196 * k, 4, 2); g.fill();
+    txt(g, s, 195, 365, 15, '#FFFFFF', 'center', 700);
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => this.run();
+    if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onVis = () => this.run();
+    document.addEventListener('visibilitychange', this.onVis);
+    this.run();
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); document.removeEventListener('visibilitychange', this.onVis);
+    if (this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  run() {
+    cancelAnimationFrame(this.raf);
+    if (document.hidden) return;
+    this.t0 = performance.now(); this.mark = this.t0; this.frames = 0;
+    if (this.mq.matches) { this.paint(5.5); return; }
+    this.raf = requestAnimationFrame(this.frame);
+  }
+  paint(t) {
+    const g = this.g; if (!g) return;
+    g.setTransform(2, 0, 0, 2, 0, 0); g.globalAlpha = 1;
+    DRAW[this.state.i](g, t, this.state.q, this);
+    g.globalAlpha = 1; const s = g.createLinearGradient(0, 0, 0, 76); s.addColorStop(0, 'rgba(6,20,17,.72)'); s.addColorStop(1, 'rgba(6,20,17,0)'); g.fillStyle = s; g.fillRect(0, 0, W, 76);
+    if (t < 0.35) { g.fillStyle = 'rgba(6,20,17,' + (1 - t / 0.35).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
+  }
+  step(now) {
+    const t = (now - this.t0) / 1000;
+    if (t > 6.5) { this.t0 = now; if (this.state.auto) this.setState((s) => ({ i: (s.i + 1) % RT.length })); }
+    this.paint(Math.max(0, Math.min(6.5, (now - this.t0) / 1000)));
+    this.frames++;
+    if (now - this.mark > 1000) { const fps = Math.round(this.frames * 1000 / (now - this.mark)); this.frames = 0; this.mark = now; if (fps !== this.state.fps) this.setState({ fps }); }
+    this.raf = requestAnimationFrame(this.frame);
+  }
+  set(n) { this.setState(n, () => this.run()); }
+  renderVals() {
+    const { i, q, fps } = this.state, r = RT[i], os = 8, use = Math.max(1, Math.round(r[3] * [0.7, 0.85, 1][q]));
+    return {
+      setCanvas: this.setCanvas, stageLabel: 'نموونەی جووڵاوی ' + r[0], title: r[0], engine: r[1], say: r[2],
+      cells: Array.from({ length: 32 }, (_, k) => ({ bg: k < os ? '#6B817B' : k < os + use ? '#FFC94A' : '#2C413C' })),
+      memText: 'سیستەم ' + fa(4) + '، ' + r[0] + ' ' + fa(use / 2) + ' لە ' + fa(16) + ' گێگابایت', fpsText: fps ? fa(fps) + ' وێنە لە چرکەیەکدا' : '',
+      items: RT.map((x, k) => ({ name: x[0], d: x[4], on: k === i, bg: k === i ? '#006B5C' : '#FFFFFF', fg: k === i ? '#FFFFFF' : '#10211D', pick: () => this.set({ i: k, auto: false }) })),
+      modes: ['خێرا', 'هاوسەنگ', 'کوالیتی تەواو'].map((name, k) => ({ name, on: k === q, bg: k === q ? '#FFFFFF' : 'transparent', fg: '#00493F', pick: () => this.set({ q: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
