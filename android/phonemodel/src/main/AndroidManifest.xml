@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- An own process: when the model runs out of memory or its library crashes, FOT and its paper desk go on. -->
+        <service
+            android:name=".PhoneModelService"
+            android:exported="false"
+            android:process=":phonemodel" />
+        <!-- The graphics chip is reached through OpenCL. Android 12 hides these libraries unless the app names them. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+    </application>
+</manifest>

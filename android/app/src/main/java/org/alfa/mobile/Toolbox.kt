@@ -1,5 +1,6 @@
 package org.alfa.mobile
 
+import org.alfa.mobile.trading.*
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.time.ZonedDateTime
@@ -147,6 +148,23 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         private fun flag(key: String) = o.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
 
         fun run(tool: Tool, halt: Halt, hear: (String) -> Unit): Outcome = when (tool) {
+            BACKTEST -> {
+                val name = path()
+                if (!name.endsWith(".csv", ignoreCase = true)) throw Refuse("Choose a CSV in this project.")
+                val strategy = Strategy.entries.find { it.name == text("strategy").uppercase() }
+                    ?: throw Refuse("Choose EMA, RSI or BREAKOUT.")
+                halt.check()
+                val bars = try { CandleData.parse(read(name).second) } catch (e: CandleData.Invalid) {
+                    throw Refuse("Invalid market CSV: ${e.message}. Expected ${CandleData.HEADER}, 32–10000 closed candles at equal intervals.")
+                }
+                val cfg = TradeConfig(strategy)
+                val report = FoxEngine.run(bars, cfg)
+                halt.check()
+                val windows = FotEngine.research(bars, cfg)
+                val extra = if (windows.isEmpty()) "Need 180 bars for walk-forward." else
+                    "Fixed-rule rolling comparison, three independent windows over the last ${windows.first().testedBars} bars:\n" + windows.studyText()
+                Outcome(report.summary(bars, cfg, "project CSV (unverified source)") + "\n" + extra, short = "${report.trades.size}")
+            }
             RUN -> program(halt, hear)
             LIST -> {
                 val under = path().trimEnd('/')
@@ -298,9 +316,12 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
             "args" to field("array", "Words after the program's name").apply { add("items", JsonObject().apply { addProperty("type", "string") }) },
             "input" to field("string", "What the program reads as if typed"), "seconds" to field("integer", "Longest time, 60 unless given, at most 300"),
             "keep" to field("boolean", "Save the files that it writes in the project. Otherwise they are gone after the run")))
+        val BACKTEST = Tool("backtest_csv", "Read a project CSV of closed candles (timestamp,open,high,low,close,volume) and simulate a fixed rule. Timestamps must be UTC ISO, epoch seconds or milliseconds, ordered and equally spaced. Uses defaults, never places orders. Report costs and limitations.", listOf("path", "strategy"), mapOf(
+            "path" to field("string", "Project CSV path"),
+            "strategy" to field("string", "EMA, RSI or BREAKOUT").apply { add("enum", JsonArray().apply { Strategy.entries.forEach { add(it.name) } }) }))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, BACKTEST)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
