@@ -1,71 +1,155 @@
 package org.alfa.mobile
 
 import android.content.Context
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import org.junit.Assert.assertEquals
+import com.google.gson.JsonParser
+import org.junit.After
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
+import java.util.UUID
 
+/** A model made of a list of answers, for tests that must not reach one. */
+internal class Fake(private val answers: MutableList<(Request, Halt) -> Answer>) : Brain {
+    override val name = "test/model"
+    override fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit): Answer {
+        val a = synchronized(answers) { answers.removeAt(0) }(request, halt)
+        a.note.parts.forEach { if (it is Part.Text) hear(Heard.Word(it.text)) }
+        return a
+    }
+}
+internal fun says(text: String) = { _: Request, _: Halt -> Answer(Note(true, listOf(Part.Text(text))), Why.DONE, Used(1200, 80)) }
+internal fun calls(name: String, args: String) = { _: Request, _: Halt -> Answer(Note(true, listOf(Part.Call(UUID.randomUUID().toString(), name, JsonParser.parseString(args).asJsonObject))), Why.TOOLS, Used(900, 40)) }
+internal class FakeVault(private val keys: MutableMap<String, String> = mutableMapOf()) : Vault {
+    override fun get(id: String) = keys[id]
+    override fun put(id: String, key: String) { keys[id] = key }
+    override fun remove(id: String) { keys.remove(id) }
+}
+
+/** The whole app on a desk of its own, so the person's chats are never touched. */
 class ChatScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private lateinit var root: File
+    private val script = mutableListOf<(Request, Halt) -> Answer>()
+    private lateinit var desk: Desk
 
-    private fun awaitText(text: String) {
-        ui.waitUntil(20_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    @Before fun make() {
+        root = File(ui.activity.cacheDir, "test-${UUID.randomUUID()}")
+        check(root.mkdirs())
     }
-    private fun menu(item: String) {
-        ui.onNodeWithContentDescription("بەشەکانی ئەلفا").performClick()
-        awaitText(item)
-        ui.onNodeWithText(item).performClick()
+    @After fun clean() {
+        ui.activity.deleteSharedPreferences(root.name)
+        root.deleteRecursively()
+    }
+    private fun show(linked: Boolean = true, choices: Choices = Choices(Lang.EN)) {
+        ui.activityRule.scenario.onActivity { a ->
+            desk = Desk(root, a.getSharedPreferences(root.name, Context.MODE_PRIVATE), FakeVault(if (linked) mutableMapOf("openai" to "k") else mutableMapOf()), connected = true, brainOf = { Fake(script) })
+            desk.choose(if (linked) choices.copy(provider = "openai", models = mapOf("openai" to "test/model")) else choices)
+            a.setContent { AlfaTheme(false, desk.lang) { Alfa(desk) } }
+        }
+        wait { desk.loaded && desk.ready == linked }
+    }
+    private fun wait(what: () -> Boolean) = ui.waitUntil(10_000) { ui.waitForIdle(); what() }
+    private fun await(text: String, part: Boolean = false) = wait { ui.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
+    private fun type(text: String) = ui.onNodeWithContentDescription("Message Alfa…").performTextInput(text)
+    private fun press(label: String) = ui.onNodeWithContentDescription(label).performClick()
+    private fun ask(text: String) { type(text); press("Send"); wait { desk.live == null && desk.shown.turns.isNotEmpty() } }
+
+    @Test fun chatsAreSeparateAndComeBack() {
+        show()
+        script += says("First answer"); script += says("Second answer")
+        ask("Apples")
+        await("First answer")
+        press("New chat")
+        await("How can I help?")
+        ask("Pears")
+        await("Second answer")
+        ui.onNodeWithText("First answer").assertDoesNotExist()
+        press("Alfa's menu")
+        await("Today")
+        ui.onNodeWithText("Apples").performClick()
+        await("First answer")
+        ui.onNodeWithText("Second answer").assertDoesNotExist()
+        // A second desk on the same storage opens where the first one was.
+        ui.activityRule.scenario.onActivity { a ->
+            val again = Desk(root, a.getSharedPreferences(root.name, Context.MODE_PRIVATE), FakeVault(), connected = true)
+            a.setContent { AlfaTheme(false, again.lang) { Alfa(again) } }
+        }
+        await("First answer")
     }
 
-    @Before fun startFresh() {
-        ui.activity.getSharedPreferences("choices", Context.MODE_PRIVATE).edit().clear().commit()
-        ui.activityRule.scenario.recreate()
+    @Test fun workIsShownAndUndone() {
+        show()
+        script += calls("write_file", """{"path":"notes/plan.md","text":"# Plan"}"""); script += says("It is ready.")
+        ask("Write a plan")
+        await("1 file changed")
+        val library = desk.projects.library(DEFAULT_PROJECT)
+        assertEquals("# Plan", library.open(library.at("notes/plan.md")!!))
+        ui.onNodeWithText("Undo").performScrollTo().performClick()
+        await("Undone")
+        assertNull(library.at("notes/plan.md"))
     }
 
-    @Test fun everyReplyIsLabelledAndSurvivesRecreation() {
-        ui.onNodeWithContentDescription("ناردن").assertIsNotEnabled()
-        ui.onNode(hasSetTextAction()).performTextInput("سڵاو")
-        ui.onNodeWithContentDescription("ناردن").performClick()
-        awaitText("هێشتا هیچ مۆدێلێک نەبەستراوە")
-        awaitText("تەواو")
-        ui.onNodeWithText("نموونە").assertExists()
-        ui.activityRule.scenario.recreate()
-        awaitText("هێشتا هیچ مۆدێلێک نەبەستراوە")
-        ui.onNodeWithText("سڵاو").assertExists()
-        menu("چاتی نوێ")
-        awaitText("ئەمڕۆ چی دروست بکەین؟")
-        ui.onNodeWithText("سڵاو").assertDoesNotExist()
+    @Test fun deletingWaitsForTheAnswer() {
+        show()
+        val library = desk.projects.library(DEFAULT_PROJECT)
+        library.put("keep.md", "text")
+        script += calls("delete_file", """{"path":"keep.md"}"""); script += says("I left it.")
+        type("Delete it"); press("Send")
+        await("Alfa wants to delete this file")
+        assertNotNull(library.at("keep.md"))
+        ui.onNodeWithText("Don't allow").performClick()
+        await("I left it.")
+        assertNotNull(library.at("keep.md"))
     }
 
-    @Test fun planWaitsThenRunsAsAgent() {
-        ui.onNodeWithText("مۆد").performClick()
-        awaitText("پاشان چاوەڕێت دەکات")
-        ui.onNodeWithText("پاشان چاوەڕێت دەکات", substring = true).performClick()
-        ui.onNodeWithText("هەڵەی کۆکردنەوە").performClick()
-        awaitText("پلانەکە جێبەجێ بکە")
-        ui.onNodeWithText("پلانەکە جێبەجێ بکە").performScrollTo().performClick()
-        awaitText("return a + b")
-        ui.onNodeWithText("پلانەکە جێبەجێ بکە").assertDoesNotExist()
-        assertEquals("PLAN", ui.activity.getSharedPreferences("choices", Context.MODE_PRIVATE).getString("mode", null))
+    @Test fun aRunningTurnCanBeStopped() {
+        show()
+        script += { _, halt -> halt.sleep(60_000); error("not stopped") }
+        type("Long work"); press("Send")
+        wait { ui.onAllNodesWithContentDescription("Stop").fetchSemanticsNodes().isNotEmpty() }
+        press("Stop")
+        await("Stopped")
+        assertNull(desk.live)
     }
 
-    @Test fun stopAnswers() {
-        ui.onNodeWithText("ئەمڕۆ چی بکەم؟").performScrollTo().performClick()
-        ui.onNodeWithContentDescription("وەستاندن").performClick()
-        awaitText("وەستێنرا")
-        ui.onNodeWithContentDescription("ناردن").assertExists()
+    @Test fun withoutAModelNothingIsSentAndTheMessageStays() {
+        show(linked = false)
+        type("My words"); press("Send")
+        await("See a sample")
+        assertEquals(0, desk.shown.turns.size)
+        assertEquals("My words", desk.shown.draft)
+        ui.onNodeWithText("See a sample").performClick()
+        await("Sample, not a model's answer")
+        wait { desk.live == null }
+        assertTrue(desk.shown.turns.single().sample)
     }
 
-    @Test fun settingsKeepTheLookAndReturnToTheChat() {
-        menu("سێتینگ")
-        awaitText("نموونەی دیزاینە")
-        ui.onNodeWithText("زیاتر").performScrollTo().performClick()
-        ui.onNodeWithText("تاریک").performClick()
-        assertEquals("DARK", ui.activity.getSharedPreferences("choices", Context.MODE_PRIVATE).getString("look", null))
-        ui.onNodeWithContentDescription("گەڕانەوە بۆ چات").performClick()
-        awaitText("ئەمڕۆ چی دروست بکەین؟")
+    @Test fun bothLanguages() {
+        show()
+        press("گۆڕین بۆ کوردی")
+        await("چۆن یارمەتیت بدەم؟")
+        press("بەشەکانی ئەلفا")
+        await("چاتی نوێ")
+        ui.onNodeWithText("سێتینگ").performClick()
+        await("زمان")
+        ui.onNodeWithText("زمان").performScrollTo().performClick()
+        ui.onNodeWithText("English").performClick()
+        await("Settings")
+        assertEquals(Lang.EN, desk.lang)
+    }
+
+    @Test fun aChatIsSentOnlyAfterAYes() {
+        show(choices = Choices(Lang.EN, outside = Outside.ASK))
+        script += says("Hello")
+        type("Hi"); press("Send")
+        await("Send this chat?")
+        assertEquals(1, script.size)
+        ui.onNodeWithText("Send").performClick()
+        await("Hello")
     }
 }

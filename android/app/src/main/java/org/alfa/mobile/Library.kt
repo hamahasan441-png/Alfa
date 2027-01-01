@@ -71,6 +71,26 @@ internal class Library(private val dir: File, private val project: Boolean = fal
         replace(filename(Entry(UUID.randomUUID().toString(), path)), text)
     }
 
+    /**
+     * Writes a file whether or not it exists and returns what was there. The new
+     * text gets a new ID first, so nothing that chose the old version can read
+     * this one, and a crash between the two steps leaves the old text whole.
+     */
+    fun put(path: String, text: String): String? = synchronized(mutex) {
+        val format = DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)
+        Document(text, format).validate(export = false)
+        val old = state().entries.find { canonical(it.path) == canonical(path) } ?: run { save(path, text); return null }
+        check(state().pending == null)
+        val before = open(old)
+        val next = Entry(UUID.randomUUID().toString(), old.path)
+        Files.move(filename(old).toPath(), filename(next).toPath(), StandardCopyOption.ATOMIC_MOVE)
+        replace(filename(next), text)
+        before
+    }
+
+    /** The file at exactly this path. Never asks which one was meant. */
+    fun at(path: String): Entry? = state().entries.find { canonical(it.path) == canonical(path.removePrefix("./").trimStart('/')) }
+
     fun remove(entry: Entry) = synchronized(mutex) {
         val current = state()
         check(current.pending == null && entry in current.entries)

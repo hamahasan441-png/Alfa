@@ -55,13 +55,13 @@ internal fun ContentResolver.writeDocument(uri: Uri, snapshot: Document) {
     )
 }
 
-internal fun Problem.message() = when (this) {
-    Problem.TYPE -> "جۆری فایل و پاشگرەکەی بپشکنە. پاشگری فۆرماتە هەڵبژێردراوەکە بپارێزە."
-    Problem.TEXT -> "دەقی UTF-8 پێویستە. نابێت بەتاڵ بێت، NUL لەخۆ بگرێت یان لە $LIMIT یەکەی UTF-16 زیاتر بێت."
-    Problem.JSON -> "JSON دروست نییە. کلیلەکان نابێت دووبارە بنەوە و قووڵایی نابێت لە ٣٢ ئاست زیاتر بێت."
-    Problem.CSV -> "CSV دروست نییە. کۆما، نیشانەکانی وتە و ژمارەی خانەکانی هەر ڕیزێک بپشکنە."
-    Problem.FORMULA -> "خانەیەک لە فۆرمولا دەچێت. دەقەکە دەستکاری بکە یان وەک TXT هەناردەی بکە."
-    Problem.VERIFY -> "فایلەکە نووسرا، بەڵام یەکسانی ناوەڕۆکەکە پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە فایلەکە بپشکنە."
+internal fun Problem.message(l: Lang = Lang.KU) = when (this) {
+    Problem.TYPE -> l.of("جۆری فایل و پاشگرەکەی بپشکنە. پاشگری فۆرماتە هەڵبژێردراوەکە بپارێزە.", "Check the file's type and extension. Keep the extension of the chosen format.")
+    Problem.TEXT -> l.of("دەقی UTF-8 پێویستە. نابێت بەتاڵ بێت، NUL لەخۆ بگرێت یان لە $LIMIT یەکەی UTF-16 زیاتر بێت.", "UTF-8 text is needed. It may not be empty, contain NUL or exceed $LIMIT UTF-16 units.")
+    Problem.JSON -> l.of("JSON دروست نییە. کلیلەکان نابێت دووبارە بنەوە و قووڵایی نابێت لە ٣٢ ئاست زیاتر بێت.", "This is not valid JSON. Keys may not repeat, and it may be at most 32 levels deep.")
+    Problem.CSV -> l.of("CSV دروست نییە. کۆما، نیشانەکانی وتە و ژمارەی خانەکانی هەر ڕیزێک بپشکنە.", "This is not valid CSV. Check commas, quotes and the number of cells in each row.")
+    Problem.FORMULA -> l.of("خانەیەک لە فۆرمولا دەچێت. دەقەکە دەستکاری بکە یان وەک TXT هەناردەی بکە.", "A cell looks like a formula. Edit the text or export it as TXT.")
+    Problem.VERIFY -> l.of("فایلەکە نووسرا، بەڵام یەکسانی ناوەڕۆکەکە پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە فایلەکە بپشکنە.", "The file was written, but its content could not be confirmed. Check the file before you repeat it.")
 }
 
 @Composable
@@ -70,6 +70,7 @@ internal fun ExportDialog(
     onDismiss: () -> Unit,
     onConfirm: (Document) -> Unit
 ) {
+    val l = lang
     var format by rememberSaveable { mutableStateOf(snapshot.format) }
     var menu by remember { mutableStateOf(false) }
     val document = snapshot.copy(format = format)
@@ -81,11 +82,11 @@ internal fun ExportDialog(
     }.value
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("هەناردەکردنی کۆپی") },
+        title = { Text(l.of("هەناردەکردنی کۆپی", "Export a copy")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
-                    OutlinedButton(onClick = { menu = true }) { Text("فۆرمات • $format ▾") }
+                    OutlinedButton(onClick = { menu = true }) { Text(l.of("فۆرمات • $format ▾", "Format • $format ▾")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DocumentFormat.entries.forEach { option ->
                             DropdownMenuItem(
@@ -95,12 +96,12 @@ internal fun ExportDialog(
                         }
                     }
                 }
-                Text("Alfa.${format.extension} • UTF-8 • ${snapshot.text.toByteArray().size} بایت")
-                Text("دەقەکە وەک خۆی هەناردە دەکرێت. لە هەڵبژێری فایلدا دەتوانیت ناوەکە بگۆڕیت.")
+                Text(l.of("Alfa.${format.extension} • UTF-8 • ${snapshot.text.toByteArray().size} بایت", "Alfa.${format.extension} • UTF-8 • ${snapshot.text.toByteArray().size} bytes"))
+                Text(l.of("دەقەکە وەک خۆی هەناردە دەکرێت. لە هەڵبژێری فایلدا دەتوانیت ناوەکە بگۆڕیت.", "The text is exported as it is. You can rename it in the file picker."))
                 if (validation == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (validation?.isFailure == true) {
                     val issue = (validation.exceptionOrNull() as? DocumentError)?.problem ?: Problem.TEXT
-                    Text(issue.message(), color = MaterialTheme.colorScheme.error)
+                    Text(issue.message(l), color = MaterialTheme.colorScheme.error)
                 }
                 HorizontalDivider()
                 Text(snapshot.text, style = LocalTextStyle.current.said)
@@ -108,9 +109,9 @@ internal fun ExportDialog(
         },
         confirmButton = {
             TextButton(enabled = validation?.isSuccess == true, onClick = { onConfirm(document) }) {
-                Text("هەڵبژاردنی شوێن")
+                Text(l.of("هەڵبژاردنی شوێن", "Choose location"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("پاشگەزبوونەوە") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(l.of("پاشگەزبوونەوە", "Cancel")) } }
     )
 }

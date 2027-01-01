@@ -23,7 +23,14 @@ class DocumentFormatTest {
             DocumentFormat.CSV to "ناو,ژمارە\r\n\"ناو,\"\"ناو\"\"\nدوو\",-12.5\r\n,\r\n",
             DocumentFormat.Kotlin to "fun main() = println(1)",
             DocumentFormat.Python to "print('سڵاو')\n",
-            DocumentFormat.JavaScript to "console.log('سڵاو');\n"
+            DocumentFormat.JavaScript to "console.log('سڵاو');\n",
+            DocumentFormat.HTML to "<!doctype html>\n<p dir=\"rtl\">سڵاو</p>\n",
+            DocumentFormat.CSS to "body { color: teal }\n",
+            DocumentFormat.TypeScript to "const x: string = 'سڵاو'\n",
+            DocumentFormat.Java to "class A {}\n",
+            DocumentFormat.XML to "<a>سڵاو</a>\n",
+            DocumentFormat.YAML to "ناو: کوردی\n",
+            DocumentFormat.SQL to "select 1;\n"
         )
         assertEquals(DocumentFormat.entries.toSet(), samples.keys)
         for ((format, text) in samples) {
@@ -93,9 +100,9 @@ class DocumentFormatTest {
             rejected(Problem.TEXT) { Document.read(bytes.inputStream(), "file.txt", null) }
         }
         rejected(Problem.TEXT) { Document("\uD800", DocumentFormat.TXT).validate(export = true) }
-        val huge = ByteArray(100000).inputStream()
+        val huge = ByteArray(200000).inputStream()
         rejected(Problem.TEXT) { Document.read(huge, "file.txt", null) }
-        assertEquals(100000 - (LIMIT * 3 + 1), huge.available())
+        assertEquals(200000 - (LIMIT * 3 + 1), huge.available())
     }
 
     @Test fun partialOrUnreadableExportsNeverReportSuccessOrRetry() {

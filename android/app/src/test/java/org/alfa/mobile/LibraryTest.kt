@@ -65,12 +65,40 @@ class LibraryTest {
         for (path in listOf("", "..", "./a", "/a", "a//b", "a/../b", "a\u202eb", "a ".repeat(80))) {
             assertThrows(IllegalArgumentException::class.java) { lib.save(path, "x") }
         }
-        repeat(32) { lib.save("file$it", "x") }
+        repeat(MAX_FILES) { lib.save("file$it", "x") }
         assertThrows(IllegalStateException::class.java) { lib.save("extra", "x") }
         val text = "文".repeat(LIMIT)
         assertEquals(text, readTextFile(text.byteInputStream()))
-        for (bytes in listOf(byteArrayOf(-1), byteArrayOf(0), (text + "x").toByteArray(), ByteArray(50000))) {
+        for (bytes in listOf(byteArrayOf(-1), byteArrayOf(0), (text + "x").toByteArray(), ByteArray(LIMIT * 3 + 50000))) {
             assertThrows(Exception::class.java) { readTextFile(bytes.inputStream()) }
         }
+    }
+}
+
+class PutTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test fun replacesWholeFilesAndNeverReusesAnId() {
+        val lib = Library(folder.root)
+        assertNull(lib.put("a.md", "one"))
+        val first = lib.at("./a.md")!!
+        assertEquals("one", lib.put("a.md", "two"))
+        assertEquals("two", lib.open(lib.at("a.md")!!))
+        assertThrows(IllegalStateException::class.java) { lib.open(first) }
+        assertThrows(DocumentError::class.java) { lib.put("a.json", "{bad") }
+        assertThrows(DocumentError::class.java) { lib.put("a.exe", "x") }
+        assertEquals(listOf("a.md"), lib.state().entries.map { it.path })
+    }
+
+    @Test fun undoTouchesOnlyAFileThatStillHoldsTheChange() {
+        val lib = Library(folder.root)
+        lib.put("a.md", "new")
+        assertTrue(undo(lib, Change("a.md", null, "new")))
+        assertNull(lib.at("a.md"))
+        lib.put("a.md", "later")
+        assertFalse(undo(lib, Change("a.md", "old", "new")))
+        assertEquals("later", lib.open(lib.at("a.md")!!))
+        assertTrue(undo(lib, Change("gone.md", "back", null)))
+        assertEquals("back", lib.open(lib.at("gone.md")!!))
     }
 }

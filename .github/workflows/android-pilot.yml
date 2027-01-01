@@ -1,4 +1,4 @@
-name: Android offline pilot
+name: Android app
 on:
   push:
     paths:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,24 +31,25 @@ jobs:
       - name: Resolve verified dependencies and build pilot
         working-directory: android
         run: >-
-          ./gradlew --no-daemon :app:pilotInventory :app:assembleOfflineDebug
-          :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
+          ./gradlew --no-daemon :app:pilotInventory :app:assembleOfflineDebug :app:assembleConnectedDebug
+          :app:assembleOfflineDebugAndroidTest :app:assembleConnectedDebugAndroidTest
+          :app:testOfflineDebugUnitTest :app:testConnectedDebugUnitTest :app:lintOfflineDebug :app:lintConnectedDebug
       - name: Rebuild from clean outputs using cached dependencies
         working-directory: android
         run: |
-          ./gradlew --offline --no-daemon clean :app:pilotInventory :app:assembleOfflineDebug :app:assembleOfflineDebugAndroidTest :app:testOfflineDebugUnitTest :app:lintOfflineDebug
+          ./gradlew --offline --no-daemon clean :app:pilotInventory :app:assembleOfflineDebug :app:assembleConnectedDebug :app:assembleOfflineDebugAndroidTest :app:assembleConnectedDebugAndroidTest :app:testOfflineDebugUnitTest :app:testConnectedDebugUnitTest :app:lintOfflineDebug :app:lintConnectedDebug
           cmp pilot-runtime.sha256 app/build/reports/pilot-runtime.sha256
           python3 check-apk.py
           python3 check-formats.py
       - name: Save private development APKs and reports
         uses: actions/upload-artifact@v4
         with:
-          name: alfa-offline-pilot-debug
+          name: alfa-android-debug
           if-no-files-found: error
           retention-days: 7
           path: |
-            android/app/build/outputs/apk/offline/debug/*.apk
-            android/app/build/outputs/apk/androidTest/offline/debug/*.apk
+            android/app/build/outputs/apk/*/debug/*.apk
+            android/app/build/outputs/apk/androidTest/*/debug/*.apk
             android/app/build/reports/
             android/app/build/test-results/
       - name: Save dependency verification diagnostics on failure

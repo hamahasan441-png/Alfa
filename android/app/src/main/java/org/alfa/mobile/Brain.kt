@@ -1,0 +1,64 @@
+package org.alfa.mobile
+
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** Something that answers: a connected provider, or the built-in sample. Alfa ships no model. */
+internal interface Brain {
+    val name: String
+    /** Blocks until the answer is complete. Throws Trouble, or Stopped once halt is set. */
+    fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit): Answer
+}
+
+internal class Request(val system: String, val notes: List<Note>, val tools: List<Tool>, val level: Level, val picture: (String) -> ByteArray? = { null })
+
+/** A piece of an answer while it arrives. */
+internal sealed interface Heard {
+    data class Word(val text: String) : Heard
+    data class Thinking(val text: String) : Heard
+    /** A tool call has begun; its arguments may take a while. */
+    data class Calling(val name: String) : Heard
+}
+
+internal enum class Why { DONE, TOOLS, CUT, REFUSED }
+internal class Answer(val note: Note, val why: Why, val used: Used)
+
+internal class Stopped : Exception()
+
+/** A failure in words a person can act on. say holds the provider's own short message, never a key. */
+internal class Trouble(val kind: Kind, val say: String = "") : Exception(kind.name) {
+    enum class Kind { OFFLINE, KEY, MONEY, BUSY, MODEL, LONG, REFUSED, SLOW, SERVER, LIMIT, OTHER }
+
+    fun title(l: Lang) = when (kind) {
+        Kind.OFFLINE -> l.of("پەیوەندی ئینتەرنێت نییە. هێڵەکەت بپشکنە و دووبارە هەوڵ بدەوە.", "No connection. Check your internet and try again.")
+        Kind.KEY -> l.of("پرۆڤایدەرەکە کلیلەکەی قبوڵ نەکرد. لە سێتینگ بیگۆڕە.", "The provider did not accept the key. Change it in settings.")
+        Kind.MONEY -> l.of("کرێدیتی هەژمارەکەت لای پرۆڤایدەر بەس نییە.", "Your account with the provider is out of credit.")
+        Kind.BUSY -> l.of("پرۆڤایدەر ئێستا سەرقاڵە یان سنوورت پڕ بووە. کەمێک دواتر هەوڵ بدەوە.", "The provider is busy or you reached its rate limit. Try again shortly.")
+        Kind.MODEL -> l.of("ئەم مۆدێلە نەدۆزرایەوە. مۆدێلێکی تر هەڵبژێرە.", "This model was not found. Choose another one.")
+        Kind.LONG -> l.of("گفتوگۆکە بۆ ئەم مۆدێلە زۆر درێژە. چاتێکی نوێ بکەرەوە.", "The conversation is too long for this model. Start a new chat.")
+        Kind.REFUSED -> l.of("مۆدێلەکە ئامادە نەبوو وەڵامی ئەمە بداتەوە.", "The model declined to answer this.")
+        Kind.SLOW -> l.of("وەڵام نەهات و پەیوەندییەکە پچڕا. دووبارە هەوڵ بدەوە.", "No answer arrived and the connection closed. Try again.")
+        Kind.SERVER -> l.of("لای پرۆڤایدەر هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەوە.", "Something went wrong at the provider. Try again.")
+        Kind.LIMIT -> l.of("سنووری مانگانەی تۆکنەکانت پڕ بووە. لە سێتینگ دەتوانیت بیگۆڕیت.", "You reached your monthly token limit. You can change it in settings.")
+        Kind.OTHER -> l.of("داواکارییەکە سەرکەوتوو نەبوو.", "The request did not succeed.")
+    }
+    val again get() = kind in setOf(Kind.BUSY, Kind.SLOW, Kind.SERVER, Kind.OFFLINE)
+}
+
+/** One stop button for everything a turn has open. */
+internal class Halt {
+    @Volatile var stopped = false
+        private set
+    private val closers = CopyOnWriteArrayList<() -> Unit>()
+
+    fun stop() { stopped = true; closers.forEach { runCatching(it) } }
+    fun check() { if (stopped) throw Stopped() }
+    fun <T> closing(close: () -> Unit, work: () -> T): T {
+        closers += close
+        try { check(); return work() } finally { closers -= close }
+    }
+    /** Waits, but not past a stop. */
+    fun sleep(millis: Long) {
+        val until = System.nanoTime() + millis * 1_000_000
+        while (System.nanoTime() < until) { check(); Thread.sleep(minOf(100, millis)) }
+    }
+}

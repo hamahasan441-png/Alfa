@@ -1,0 +1,63 @@
+package org.alfa.mobile
+
+internal enum class Look {
+    SYSTEM, LIGHT, DARK;
+    fun title(l: Lang) = when (this) { SYSTEM -> l.of("وەک مۆبایل", "Like the phone"); LIGHT -> l.of("ڕووناک", "Light"); DARK -> l.of("تاریک", "Dark") }
+}
+
+/** When Alfa asks before it changes a file. */
+internal enum class Ask {
+    DELETE, ALWAYS, NEVER;
+    fun title(l: Lang) = when (this) {
+        DELETE -> l.of("تەنها پێش سڕینەوە", "Only before deleting")
+        ALWAYS -> l.of("پێش هەر گۆڕانکارییەک", "Before every change")
+        NEVER -> l.of("هەرگیز", "Never")
+    }
+    fun say(l: Lang) = when (this) {
+        DELETE -> l.of("خۆی فایل دەنووسێت، بۆ سڕینەوە لێت دەپرسێت", "Writes files on its own, asks before it deletes one")
+        ALWAYS -> l.of("هەر فایلێک پێش نووسین پیشانت دەدرێت", "Shows you each file before writing it")
+        NEVER -> l.of("بە تەواوی خۆی کار دەکات. دەتوانیت هەموو گۆڕانکارییەک بگەڕێنیتەوە", "Works entirely on its own. You can still undo every change")
+    }
+}
+
+/** Whether chats may go to the connected provider. */
+internal enum class Outside {
+    NEVER, ASK, AUTO;
+    fun title(l: Lang) = when (this) { NEVER -> l.of("هەرگیز", "Never"); ASK -> l.of("بۆ هەر چاتێک بپرسە", "Ask for each chat"); AUTO -> l.of("خۆکار", "Automatic") }
+}
+
+/** Monthly tokens, in millions; 0 is no limit. */
+internal val LIMITS = listOf(0, 1, 2, 5, 10, 25, 50)
+
+/** Kept on the phone between launches. Keys are not here: see Vault. */
+internal data class Choices(
+    val lang: Lang = Lang.KU, val look: Look = Look.SYSTEM, val mode: Mode = Mode.AUTO, val level: Level = Level.AUTO,
+    val provider: String = "", val models: Map<String, String> = emptyMap(), val server: String = "",
+    val ask: Ask = Ask.DELETE, val outside: Outside = Outside.AUTO, val web: Boolean = false, val limit: Int = 5,
+    val background: Boolean = true, val instructions: String = ""
+) {
+    val model get() = models[provider].orEmpty()
+
+    fun write(put: (String, String) -> Unit) {
+        put("lang", lang.name); put("look", look.name); put("mode", mode.name); put("level", level.name)
+        put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
+        put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions)
+        for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
+    }
+    companion object {
+        /** An unknown value, from an older or newer version, falls back to the default. */
+        fun read(get: (String) -> String?): Choices {
+            val d = Choices()
+            fun <T : Enum<T>> one(key: String, all: List<T>, other: T) = all.find { it.name == get(key) } ?: other
+            fun yes(key: String, other: Boolean) = get(key)?.toBooleanStrictOrNull() ?: other
+            return Choices(
+                one("lang", Lang.entries, d.lang), one("look", Look.entries, d.look), one("mode", Mode.entries, d.mode), one("level", Level.entries, d.level),
+                get("provider").orEmpty().takeIf { provider(it) != null }.orEmpty(),
+                PROVIDERS.mapNotNull { p -> get("model." + p.id)?.takeIf { it.isNotBlank() }?.let { p.id to it } }.toMap(),
+                get("server").orEmpty(), one("ask", Ask.entries, d.ask), one("outside", Outside.entries, d.outside), yes("web", d.web),
+                get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS)
+            )
+        }
+    }
+}
+internal const val INSTRUCTIONS = 2000

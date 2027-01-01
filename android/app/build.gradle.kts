@@ -15,12 +15,17 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     flavorDimensions += "access"
-    productFlavors { create("offline") { dimension = "access" } }
+    productFlavors {
+        // No INTERNET permission: only the sample answers.
+        create("offline") { dimension = "access" }
+        // The app people use. It reaches a provider only after they connect one.
+        create("connected") { dimension = "access"; applicationId = "org.alfa.mobile" }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
