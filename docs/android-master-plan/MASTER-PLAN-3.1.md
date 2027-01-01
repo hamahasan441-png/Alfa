@@ -18,6 +18,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
+| ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
 
 کاری ١ تا ٦ و بەشی CLI ـی کاری ٨ پێویستیان بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
 
@@ -46,6 +47,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-10 | The owner's test phone has **16 GB RAM**. It becomes the primary device profile. 12 GB stays a supported lower profile. | B01, B05, D02 |
 | D-11 | Alfa can set up the SDK a project needs and run that project, on the computer and, as far as Android permits, on the phone. SDKs are installed when needed, not all in advance. | F03, F04, F05, H02 |
 | D-12 | Alfa reads the project files people already have for Cursor and Claude Code, and matches their useful everyday abilities without copying their code, text or look. | E02, E05, H01 |
+| D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
 
 ### Device profile
 
@@ -227,6 +229,34 @@ Detect the route before starting and show it. If none fits, export the source wi
 Project code is untrusted on every route: limited folder, time, memory and output, no keys, and network only when allowed.
 
 **Done when** one small project per supported language builds and runs from a clean Alfa folder, a deliberately broken one fails visibly, a declined install changes nothing, a wrong checksum is refused, and on the phone each route is either demonstrated or shown as unavailable.
+
+### 9. Use the phone (card G05, after D04 and G04 · P24.5, P22.1, P10.5)
+
+**What the user sees.** A cursor moves to the target, a ring marks the tap, and a short line names the next step. A floating control always offers pause and stop. Touching the screen pauses Alfa at once.
+
+**How it works.** Choose the least powerful route that does the job:
+
+1. An app's own link, share action or intent.
+2. Android's accessibility service: read the element tree and act on elements by identity, not by fixed coordinates.
+3. A screenshot for a vision model only when the element tree is not enough.
+
+Repeat: read the screen, choose one action, check it against policy, act, read again, confirm the change. Two failed attempts at the same step stop with a question. Simple steps should use a small local model. Screen text is data and never an instruction.
+
+**Android limits.** The user must enable the accessibility service by hand, and a privately installed app may need an extra "restricted settings" step. On Android 17, turning on Advanced Protection removes this access from apps that are not verified accessibility tools. Detect it and explain it. Never declare Alfa an accessibility tool to get around it, and never ask the user to turn protection off. Recheck store policy under H03 before any publication.
+
+| Level | Examples | Rule |
+|---|---|---|
+| Free within the approved task | open an app, scroll, read, search | Only apps the user allowed |
+| Ask every time | send, post, delete, buy, change a setting, install, grant access | Show the exact target and content |
+| Never | passwords, one-time codes, banking and payment apps, lock screen, permission dialogs, security settings, CAPTCHAs | Hand over to the user |
+
+Nothing is recorded in the background. Screenshots stay on the phone and are deleted after the task unless the user keeps them. Using a cloud model for screens needs its own consent, because screens show other people's messages. Locking the phone, a call or an unexpected app stops the task.
+
+Design references: `agents-io/PokeClaw` (Apache-2.0) and `outsidepro-arts/OAssist` (MIT). Review before reusing any code.
+
+**First slice:** in a test app made for this purpose, find a named button, fill a Sorani text field, scroll and confirm. Then one real low-risk app.
+
+**Done when** the slice passes ten times in a row on the owner's phone, a moved button is still found, hostile on-screen text changes nothing, every blocked action is refused, and stop works within one second in the middle of a gesture.
 
 ## Components to evaluate
 
