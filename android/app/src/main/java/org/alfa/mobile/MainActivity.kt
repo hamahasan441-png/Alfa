@@ -16,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 
-internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,22 +47,27 @@ class MainActivity : ComponentActivity() {
 internal fun Alfa(desk: Desk) {
     // The way back: the chat is always at the bottom.
     var path by rememberSaveable { mutableStateOf(listOf(Screen.CHAT)) }
-    val kept = rememberSaveableStateHolder()
     val go = { s: Screen -> path = if (s == Screen.CHAT) listOf(s) else path - s + s }
     val back = { path = path.dropLast(1).ifEmpty { listOf(Screen.CHAT) } }
     BackHandler(path.size > 1, back)
     Box(Modifier.fillMaxSize().background(palette.ground)) {
         val screen = path.last()
-        kept.SaveableStateProvider(screen) {
-            when (screen) {
-                Screen.CHAT -> ChatScreen(desk, go)
-                Screen.SETTINGS -> SettingsScreen(desk, go, back)
-                Screen.CONNECT -> ConnectScreen(desk, back)
-                Screen.FILES -> FilesScreen(desk, go, back)
-                Screen.NOTEBOOK -> Notebook(back)
-                Screen.GITHUB -> GitHubScreen(desk, back)
-                Screen.FLOWS -> FlowsScreen(desk, go, back)
+        // Everything was replaced: no screen keeps what it showed before.
+        key(desk.epoch) {
+            val kept = rememberSaveableStateHolder()
+            kept.SaveableStateProvider(screen) {
+                when (screen) {
+                    Screen.CHAT -> ChatScreen(desk, go)
+                    Screen.SETTINGS -> SettingsScreen(desk, go, back)
+                    Screen.CONNECT -> ConnectScreen(desk, back)
+                    Screen.FILES -> FilesScreen(desk, go, back)
+                    Screen.NOTEBOOK -> Notebook(back)
+                    Screen.GITHUB -> GitHubScreen(desk, back)
+                    Screen.FLOWS -> FlowsScreen(desk, go, back)
+                    Screen.EXAM -> ExamScreen(desk, back)
+                }
             }
         }
+        BackupNews(desk)
     }
 }

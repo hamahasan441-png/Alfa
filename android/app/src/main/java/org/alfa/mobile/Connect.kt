@@ -115,6 +115,7 @@ private fun One(desk: Desk, p: Provider, onDone: () -> Unit) {
 
 @Composable
 internal fun Models(offers: List<Offer>, now: String?, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+    val l = lang
     var query by rememberSaveable { mutableStateOf("") }
     val seen = remember(offers, query) {
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }
@@ -123,7 +124,7 @@ internal fun Models(offers: List<Offer>, now: String?, modifier: Modifier = Modi
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         if (offers.size > 8) SearchField(query, t("گەڕان لە مۆدێلەکان", "Search models")) { query = it }
         LazyColumn {
-            items(seen, { it.id }) { o -> Option(o.name, if (o.name == o.id) "" else o.id, null, o.id == now) { onPick(o.id) } }
+            items(seen, { it.id }) { o -> Option(o.name, listOfNotNull(o.id.takeIf { it != o.name }?.let { "\u2068$it\u2069" }, o.price?.say(l)).joinToString(" · "), null, o.id == now) { onPick(o.id) } }
             if (seen.isEmpty()) item { Small(t("هیچ مۆدێلێک نەدۆزرایەوە.", "No model was found."), Modifier.padding(14.dp)) }
         }
     }

@@ -18,6 +18,9 @@ def require(condition, reason):
 # The offline build must stay unable to reach any network. The connected one may
 # reach the provider a person adds, and finish its work with a notice.
 PILOT, ALFA = "org.alfa.mobile.pilot", "org.alfa.mobile"
+# A phone accepts an update only from the key that signed the app it has. A build host
+# without the owner's key makes its own, which is fine for tests and not for an update.
+OWNER = "2765fbbcfc873b3f337a9474bd46edb62452214552bb06d51c34f17ad3ab643a"
 PERMISSIONS = {
     PILOT: set(),
     ALFA: {"android.permission." + name for name in (
@@ -33,6 +36,7 @@ def check(apk, package):
 
     signature = run(tools / "apksigner", "verify", "--print-certs", apk)
     print(next(line for line in signature.splitlines() if "certificate SHA-256 digest" in line))
+    print("Signed with", "the owner's key: it updates the installed app" if OWNER in signature else "another key: it cannot update the app the owner has")
     run(tools / "zipalign", "-c", "-P", "16", "4", apk)
     manifest = run(tools / "aapt", "dump", "badging", apk)
     for field in (f"package: name='{package}'", "sdkVersion:'29'",

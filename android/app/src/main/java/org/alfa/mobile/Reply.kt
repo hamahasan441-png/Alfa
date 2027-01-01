@@ -62,7 +62,7 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     else -> Icons.run
 }
 
-private fun Block.Did.title(l: Lang): String {
+internal fun Block.Did.title(l: Lang): String {
     val run = state == State.RUNNING
     return when (name) {
         "list_files" -> if (run) l.of("فایلەکان دەبینێت", "Looking at the files") else l.of("فایلەکانی بینی", "Looked at the files")
@@ -426,7 +426,7 @@ private fun Changes(turn: Turn, acts: Acts) {
     look?.let { c -> FileView(c.path, c.after ?: c.before.orEmpty(), if (c.before != null && c.after != null) c.before else null) { look = null } }
 }
 
-private fun took(l: Lang, s: Long) = if (s < 120) l.of("${l.num(s)} چرکە", "${s}s") else if (s < 7200) l.of("${l.num(s / 60)} خولەک", "${s / 60} min") else l.of("${l.num(s / 3600)} کاتژمێر و ${l.num(s / 60 % 60)} خولەک", "${s / 3600} h ${s / 60 % 60} min")
+internal fun took(l: Lang, s: Long) = if (s < 120) l.of("${l.num(s)} چرکە", "${s}s") else if (s < 7200) l.of("${l.num(s / 60)} خولەک", "${s / 60} min") else l.of("${l.num(s / 3600)} کاتژمێر و ${l.num(s / 60 % 60)} خولەک", "${s / 3600} h ${s / 60 % 60} min")
 
 @Composable
 private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
@@ -478,7 +478,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
             Plain(Icons.share, l.of("هاوبەشکردن", "Share"), color = palette.muted, size = 42.dp) { share(context, words()) }
             if (last) Plain(Icons.again, l.of("وەڵامێکی تر", "Answer again"), color = palette.muted, size = 42.dp, onClick = acts.again)
             val facts = listOfNotNull(turn.model.ifEmpty { null }?.let { "\u2068${it.substringAfterLast('/')}\u2069" }, if (turn.millis >= 1000) took(l, turn.millis / 1000) else null,
-                if (turn.used.all > 0) (if (turn.used.guessed) "~" else "") + l.short(turn.used.all) + l.of(" تۆکن", " tokens") else null)
+                if (turn.used.all > 0) (if (turn.used.guessed) "~" else "") + l.short(turn.used.all) + l.of(" تۆکن", " tokens") else null, turn.used.price(l))
             Small(facts.joinToString(" · "), Modifier.padding(start = 6.dp).weight(1f))
         }
     }

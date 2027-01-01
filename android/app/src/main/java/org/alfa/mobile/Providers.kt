@@ -25,18 +25,18 @@ internal class Provider(val id: String, val name: String, val protocol: Protocol
 internal val PROVIDERS = listOf(
     Provider("openrouter", "OpenRouter", Protocol.OPENAI, "https://openrouter.ai/api/v1", "https://openrouter.ai/keys", listOf("openrouter/auto")),
     Provider("anthropic", "Anthropic", Protocol.ANTHROPIC, "https://api.anthropic.com", "https://platform.claude.com/settings/keys", listOf("claude-opus-5-6")),
-    Provider("openai", "OpenAI", Protocol.OPENAI, "https://api.openai.com/v1", "https://platform.openai.com/api-keys", listOf("gpt-5.6-terra", "gpt-5.6-luna")),
-    Provider("gemini", "Google Gemini", Protocol.OPENAI, "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey", listOf("gemini-3.5-flash")),
-    Provider("deepseek", "DeepSeek", Protocol.OPENAI, "https://api.deepseek.com/v1", "https://platform.deepseek.com/api_keys", listOf("deepseek-chat")),
-    Provider("groq", "Groq", Protocol.OPENAI, "https://api.groq.com/openai/v1", "https://console.groq.com/keys", listOf("gpt-oss-120b", "llama-3.3-70b-versatile")),
+    Provider("openai", "OpenAI", Protocol.OPENAI, "https://api.openai.com/v1", "https://platform.openai.com/api-keys", listOf("gpt-5.6-terra", "gpt-5.6-luna", "gpt-6.2-sol")),
+    Provider("gemini", "Google Gemini", Protocol.OPENAI, "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey", listOf("gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.6-flash")),
+    Provider("deepseek", "DeepSeek", Protocol.OPENAI, "https://api.deepseek.com/v1", "https://platform.deepseek.com/api_keys", listOf("deepseek-flash", "deepseek-chat")),
+    Provider("groq", "Groq", Protocol.OPENAI, "https://api.groq.com/openai/v1", "https://console.groq.com/keys", listOf("openai/gpt-oss-120b", "llama-3.3-70b-versatile")),
     Provider("mistral", "Mistral", Protocol.OPENAI, "https://api.mistral.ai/v1", "https://console.mistral.ai/api-keys", listOf("mistral-large-latest")),
-    Provider("xai", "xAI", Protocol.OPENAI, "https://api.x.ai/v1", "https://console.x.ai", listOf("grok-4.6")),
+    Provider("xai", "xAI", Protocol.OPENAI, "https://api.x.ai/v1", "https://console.x.ai", listOf("grok-4.6", "grok-4.7")),
     Provider("own", "", Protocol.OPENAI, "", "", emptyList())
 )
 internal fun provider(id: String) = PROVIDERS.find { it.id == id }
 
 /** A connection ready to use. toString leaves the key out, whatever prints it. */
-internal class Link(val provider: Provider, val base: String, val key: String, val model: String) {
+internal class Link(val provider: Provider, val base: String, val key: String, val model: String, val price: Price? = null) {
     val host get() = URI(base).host.orEmpty()
     override fun toString() = "${provider.id} $host $model"
 }

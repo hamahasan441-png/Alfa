@@ -3,6 +3,7 @@ package org.alfa.mobile
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.YearMonth
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -60,8 +63,13 @@ internal class Desk(
     private val root: File, private val prefs: SharedPreferences, val vault: Vault,
     val connected: Boolean = CONNECTED, private val brainOf: (Link) -> Brain = ::Wire,
     val hub: GitHub = GitHub(vault), private val pause: Long = 30_000, val lab: Lab? = null,
-    private val working: (Moment, Int, Talk) -> Unit = { _, _, _ -> }
+    private val working: (Moment, Int, Talk) -> Unit = { _, _, _ -> }, private val notes: SharedPreferences? = null,
+    /** The tasks of the trial, as the app's own file has them. */
+    private val questions: () -> String = { "[]" }
 ) {
+    private val backup = Backup(root)
+    // A restore that was cut off is finished before anything is read.
+    init { runCatching { backup.mend(::settle) } }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val disk = Mutex()
     val chats = Chats(File(root, "chats"))
@@ -69,6 +77,7 @@ internal class Desk(
     val projects = ProjectStore(root)
     val repos = Repos(File(root, "repos"))
     private val saved = Flows(File(root, "flows/own.json"))
+    private val marks = Exams(File(root, "exams/list.json"))
 
     var choices by mutableStateOf(Choices.read { prefs.getString(it, null) }); private set
     var heads by mutableStateOf<List<Head>>(emptyList()); private set
@@ -105,6 +114,9 @@ internal class Desk(
     fun repo(project: String) = repoList.find { it.id == project }
     val lang get() = choices.lang
     val month get() = prefs.getLong("used." + YearMonth.now(), 0)
+    /** Dollars of this month, and the tokens of it whose price nobody knows. */
+    val spent get() = prefs.getLong("spent." + YearMonth.now(), 0) / 1_000_000.0
+    val blind get() = prefs.getLong("blind." + YearMonth.now(), 0)
 
     init {
         scope.launch {
@@ -116,6 +128,7 @@ internal class Desk(
             withContext(Dispatchers.IO) { runCatching { repos.tidy(kept) } }
             look(open)
             loaded = true
+            withContext(Dispatchers.IO) { runCatching { backup.drop() } }
         }
     }
 
@@ -148,8 +161,12 @@ internal class Desk(
         val key = vault.get(p.id)
         if (key == null && !p.own) return null
         val base = address(if (p.own) choices.server else p.base) ?: return null
-        return Link(p, base, key.orEmpty(), model)
+        return Link(p, base, key.orEmpty(), model, price(p, model))
     }
+
+    /** What the person wrote goes before what the provider's page said. null: unknown, and then the app says so. */
+    fun price(p: Provider, model: String): Price? = choices.prices["${p.id}|$model"]?.let(::ownPrice) ?: listed(p.id, model)
+    fun price(p: Provider, model: String, own: String?) = choose(choices.copy(prices = if (own == null) choices.prices - "${p.id}|$model" else choices.prices + ("${p.id}|$model" to own)))
 
     /** The model chosen for helpers of one kind, while its provider still has a key. Otherwise the model of the chat. */
     private fun helper(c: Choices, sort: Sort): Link? = c.helpers[sort]?.let { h -> provider(h.substringBefore('|'))?.let { link(it, h.substringAfter('|')) } }
@@ -235,6 +252,71 @@ internal class Desk(
         scope.launch { all.forEach { it.job?.join() }; standing = emptyMap(); fresh = emptySet(); follows = emptyMap(); store { chats.heads().forEach { repos.drop(it.id) }; chats.clear() } }
     }
 
+    // ---- backup -------------------------------------------------------------------
+
+    var moving by mutableStateOf<Moving?>(null); private set
+    /** Grows when everything was replaced, so that no screen keeps what it showed before. */
+    var epoch by mutableIntStateOf(0); private set
+    /** When the last backup was made, or 0. */
+    val backed get() = prefs.getLong("backup.at", 0)
+    /** Nothing is at work that could change a file meanwhile. */
+    val still get() = runs.isEmpty() && follows.values.none { it.how == null } && exam?.busy != true
+
+    private fun move(back: Boolean, work: (seen: (Long, Long) -> Unit) -> Moving) {
+        if (!still || moving is Moving.Busy) return
+        keepDraft()
+        moving = Moving.Busy(back)
+        scope.launch {
+            moving = disk.withLock { withContext(Dispatchers.IO) {
+                var shown = 0L
+                try { work { done, all -> if (done - shown > 2_000_000) { shown = done; scope.launch { if (moving is Moving.Busy) moving = Moving.Busy(back, done, all) } } } }
+                catch (e: Unfitting) { Moving.Failed(e.why) }
+                catch (_: Exception) { Moving.Failed(Unfit.IO) }
+            } }
+        }
+    }
+
+    /** Writes everything but the keys into one file, and reads it back to its end before calling it done. */
+    fun save(out: () -> OutputStream, again: () -> InputStream) = move(false) { seen ->
+        val at = System.currentTimeMillis()
+        val all = mutableMapOf<String, String>()
+        choices.write { k, v -> all[k] = v }
+        prefs.all.forEach { (k, v) -> if (MONTH.matches(k) && v is Long) all[k] = "$v" }
+        notes?.getString("text", null)?.let { all["draft"] = it }
+        val kept = backup.write(out(), at, all, seen)
+        if (backup.open(again(), keep = false) != kept) throw Unfitting(Unfit.DAMAGED)
+        prefs.edit().putLong("backup.at", at).apply()
+        Moving.Done(false, kept)
+    }
+    /** Unpacks a backup and checks it. What is on the phone stays until the person agrees. */
+    fun bring(input: () -> InputStream) = move(true) { seen -> Moving.Ready(backup.open(input(), seen = seen)) }
+
+    /** The person's answer to a backup that is ready. */
+    fun replace(yes: Boolean) {
+        val kept = (moving as? Moving.Ready)?.kept ?: return
+        if (!yes || !still) { moving = null; scope.launch(Dispatchers.IO) { backup.drop() }; return }
+        move(true) { repos.reset(); backup.swap(::settle); backup.drop(); Moving.Done(true, kept) }
+        scope.launch {
+            disk.withLock { }
+            choices = Choices.read { prefs.getString(it, null) }
+            standing = emptyMap(); fresh = emptySet(); follows = emptyMap(); ultra = emptySet(); bases = emptyMap(); allowed = emptySet()
+            refresh()
+            show(heads.firstOrNull()?.let { h -> withContext(Dispatchers.IO) { runCatching { chats.open(h.id) }.getOrNull() } } ?: blank(DEFAULT_PROJECT.id))
+            check()
+            epoch++
+        }
+    }
+    fun moved() { if (moving !is Moving.Busy) moving = null }
+
+    /** Choices of a backup, read the way this version writes them. What was used this month never becomes less. */
+    private fun settle(all: Map<String, String>) {
+        prefs.edit().apply {
+            Choices.read(all::get).write { k, v -> putString(k, v) }
+            all.forEach { (k, v) -> if (MONTH.matches(k)) v.toLongOrNull()?.let { putLong(k, maxOf(it, prefs.getLong(k, 0))) } }
+        }.commit()
+        notes?.edit()?.apply { all["draft"]?.take(DRAFT_LIMIT)?.let { putString("text", it) } ?: remove("text") }?.commit()
+    }
+
     // ---- a turn -----------------------------------------------------------------
 
     /** The chat waits for a yes before its first words go to a provider. */
@@ -242,7 +324,7 @@ internal class Desk(
     fun agree(yes: Boolean) { val go = consent; consent = null; if (yes) { allowed = allowed + open.id; go?.invoke() } }
     fun ultra(on: Boolean) { ultra = if (on) ultra + open.id else ultra - open.id }
     /** How many chats work or are being followed, which is what keeps the app awake. */
-    private val awake get() = (runs.keys + follows.filterValues { it.how == null }.keys).size
+    private val awake get() = (runs.keys + follows.filterValues { it.how == null }.keys).size + if (exam?.busy == true) 1 else 0
 
     /** sample: run the built-in sample instead of a model. replace: answer the last message again. into: the chat it belongs to. */
     fun send(
@@ -251,7 +333,7 @@ internal class Desk(
     ): Job? {
         val ask = text.trim().take(ASK_LIMIT)
         val id = into.id
-        if (id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
+        if (moving != null || id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
         if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal) }; return null }
         // Another message may be half written while this one comes from a button.
         if (files === this.files && pictures === photos) { this.files = emptyList(); photos = emptyList(); this.flow = null }
@@ -360,6 +442,20 @@ internal class Desk(
         store(then = { show(copy) }) { repos.copy(from.id, copy.id); chats.save(copy) }
     }
 
+    /** One of the month's limits is reached. */
+    private fun capped() = choices.limit > 0 && month >= choices.limit * 1_000_000L || choices.dollars > 0 && spent >= choices.dollars
+
+    /** Several chats and helpers count at the same time. */
+    private fun count(used: Used) = synchronized(prefs) {
+        val now = YearMonth.now()
+        prefs.edit().apply {
+            fun add(key: String, n: Long) { if (n > 0) putLong("$key.$now", prefs.getLong("$key.$now", 0) + n) }
+            add("used", used.all)
+            val cost = used.cost
+            if (cost == null) add("blind", used.all) else add("spent", kotlin.math.ceil(cost * 1_000_000).toLong())
+        }.apply()
+    }
+
     private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean) = object : Gate {
         private val here = java.util.concurrent.atomic.AtomicLong()
         private val until = if (c.minutes > 0 && run.talk.turns.last().mode == Mode.GOAL) System.nanoTime() + c.minutes * 60_000_000_000L else 0
@@ -379,10 +475,8 @@ internal class Desk(
             val so = here.addAndGet(used.all)
             if (used.all == 0L && c.cap > 0 && so >= c.cap * 1000L) throw Trouble(Trouble.Kind.CAP)
             if (used.all == 0L && until != 0L && System.nanoTime() > until) throw Trouble(Trouble.Kind.TIME)
-            val key = "used." + YearMonth.now()
-            // Several chats and helpers count at the same time.
-            val now = synchronized(prefs) { (prefs.getLong(key, 0) + used.all).also { if (used.all > 0) prefs.edit().putLong(key, it).apply() } }
-            if (used.all == 0L && choices.limit > 0 && now >= choices.limit * 1_000_000L) throw Trouble(Trouble.Kind.LIMIT)
+            if (used.all > 0) count(used)
+            else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
         }
     }
 
@@ -405,6 +499,46 @@ internal class Desk(
 
     fun keep(flow: Flow) = store { saved.put(flow) }
     fun forget(flow: Flow) = store { saved.remove(flow.id) }
+
+    // ---- the trial ------------------------------------------------------------------
+
+    /** The one that is going on, or that has just ended. */
+    var exam by mutableStateOf<Exam?>(null); private set
+    var exams by mutableStateOf<List<Exam>>(emptyList()); private set
+    val tasks by lazy { runCatching { tasks(questions()) }.getOrDefault(emptyList()) }
+    private var examHalt: Halt? = null
+    fun marks() { scope.launch { exams = withContext(Dispatchers.IO) { marks.all() } } }
+    fun forget(exam: Exam) { scope.launch { withContext(Dispatchers.IO) { runCatching { marks.remove(exam.id) } }; if (this@Desk.exam?.id == exam.id) this@Desk.exam = null; marks() } }
+    fun endExam() { examHalt?.stop() }
+
+    /** Gives the connected model every task. cap: tokens after which it stops. Only the person's tap starts it. */
+    fun examine(deep: Boolean, cap: Long) {
+        val engine = lab ?: return
+        val p = provider(choices.provider) ?: return
+        if (!ready || exam?.busy == true || moving != null) return
+        val c = choices
+        val first = Exam(UUID.randomUUID().toString(), System.currentTimeMillis(), c.model, p.id, c.level, deep, all = tasks.size, now = "")
+        val h = Halt()
+        examHalt = h
+        exam = first
+        val card = Talk("exam", "", lang.of("تاقیکردنەوەی مۆدێل", "Trying out the model"))
+        if (c.background) working(Moment.START, awake, card)
+        scope.launch {
+            val done = withContext(Dispatchers.IO) {
+                try {
+                    val link = link() ?: throw Trouble(Trouble.Kind.KEY)
+                    Examiner(tasks, File(root, "exam"), engine, c.lang, cap, { brainOf(link) }, { helper(c, it)?.let(brainOf) }, { used ->
+                        if (used.all > 0) count(used) else if (capped()) throw Trouble(Trouble.Kind.LIMIT)
+                    }).run(first, h) { e -> scope.launch { if (exam?.busy == true && exam?.id == e.id) exam = e } }
+                } catch (e: Trouble) { first.copy(now = null, trouble = e)
+                } catch (e: Exception) { first.copy(now = null, trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
+            }
+            if (done.marks.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { marks.put(done) } }
+            exam = done
+            if (c.background) working(Moment.DONE, awake, card)
+            marks()
+        }
+    }
 
     // ---- GitHub ---------------------------------------------------------------------
 
@@ -584,10 +718,11 @@ internal class Desk(
         /** More at once would only make each of them slower, and most providers refuse it. */
         const val RUNS = 4
         const val FILE = "Attached file: "
+        private val MONTH = Regex("(used|spent|blind)\\.\\d{4}-\\d{2}")
         @Volatile private var one: Desk? = null
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
-                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) })
+                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } })
             }.also { one = it }
         }
     }

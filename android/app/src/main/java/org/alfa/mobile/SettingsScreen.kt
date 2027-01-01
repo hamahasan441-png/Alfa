@@ -22,26 +22,26 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.Role as Kind
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(title, Modifier.padding(start = 6.dp).semantics { heading() }, palette.muted, style = MaterialTheme.typography.labelMedium)
     Card { Column(Modifier.padding(vertical = 4.dp), content = content) }
 }
 
 @Composable
-private fun Line(icon: ImageVector, name: String, value: String = "", danger: Boolean = false, onClick: () -> Unit) {
+internal fun Line(icon: ImageVector, name: String, value: String = "", danger: Boolean = false, onClick: () -> Unit) {
     val ink = if (danger) palette.error else palette.ink
     Row(Modifier.fillMaxWidth().clickable(role = Kind.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(20.dp), tint = ink)
         Column(Modifier.weight(1f)) {
             Text(name, color = ink, style = MaterialTheme.typography.bodyLarge)
-            if (value.isNotEmpty()) Text(value, color = palette.muted, style = MaterialTheme.typography.bodySmall.said, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (value.isNotEmpty()) Text(value, color = palette.muted, style = MaterialTheme.typography.bodySmall.said, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.next, null, Modifier.size(16.dp), tint = palette.muted)
     }
 }
 
 @Composable
-private fun Toggle(icon: ImageVector, name: String, say: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(icon: ImageVector, name: String, say: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(on, role = Kind.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(20.dp))
         Column(Modifier.weight(1f)) { Text(name, style = MaterialTheme.typography.bodyLarge); Small(say) }
@@ -63,8 +63,10 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                 val p = provider(c.provider)
                 Line(Icons.key, t("پرۆڤایدەر و مۆدێل", "Provider and model"), if (p != null && desk.ready) "${p.title(l)} · ${c.model}" else t("هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected")) { go(Screen.CONNECT) }
                 Line(Icons.share, t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), c.outside.title(l)) { open = "outside" }
-                val used by produceState(0L, desk.runs) { value = desk.month }
-                Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), (if (c.limit == 0) t("بێ سنوور", "No limit") else l.short(c.limit * 1_000_000L) + t(" تۆکن", " tokens")) + t("، بەکارهاتوو: ", ", used: ") + l.short(used)) { open = "limit" }
+                val used by produceState(Triple(0L, 0.0, 0L), desk.runs, desk.exam?.busy) { value = Triple(desk.month, desk.spent, desk.blind) }
+                Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), listOfNotNull(l.cap(c.limit * 1000).takeIf { c.limit > 0 || c.dollars == 0 }, l.money(c.dollars.toDouble()).takeIf { c.dollars > 0 }).joinToString(t("، ", ", ")) + t(" · بەکارهاتوو: ", " · used: ") + (l.short(used.first) + t(" تۆکن", " tokens")) + if (used.second > 0) t("، ", ", ") + l.money(used.second) + if (used.third > 0) "+" else "" else "") { open = "limit" }
+                if (p != null && desk.ready) Line(Icons.coin, t("نرخی مۆدێلەکە", "Price of the model"), priceLine(desk, p, l)) { open = "price" }
+                if (desk.ready && desk.lab != null) Line(Icons.target, t("تاقیکردنەوەی مۆدێلەکە", "Try out the model"), t("دە ئەرکی ڕاستەقینە، ئەپەکە خۆی وەڵامەکان دەپشکنێت", "Ten real tasks, and the app itself checks the answers")) { go(Screen.EXAM) }
             }
             if (desk.connected) Section(t("پەیوەندییەکان", "Connections")) {
                 Line(Icons.branch, "GitHub", desk.account?.let { t("بەستراوە بە ", "Connected as ") + "\u2068${it.login}\u2069" } ?: t("ڕیپۆکانت، لق و داواکاری تێکەڵکردن", "Your repositories, branches and pull requests")) { go(Screen.GITHUB) }
@@ -89,6 +91,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             }
             Section(t("زانیارییەکانت", "Your data")) {
                 Line(Icons.folder, t("پرۆژە و فایلەکان", "Projects and files")) { go(Screen.FILES) }
+                BackupLines(desk)
                 Line(Icons.trash, t("سڕینەوەی هەموو چاتەکان", "Delete all chats"), danger = true) { open = "clear" }
             }
             Section(t("دەربارە", "About")) {
@@ -104,10 +107,8 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
     when (open) {
         "limits" -> Limits(desk, close)
         "outside" -> Sheet(t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), close) { Outside.entries.forEach { o -> Option(o.title(l), "", null, c.outside == o) { desk.choose(c.copy(outside = o)); close() } } }
-        "limit" -> Sheet(t("سنووری مانگانە", "Monthly limit"), close) {
-            Small(t("کاتێک تۆکنەکان دەگەنە ئەم سنوورە، ئەلفا تا مانگی داهاتوو هیچ نانێرێت. نرخی تۆکن لای هەر پرۆڤایدەرێک جیاوازە.", "When the month's tokens reach this, Alfa sends nothing until next month. The price of a token differs between providers."), Modifier.padding(14.dp))
-            LIMITS.drop(1).plus(0).forEach { n -> Option(if (n == 0) t("بێ سنوور", "No limit") else l.short(n * 1_000_000L) + t(" تۆکن", " tokens"), "", null, c.limit == n) { desk.choose(c.copy(limit = n)); close() } }
-        }
+        "limit" -> LimitSheet(desk, close)
+        "price" -> provider(c.provider)?.let { PriceSheet(desk, it, c.model, close) } ?: close()
         "ask" -> Sheet(t("پرسیار پێش گۆڕینی فایل", "Ask before changing files"), close) { Ask.entries.forEach { a -> Option(a.title(l), a.say(l), null, c.ask == a) { desk.choose(c.copy(ask = a)); close() } } }
         "lang" -> Sheet(t("زمان", "Language"), close) { Lang.entries.forEach { x -> Option(x.title, "", null, l == x) { desk.choose(c.copy(lang = x)); close() } } }
         "look" -> Sheet(t("ڕووکار", "Appearance"), close) { Look.entries.forEach { x -> Option(x.title(l), "", null, c.look == x) { desk.choose(c.copy(look = x)); close() } } }

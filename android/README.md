@@ -128,6 +128,39 @@ It still asks before deleting a file, and sends nothing to GitHub by itself. A
 program shows only what it checks. What cannot run on the phone, such as an
 Android build, is judged by reading and is marked so.
 
+## What it costs
+
+Every turn shows its tokens and, when the price is known, its dollars. OpenRouter says
+with each answer what it took from your account. For Anthropic, OpenAI, Gemini, DeepSeek,
+Groq and xAI the app has the prices that were on their own pages on 2027/1/1, with the
+cache, long chats and DeepSeek's cheaper hours counted as those pages say. For any other
+model you can enter the price yourself. An amount with `+` has a part whose price
+is not known. What the provider bills is what counts: a free tier or a discount of yours
+is not known to the app.
+
+The monthly limit can be tokens, dollars, or both. Dollars only count answers whose price
+is known.
+
+## Trying out your model
+
+*Settings → Try out the model* gives the model you connected ten tasks: repairs in
+JavaScript, a report in Python, two web pages, and two in Sorani. Each has a folder of
+its own. Afterwards the app runs a program on the files that the model never saw, and only
+that decides. You see what was solved, how often it *said* done when it was not, and the
+time, tokens and dollars. It is sent with your key and stops at the limit you
+choose. None of your chats or files are sent. A lost connection or a limit ends the trial
+and is not counted against the model. Ten tasks show large differences between models, not
+small ones.
+
+## Backup
+
+*Settings → Back up* writes chats, pictures, projects, memory, workflows, repository work
+and settings into one ZIP file, where you choose, and reads it back before it says that it
+is done. Your keys are not in it. The file has no password. Restoring checks the whole
+file first, says what is in it, and replaces everything in the app only after your
+yes. A file that is damaged, cut off or from a newer version is refused and changes nothing.
+If the phone goes off during the exchange, the next start finishes it.
+
 ## Ultra and workflows
 
 *Ultra*, in the thinking sheet, lets the model hand parts of a large task to
@@ -173,7 +206,8 @@ with a notification. If Android ends the app, the turn is marked as stopped.
 `Agent.kt` is the engine and `Toolbox.kt` its tools. `Wire.kt` talks to
 providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
-`GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
+`Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
+tries a model on `assets/exam/tasks.json`. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
 ## Files and draft
@@ -301,7 +335,20 @@ verify 1,000 in-memory round trips on the host. Python also writes stored
 and deflated archives, checks returned paths and CRCs and compares each
 file against the original. Use `python3 check-formats.py --sample /tmp/Alfa.zip`
 to create the eight-file Sorani sample at an unused path.
-A debug signing identity can differ across hosts.
+
+
+### The key that signs the app
+
+Android installs an update only when it is signed with the same key as the app
+already there. Gradle makes a debug key of its own on every new computer, so a
+build from elsewhere cannot replace the app. Every build given to the owner since
+0.2.0 is signed with one key, and the owner keeps that file. It is not in this repository
+and must not be put in it. To build an update, place it as `debug.keystore` in
+`~/.android`, or in the folder that `ANDROID_USER_HOME` names, before you build.
+`check-apk.py` says which key was used. The key has the usual debug password, so
+whoever has the file can sign in its name. An app store needs a release key of its
+own.
+
 An initial checksum snapshot records the resolved downloads from the configured
 repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.
