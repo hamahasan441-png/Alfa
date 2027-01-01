@@ -29,6 +29,8 @@ internal enum class Outside {
 /** Monthly tokens, in millions; 0 is no limit. */
 internal val LIMITS = listOf(0, 1, 2, 5, 10, 25, 50)
 
+internal val DOLLARS = listOf(0, 1, 2, 5, 10, 20, 50, 100)
+
 /** Kept on the phone between launches. Keys are not here: see Vault. */
 internal data class Choices(
     val lang: Lang = Lang.KU, val look: Look = Look.SYSTEM, val mode: Mode = Mode.AUTO, val level: Level = Level.AUTO,
@@ -42,7 +44,11 @@ internal data class Choices(
     /** Ultra and goals may build several solutions of a hard part and keep the best. */
     val ways: Boolean = true,
     /** Kind of helper to "provider|model". Without one it uses the model of the chat. */
-    val helpers: Map<Sort, String> = emptyMap()
+    val helpers: Map<Sort, String> = emptyMap(),
+    /** Dollars for one month; 0 is no limit. */
+    val dollars: Int = 0,
+    /** "provider|model" to what the person says it costs: dollars for a million tokens in, and out. */
+    val prices: Map<String, String> = emptyMap()
 ) {
     val model get() = models[provider].orEmpty()
 
@@ -51,6 +57,7 @@ internal data class Choices(
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
         put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
         put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways")
+        put("dollars", "$dollars"); put("prices", prices.entries.joinToString("\n") { "${it.key}\t${it.value}" })
         for (s in Sort.entries) put("helper." + s.name, helpers[s].orEmpty())
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
     }
@@ -67,7 +74,9 @@ internal data class Choices(
                 get("server").orEmpty(), one("ask", Ask.entries, d.ask), one("outside", Outside.entries, d.outside), yes("web", d.web),
                 get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS), get("client")?.takeIf { Regex("[A-Za-z0-9.]{10,60}").matches(it) }.orEmpty(),
                 get("cap")?.toIntOrNull()?.takeIf { it in CAPS } ?: d.cap, get("minutes")?.toIntOrNull()?.takeIf { it in MINUTES } ?: d.minutes, yes("ways", d.ways),
-                Sort.entries.mapNotNull { s -> get("helper." + s.name)?.takeIf { '|' in it && provider(it.substringBefore('|')) != null }?.let { s to it } }.toMap()
+                Sort.entries.mapNotNull { s -> get("helper." + s.name)?.takeIf { '|' in it && provider(it.substringBefore('|')) != null }?.let { s to it } }.toMap(),
+                get("dollars")?.toIntOrNull()?.takeIf { it in DOLLARS } ?: d.dollars,
+                get("prices").orEmpty().lines().mapNotNull { x -> x.split('\t').takeIf { it.size == 2 && ownPrice(it[1]) != null }?.let { it[0] to it[1] } }.toMap()
             )
         }
     }

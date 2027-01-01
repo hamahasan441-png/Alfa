@@ -18,6 +18,10 @@ https://github.com/google/error-prone
 Vazirmatn font (Saber Rastikerdar and contributors), SIL Open Font License 1.1
 https://github.com/rastikerdar/vazirmatn
 
+Some of the skills in assets/skills, each of which says so, follow superpowers
+(Jesse Vincent), MIT License, in other words and made for a phone
+https://github.com/obra/superpowers
+
 What runs code on the phone (assets/run):
 
 Pyodide 314.0.8 (Pyodide contributors and Mozilla), Mozilla Public License 2.0, unchanged.

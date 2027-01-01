@@ -223,18 +223,19 @@ internal class Engine(private val app: Context) : Lab {
             Canvas(bitmap).apply { drawColor(Color.WHITE); scale(824f / view.width, 824f / view.width); view.draw(this) }
             return bytes(bitmap)
         }
-        /** Providers take JPEG, so what was see-through becomes white. */
-        private fun jpeg(data: ByteArray): ByteArray? {
-            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(data, 0, data.size, size)
-            val long = maxOf(size.outWidth, size.outHeight)
-            if (long <= 0) return null
-            val b = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, long / 1280)) }) ?: return null
-            val by = minOf(1f, 1280f / maxOf(b.width, b.height))
-            val out = Bitmap.createBitmap(maxOf(1, (b.width * by).toInt()), maxOf(1, (b.height * by).toInt()), Bitmap.Config.ARGB_8888)
-            Canvas(out).apply { drawColor(Color.WHITE); scale(by, by); drawBitmap(b, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG)) }
-            return bytes(out)
-        }
-        private fun bytes(b: Bitmap) = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray()
     }
 }
+
+/** Providers take JPEG, so what was see-through becomes white. */
+internal fun jpeg(data: ByteArray): ByteArray? {
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(data, 0, data.size, size)
+    val long = maxOf(size.outWidth, size.outHeight)
+    if (long <= 0) return null
+    val b = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, long / 1280)) }) ?: return null
+    val by = minOf(1f, 1280f / maxOf(b.width, b.height))
+    val out = Bitmap.createBitmap(maxOf(1, (b.width * by).toInt()), maxOf(1, (b.height * by).toInt()), Bitmap.Config.ARGB_8888)
+    Canvas(out).apply { drawColor(Color.WHITE); scale(by, by); drawBitmap(b, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG)) }
+    return bytes(out)
+}
+private fun bytes(b: Bitmap) = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray()

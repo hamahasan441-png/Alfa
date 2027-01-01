@@ -40,6 +40,13 @@ the same size class as the English text and 14 of 30 the same intent.
 - **The app runs code**: Python with its usual libraries and pytest, JavaScript,
   TypeScript, and whole pages that it clicks through, with their errors and a
   picture. All of it on the phone, without a network, on copies of the files.
+- **The app keeps your work and counts money**: a backup of everything but the keys
+  in one file, and its restore; the cost of every turn in dollars where the price is
+  known, with a monthly limit; and ten real tasks for the connected model that the
+  app checks itself.
+- **The app has skills and speaks MCP**: 24 skills that the model opens when a task
+  fits, more from GitHub or your own project after you have looked at them, and tools
+  of MCP servers that are used only after your yes.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

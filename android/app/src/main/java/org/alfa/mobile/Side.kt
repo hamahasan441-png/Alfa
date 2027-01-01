@@ -85,6 +85,7 @@ internal fun Side(desk: Desk, go: (Screen) -> Unit, close: () -> Unit, modifier:
         Go(Icons.new, t("چاتی نوێ", "New chat"), strong = true) { desk.new(); close() }
         Spacer(Modifier.height(4.dp))
         Go(Icons.folder, t("پرۆژە و فایلەکان", "Projects and files")) { go(Screen.FILES) }
+        Go(Icons.spark, t("سکێڵەکان", "Skills")) { go(Screen.SKILLS) }
         Go(Icons.team, t("کارە ئامادەکان", "Workflows")) { go(Screen.FLOWS) }
         Spacer(Modifier.height(8.dp))
         SearchField(query, t("گەڕان لە چاتەکان", "Search chats")) { query = it }

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 
 /** How Alfa works on a request. */
 internal enum class Mode {
@@ -103,9 +104,17 @@ internal data class Step(val text: String, val state: State?)
 
 /** before null: the file is new. after null: it was deleted. */
 internal data class Change(val path: String, val before: String?, val after: String?, val undone: Boolean = false)
-internal data class Used(val input: Long = 0, val output: Long = 0, val guessed: Boolean = false) {
+/** input holds everything that was sent; read and written are the parts of it that came from the provider's cache and went into it. */
+internal data class Used(
+    val input: Long = 0, val output: Long = 0, val guessed: Boolean = false, val read: Long = 0, val written: Long = 0,
+    /** Dollars. null: nobody knows the price. part: some of the tokens are not in it. */
+    val cost: Double? = null, val part: Boolean = false
+) {
     val all get() = input + output
-    operator fun plus(o: Used) = Used(input + o.input, output + o.output, guessed || o.guessed)
+    operator fun plus(o: Used) = Used(
+        input + o.input, output + o.output, guessed || o.guessed, read + o.read, written + o.written, if (cost == null && o.cost == null) null else (cost ?: 0.0) + (o.cost ?: 0.0),
+        part || o.part || cost == null && all > 0 && o.cost != null || o.cost == null && o.all > 0 && cost != null
+    )
 }
 
 internal enum class End { RUNNING, DONE, STOPPED, FAILED, ASKED, LIMIT, UNSURE }
@@ -118,7 +127,7 @@ internal data class Turn(
     val notes: List<Note> = emptyList(), val end: End = End.RUNNING, val trouble: Trouble? = null,
     val used: Used = Used(), val millis: Long = 0, val sample: Boolean = false,
     /** Many helpers and the deepest thinking, or the saved workflow with this name. */
-    val ultra: Boolean = false, val flow: String = "", val goal: Goal? = null,
+    val ultra: Boolean = false, val flow: String = "", val skill: String = "", val goal: Goal? = null,
     /** Whether changed programs were run after their last change, and ended well. null: none were changed, or none can run. */
     val tried: Boolean? = null
 ) {
@@ -224,8 +233,8 @@ private fun Turn.encode() = json(
     "changes" to changes.map { c -> json("path" to c.path, "undone" to c.undone).also { o -> c.before?.let { o.addProperty("before", it) }; c.after?.let { o.addProperty("after", it) } } },
     "notes" to notes.map { n -> json("mine" to n.mine, "parts" to n.parts.map { it.encode() }, "raw" to n.raw, "by" to n.by) },
     "end" to end, "trouble" to trouble?.let { json("kind" to it.kind, "say" to it.say) },
-    "in" to used.input, "out" to used.output, "guessed" to used.guessed, "millis" to millis, "sample" to sample,
-    "ultra" to ultra, "flow" to flow, "goal" to goal?.encode(), "tried" to tried?.let { if (it) "yes" else "no" }
+    "in" to used.input, "out" to used.output, "guessed" to used.guessed, "read" to used.read, "written" to used.written, "cost" to used.cost, "part" to used.part, "millis" to millis, "sample" to sample,
+    "ultra" to ultra, "flow" to flow, "skill" to skill, "goal" to goal?.encode(), "tried" to tried?.let { if (it) "yes" else "no" }
 )
 private fun turn(o: JsonObject): Turn {
     val end = o.one("end", End.STOPPED)
@@ -240,7 +249,7 @@ private fun turn(o: JsonObject): Turn {
         o.list("notes").map { n -> Note(n.yes("mine"), n.list("parts").map(::part), n.get("raw"), n.text("by")) },
         if (stopped) End.STOPPED else end,
         (o.get("trouble") as? JsonObject)?.let { Trouble(it.one("kind", Trouble.Kind.OTHER), it.text("say")) },
-        Used(o.long("in"), o.long("out"), o.yes("guessed")), o.long("millis"), o.yes("sample"), o.yes("ultra"), o.text("flow"),
+        Used(o.long("in"), o.long("out"), o.yes("guessed"), o.long("read"), o.long("written"), (o.get("cost") as? JsonPrimitive)?.asDouble, o.yes("part")), o.long("millis"), o.yes("sample"), o.yes("ultra"), o.text("flow"), o.text("skill"),
         // When the app was closed in the middle of a round, nobody has tried the files as they are now.
         (o.get("goal") as? JsonObject)?.let(::goal)?.let { if (stopped) it.stale() else it }, o.text("tried").let { if (it.isEmpty()) null else it == "yes" }
     )

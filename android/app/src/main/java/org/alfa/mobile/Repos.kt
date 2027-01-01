@@ -193,6 +193,9 @@ internal class Repos(private val root: File) {
     }
     fun drop(chat: String) = synchronized(open) { open.remove(chat); dir(chat).deleteRecursively() }
 
+    /** The folder was replaced: nothing that was open before is true any more. */
+    fun reset() = synchronized(open) { open.clear(); synchronized(packs) { packs.values.forEach { it.close() }; packs.clear() } }
+
     /** Lets go of commits that no chat stands on any more. */
     fun tidy(chats: Set<String>) = synchronized(open) {
         File(root, "work").listFiles()?.forEach { if (it.name !in chats) drop(it.name) else runCatching { branch(it.name)?.tidy() } }

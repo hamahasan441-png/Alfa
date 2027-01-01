@@ -116,4 +116,17 @@ class EngineTest {
             assertTrue(brain.seen.joinToString("\n"), brain.seen.any { it.first == "plan" && "No module named 'calc'" in it.second } && brain.seen.any { it.first == "work" && "it shows 2" in it.second })
         } finally { root.deleteRecursively() }
     }
+
+    /** Every task of the trial fails as it is given and passes once it is solved, so a mark means something. */
+    @Test fun theTasksOfTheTrialCanBeSolvedAndOnlyThen() {
+        val i = InstrumentationRegistry.getInstrumentation()
+        val all = tasks(i.targetContext.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() })
+        val answers = com.google.gson.JsonParser.parseString(i.context.assets.open("exam-answers.json").use { it.readBytes().decodeToString() }).asJsonObject
+        assertEquals(all.map { it.id }.toSet(), answers.keySet())
+        for (t in all) {
+            val solved = t.files + answers.getAsJsonObject(t.id).entrySet().associate { it.key to it.value.asString }
+            if (t.path.isEmpty() || t.path in t.files) assertNotEquals("${t.id} as given", 0, go(t.language, t.code, t.path, t.files).code)
+            go(t.language, t.code, t.path, solved).let { assertEquals("${t.id} solved: ${it.out}", 0, it.code) }
+        }
+    }
 }

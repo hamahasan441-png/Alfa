@@ -34,6 +34,12 @@ internal fun replace(file: File, value: String) {
     } finally { tmp.delete() }
 }
 
+/** A name that a file of a project may have: short, without tricks, and inside its folder. */
+internal fun fair(path: String) = Charsets.UTF_8.newEncoder().canEncode(path) && path.toByteArray().size <= 150 && path.split('/').all { part ->
+    part.isNotBlank() && part == part.trim() && part != "." && part != ".." &&
+        part.none { it.isISOControl() || it == '\\' || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069' }
+}
+
 // A private library with immutable versions. User paths are display names only.
 // Directory listing never opens the documents themselves.
 internal class Library(private val dir: File, private val project: Boolean = false) : Shelf {
@@ -71,10 +77,7 @@ internal class Library(private val dir: File, private val project: Boolean = fal
     private fun canonical(path: String) = Normalizer.normalize(path, Normalizer.Form.NFC)
 
     fun save(path: String, text: String) = synchronized(mutex) {
-        require(Charsets.UTF_8.newEncoder().canEncode(path) && path.toByteArray().size <= 150 && path.split('/').all { part ->
-            part.isNotBlank() && part == part.trim() && part != "." && part != ".." &&
-                part.none { it.isISOControl() || it == '\\' || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069' }
-        })
+        require(fair(path))
         require(Charsets.UTF_8.newEncoder().canEncode(text) && text.isNotBlank() && text.length <= LIMIT && '\u0000' !in text)
         val current = state()
         check(current.pending == null && current.entries.size < MAX_FILES)

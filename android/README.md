@@ -128,6 +128,65 @@ It still asks before deleting a file, and sends nothing to GitHub by itself. A
 program shows only what it checks. What cannot run on the phone, such as an
 Android build, is judged by reading and is marked so.
 
+## What it costs
+
+Every turn shows its tokens and, when the price is known, its dollars. OpenRouter says
+with each answer what it took from your account. For Anthropic, OpenAI, Gemini, DeepSeek,
+Groq and xAI the app has the prices that were on their own pages on 2027/1/1, with the
+cache, long chats and DeepSeek's cheaper hours counted as those pages say. For any other
+model you can enter the price yourself. An amount with `+` has a part whose price
+is not known. What the provider bills is what counts: a free tier or a discount of yours
+is not known to the app.
+
+The monthly limit can be tokens, dollars, or both. Dollars only count answers whose price
+is known.
+
+## Skills
+
+A skill is written advice for one kind of work, in the open `SKILL.md` form. 24 come with
+the app: web pages, small apps, slides, charts, data analysis, correct Sorani, translation,
+finding the cause of a bug, tests first, review, SQL and more. The model always sees their
+names and one sentence each, about a thousand tokens per request, and opens the text only
+when a task fits. You can also choose one for your next message, and switch each off.
+
+*Skills → Bring in another* takes the link of a repository or folder on GitHub, or a skill
+that Alfa wrote in your project. You see where it comes from and can read all of it before it
+is added. It is off until you switch it on, and so is every new version. A skill
+is text for the model. It grants nothing: every rule about asking, files and the network stays.
+Some were written for a computer; the app says so when a skill needs programs that a phone does not have.
+
+## MCP servers
+
+*Settings → MCP servers* connects servers that speak the Model Context Protocol over HTTPS
+(Streamable HTTP). DeepWiki, Context7, Microsoft Learn and Hugging Face need no key. For
+another, give its address and, if it has one, its key. Signing in through a web page
+(OAuth) and servers that run as a program on a computer are not supported.
+
+Alfa asks before **every** use of a tool and shows what it would send, until you choose
+*Always allow this tool*. If the tool describes itself differently later, it asks again. What a server says
+about itself is only its own claim. In *Plan* mode only tools that are said to read are
+there. Each tool can be switched off, because every one costs tokens in each request.
+
+## Trying out your model
+
+*Settings → Try out the model* gives the model you connected ten tasks: repairs in
+JavaScript, a report in Python, two web pages, and two in Sorani. Each has a folder of
+its own. Afterwards the app runs a program on the files that the model never saw, and only
+that decides. You see what was solved, how often it *said* done when it was not, and the
+time, tokens and dollars. It is sent with your key and stops at the limit you
+choose. None of your chats or files are sent. A lost connection or a limit ends the trial
+and is not counted against the model. Ten tasks show large differences between models, not
+small ones.
+
+## Backup
+
+*Settings → Back up* writes chats, pictures, projects, memory, workflows, your skills, the list
+of servers, repository work and settings into one ZIP file, where you choose, and reads it back before it says that it
+is done. Your keys are not in it. The file has no password. Restoring checks the whole
+file first, says what is in it, and replaces everything in the app only after your
+yes. A file that is damaged, cut off or from a newer version is refused and changes nothing.
+If the phone goes off during the exchange, the next start finishes it.
+
 ## Ultra and workflows
 
 *Ultra*, in the thinking sheet, lets the model hand parts of a large task to
@@ -156,7 +215,7 @@ Your message, the chat so far, and what the model reads from the project go to
 the provider you connected, and what a helper reads to the provider of its model. Requests to GitHub are made only in chats on a
 repository. In settings this is automatic, asked for each
 chat, or never. The monthly token limit (5 million until you change it) stops
-further requests. Tokens of an answer that was stopped half way may be missing
+further requests. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
 
 The key is encrypted with a key held by Android's Keystore, kept out of backups,
@@ -173,7 +232,9 @@ with a notification. If Android ends the app, the turn is marked as stopped.
 `Agent.kt` is the engine and `Toolbox.kt` its tools. `Wire.kt` talks to
 providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
-`GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
+`Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
+tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), and `Servers.kt`
+speaks the Model Context Protocol. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
 ## Files and draft
@@ -301,7 +362,20 @@ verify 1,000 in-memory round trips on the host. Python also writes stored
 and deflated archives, checks returned paths and CRCs and compares each
 file against the original. Use `python3 check-formats.py --sample /tmp/Alfa.zip`
 to create the eight-file Sorani sample at an unused path.
-A debug signing identity can differ across hosts.
+
+
+### The key that signs the app
+
+Android installs an update only when it is signed with the same key as the app
+already there. Gradle makes a debug key of its own on every new computer, so a
+build from elsewhere cannot replace the app. Every build given to the owner since
+0.2.0 is signed with one key, and the owner keeps that file. It is not in this repository
+and must not be put in it. To build an update, place it as `debug.keystore` in
+`~/.android`, or in the folder that `ANDROID_USER_HOME` names, before you build.
+`check-apk.py` says which key was used. The key has the usual debug password, so
+whoever has the file can sign in its name. An app store needs a release key of its
+own.
+
 An initial checksum snapshot records the resolved downloads from the configured
 repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.

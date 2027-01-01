@@ -40,7 +40,7 @@ internal class Trouble(val kind: Kind, val say: String = "") : Exception(kind.na
         Kind.REFUSED -> l.of("مۆدێلەکە ئامادە نەبوو وەڵامی ئەمە بداتەوە.", "The model declined to answer this.")
         Kind.SLOW -> l.of("وەڵام نەهات و پەیوەندییەکە پچڕا. دووبارە هەوڵ بدەوە.", "No answer arrived and the connection closed. Try again.")
         Kind.SERVER -> l.of("لای پرۆڤایدەر هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەوە.", "Something went wrong at the provider. Try again.")
-        Kind.LIMIT -> l.of("سنووری مانگانەی تۆکنەکانت پڕ بووە. لە سێتینگ دەتوانیت بیگۆڕیت.", "You reached your monthly token limit. You can change it in settings.")
+        Kind.LIMIT -> l.of("سنووری مانگانەت پڕ بووە. لە سێتینگ دەتوانیت بیگۆڕیت.", "You reached your monthly limit. You can change it in settings.")
         Kind.GITHUB -> l.of("GitHub ئەم داواکارییەی جێبەجێ نەکرد.", "GitHub did not carry out this request.")
         Kind.GITHUB_KEY -> l.of("پەیوەندی GitHub کار ناکات. لە سێتینگ دووبارە بیبەستەوە.", "The GitHub connection does not work. Connect it again in settings.")
         Kind.CAP -> l.of("سنووری تۆکنی ئەم داواکارییە پڕ بوو، بۆیە ئەلفا وەستا.", "This request reached its token limit, so Alfa stopped.")

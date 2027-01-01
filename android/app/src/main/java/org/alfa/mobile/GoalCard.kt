@@ -121,7 +121,7 @@ internal fun Limits(desk: Desk, onClose: () -> Unit) = Sheet(t("سنوورەکا
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Picks(all: List<Int>, now: Int, name: (Int) -> String, onPick: (Int) -> Unit) = FlowRow(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(2.dp)) {
+internal fun Picks(all: List<Int>, now: Int, name: (Int) -> String, onPick: (Int) -> Unit) = FlowRow(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(2.dp)) {
     all.forEach { n -> FilterChip(n == now, { onPick(n) }, { Text(name(n)) }, shape = CircleShape, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.mint, selectedLabelColor = palette.ink), border = FilterChipDefaults.filterChipBorder(true, n == now, borderColor = palette.line)) }
 }
 
