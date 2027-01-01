@@ -13,6 +13,7 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٢ب | گۆڕینی ناوی Forge بۆ **Alfa** | یەک ناو بۆ CLI، وێب و ئەپ، بەبێ لەدەستدانی داتا |
 | ٣ | ئاستی بیرکردنەوە | Astra 6.3 ئێستا هیچ ئاستێکی بۆ نانێردرێت |
 | ٤ | چاککردنی WAITING | ئەرکی درێژ لە کۆتاییدا گیر دەبێت |
+| ٤ب | جیاکردنەوەی وۆرکسپەیسەکان | هەر ئەرکێک لق و فۆڵدەری خۆی هەبێت، بۆ ئەوەی هیچ دوو کارێک تێکەڵ نەبن |
 | ٥ | مۆدی گۆڵ | کارکردن هەتا کۆتایی، بە سنوور |
 | ٦ | توڵ و skill ـی ڕاستەقینە | توڵی دروستکراو ئێستا تەنها دەگەڕێت |
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
@@ -52,6 +53,7 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-13 | Alfa can use the phone for the user: see the screen, tap, type, scroll and open apps, with a visible cursor and a stop control. | G05, G02 |
 | D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. See increment 6c. | C02, E02, H01 |
 | D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
+| D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
 
 ### Device profile
 
@@ -77,6 +79,7 @@ Reproduced on `63d9b63` with a local scripted model. No live model was used. Tok
 | F6 | `createForGap` activates a tool without asking, while the module header says activation is never automatic. | `toolcreate.js` |
 | F7 | `toolNameFor` strips non-Latin letters, so every Sorani capability becomes `x_cap` and collides. | `toolcreate.js` |
 | F8 | `edit_file` ignores `old_string`/`new_string` and answers "old string appears multiple times", which misleads the model. v217 accepts both names. | scenario `fix` with those names |
+| F9 | Two `run --repo` processes on one repository share one clone. The second switches the branch while the first is still running and has not written a file yet, so the first continues on the second's branch. The queue prevents this only inside one runner. Once files are changed, the second run is refused. | `prepareRepo` in `reporun.js`, called twice on a local test repository |
 
 | Scenario | `main` | v217 | Less |
 |---|---:|---:|---:|
@@ -133,6 +136,25 @@ Default to `high` for hard work. Raise one step only after two failed verificati
 Reproduce F4 with a model that keeps answering. Test a relevant passing check, an unrelated passing check, and no check at all. A check that really covers the changed file must satisfy `focused_test`. When evidence is missing, Alfa runs the named check itself if policy allows, or asks one exact question.
 
 **Done when** the relevant case completes, the unrelated case does not, and no case loops on the same missing evidence.
+
+### 4b. Separate workspaces (cards A03, C02, D01 · P04.3, P14.1)
+
+**Already separate on `63d9b63`:** project memory and queue, keyed by project root; saved chats by folder; parallel queue items and isolated workers, each in its own git worktree, merged back one at a time; repository clones, which live in Alfa's own folder and never touch the user's checkout. Global memory is shared by design.
+
+**Not separate:** two runs on the same GitHub repository (F9), and no guard was found for two ordinary runs in the same folder. `alfa web` avoids the problem by allowing one task at a time, for one folder.
+
+A **workspace** is one project, a folder or a repository. Each **task** in it gets its own branch and its own working folder.
+
+1. Keep one clone per repository as the source and give every run its own worktree. Create it under a lock. Never switch the branch of a folder another live run owns.
+2. In the user's own folder, one writing run at a time. The owner is recorded with process id and start time, as the queue does, so a dead owner does not block. A second run is offered a worktree, a wait or a stop. Read-only runs are free.
+3. Everything a task makes carries its workspace and task id: chat, memory, queue, approvals, uploads, tool grants, connections, running servers and their ports, and logs.
+4. Memory learned in one project is never used in another unless the user moves it to global memory. Show which memories a reply used.
+5. The chat header and the command line always show workspace, branch and folder. Switching workspace opens its own chat and leaves work in the others running. Writing outside the workspace asks first.
+6. Finished worktrees are removed after delivery. Unsaved work is kept and listed, never deleted silently.
+
+Do this before background agents (6b), workflows (6c) and the repository picker (6d), because all three run several tasks at once.
+
+**Done when** two processes on one repository finish on two branches with only their own files; the same holds when both edit the same file, with a visible conflict at merge; a killed run frees its folder; a marker saved in one project never appears in another project's prompt; and switching workspace during a run changes neither.
 
 ### 5. Goal mode (cards C02, C03, E04 · P01.1, P04.3, P04.5, P17.1, P18.5)
 
@@ -398,7 +420,7 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
+Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
