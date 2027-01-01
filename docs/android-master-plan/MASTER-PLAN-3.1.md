@@ -128,7 +128,7 @@ B01 may run at any time, because it only needs the phone.
 
 **Later, not scheduled**
 
-Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left · learning mode that explains the code in Sorani · local payments such as FastPay, FIB and ZainCash, after checking that each has a public API.
+Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left · learning mode that explains the code in Sorani.
 
 **Owner housekeeping.** `package.json` says MIT but there is no LICENSE file: confirm the licence and add it. Before the first signed APK, keep a backup of its signing key.
 
