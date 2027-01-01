@@ -3429,7 +3429,8 @@ async function main() {
         entryPoints: isSelf
           ? ["forge.js", "alfa.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"]
           : [],
-        skipDirs: isSelf ? ["skills"] : [],
+        // android/ is a program of its own: its scripts are opened by the app, not imported.
+        skipDirs: isSelf ? ["skills", "android"] : [],
       })
       if (JSON_OUT) { emitJson({ target, testDir, ...report }); return }
       console.log(bold(`alfa selfaudit`) + dim(`  ${target}${testDir ? ` (tests: ${path.relative(target, testDir)})` : " (no test directory found)"}`))
@@ -3558,7 +3559,7 @@ async function main() {
       const auditOf = (dir) => analyzeModules({
         dir, testDir: path.join(dir, "tests"),
         entryPoints: ["forge.js", "alfa.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"],
-        skipDirs: ["skills"],
+        skipDirs: ["skills", "android"],
       })
       const { listRuns } = await import("./runlog.js")
       const audit = auditOf(root)

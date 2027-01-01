@@ -145,7 +145,8 @@ console.log("== 4b. thin aliases: true findings that are bad leads ==")
   }
 
   const r = an({ dir: forgeRoot, testDir: path.join(forgeRoot, "tests"),
-    entryPoints: ["forge.js", "plugin-host.js", "selfaudit.js"], skipDirs: ["skills"] })
+    // the Android app is a program of its own, and its scripts are opened by it, not imported
+    entryPoints: ["forge.js", "plugin-host.js", "selfaudit.js"], skipDirs: ["skills", "android"] })
   const orph = r.findings.filter((f) => f.kind === FINDING.ORPHANED_CAPABILITY)
   ok("thin aliases are still reported, not dropped", orph.some((f) => f.thin), String(orph.filter((f) => f.thin).length))
   ok("but none of them crowds the top five",
@@ -242,7 +243,7 @@ console.log("== 7. GROUND TRUTH: it reproduces the findings made by hand ==")
     // entry, sandboxed plugin loader, the auditor itself, plus independently-
     // adoptable V4 primitives and the npm-test resource policy — all deliberate
     // standalone units, not accidental islands.
-    entryPoints: ["forge.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"], skipDirs: ["skills"],
+    entryPoints: ["forge.js", "forge-boot.js", "plugin-host.js", "docextract-worker.js", "selfaudit.js", "module-loader.js", "python-ipc.js", "processguard.js", "test-runner-policy.js"], skipDirs: ["skills", "android"],
   })
   const flagged = new Set(r.findings.filter((f) => f.name).map((f) => `${f.file}:${f.name}`))
 

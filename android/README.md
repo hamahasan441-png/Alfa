@@ -36,7 +36,30 @@ one, nothing is sent anywhere.
 - Pictures and text files can be attached. HTML files have a preview with no
   network, files or other pages.
 
-Code cannot be run on the phone, and the model is told so. A turn that reaches
+## Running code
+
+Alfa runs what it writes, on the phone and with no network, and repairs it until
+it works. You can press **Run** on a code block or a file yourself.
+
+| | What there is |
+|---|---|
+| Python 3.14 | the standard library, pytest, numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex |
+| JavaScript | modules and `require`, and of Node: assert, events, fs, path, readline, test, url, util |
+| TypeScript | types are removed, not checked |
+| HTML pages | opened at a phone's size with the project's CSS and JavaScript; Alfa can click and type, and gets the errors, the words and a picture |
+
+- A program works on **copies** of the project's files. What it writes is saved
+  only when Alfa says so beforehand, under the same permission as its own
+  changes, and can be undone. A program never deletes a file of the project.
+- It runs in the closed process that Android's WebView gives to web pages, made
+  for one run: no network, no keys, no chats, no storage of the app. Stop ends it
+  at once, and so does its time limit of 60 seconds (300 at most).
+- Everything is in the app, about 50 MB of it. Nothing is downloaded, so `pip` and
+  `npm` are not there. Android System WebView has to be version 132 or later.
+- Other languages cannot be run on the phone, and the model is told so. For a
+  repository its own checks on GitHub remain the judge.
+
+A turn that reaches
 its step limit, was stopped, or could not be confirmed by the checker says so
 instead of claiming to be finished.
 
@@ -269,6 +292,10 @@ adb shell getprop ro.build.version.sdk
 adb shell getconf PAGE_SIZE
 ./gradlew :app:connectedConnectedDebugAndroidTest :app:connectedOfflineDebugAndroidTest
 ```
+
+`on-emulator.sh` does the same on an emulator, as the workflow's `device` job does for
+every pull request. Only there, or on a phone, does `EngineTest` run real Python,
+JavaScript and pages.
 
 Check the connected test report for skips. The chat tests use a scripted model
 and storage of their own: separate chats, a file written and put back, a delete

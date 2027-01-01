@@ -16,6 +16,17 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // What runs code on the phone. Each file is pinned by its checksum in gradle/verification-metadata.xml.
+        ivy("https://registry.npmjs.org") {
+            patternLayout { artifact("[module]/-/[module]-[revision].[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("npm") }
+        }
+        ivy("https://cdn.jsdelivr.net/pyodide") {
+            patternLayout { artifact("v[revision]/full/[module].[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("pyodide-library") }
+        }
     }
 }
 rootProject.name = "Alfa"

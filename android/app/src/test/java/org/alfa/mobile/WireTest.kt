@@ -131,6 +131,15 @@ class WireTest {
         assertEquals(listOf(true, false, false), got.map { it.body.has("stream_options") })
     }
 
+    @Test fun aModelWithoutEyesGoesOnWithWords() {
+        val w = openai()
+        replies += Reply(404, """{"error":{"message":"No endpoints found that support image input"}}""", "application/json")
+        replies += Reply(200, plain)
+        w.answer(ask(Note(false, listOf(Part.Text("look"), Part.Picture("p")))), Halt()) { }
+        assertEquals(listOf(true, false), got.map { "image_url" in it.body.toString() })
+        assertTrue("cannot be shown" in got[1].body.toString())
+    }
+
     @Test fun failuresBecomeTroubleAndNeverCarryTheKey() {
         fun fails(code: Int, body: String): Trouble {
             replies += Reply(code, body, "application/json")

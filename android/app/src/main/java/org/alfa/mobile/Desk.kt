@@ -59,7 +59,7 @@ internal data class Follow(val round: Int = 0, val how: How? = null) { enum clas
 internal class Desk(
     private val root: File, private val prefs: SharedPreferences, val vault: Vault,
     val connected: Boolean = CONNECTED, private val brainOf: (Link) -> Brain = ::Wire,
-    val hub: GitHub = GitHub(vault), private val pause: Long = 30_000,
+    val hub: GitHub = GitHub(vault), private val pause: Long = 30_000, val lab: Lab? = null,
     private val working: (Moment, Int, Talk) -> Unit = { _, _, _ -> }
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -276,18 +276,19 @@ internal class Desk(
                     val brain = if (sample) Demo(chosen.lang) else brainOf(link() ?: throw Trouble(Trouble.Kind.KEY))
                     start = first.copy(model = brain.name, pictures = first.pictures + pictures.map(chats::keep))
                     disk.withLock { chats.save(talk(start)) }
+                    last?.shots?.forEach { runCatching { chats.picture(it).delete() } }
                     val repo = repos.find(into.project)
                     val project = projects.find(into.project)
                     val shelf = if (repo == null) projects.library(project) else prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = listOf(b)); update(start) }
                     val place = repo?.let { "Your tools work on the files of the GitHub repository ${it.name}, on a branch that belongs to this chat and began at ${(shelf as Branch).work.from}. Nothing reaches GitHub until the person sends it with a button, so never say that something was pushed or that a pull request was opened. Keep to the repository's own ways; an AGENTS.md, CLAUDE.md or CONTRIBUTING.md tells how it is built and tested." }.orEmpty()
                     val web = if (chosen.web && !sample) PublicWeb(run.halt) else null
-                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null)
+                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample })
                     // A message sent again keeps exactly what the model was given the first time.
                     val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + Part.Text(ask.ifEmpty { "(See what is attached.)" })
                     val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place)
                     var saved = System.nanoTime()
-                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow) { t ->
+                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow, keep = chats::keep) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
                         if (System.nanoTime() - saved > 4_000_000_000L) { saved = System.nanoTime(); runCatching { chats.save(talk(t)) } }
@@ -377,6 +378,8 @@ internal class Desk(
     }
 
     /** The files a chat works on, or null while a repository chat has not begun. */
+    /** What the person runs in a chat may use the files of its project. */
+    fun bench(talk: Talk) = lab?.let { Bench(it) { near -> runCatching { shelf(talk) }.getOrNull()?.let { s -> copies(s, near).first }.orEmpty() } }
     fun shelf(talk: Talk): Shelf? = if (repos.find(talk.project) != null) repos.base(talk.id)?.takeIf(repos::has)?.let { repos.branch(talk.id) } else projects.library(projects.find(talk.project))
 
     // ---- workflows ------------------------------------------------------------------
@@ -565,7 +568,7 @@ internal class Desk(
         @Volatile private var one: Desk? = null
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
-                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) })
+                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) })
             }.also { one = it }
         }
     }

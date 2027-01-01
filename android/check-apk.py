@@ -1,5 +1,6 @@
 """Static checks for the two APKs. Requires SDK Build Tools and GNU readelf."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -49,8 +50,17 @@ def check(apk, package):
         native = [n for n in z.namelist() if n.endswith(".so")]
         require(native == ["lib/arm64-v8a/libandroidx.graphics.path.so"], "Review native inventory")
         require(not any(n.lower().endswith(".gguf") for n in z.namelist()), "Bundled GGUF")
-        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt"):
+        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
+        # Everything a program may use is in the app: it has no network to fetch the rest.
+        lock = json.loads(z.read("assets/run/py/pyodide-lock.json"))["packages"]
+        for library in lock.values():
+            require(hashlib.sha256(z.read("assets/run/py/" + library["file_name"])).hexdigest() == library["sha256"],
+                    "Changed library " + library["file_name"])
+        wheels = {n.rsplit("/", 1)[1] for n in z.namelist() if n.endswith(".whl")}
+        require(wheels == {p["file_name"] for p in lock.values()}, "Library list and files differ")
+        for name in ("py/pyodide.asm.wasm", "py/pyodide.asm.mjs", "py/pyodide.mjs", "py/python_stdlib.zip", "ts/internal.js", "page.js", "work.js", "node.js", "host.js", "wrap.py", "index.html"):
+            require("assets/run/" + name in z.namelist(), "Missing engine part " + name)
         for entry in native:
             lib = Path(work) / "lib.so"
             lib.write_bytes(z.read(entry))

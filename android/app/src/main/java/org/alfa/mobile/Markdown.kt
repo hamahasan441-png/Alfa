@@ -185,11 +185,15 @@ private fun Table(rows: List<List<String>>, cell: @Composable (String, TextStyle
 @Composable
 internal fun CodeBox(code: Md.Code) {
     val copy = rememberCopy()
+    val bench = LocalBench.current
+    val language = remember(code.lang) { Language.of(code.lang) }
+    var running by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         val shape = RoundedCornerShape(14.dp)
         Column(Modifier.fillMaxWidth().clip(shape).background(palette.code).border(1.dp, palette.line, shape)) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(code.lang.ifBlank { "text" }, Modifier.weight(1f), palette.muted, style = MaterialTheme.typography.labelSmall)
+                if (bench != null && language != null) TextButton({ running = true }, contentPadding = PaddingValues(horizontal = 10.dp)) { Icon(Icons.run, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(t("کارپێکردن", "Run"), style = MaterialTheme.typography.labelMedium) }
                 Plain(Icons.copy, t("لەبەرگرتنەوەی کۆد", "Copy code"), color = palette.muted, size = 40.dp) { copy(code.text) }
             }
             SelectionContainer(Modifier.horizontalScroll(rememberScrollState())) {
@@ -197,4 +201,5 @@ internal fun CodeBox(code: Md.Code) {
             }
         }
     }
+    if (running && bench != null && language != null) if (language == Language.PAGE) FileView("index.html", code.text) { running = false } else RunSheet(bench, language, code.text) { running = false }
 }

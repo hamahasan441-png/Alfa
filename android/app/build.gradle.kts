@@ -1,3 +1,5 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
 plugins {
@@ -15,9 +17,9 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
-        ndk { abiFilters += "arm64-v8a" }
+        versionCode = 5
+        versionName = "0.5.0"
+        ndk { abiFilters += "arm64-v8a"; if (providers.gradleProperty("alfa.emulator").isPresent) abiFilters += "x86_64" }
     }
     flavorDimensions += "access"
     productFlavors {
@@ -27,6 +29,8 @@ android {
         create("connected") { dimension = "access"; applicationId = "org.alfa.mobile" }
     }
     buildFeatures { compose = true }
+    // Packed already.
+    androidResources { noCompress += listOf("whl", "zip") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -34,7 +38,15 @@ android {
 }
 kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencyLocking { lockAllConfigurations() }
+// Python for WebAssembly, its libraries, and what turns TypeScript into JavaScript. They go into
+// the app as files for Lab.kt, never as code of the app itself.
+val engine = configurations.create("engine") { isCanBeConsumed = false }
+val pyodide = "314.0.8"
+val libraries = rootProject.file("python-libraries.txt").readLines().filter { it.isNotBlank() }
 dependencies {
+    engine("npm:pyodide:$pyodide@tgz")
+    engine("npm:amaro:1.3.0@tgz")
+    libraries.forEach { engine("pyodide-library:${it.removeSuffix(".whl")}:$pyodide@whl") }
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3:1.3.2")
     implementation("androidx.compose.ui:ui:1.7.8")
@@ -46,14 +58,53 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.8")
 }
 
+abstract class EngineAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val parts: ConfigurableFileCollection
+    @get:Input abstract val version: Property<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @get:javax.inject.Inject abstract val archives: ArchiveOperations
+    @get:javax.inject.Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun run() {
+        val python = parts.single { it.name.startsWith("pyodide-") }
+        // Gradle adds the version of the release to a library's own file name.
+        val tail = "-${version.get()}.whl"
+        files.sync {
+            into(out)
+            into("run/py") {
+                from(archives.tarTree(python)) {
+                    include("package/pyodide.mjs", "package/pyodide.asm.mjs", "package/pyodide.asm.wasm", "package/python_stdlib.zip", "package/pyodide-lock.json")
+                    eachFile { path = "run/py/$name" }
+                }
+                from(parts.filter { it.extension == "whl" }) { rename { it.removeSuffix(tail) + ".whl" } }
+            }
+            into("run/ts") { from(archives.tarTree(parts.single { it.name.startsWith("amaro-") })) { include("package/dist/internal.js"); eachFile { path = "run/ts/$name" } } }
+            includeEmptyDirs = false
+        }
+        // The list of libraries names only those that are here.
+        val lock = out.file("run/py/pyodide-lock.json").get().asFile
+        @Suppress("UNCHECKED_CAST") val all = JsonSlurper().parse(lock) as MutableMap<String, Any>
+        @Suppress("UNCHECKED_CAST") val packages = all["packages"] as Map<String, Map<String, Any>>
+        val here = parts.filter { it.extension == "whl" }.map { it.name.removeSuffix(tail) + ".whl" }.toSet()
+        val kept = packages.filterValues { it["file_name"] in here }
+        check(kept.size == here.size) { "A library is not in the lock of this Python." }
+        kept.forEach { (name, p) -> (p["depends"] as List<*>).forEach { check(it.toString().lowercase() in kept) { "$name needs $it" } } }
+        all["packages"] = kept
+        lock.writeText(JsonOutput.toJson(all))
+    }
+}
+val engineAssets = tasks.register<EngineAssets>("engineAssets") { parts.from(engine); version = pyodide }
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(engineAssets, EngineAssets::out) }
+
 // Resolve original runtime artifacts, before dexing and resource merging.
 tasks.register("pilotInventory") {
     val runtime = configurations.named("offlineDebugRuntimeClasspath")
     val output = layout.buildDirectory.file("reports/pilot-runtime.sha256")
     outputs.file(output)
-    inputs.files(runtime)
+    inputs.files(runtime, engine)
     doLast {
-        val lines = runtime.get().resolvedConfiguration.resolvedArtifacts.map { item ->
+        val lines = (runtime.get().resolvedConfiguration.resolvedArtifacts + engine.resolvedConfiguration.resolvedArtifacts).map { item ->
             val digest = MessageDigest.getInstance("SHA-256")
             item.file.inputStream().buffered().use { source ->
                 val buffer = ByteArray(65536)

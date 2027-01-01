@@ -140,6 +140,7 @@ internal object Icons {
     val list = icon("list", "M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2", mirror = true)
     val team = icon("team", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M3 20c0-3.500 2.500-5.500 6-5.500s6 2 6 5.500M15.500 4.500a3.500 3.500 0 0 1 0 6M17.500 15c2.200.7 3.500 2.400 3.500 5")
     val chat = icon("chat", "M5 5h14v11h-8l-4 4v-4H5z")
+    val code = icon("code", "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14", 2f)
     val run = icon("run", "M13 3L5 14h6l-1 7 8-11h-6z")
     val image = icon("image", "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15 9h.01")
     val clip = icon("clip", "M8 12.500l5.500-5.500a3 3 0 0 1 4.200 4.200L10 19a5 5 0 0 1-7-7l7-7")

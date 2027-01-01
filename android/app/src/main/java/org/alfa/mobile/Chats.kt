@@ -46,7 +46,7 @@ internal class Chats(private val dir: File) {
     fun change(id: String, edit: (Talk) -> Talk) = synchronized(this) { open(id)?.let { save(edit(it)) } }
 
     fun delete(id: String) = synchronized(this) {
-        open(id)?.turns?.flatMap { it.pictures }?.forEach { picture(it).delete() }
+        open(id)?.turns?.flatMap { t -> t.pictures + t.shots }?.forEach { picture(it).delete() }
         check(file(id).delete() || !file(id).exists())
     }
 

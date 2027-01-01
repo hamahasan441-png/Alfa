@@ -18,7 +18,11 @@ internal class Tool(val name: String, val say: String, val needs: List<String>, 
 private fun field(type: String, say: String) = JsonObject().apply { addProperty("type", type); addProperty("description", say) }
 
 /** What a tool gives back: the model's text, the change it made, and what the screen shows. */
-internal class Outcome(val text: String, val error: Boolean = false, val change: Change? = null, val short: String = "")
+internal class Outcome(val text: String, val error: Boolean = false, val change: Change? = null, val short: String = "",
+    /** Files a program left, to be written while the files are held. Gives the outcome that counts. */
+    val keep: (() -> Outcome)? = null, private val more: List<Change> = emptyList(),
+    val pictures: List<ByteArray> = emptyList()
+) { val changes get() = listOfNotNull(change) + more }
 
 /** Reaches the web. Absent unless the person switched it on. */
 internal interface Web {
@@ -34,28 +38,28 @@ internal interface Forge {
 }
 
 /** Alfa's own abilities. They stay inside the files of one chat, kept in the app's private storage. */
-internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null) {
+internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null) {
     /** Each file as this agent last knew it. Another chat may be working on the same project. */
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
-    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE)
+    fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN)
     fun tools(change: Boolean): List<Tool> = ALL.filter { (change || !it.changes) && has(it) }
     /** The same files and abilities for a helper, which knows only what it has read itself. */
-    fun another() = Toolbox(shelf, memory, project, web, forge)
+    fun another() = Toolbox(shelf, memory, project, web, forge, lab)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
         fun s(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-        return listOf("path", "query", "url", "expression", "text", "question", "number").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120).orEmpty()
+        return listOf("path", "query", "url", "expression", "text", "question", "number", "code").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120).orEmpty()
     }
 
-    fun run(call: Part.Call): Outcome {
+    fun run(call: Part.Call, halt: Halt = Halt(), hear: (String) -> Unit = {}): Outcome {
         val tool = ALL.find { it.name == call.name && has(it) } ?: return fail("There is no tool named ${call.name}.")
         if (call.broken) return fail("The arguments were not valid JSON, or were cut off. Nothing was done. Send the call again, in smaller pieces if the text is long.")
         val missing = tool.needs.filter { call.args.get(it) == null || call.args.get(it).isJsonNull }
         if (missing.isNotEmpty()) return fail("Missing: ${missing.joinToString()}. Nothing was done.")
         return try {
-            Args(call.args).run(tool)
+            Args(call.args).run(tool, halt, hear)
         } catch (e: DocumentError) {
             fail(when (e.problem) {
                 Problem.TYPE -> "That file type is not supported. Use one of: ${DocumentFormat.entries.joinToString { "." + it.extension }}. Nothing was done."
@@ -95,7 +99,55 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         fun int(key: String, other: Int) = o.get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asDouble.toInt() }.getOrNull() } ?: other
         fun path(key: String = "path") = text(key).trim().removePrefix("./").trimStart('/')
 
-        fun run(tool: Tool): Outcome = when (tool) {
+        private fun program(halt: Halt, hear: (String) -> Unit): Outcome {
+            val path = path()
+            val code = text("code")
+            val language = Language.file(path) ?: Language.of(text("language"))
+                ?: throw Refuse("Only Python, JavaScript, TypeScript and HTML pages run here: give language, or the path of such a file. Nothing was run.")
+            if (if (language == Language.PAGE) path.isEmpty() else path.isEmpty() == code.isEmpty()) throw Refuse(if (language == Language.PAGE) "Give path, an .html file of the project. Nothing was run." else "Give either path, a file of the project, or code. Nothing was run.")
+            val main = if (path.isEmpty()) "" else read(path).first.path
+            val from = shelf.entries().associate { it.path to it.id }
+            val (files, left) = copies(shelf, main)
+            val args = (o.get("args") as? JsonArray)?.mapNotNull { e -> e.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
+            val seconds = int("seconds", 60).coerceIn(1, 300)
+            val end = lab!!.run(Program(language, code.ifEmpty { null }, main, files, text("input"), args, seconds), halt, hear)
+            val out = if (end.out.length <= PAGE) end.out else end.out.take(PAGE / 2) + "\n… ${end.out.length - PAGE} characters left out …\n" + end.out.takeLast(PAGE / 2)
+            val say = buildString {
+                append(when {
+                    end.trouble.isNotEmpty() -> "It did not run to an end: ${end.trouble}"
+                    end.late -> "Stopped after $seconds seconds without an end. It may wait for something that never comes, or need more seconds."
+                    language == Language.PAGE -> if (end.code == 0) "The page opened without errors." else "The page opened, with errors."
+                    else -> "Exit code ${end.code} after ${"%.1f".format(java.util.Locale.ROOT, end.millis / 1000.0)} s."
+                })
+                append(if (out.isBlank()) "\nIt printed nothing." else "\nOutput:\n" + out.trimEnd())
+                if (end.pictures.isNotEmpty()) append(if (language == Language.PAGE) "\n\nA picture of the page follows." else "\n\nThe pictures it drew follow: ${end.pictures.size}.")
+                if (left > 0) append("\n\n$left file(s) were not copied into the run: they are not text, or the project is too large for one.")
+                if (end.skipped.isNotEmpty()) append("\nFiles it wrote that are not text, or too large, and are lost: ${end.skipped.take(20).joinToString()}")
+                if (end.gone.isNotEmpty()) append("\nIt deleted these in its copy only: ${end.gone.take(20).joinToString()}. To delete them in the project use delete_file.")
+            }
+            val bad = end.code != 0
+            val short = end.code?.toString().orEmpty()
+            if (end.files.isEmpty()) return Outcome(say, bad, short = short, pictures = end.pictures)
+            val names = end.files.entries.take(40).joinToString { "${it.key} (${it.value.length} characters)" }
+            if (!flag("keep")) return Outcome("$say\nIt wrote these in its copy only: $names. To save them in the project, run it again with keep.", bad, short = short, pictures = end.pictures)
+            return Outcome(say, bad, short = short, keep = {
+                val made = mutableListOf<Change>()
+                val lost = mutableListOf<String>()
+                for ((name, text) in end.files) {
+                    val why = try {
+                        if (shelf.at(name)?.id != from[name]) "changed by someone else meanwhile"
+                        else { val before = shelf.put(name, text); wrote(name); if (before != text) made += Change(name, before, text); null }
+                    } catch (e: DocumentError) { if (e.problem == Problem.TYPE) "this kind of file is not supported" else "its text is not valid or is too long" }
+                    catch (_: IllegalArgumentException) { "its name or text cannot be used" } catch (_: IllegalStateException) { "the project is full" } catch (_: java.io.IOException) { "it could not be written" }
+                    if (why != null) lost += "$name: $why"
+                }
+                Outcome(say + (if (made.isEmpty()) "" else "\nSaved in the project: ${made.joinToString { it.path }}") + (if (lost.isEmpty()) "" else "\nNot saved: ${lost.joinToString("; ")}"), bad, short = short, more = made, pictures = end.pictures)
+            })
+        }
+        private fun flag(key: String) = o.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
+
+        fun run(tool: Tool, halt: Halt, hear: (String) -> Unit): Outcome = when (tool) {
+            RUN -> program(halt, hear)
             LIST -> {
                 val under = path().trimEnd('/')
                 val entries = shelf.entries().filter { under.isEmpty() || under == "." || it.path == under || it.path.startsWith("$under/") }
@@ -177,11 +229,12 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     }
 
     /** JSON and CSV were parsed in full before they were stored; say so, and no more than that. */
-    private fun checked(path: String) = if (!shelf.strict) "It was saved in this chat's branch. Code cannot be run on this phone; the repository's own checks run once the branch is on GitHub." else when (DocumentFormat.fromName(path)) {
+    private fun checked(path: String) = if (!shelf.strict) "It was saved in this chat's branch. ${unrun(path)} The repository's own checks run once the branch is on GitHub." else when (DocumentFormat.fromName(path)) {
         DocumentFormat.JSON -> "It is valid JSON."
         DocumentFormat.CSV -> "It is valid CSV."
-        else -> "It was saved. Code cannot be run on this phone."
+        else -> "It was saved. ${unrun(path)}"
     }
+    private fun unrun(path: String) = if (lab != null && Language.file(path) != null) "It has not been run yet." else "This kind of file cannot be run on this phone."
 
     companion object {
         private const val PAGE = 14_000
@@ -236,9 +289,21 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                     addProperty("additionalProperties", false)
                 })
             }))
+        val RUN = Tool("run_code", "Run Python, JavaScript or TypeScript on the phone, on a copy of the project's files, and get what it printed and its exit code; or open an HTML page of the project and get its errors, its words and a picture. Give path to run a file of the project, or code to run a program of your own that can use those files. There is no network, no pip and no npm.\n" +
+            "Python has its standard library and numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex and pytest. Figures shown or saved come back as pictures. Tests: import pytest; raise SystemExit(pytest.main([\"-q\"])).\n" +
+            "JavaScript has assert, events, fs, path, readline, test, url and util of Node; a file that uses node:test reports by itself. TypeScript runs without its types being checked.\n" +
+            "With an .html path, code is optional steps taken on the open page, with click(css), type(css, text), press(key), wait(ms), text(css), \$(css) and \$\$(css), all to be awaited; what it returns is given back: await type(\"#name\", \"Ali\"); await click(\"#add\"); return \$\$(\"li\").length", emptyList(), mapOf(
+            "path" to field("string", "A .py, .js, .ts or .html file of the project"), "code" to field("string", "Or a program of your own. With an .html path: steps to take on the page"),
+            "language" to field("string", "Needed for a program of your own").apply { add("enum", JsonArray().apply { Language.entries.forEach { if (it != Language.PAGE) add(it.id) } }) },
+            "args" to field("array", "Words after the program's name").apply { add("items", JsonObject().apply { addProperty("type", "string") }) },
+            "input" to field("string", "What the program reads as if typed"), "seconds" to field("integer", "Longest time, 60 unless given, at most 300"),
+            "keep" to field("boolean", "Save the files that it writes in the project. Otherwise they are gone after the run")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN)
+
+        /** Will change files of the project, so the person may want to be asked. */
+        fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
     }
 }
 

@@ -66,6 +66,7 @@ internal class Wire(private val link: Link) : Brain {
                     val said = n.parts.filter { it !is Part.Result }
                     if (said.any { it is Part.Picture }) add(obj("role" to "user", "content" to JsonArray().apply {
                         for (p in said) if (p is Part.Text) add(obj("type" to "text", "text" to p.text))
+                        else if (p is Part.Picture && PICTURE in skip) add(obj("type" to "text", "text" to BLIND))
                         else if (p is Part.Picture) r.picture(p.file)?.let { add(obj("type" to "image_url", "image_url" to obj("url" to "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(it)))) }
                     })) else if (said.isNotEmpty()) add(obj("role" to "user", "content" to n.text))
                 } else if (n.raw != null && n.by == by) add(n.raw)
@@ -97,7 +98,7 @@ internal class Wire(private val link: Link) : Brain {
                     // Results answer the calls before them, so they come first.
                     for (p in n.parts.sortedBy { it !is Part.Result && !n.mine }) when (p) {
                         is Part.Text -> if (p.text.isNotBlank()) add(obj("type" to "text", "text" to p.text))
-                        is Part.Picture -> r.picture(p.file)?.let { add(obj("type" to "image", "source" to obj("type" to "base64", "media_type" to "image/jpeg", "data" to Base64.getEncoder().encodeToString(it)))) }
+                        is Part.Picture -> if (PICTURE in skip) add(obj("type" to "text", "text" to BLIND)) else r.picture(p.file)?.let { add(obj("type" to "image", "source" to obj("type" to "base64", "media_type" to "image/jpeg", "data" to Base64.getEncoder().encodeToString(it)))) }
                         is Part.Call -> add(obj("type" to "tool_use", "id" to p.id, "name" to p.name, "input" to p.args))
                         is Part.Result -> add(obj("type" to "tool_result", "tool_use_id" to p.id, "content" to p.text, "is_error" to p.error))
                     }
@@ -143,6 +144,8 @@ internal class Wire(private val link: Link) : Brain {
             afford[by] = can - can / 20
             return true
         }
+        // A model without eyes goes on with the words, and is told that there was a picture.
+        if (e.code in setOf(400, 404, 415, 422) && PICTURE !in refused[by].orEmpty() && "\"image" in body.toString() && Regex("image|vision|multimodal", RegexOption.IGNORE_CASE).containsMatchIn(e.say)) { refused.merge(by, setOf(PICTURE)) { a, b -> a + b }; return true }
         if (e.code != 400 && e.code != 422) return false
         if ("max_tokens" in e.say && claude && afford[by] == null) { afford[by] = Regex("(\\d{4,6})").findAll(e.say).map { it.value.toInt() }.filter { it < 64_000 }.maxOrNull() ?: 4096; return true }
         val field = OPTIONAL.find { body.has(it) && it in e.say } ?: return false
@@ -289,6 +292,8 @@ internal class Wire(private val link: Link) : Brain {
 
     companion object {
         private const val RETRIES = 2
+        private const val PICTURE = "picture"
+        private const val BLIND = "(There is a picture here, which this model cannot be shown.)"
         private val OPTIONAL = listOf("stream_options", "reasoning_effort", "reasoning", "output_config", "thinking", "fallbacks", "cache_control")
         private val refused = ConcurrentHashMap<String, Set<String>>()
         private val afford = ConcurrentHashMap<String, Int>()

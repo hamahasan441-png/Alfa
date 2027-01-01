@@ -59,7 +59,7 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
         keys?.hide()
         if (desk.ready) { desk.send(text); Unit } else if (desk.connected) connect = true else { desk.send(text, sample = true); Unit }
     }
-    Column(Modifier.fillMaxSize().background(palette.ground)) {
+    CompositionLocalProvider(LocalBench provides remember(desk, talk.id, talk.project) { desk.bench(talk) }) { Column(Modifier.fillMaxSize().background(palette.ground)) {
         Header(desk, talk, onMenu, go)
         Box(Modifier.weight(1f).fillMaxWidth().imePadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -72,7 +72,7 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
                 )
             }
         }
-    }
+    } }
     desk.consent?.let {
         val p = provider(desk.choices.provider)
         Confirm(t("ئەم چاتە بنێردرێت؟", "Send this chat?"), t("پەیامەکانی ئەم چاتە و ئەو فایلانەی ئەلفا دەیانخوێنێتەوە بۆ ${p?.title(l)} دەنێردرێن.", "The messages of this chat, and the files Alfa reads for it, go to ${p?.title(l)}."), t("بینێرە", "Send"), onClose = { desk.agree(false) }) { desk.agree(true) }
