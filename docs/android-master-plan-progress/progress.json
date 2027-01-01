@@ -320,13 +320,33 @@
     {
      "path": "proof/b01-blocker-2027-01-01.md",
      "sha256": "b4b3d751cbb91031fa1db2900b6efb93a733a80ebe047b849fd4c41954aa644a"
+    },
+    {
+     "path": "proof/b01-rebuild-2027-01-01.md",
+     "sha256": "df87e223364b4a369fdce8853539c0eac778585298088fdf3799518343f4c244"
+    },
+    {
+     "path": "proof/b01-rebuild-2027-01-01-env.txt",
+     "sha256": "aafa216aaa5fadac0709b4d65cbe454757b7ef817ec8c276ac452ef89bb1c179"
+    },
+    {
+     "path": "proof/b01-rebuild-2027-01-01-online.txt",
+     "sha256": "698a3142afe7bcbe0fd66bc88d5594a0a18c240036674bdf0b50dbc480e377e8"
+    },
+    {
+     "path": "proof/b01-rebuild-2027-01-01-offline.txt",
+     "sha256": "6966c960ac24714ea8d887186ea5445c3643f4caf8bab54562b1690485251078"
+    },
+    {
+     "path": "proof/b01-rebuild-2027-01-01-checks.txt",
+     "sha256": "5b3871057cead184b9b47bdaeebfe67c95149d7d3c222e8a4789b39e9c6fb10a"
     }
    ],
    "status": "BLOCKED",
    "owner": "Codex",
    "revision": "72a5adfeff417c2ec9b9acb375f06eefd49dcbc9",
-   "next": "Attach an authorized arm64 Android 10+ device and pinned JDK 21/SDK 35/Gradle/AGP/Kotlin/NDK toolchain, then follow android/README.md for install, rotate, stop, reopen, offline, 4 KB/16 KB page and instrumentation checks. Do not accept B01 from host evidence.",
-   "reason": "No physical arm64 Android 10+ device is attached. This host is Linux x86_64 with no JDK, Gradle, adb, Android SDK/NDK or /dev/bus/usb. The android/ tree is unchanged since 72a5adf; only host APK and unit checks exist.",
+   "next": "Attach an authorized arm64 Android 10+ device. Run android/README.md device gate: adb devices, getprop, PAGE_SIZE, ./gradlew :app:connectedOfflineDebugAndroidTest and manual install/rotate/stop/reopen/offline/4 KB/16 KB/outbound checks. Host rebuild and checks passed; do not accept B01 from host evidence.",
+   "reason": "Host toolchain is installed and the host rebuild passed at workspace revision a65f9dd (Android source unchanged since 72a5adf): Corretto JDK 21.0.13.1.2, SDK Platform 35 rev 2, Build Tools 35.0.0, Gradle 8.11.1; online and offline clean builds, 24 unit tests, lint and APK/format checks passed. No physical arm64 Android 10+ device is attached (adb devices empty), so device checks remain unverified.",
    "reviewer": "",
    "decision": "",
    "unmet": [
