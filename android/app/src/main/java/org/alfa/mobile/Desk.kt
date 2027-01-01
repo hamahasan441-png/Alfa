@@ -125,6 +125,8 @@ internal class Desk(
     fun selectPhone(selection: PhoneSelection?) {
         consent = null
         allowed = emptySet()
+        // An existing GitHub watcher must not publish work from a new local turn.
+        if (selection != null) following.keys.toList().forEach(::unfollow)
         prefs.edit().putString("local.sha", selection?.sha).putBoolean("local.gpu", selection?.gpu == true).apply()
         phone = selection
     }
@@ -767,7 +769,11 @@ internal class Desk(
      */
     fun follow(talk: Talk) {
         val id = talk.id
-        if (follows[id]?.let { it.how == null } == true) return
+        if (local || follows[id]?.let { it.how == null } == true) return
+        if (id !in allowed && talk.turns.any { it.model.startsWith(LOCAL_PREFIX) }) {
+            consent = { if (open.id == id) follow(talk) }
+            return
+        }
         allowed = allowed + id
         val h = Halt()
         fun end(how: Follow.How) { follows = follows + (id to follows.getValue(id).copy(how = how)) }
@@ -792,6 +798,8 @@ internal class Desk(
                             follows = follows + (id to Follow(round + 1))
                             val now = runs[id]?.let { it.job?.join(); null } ?: withContext(Dispatchers.IO) { chats.open(id) } ?: return@launch end(Follow.How.FAILED)
                             while (full) { h.check(); kotlinx.coroutines.delay(1000) }
+                            h.check()
+                            if (local) return@launch end(Follow.How.STOPPED)
                             val work = send(repairWords(lang), emptyList(), emptyList(), Mode.AGENT, flow = null, skill = null, into = if (open.id == id) open else now) ?: return@launch end(Follow.How.FAILED)
                             work.join()
                             h.check()
@@ -801,6 +809,8 @@ internal class Desk(
                             val open = standing[id]?.pending.orEmpty()
                             if (open.isEmpty()) return@launch end(Follow.How.NOTHING)
                             if (open.any { guarded(it.path) }) return@launch end(Follow.How.GUARDED)
+                            h.check()
+                            if (local) return@launch end(Follow.How.STOPPED)
                             deliver(talk, "Fix failing checks", "", h)
                             silent = 0
                         }

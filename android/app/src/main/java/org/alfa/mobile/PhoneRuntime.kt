@@ -18,7 +18,14 @@ internal fun phoneBudget(free: Long, size: Long, cores: Int, saving: Boolean): I
     else -> 24
 }
 
-internal class PhoneRuntime(context: Context) {
+internal fun currentBudget(context: Context, size: Long): Int {
+    val ram = ActivityManager.MemoryInfo()
+    context.getSystemService(ActivityManager::class.java).getMemoryInfo(ram)
+    return phoneBudget(ram.availMem, size, Runtime.getRuntime().availableProcessors(),
+        context.getSystemService(PowerManager::class.java).isPowerSaveMode)
+}
+
+internal class PhoneRuntime(private val context: Context) {
     private val store = LocalModelStore(File(context.noBackupFilesDir, "local-model"))
     private val client = PhoneModelClient(context)
     private val memory = context.getSystemService(ActivityManager::class.java)
@@ -29,7 +36,7 @@ internal class PhoneRuntime(context: Context) {
         if (!PhoneModelClient.supported()) throw Trouble(Trouble.Kind.LOCAL)
         val model = runCatching { store.load() }.getOrNull()?.takeIf { it.sha == selection.sha }
             ?: throw Trouble(Trouble.Kind.LOCAL, lang.of("مۆدێلەکە دووبارە هەڵبژێرە.", "Select the imported model again."))
-        val budget = phoneBudget(ram().availMem, model.size, Runtime.getRuntime().availableProcessors(), power.isPowerSaveMode)
+        val budget = currentBudget(context, model.size)
         val setup = ModelSetup(store.file(model).absolutePath, store.cache(model).absolutePath, selection.gpu)
         return LocalBrain(selection.label.removePrefix(LOCAL_PREFIX) + " · " + model.name, lang, budget) { q, halt ->
             store.using(model, halt) {

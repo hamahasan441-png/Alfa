@@ -216,6 +216,11 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                             Text(t("ئەجێنتی ناوخۆیی", "On-device agent"), style = MaterialTheme.typography.titleMedium)
                             Small(t("لە چاتی سەرەکی کار دەکات. چاتەکان هەڵدەگیرێن. بە پێی دۆخ و مۆڵەتەکان فایل و سکێڵ و کۆد بەکاردەهێنێت. وێب و پرۆڤایدەر و MCP ناچالاکن.",
                                 "In the main chat, history is saved. Modes and permissions control project tools, skills and code. Web, cloud models and MCP are off."))
+                            val limit = remember(active) { currentBudget(context, active.size) }
+                            Small(t("بەپێی دۆخی ئێستا تا ${num(limit)} بانگی مۆدێل بۆ هەر داواکارییەک. لە سەرەتای هەر داواکارییەکدا دووبارە دیاری دەکرێت.",
+                                "Currently up to $limit model calls per turn. Recalculated when each turn starts."))
+                            if (desk.follows.values.any { it.how == null })
+                                Small(t("چالاککردن بەدواداچوونی خۆکاری GitHub دەوەستێنێت.", "Switching stops automatic GitHub follow-ups."))
                             Button({
                                 desk.selectPhone(selection)
                                 openChat()
