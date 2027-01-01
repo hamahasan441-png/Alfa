@@ -41,7 +41,7 @@ class AgentTest {
         override fun spend(used: Used) { spent += used.all }
     }
     private fun run(brain: Brain, mode: Mode = Mode.AUTO, before: List<Turn> = emptyList(), halt: Halt = Halt(), show: (Turn) -> Unit = {}): Turn =
-        Agent(brain, Toolbox(library, memory, "default", null), gate, Guide(Lang.EN, "demo", "Be brief", listOf("likes tea")), { null }, show)
+        Agent(brain, Toolbox(library, memory, "default", null), gate, Guide(Lang.EN, "demo", "Be brief", listOf("likes tea")), { null }, show = show)
             .run(Turn("t", "do it", 0, mode, Level.AUTO, "m"), before, listOf(Part.Text("do it")), halt)
 
     /** Every call has its result in the very next note, which is what both protocols demand. */

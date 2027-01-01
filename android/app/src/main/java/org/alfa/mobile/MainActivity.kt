@@ -16,12 +16,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 
-internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val desk = Desk.of(this)
+        if (savedInstanceState == null) opened(intent)
         setContent {
             val dark = when (desk.choices.look) {
                 Look.SYSTEM -> isSystemInDarkTheme()
@@ -35,6 +36,9 @@ class MainActivity : ComponentActivity() {
             AlfaTheme(dark, desk.lang) { Alfa(desk) }
         }
     }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); opened(intent) }
+    /** A notice leads back to the chat it is about. */
+    private fun opened(intent: android.content.Intent?) { intent?.getStringExtra("chat")?.takeIf { it.isNotEmpty() }?.let { Desk.of(this).go(it) } }
     override fun onStart() { super.onStart(); Working.visible = true }
     override fun onStop() { super.onStop(); Working.visible = false; Desk.of(this).keepDraft() }
 }
@@ -56,6 +60,8 @@ internal fun Alfa(desk: Desk) {
                 Screen.CONNECT -> ConnectScreen(desk, back)
                 Screen.FILES -> FilesScreen(desk, go, back)
                 Screen.NOTEBOOK -> Notebook(back)
+                Screen.GITHUB -> GitHubScreen(desk, back)
+                Screen.FLOWS -> FlowsScreen(desk, go, back)
             }
         }
     }
