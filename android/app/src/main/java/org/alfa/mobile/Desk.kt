@@ -27,38 +27,82 @@ internal class Permit(val call: Part.Call, val about: String, val before: String
 
 internal class Attached(val name: String, val text: String)
 
+/** A chat at work. Several helpers may wait for the person at once; they are answered one by one. */
+internal class Run(talk: Talk) {
+    val halt = Halt()
+    var talk by mutableStateOf(talk)
+    var permits by mutableStateOf<List<Permit>>(emptyList())
+    var job: Job? = null
+}
+
+/** What the phone is told while chats work: one began, one needs the person, one ended. */
+internal enum class Moment { START, WAITS, DONE }
+
+/** A repository chat as it stands: its branch, what GitHub does not have yet, and how the checks are going. */
+internal data class Standing(
+    val work: Work, val pending: List<Change>, val pull: Pull? = null, val checks: List<Check>? = null, val closed: List<String> = emptyList(),
+    /** The branch on GitHub has commits that this chat does not know. */
+    val behind: Boolean = false
+) {
+    val red get() = checks.orEmpty().any { it.good == false }
+    val waiting get() = checks.orEmpty().any { it.good == null }
+    val green get() = !checks.isNullOrEmpty() && !red && !waiting
+}
+/** Following a pull request until its checks pass. how null: still going. */
+internal data class Follow(val round: Int = 0, val how: How? = null) { enum class How { GREEN, TIRED, LATE, GUARDED, NOTHING, MOVED, UNCHECKED, FAILED, STOPPED } }
+
 /**
- * The state of the app, above its screens: a turn goes on while the phone is
- * turned, another chat is read, or the screen is left. One turn runs at a time.
+ * The state of the app, above its screens: work goes on while the phone is turned,
+ * another chat is read, or the screen is left. Each chat runs on its own, a few at once.
  * Everything here is read and changed on the main thread; work runs elsewhere.
  */
 internal class Desk(
     private val root: File, private val prefs: SharedPreferences, val vault: Vault,
     val connected: Boolean = CONNECTED, private val brainOf: (Link) -> Brain = ::Wire,
-    private val working: (Boolean, String) -> Unit = { _, _ -> }
+    val hub: GitHub = GitHub(vault), private val pause: Long = 30_000,
+    private val working: (Moment, Int, Talk) -> Unit = { _, _, _ -> }
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val disk = Mutex()
     val chats = Chats(File(root, "chats"))
     val memories = Memories(File(root, "memory"))
     val projects = ProjectStore(root)
+    val repos = Repos(File(root, "repos"))
+    private val saved = Flows(File(root, "flows/own.json"))
 
     var choices by mutableStateOf(Choices.read { prefs.getString(it, null) }); private set
     var heads by mutableStateOf<List<Head>>(emptyList()); private set
     var names by mutableStateOf<Map<String, String>>(emptyMap()); private set
     var open by mutableStateOf(blank(DEFAULT_PROJECT.id)); private set
-    var live by mutableStateOf<Talk?>(null); private set
-    var permit by mutableStateOf<Permit?>(null); private set
+    var runs by mutableStateOf<Map<String, Run>>(emptyMap()); private set
+    /** Finished while the person was reading something else. */
+    var fresh by mutableStateOf<Set<String>>(emptySet()); private set
+    var repoList by mutableStateOf<List<Repo>>(emptyList()); private set
+    /** The branch a chat that has not begun will start from. */
+    var bases by mutableStateOf<Map<String, String>>(emptyMap()); private set
+    var standing by mutableStateOf<Map<String, Standing>>(emptyMap()); private set
+    var follows by mutableStateOf<Map<String, Follow>>(emptyMap()); private set
+    /** Chats in which the person has switched on Ultra. It costs more, so a new chat begins without it. */
+    var ultra by mutableStateOf<Set<String>>(emptySet()); private set
+    var flows by mutableStateOf<List<Flow>>(emptyList()); private set
+    /** Who is signed in to GitHub, or null. */
+    var account by mutableStateOf<Badge?>(null); private set
     /** Waiting beside the message that is being written. */
     var files by mutableStateOf<List<Attached>>(emptyList())
     var photos by mutableStateOf<List<ByteArray>>(emptyList())
+    /** The saved workflow that the next message goes through. */
+    var flow by mutableStateOf<Flow?>(null)
     /** The provider has a key, or needs none. */
     var ready by mutableStateOf(false); private set
     var loaded by mutableStateOf(false); private set
-    private var halt: Halt? = null
     private var allowed = setOf<String>()
 
-    val shown: Talk get() = live?.takeIf { it.id == open.id } ?: open
+    val shown: Talk get() = runs[open.id]?.talk ?: open
+    val permit: Permit? get() = runs[open.id]?.permits?.firstOrNull()
+    fun busy(id: String) = id in runs
+    /** As many chats work as may work at once. */
+    val full get() = runs.size >= RUNS
+    fun repo(project: String) = repoList.find { it.id == project }
     val lang get() = choices.lang
     val month get() = prefs.getLong("used." + YearMonth.now(), 0)
 
@@ -68,6 +112,9 @@ internal class Desk(
             // Back to where the person was, if that chat still exists.
             prefs.getString("open", null)?.let { id -> withContext(Dispatchers.IO) { runCatching { chats.open(id) }.getOrNull() }?.let { if (open.turns.isEmpty() && open.draft.isEmpty()) open = it } }
             check()
+            val kept = heads.map { it.id }.toSet() + open.id
+            withContext(Dispatchers.IO) { runCatching { repos.tidy(kept) } }
+            look(open)
             loaded = true
         }
     }
@@ -76,7 +123,9 @@ internal class Desk(
 
     suspend fun refresh() {
         val (h, n) = withContext(Dispatchers.IO) { chats.heads() to runCatching { projects.state().projects.associate { it.id to it.name } }.getOrDefault(emptyMap()) }
-        heads = h; names = n
+        repoList = withContext(Dispatchers.IO) { repos.all() }
+        flows = withContext(Dispatchers.IO) { saved.all() }
+        heads = h; names = n + repoList.associate { it.id to it.name }
     }
 
     // ---- choices --------------------------------------------------------------
@@ -87,7 +136,10 @@ internal class Desk(
         scope.launch { check() }
     }
 
-    private suspend fun check() { ready = withContext(Dispatchers.IO) { link() != null } }
+    private suspend fun check() {
+        ready = withContext(Dispatchers.IO) { link() != null }
+        account = withContext(Dispatchers.IO) { if (connected) hub.badge() else null }
+    }
 
     /** null when nothing is connected, or chats may not leave the phone. */
     private fun link(): Link? {
@@ -135,12 +187,12 @@ internal class Desk(
     fun go(id: String) {
         if (id == open.id) return
         keepDraft()
-        scope.launch { (live?.takeIf { it.id == id } ?: withContext(Dispatchers.IO) { runCatching { chats.open(id) }.getOrNull() })?.let(::show) }
+        scope.launch { (runs[id]?.talk ?: withContext(Dispatchers.IO) { runCatching { chats.open(id) }.getOrNull() })?.let(::show) }
     }
 
-    private fun show(talk: Talk) { files = emptyList(); photos = emptyList(); open = talk; prefs.edit().putString("open", talk.id).apply() }
+    private fun show(talk: Talk) { files = emptyList(); photos = emptyList(); flow = null; fresh = fresh - talk.id; open = talk; look(talk); prefs.edit().putString("open", talk.id).apply() }
 
-    fun draft(text: String) { open = open.copy(draft = text); live?.let { if (it.id == open.id) live = it.copy(draft = text) } }
+    fun draft(text: String) { open = open.copy(draft = text); runs[open.id]?.let { it.talk = it.talk.copy(draft = text) } }
 
     /** An unsent message waits in its chat. An empty new chat leaves no trace. */
     fun keepDraft() { val now = shown; if (now.turns.isNotEmpty()) store { chats.change(now.id) { it.copy(draft = now.draft) } } }
@@ -153,98 +205,135 @@ internal class Desk(
 
     private fun edit(id: String, change: (Talk) -> Talk) {
         if (open.id == id) open = change(open)
-        live?.let { if (it.id == id) live = change(it) }
+        runs[id]?.let { it.talk = change(it.talk) }
         store { chats.change(id, change) }
     }
     fun rename(id: String, title: String) = edit(id) { it.copy(title = title.trim().take(80).ifBlank { it.title }, named = true) }
     fun pin(id: String, on: Boolean) = edit(id) { it.copy(pinned = on) }
 
     fun delete(id: String) {
-        if (live?.id == id) stop()
-        val last = live?.takeIf { it.id == id } != null
+        val run = runs[id]
+        unfollow(id)
+        halt(id)
         if (open.id == id) show(blank(open.project))
         scope.launch {
-            if (last) turn?.join()
-            store { chats.delete(id) }
+            run?.job?.join()
+            standing = standing - id; fresh = fresh - id; ultra = ultra - id; follows = follows - id
+            store { repos.drop(id); chats.delete(id) }
         }
     }
     fun clear() {
-        stop()
+        val all = runs.values.toList()
+        follows.keys.forEach(::unfollow)
+        all.forEach { halt(it.talk.id) }
         show(blank(open.project))
-        scope.launch { turn?.join(); store { chats.clear() } }
+        scope.launch { all.forEach { it.job?.join() }; standing = emptyMap(); fresh = emptySet(); follows = emptyMap(); store { chats.heads().forEach { repos.drop(it.id) }; chats.clear() } }
     }
 
     // ---- a turn -----------------------------------------------------------------
 
-    private var turn: Job? = null
     /** The chat waits for a yes before its first words go to a provider. */
     var consent by mutableStateOf<(() -> Unit)?>(null); private set
     fun agree(yes: Boolean) { val go = consent; consent = null; if (yes) { allowed = allowed + open.id; go?.invoke() } }
+    fun ultra(on: Boolean) { ultra = if (on) ultra + open.id else ultra - open.id }
+    /** How many chats work or are being followed, which is what keeps the app awake. */
+    private val awake get() = (runs.keys + follows.filterValues { it.how == null }.keys).size
 
-    /** sample: run the built-in sample instead of a model. replace: answer the last message again. */
-    fun send(text: String, files: List<Attached> = this.files, pictures: List<ByteArray> = photos, mode: Mode = choices.mode, sample: Boolean = false, replace: Boolean = false) {
+    /** sample: run the built-in sample instead of a model. replace: answer the last message again. into: the chat it belongs to. */
+    fun send(
+        text: String, files: List<Attached> = this.files, pictures: List<ByteArray> = photos, mode: Mode = choices.mode, sample: Boolean = false, replace: Boolean = false,
+        flow: Flow? = this.flow, into: Talk = shown
+    ): Job? {
         val ask = text.trim().take(ASK_LIMIT)
-        if (live != null || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return
-        if (!sample && choices.outside == Outside.ASK && open.id !in allowed) { consent = { send(text, files, pictures, mode, false, replace) }; return }
-        this.files = emptyList()
-        photos = emptyList()
-        val stop = Halt()
-        halt = stop
+        val id = into.id
+        if (id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
+        if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into) }; return null }
+        // Another message may be half written while this one comes from a button.
+        if (files === this.files && pictures === photos) { this.files = emptyList(); photos = emptyList(); this.flow = null }
+        val typed = text.trim() == into.draft.trim()
         val now = System.currentTimeMillis()
-        val old = open
-        val last = old.turns.lastOrNull().takeIf { replace }
-        val before = if (last != null) old.turns.dropLast(1) else old.turns
-        val level = choices.level
-        val first = Turn(UUID.randomUUID().toString(), ask, now, mode, level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
+        val last = into.turns.lastOrNull().takeIf { replace }
+        val before = if (last != null) into.turns.dropLast(1) else into.turns
+        // Only the person's own words, at the very beginning, switch it on for one message.
+        val deep = !sample && flow == null && (id in ultra || Regex("^(ultra|ئەڵترا)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(ask))
+        val first = Turn(UUID.randomUUID().toString(), ask, now, mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
-            changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample)
+            changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty())
+        if (id == open.id && typed) open = open.copy(draft = "")
+        val run = Run(into.copy(turns = before + first, at = now, draft = if (typed) "" else into.draft, title = into.title.ifBlank { titleOf(ask.ifEmpty { files.firstOrNull()?.name ?: lang.of("وێنە", "Picture") }) }))
         // Earlier messages are read from the running chat: a file of theirs may have been put back meanwhile.
-        fun talk(t: Turn) = (live ?: old).let { it.copy(turns = (live?.turns?.dropLast(1) ?: before) + t, at = now, draft = "", title = it.title.ifBlank { titleOf(ask.ifEmpty { files.firstOrNull()?.name ?: lang.of("وێنە", "Picture") }) }) }
-        open = open.copy(draft = "")
-        live = talk(first)
-        prefs.edit().putString("open", old.id).apply()
-        if (choices.background && !sample) working(true, live!!.title)
+        fun talk(t: Turn) = run.talk.let { it.copy(turns = it.turns.dropLast(1) + t) }
+        runs = runs + (id to run)
+        if (id == open.id) prefs.edit().putString("open", id).apply()
+        if (choices.background && !sample) working(Moment.START, awake, run.talk)
         val chosen = choices
-        turn = scope.launch {
+        val base = bases[id]
+        run.job = scope.launch {
             val done = withContext(Dispatchers.IO) {
-                fun update(t: Turn) { scope.launch { if (halt === stop) live = live?.let { it.copy(turns = it.turns.dropLast(1) + t) } } }
+                fun update(t: Turn) { scope.launch { if (runs[id] === run && run.talk.turns.last().busy) run.talk = talk(t) } }
                 var start = first
                 try {
                     val brain = if (sample) Demo(chosen.lang) else brainOf(link() ?: throw Trouble(Trouble.Kind.KEY))
                     start = first.copy(model = brain.name, pictures = first.pictures + pictures.map(chats::keep))
                     disk.withLock { chats.save(talk(start)) }
-                    val project = projects.find(old.project)
-                    val web = if (chosen.web && !sample) PublicWeb(stop) else null
-                    val box = Toolbox(projects.library(project), memories, project.id, web)
+                    val repo = repos.find(into.project)
+                    val project = projects.find(into.project)
+                    val shelf = if (repo == null) projects.library(project) else prepare(repo, id, base, run.halt) { b -> start = start.copy(blocks = listOf(b)); update(start) }
+                    val place = repo?.let { "Your tools work on the files of the GitHub repository ${it.name}, on a branch that belongs to this chat and began at ${(shelf as Branch).work.from}. Nothing reaches GitHub until the person sends it with a button, so never say that something was pushed or that a pull request was opened. Keep to the repository's own ways; an AGENTS.md, CLAUDE.md or CONTRIBUTING.md tells how it is built and tested." }.orEmpty()
+                    val web = if (chosen.web && !sample) PublicWeb(run.halt) else null
+                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null)
                     // A message sent again keeps exactly what the model was given the first time.
                     val input = last?.notes?.firstOrNull { !it.mine }?.parts?.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }.orEmpty() +
                         files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + Part.Text(ask.ifEmpty { "(See what is attached.)" })
-                    val guide = Guide(chosen.lang, if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(project.id))
+                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place)
                     var saved = System.nanoTime()
-                    val agent = Agent(brain, box, gate(chosen, box, projects.library(project), sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }) { t ->
+                    val agent = Agent(brain, box, gate(chosen, shelf, run, sample), guide, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, flow) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
                         if (System.nanoTime() - saved > 4_000_000_000L) { saved = System.nanoTime(); runCatching { chats.save(talk(t)) } }
                     }
-                    agent.run(start, before, input, stop)
+                    // Helpers that finished before a stop are not asked again.
+                    if (last != null && last.end in setOf(End.STOPPED, End.FAILED, End.LIMIT)) agent.reuse(last)
+                    agent.run(start, before, input, run.halt)
+                } catch (e: Stopped) { start.copy(end = End.STOPPED)
                 } catch (e: Trouble) { start.copy(end = End.FAILED, trouble = e)
                 } catch (e: Exception) { start.copy(end = End.FAILED, trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
-            }
-            val end = talk(done).copy(draft = shown.takeIf { it.id == old.id }?.draft.orEmpty())
-            disk.withLock { withContext(Dispatchers.IO) { runCatching { chats.save(end) } } }
-            if (open.id == old.id) open = end
-            live = null
-            halt = null
-            permit = null
-            if (chosen.background && !sample) working(false, end.title)
+            }.let { t -> t.copy(blocks = t.blocks.map { if (it is Block.Did && it.state == State.RUNNING) it.copy(state = State.FAILED) else it }) }
+            run.talk = talk(done)
+            disk.withLock { val end = run.talk; withContext(Dispatchers.IO) { runCatching { chats.save(end) } } }
+            val end = run.talk
+            if (open.id == id) open = end else fresh = fresh + id
+            runs = runs - id
+            if (chosen.background && !sample) working(Moment.DONE, awake, end)
+            look(end)
             refresh()
         }
+        return run.job
     }
 
-    fun stop() { halt?.stop(); permit?.answer(false); permit = null }
+    /** Brings the repository to the phone when it is not there yet, and gives the chat its branch. */
+    private fun prepare(repo: Repo, chat: String, from: String?, halt: Halt, show: (Block) -> Unit): Branch {
+        val name = "\u2068${repo.name}\u2069"
+        fun bring(sha: String) {
+            if (repos.has(sha)) return
+            var shown = 0L
+            show(Block.Did("repo", "open_repo", name))
+            repos.fetch(hub, repo, sha, halt) { n -> if (n - shown > 300_000) { shown = n; show(Block.Did("repo", "open_repo", "$name · ${lang.num("${n / 100_000 / 10.0}")} MB")) } }
+            show(Block.Did("repo", "open_repo", name, state = State.DONE))
+        }
+        repos.base(chat)?.let { bring(it); return repos.branch(chat)!! }
+        val branch = from ?: repo.branch
+        val sha = hub.head(repo.name, branch, halt) ?: throw Trouble(Trouble.Kind.GITHUB, "There is no branch named $branch.")
+        bring(sha)
+        return repos.begin(chat, repo, branch, sha)
+    }
+
+    /** Ends the chat's work, wherever it is, and with it the following of its checks. */
+    fun stop(id: String = open.id) { unfollow(id); halt(id) }
+    private fun halt(id: String) { runs[id]?.let { r -> r.halt.stop(); r.permits.forEach { it.answer(false) }; r.permits = emptyList() } }
 
     /** Answers the last message again, in the mode and level chosen now. */
-    fun again(mode: Mode = choices.mode) { val t = shown.turns.lastOrNull() ?: return; send(t.ask, emptyList(), emptyList(), mode, t.sample, replace = true) }
+    fun again(mode: Mode = choices.mode) { val t = shown.turns.lastOrNull() ?: return; send(t.ask, emptyList(), emptyList(), mode, t.sample, replace = true, flow = t.flow.takeIf { it.isNotEmpty() }?.let { name -> (flows + builtIn(Lang.KU) + builtIn(Lang.EN)).find { it.name == name } }) }
 
     /** A copy of the chat up to before one message, to go another way without losing the first. */
     fun branch(turn: Turn) {
@@ -254,25 +343,26 @@ internal class Desk(
         if (at == 0) { scope.launch { show(blank(from.project).copy(draft = turn.ask)) }; return }
         // Pictures belong to one chat's files, so the copy keeps only the words.
         val copy = blank(from.project).copy(title = from.title, draft = turn.ask, turns = from.turns.take(at).map { it.copy(pictures = emptyList(), notes = it.notes.map { n -> n.copy(parts = n.parts.filter { p -> p !is Part.Picture }) }) })
-        store(then = { show(copy) }) { chats.save(copy) }
+        store(then = { show(copy) }) { repos.copy(from.id, copy.id); chats.save(copy) }
     }
 
-    private fun gate(c: Choices, box: Toolbox, library: Library, sample: Boolean) = object : Gate {
+    private fun gate(c: Choices, shelf: Shelf, run: Run, sample: Boolean) = object : Gate {
         override fun allow(call: Part.Call, about: String, halt: Halt): Boolean {
             if (call.name == Toolbox.REMEMBER.name || c.ask == Ask.NEVER || c.ask == Ask.DELETE && call.name != Toolbox.DELETE.name) return true
             val reply = CompletableFuture<Boolean>()
-            val before = runCatching { library.at(about)?.let(library::open) }.getOrNull()
-            scope.launch { permit = Permit(call, about, before, reply) }
+            val before = runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
+            val permit = Permit(call, about, before, reply)
+            scope.launch { run.permits = run.permits + permit; if (c.background && run.permits.size == 1) working(Moment.WAITS, awake, run.talk) }
             try {
                 while (true) { halt.check(); try { return reply.get(200, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { } }
-            } finally { scope.launch { permit = null } }
+            } finally { scope.launch { run.permits = run.permits - permit } }
         }
         override fun spend(used: Used) {
             if (sample) return
             val key = "used." + YearMonth.now()
-            val now = prefs.getLong(key, 0) + used.all
-            if (used.all > 0) prefs.edit().putLong(key, now).apply()
-            else if (c.limit > 0 && now >= c.limit * 1_000_000L) throw Trouble(Trouble.Kind.LIMIT)
+            // Several chats and helpers count at the same time.
+            val now = synchronized(prefs) { (prefs.getLong(key, 0) + used.all).also { if (used.all > 0) prefs.edit().putLong(key, it).apply() } }
+            if (used.all == 0L && choices.limit > 0 && now >= choices.limit * 1_000_000L) throw Trouble(Trouble.Kind.LIMIT)
         }
     }
 
@@ -280,17 +370,202 @@ internal class Desk(
 
     /** Puts one file back. False when it has been changed since, and then nothing is touched. */
     suspend fun undo(talk: Talk, turn: Turn, change: Change): Boolean {
-        val ok = withContext(Dispatchers.IO) { runCatching { undo(projects.library(projects.find(talk.project)), change) }.getOrDefault(false) }
+        val ok = withContext(Dispatchers.IO) { runCatching { undo(shelf(talk)!!, change) }.getOrDefault(false) }
         if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }) }) }
+        look(talk)
         return ok
     }
 
+    /** The files a chat works on, or null while a repository chat has not begun. */
+    fun shelf(talk: Talk): Shelf? = if (repos.find(talk.project) != null) repos.base(talk.id)?.takeIf(repos::has)?.let { repos.branch(talk.id) } else projects.library(projects.find(talk.project))
+
+    // ---- workflows ------------------------------------------------------------------
+
+    fun keep(flow: Flow) = store { saved.put(flow) }
+    fun forget(flow: Flow) = store { saved.remove(flow.id) }
+
+    // ---- GitHub ---------------------------------------------------------------------
+
+    var signing by mutableStateOf<Code?>(null); private set
+    var signTrouble by mutableStateOf<Trouble?>(null); private set
+    private var signHalt: Halt? = null
+
+    suspend fun token(text: String) { withContext(Dispatchers.IO) { hub.token(text) }; check() }
+
+    /** Asks GitHub for a code, shows it, and waits until the person has typed it there. */
+    fun signIn(client: String) {
+        cancelSign()
+        signTrouble = null
+        val h = Halt()
+        signHalt = h
+        scope.launch {
+            try {
+                val code = withContext(Dispatchers.IO) { hub.code(client, h) }
+                if (signHalt !== h) return@launch
+                signing = code
+                val done = withContext(Dispatchers.IO) { hub.wait(client, code, h) }
+                if (signHalt === h && done == null) signTrouble = Trouble(Trouble.Kind.GITHUB, lang.of("کۆدەکە بەسەرچوو یان ڕەت کرایەوە.", "The code ran out or was declined."))
+                check()
+            } catch (_: Stopped) {
+            } catch (e: Trouble) { if (signHalt === h) signTrouble = e
+            } catch (e: Exception) { if (signHalt === h) signTrouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)
+            } finally { if (signHalt === h) { signing = null; signHalt = null } }
+        }
+    }
+    fun cancelSign() { signHalt?.stop(); signHalt = null; signing = null }
+    fun signOut() { cancelSign(); follows.keys.forEach(::unfollow); scope.launch { withContext(Dispatchers.IO) { hub.forget() }; check() } }
+
+    /** A chat that begins in this repository, or the chat being written moved into it. */
+    fun enter(repo: Repo) { scope.launch { withContext(Dispatchers.IO) { repos.add(repo) }; refresh(); if (open.turns.isEmpty()) place(repo.id) else { keepDraft(); show(blank(repo.id)) } } }
+    fun base(branch: String) { bases = bases + (open.id to branch) }
+
+    private fun forge(repo: Repo, branch: Branch, halt: Halt) = object : Forge {
+        override fun issues(number: Int) = if (number > 0) hub.issue(repo.name, number, halt) else hub.issues(repo.name, halt)
+        override fun reviews() = branch.work.pull.let { if (it > 0) hub.reviews(repo.name, it, halt) else "This chat has no pull request yet." }
+        override fun checks(): String {
+            val sha = branch.work.head.ifEmpty { return "This chat's branch is not on GitHub yet, so nothing has checked it." }
+            val (all, closed) = hub.checks(repo.name, sha, halt)
+            val red = all.filter { it.good == false }
+            return buildString {
+                append("Checks of commit ").append(sha.take(7)).append(":\n")
+                if (all.isEmpty()) append("none\n")
+                all.forEach { append("- ").append(it.name).append(": ").append(when (it.good) { null -> "running"; true -> "passed"; false -> "FAILED" + if (it.step.isEmpty()) "" else " at step \"${it.step}\"" }).append('\n') }
+                if (closed.isNotEmpty()) append("(The connection may not read: ${closed.joinToString()}.)\n")
+                red.filter { it.job > 0 }.take(3).forEach { append("\n## Log of ").append(it.name).append("\n").append(try { hub.log(repo.name, it.job, halt) } catch (e: Trouble) { "(could not be read: ${e.say})" }).append('\n') }
+            }
+        }
+    }
+
+    /** Looks at the phone's own copy of a chat's branch. Nothing is asked of GitHub. */
+    private fun look(talk: Talk) {
+        if (talk.project !in repoList.map { it.id }) return
+        scope.launch { withContext(Dispatchers.IO) { runCatching { near(talk) }.getOrNull() }?.let { s -> standing = standing + (talk.id to s.keep(standing[talk.id])) } }
+    }
+    private fun near(talk: Talk): Standing? = (shelf(talk) as? Branch)?.let { b -> synchronized(b.lock) { Standing(b.work, b.pending()) } }
+    private fun Standing.keep(old: Standing?) = if (old?.work?.head != work.head) this else copy(pull = old.pull, checks = old.checks, closed = old.closed, behind = old.behind)
+
+    /** Asks GitHub how the pull request and its checks are doing. */
+    suspend fun ask(talk: Talk, halt: Halt = Halt()) {
+        val repo = repo(talk.project) ?: return
+        val s = withContext(Dispatchers.IO) {
+            val here = near(talk) ?: return@withContext null
+            if (here.work.branch.isEmpty()) return@withContext here
+            val pull = if (here.work.pull > 0) hub.pull(repo.name, here.work.pull, halt) else null
+            val head = hub.head(repo.name, here.work.branch, halt)
+            val (checks, closed) = hub.checks(repo.name, here.work.head, halt)
+            here.copy(pull = pull, checks = checks, closed = closed, behind = head != null && head != here.work.head)
+        } ?: return
+        standing = standing + (talk.id to s)
+    }
+
+    /** One commit with everything that GitHub does not have yet, and the pull request when there is none. Only a tap leads here. */
+    suspend fun deliver(talk: Talk, title: String, body: String, halt: Halt = Halt()) {
+        val repo = repo(talk.project) ?: return
+        withContext(Dispatchers.IO) {
+            val b = shelf(talk) as Branch
+            val (at, changes) = synchronized(b.lock) { b.work to b.pending() }
+            val branch = at.branch.ifEmpty { branchName(title, talk.id) }
+            if (changes.isNotEmpty()) {
+                val head = hub.commit(repo.name, branch, at.head.ifEmpty { at.base }, changes.associate { it.path to it.after }, title, fresh = at.head.isEmpty(), halt)
+                // Kept at once: whatever fails next, the same commit is not made twice.
+                b.change { it.copy(branch = branch) }
+                b.sent(at, head)
+            }
+            if (b.work.pull == 0 && b.work.head.isNotEmpty()) {
+                val pull = hub.propose(repo.name, branch, at.from, title, body, halt)
+                b.change { it.copy(pull = pull.number, url = pull.url) }
+            }
+        }
+        seen(talk)
+        ask(talk, halt)
+    }
+    private suspend fun seen(talk: Talk) { withContext(Dispatchers.IO) { near(talk) }?.let { standing = standing + (talk.id to it.keep(standing[talk.id])) } }
+
+    /** Takes in what others added to the branch. mine null: with a clash nothing is done and its paths come back. */
+    suspend fun pull(talk: Talk, mine: Boolean?): List<String> {
+        val repo = repo(talk.project) ?: return emptyList()
+        val clash = withContext(Dispatchers.IO) {
+            val b = shelf(talk) as Branch
+            val sha = hub.head(repo.name, b.work.branch, Halt()) ?: throw Trouble(Trouble.Kind.GITHUB, "404")
+            repos.fetch(hub, repo, sha, Halt())
+            b.follow(sha, mine)
+        }
+        if (clash.isEmpty() || mine != null) ask(talk)
+        return clash
+    }
+
+    private val following = HashMap<String, Pair<Job, Halt>>()
+
+    /**
+     * Waits for the checks without spending a token, lets the agent repair what failed, and sends
+     * the repair to the same branch. At most three repairs and about forty minutes. It never merges,
+     * and it stops when a repair touches what runs on GitHub.
+     */
+    fun follow(talk: Talk) {
+        val id = talk.id
+        if (follows[id]?.let { it.how == null } == true) return
+        allowed = allowed + id
+        val h = Halt()
+        fun end(how: Follow.How) { follows = follows + (id to follows.getValue(id).copy(how = how)) }
+        follows = follows + (id to Follow())
+        if (choices.background) working(Moment.START, awake, talk)
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            val until = System.currentTimeMillis() + 40 * 60_000
+            var silent = 0
+            var lost = 0
+            try {
+                while (true) {
+                    try { ask(talk, h); lost = 0 } catch (e: Trouble) { if (!e.again || ++lost > 10) throw e }
+                    val s = standing[id] ?: return@launch end(Follow.How.FAILED)
+                    if (s.behind || s.pull?.open == false) return@launch end(Follow.How.MOVED)
+                    val round = follows.getValue(id).round
+                    when {
+                        lost > 0 || s.waiting -> Unit
+                        s.checks.isNullOrEmpty() -> if (++silent > 8) return@launch end(Follow.How.UNCHECKED)
+                        s.green -> return@launch end(Follow.How.GREEN)
+                        round == 3 -> return@launch end(Follow.How.TIRED)
+                        else -> {
+                            follows = follows + (id to Follow(round + 1))
+                            val now = runs[id]?.let { it.job?.join(); null } ?: withContext(Dispatchers.IO) { chats.open(id) } ?: return@launch end(Follow.How.FAILED)
+                            while (full) { h.check(); kotlinx.coroutines.delay(1000) }
+                            val work = send(repairWords(lang), emptyList(), emptyList(), Mode.AGENT, flow = null, into = if (open.id == id) open else now) ?: return@launch end(Follow.How.FAILED)
+                            work.join()
+                            h.check()
+                            val last = withContext(Dispatchers.IO) { chats.open(id) }?.turns?.lastOrNull()
+                            if (last?.end != End.DONE) return@launch end(Follow.How.FAILED)
+                            seen(talk)
+                            val open = standing[id]?.pending.orEmpty()
+                            if (open.isEmpty()) return@launch end(Follow.How.NOTHING)
+                            if (open.any { guarded(it.path) }) return@launch end(Follow.How.GUARDED)
+                            deliver(talk, "Fix failing checks", "", h)
+                            silent = 0
+                        }
+                    }
+                    if (System.currentTimeMillis() > until) return@launch end(Follow.How.LATE)
+                    withContext(Dispatchers.IO) { h.sleep(pause) }
+                }
+            } catch (_: Stopped) { end(Follow.How.STOPPED)
+            } catch (_: Trouble) { end(Follow.How.FAILED)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (_: Exception) { end(Follow.How.FAILED)
+            } finally {
+                following.remove(id)
+                if (choices.background) working(Moment.DONE, awake, talk)
+            }
+        }
+        following[id] = job to h
+        job.start()
+    }
+    fun unfollow(id: String) { following[id]?.second?.stop() }
+
     companion object {
+        /** More at once would only make each of them slower, and most providers refuse it. */
+        const val RUNS = 4
         const val FILE = "Attached file: "
         @Volatile private var one: Desk? = null
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
-                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), working = { on, title -> Working.set(app, on, title) })
+                Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) })
             }.also { one = it }
         }
     }
@@ -298,7 +573,12 @@ internal class Desk(
 
 internal const val ASK_LIMIT = 20_000
 
-internal fun undo(library: Library, change: Change): Boolean {
+/** What decides how the repository itself is checked and released is changed only by the person. */
+internal fun guarded(path: String) = path.startsWith(".github/") || path in setOf(".gitlab-ci.yml", ".travis.yml")
+
+internal fun repairWords(l: Lang) = l.of("پشکنینەکانی GitHub شکستیان هێنا. لۆگەکان بخوێنەوە و هۆکارەکە چاک بکە. هیچ پشکنین یان تێستێک لامەبە و لاواز مەکە.", "The checks on GitHub failed. Read their logs and repair the cause. Do not skip or weaken any check or test.")
+
+internal fun undo(library: Shelf, change: Change): Boolean = synchronized(library.lock) {
     val entry = library.at(change.path)
     val now = entry?.let { library.open(it) }
     if (now != change.after) return false

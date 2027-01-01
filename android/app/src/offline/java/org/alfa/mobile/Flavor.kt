@@ -8,5 +8,5 @@ internal const val CONNECTED = false
 internal object Working {
     var visible = false
     @Suppress("UNUSED_PARAMETER")
-    fun set(app: Context, on: Boolean, title: String) = Unit
+    fun set(app: Context, moment: Moment, left: Int, chat: String, title: String) = Unit
 }

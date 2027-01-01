@@ -139,7 +139,9 @@ development and tests. `NODE_ENV=production` switches them on again.
 
 [`android/`](android/README.md) is a private test app for arm64 phones with
 Android 10 or newer, in Sorani and English: separate chats, an agent that works
-on your projects' files step by step, and undo for every change. There is no
+on your projects' files step by step, several chats at work at once, and undo for
+every change. It can work in your GitHub repositories and open a draft pull request
+when you press the button. There is no
 model inside it. You connect a provider with your own key, or your own server;
 until then it shows one labelled sample and sends nothing. It has not been
 tested on a real phone yet. The plan it follows is

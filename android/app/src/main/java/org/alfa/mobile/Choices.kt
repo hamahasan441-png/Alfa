@@ -34,14 +34,16 @@ internal data class Choices(
     val lang: Lang = Lang.KU, val look: Look = Look.SYSTEM, val mode: Mode = Mode.AUTO, val level: Level = Level.AUTO,
     val provider: String = "", val models: Map<String, String> = emptyMap(), val server: String = "",
     val ask: Ask = Ask.DELETE, val outside: Outside = Outside.AUTO, val web: Boolean = false, val limit: Int = 5,
-    val background: Boolean = true, val instructions: String = ""
+    val background: Boolean = true, val instructions: String = "",
+    /** The public name of a GitHub App, when the person registered one of their own. */
+    val client: String = ""
 ) {
     val model get() = models[provider].orEmpty()
 
     fun write(put: (String, String) -> Unit) {
         put("lang", lang.name); put("look", look.name); put("mode", mode.name); put("level", level.name)
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
-        put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions)
+        put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
     }
     companion object {
@@ -55,7 +57,7 @@ internal data class Choices(
                 get("provider").orEmpty().takeIf { provider(it) != null }.orEmpty(),
                 PROVIDERS.mapNotNull { p -> get("model." + p.id)?.takeIf { it.isNotBlank() }?.let { p.id to it } }.toMap(),
                 get("server").orEmpty(), one("ask", Ask.entries, d.ask), one("outside", Outside.entries, d.outside), yes("web", d.web),
-                get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS)
+                get("limit")?.toIntOrNull()?.takeIf { it in LIMITS } ?: d.limit, yes("background", d.background), get("instructions").orEmpty().take(INSTRUCTIONS), get("client")?.takeIf { Regex("[A-Za-z0-9.]{10,60}").matches(it) }.orEmpty()
             )
         }
     }

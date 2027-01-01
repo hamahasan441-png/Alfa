@@ -7,7 +7,22 @@ import java.text.Normalizer
 import java.util.Base64
 import java.util.UUID
 
+/** id changes with every new text, so an ID seen earlier never stands for a later version. */
 internal data class Entry(val id: String, val path: String)
+
+/** The files one chat works on: a project kept in the app, or one branch of a GitHub repository. */
+internal interface Shelf {
+    /** Held from reading a file to writing it, so two agents cannot do both at once. */
+    val lock: Any
+    /** JSON and CSV were parsed in full before they were stored. */
+    val strict: Boolean
+    fun entries(): List<Entry>
+    fun at(path: String): Entry?
+    fun open(entry: Entry): String
+    /** Writes a file whether or not it exists and returns what was there. */
+    fun put(path: String, text: String): String?
+    fun remove(entry: Entry)
+}
 internal data class Question(val id: String, val choices: List<Entry>)
 internal data class LibraryState(val entries: List<Entry>, val pending: Question?)
 
@@ -21,12 +36,16 @@ internal fun replace(file: File, value: String) {
 
 // A private library with immutable versions. User paths are display names only.
 // Directory listing never opens the documents themselves.
-internal class Library(private val dir: File, private val project: Boolean = false) {
+internal class Library(private val dir: File, private val project: Boolean = false) : Shelf {
+    override val lock get() = mutex
+    override val strict get() = true
+    override fun entries() = state().entries
+    override fun open(entry: Entry) = open(entry, null)
     private val pending = File(dir, "pending")
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private fun filename(entry: Entry) =
         File(dir, entry.id + "." + encoder.encodeToString(entry.path.toByteArray()))
-    private fun entries(): List<Entry> {
+    private fun listed(): List<Entry> {
         val files = checkNotNull(dir.listFiles())
         return files.filter { it.name.indexOf('.') == 36 }.map {
             val name = Base64.getUrlDecoder().decode(it.name.substringAfter('.')).decodeToString()
@@ -38,7 +57,7 @@ internal class Library(private val dir: File, private val project: Boolean = fal
 
     fun state(): LibraryState = synchronized(mutex) {
         check(dir.isDirectory || (!project && dir.mkdirs()))
-        val all = entries()
+        val all = listed()
         if (!pending.exists()) return LibraryState(all, null)
         val lines = pending.readLines()
         val choices = all.filter { it.id in lines.drop(1) }
@@ -72,11 +91,10 @@ internal class Library(private val dir: File, private val project: Boolean = fal
     }
 
     /**
-     * Writes a file whether or not it exists and returns what was there. The new
-     * text gets a new ID first, so nothing that chose the old version can read
+     * The new text gets a new ID first, so nothing that chose the old version can read
      * this one, and a crash between the two steps leaves the old text whole.
      */
-    fun put(path: String, text: String): String? = synchronized(mutex) {
+    override fun put(path: String, text: String): String? = synchronized(mutex) {
         val format = DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)
         Document(text, format).validate(export = false)
         val old = state().entries.find { canonical(it.path) == canonical(path) } ?: run { save(path, text); return null }
@@ -89,9 +107,9 @@ internal class Library(private val dir: File, private val project: Boolean = fal
     }
 
     /** The file at exactly this path. Never asks which one was meant. */
-    fun at(path: String): Entry? = state().entries.find { canonical(it.path) == canonical(path.removePrefix("./").trimStart('/')) }
+    override fun at(path: String): Entry? = state().entries.find { canonical(it.path) == canonical(path.removePrefix("./").trimStart('/')) }
 
-    fun remove(entry: Entry) = synchronized(mutex) {
+    override fun remove(entry: Entry) = synchronized(mutex) {
         val current = state()
         check(current.pending == null && entry in current.entries)
         Files.delete(filename(entry).toPath())
@@ -117,7 +135,7 @@ internal class Library(private val dir: File, private val project: Boolean = fal
         clear()
     }
 
-    fun open(entry: Entry, answer: String? = null): String = synchronized(mutex) {
+    fun open(entry: Entry, answer: String?): String = synchronized(mutex) {
         val current = state()
         if (answer != null) {
             val question = checkNotNull(current.pending)

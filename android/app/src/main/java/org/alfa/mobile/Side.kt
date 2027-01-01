@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
@@ -83,7 +84,8 @@ internal fun Side(desk: Desk, go: (Screen) -> Unit, close: () -> Unit, modifier:
         }
         Go(Icons.new, t("چاتی نوێ", "New chat"), strong = true) { desk.new(); close() }
         Spacer(Modifier.height(4.dp))
-        Go(Icons.folder, t("پرۆژە و فایلەکان", "Projects and files")) { go(Screen.FILES); close() }
+        Go(Icons.folder, t("پرۆژە و فایلەکان", "Projects and files")) { go(Screen.FILES) }
+        Go(Icons.team, t("کارە ئامادەکان", "Workflows")) { go(Screen.FLOWS) }
         Spacer(Modifier.height(8.dp))
         SearchField(query, t("گەڕان لە چاتەکان", "Search chats")) { query = it }
         Spacer(Modifier.height(6.dp))
@@ -98,7 +100,7 @@ internal fun Side(desk: Desk, go: (Screen) -> Unit, close: () -> Unit, modifier:
             }
         }
         HorizontalDivider(color = palette.line)
-        Box(Modifier.padding(vertical = 6.dp)) { Go(Icons.gear, t("سێتینگ", "Settings")) { go(Screen.SETTINGS); close() } }
+        Box(Modifier.padding(vertical = 6.dp)) { Go(Icons.gear, t("سێتینگ", "Settings")) { go(Screen.SETTINGS) } }
     }
 }
 
@@ -117,7 +119,18 @@ private fun ChatRow(desk: Desk, head: Head, close: () -> Unit) {
             Text(head.title.ifBlank { t("چاتی نوێ", "New chat") }, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (head.project != DEFAULT_PROJECT.id) desk.names[head.project]?.let { Text(it, color = palette.muted, style = MaterialTheme.typography.labelSmall.said, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        if (desk.live?.id == head.id) CircularProgressIndicator(Modifier.padding(horizontal = 4.dp).size(14.dp), palette.accent, 2.dp)
+        val run = desk.runs[head.id]
+        val told = when {
+            run?.permits?.isNotEmpty() == true -> t("چاوەڕێی وەڵامتە", "Needs your answer")
+            run != null || desk.follows[head.id]?.let { it.how == null } == true -> t("کار دەکات", "Working")
+            head.id in desk.fresh -> t("وەڵامێکی نوێ", "New answer")
+            else -> ""
+        }
+        if (told.isNotEmpty()) Box(Modifier.padding(horizontal = 4.dp).size(16.dp).semantics { contentDescription = told }, Alignment.Center) {
+            if (run?.permits?.isNotEmpty() == true) Icon(Icons.warn, null, Modifier.size(16.dp), tint = palette.error)
+            else if (head.id in desk.fresh && run == null) Box(Modifier.size(9.dp).background(palette.accent, CircleShape))
+            else CircularProgressIndicator(Modifier.size(14.dp), palette.accent, 2.dp)
+        }
         Box {
             Plain(Icons.more, t("هەڵبژاردەکانی چات", "Chat options"), color = palette.muted, size = 44.dp) { menu = true }
             ChatMenu(desk, head, menu) { menu = false }

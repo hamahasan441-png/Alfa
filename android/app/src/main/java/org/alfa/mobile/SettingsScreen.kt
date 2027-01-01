@@ -63,8 +63,11 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                 val p = provider(c.provider)
                 Line(Icons.key, t("پرۆڤایدەر و مۆدێل", "Provider and model"), if (p != null && desk.ready) "${p.title(l)} · ${c.model}" else t("هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected")) { go(Screen.CONNECT) }
                 Line(Icons.share, t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), c.outside.title(l)) { open = "outside" }
-                val used by produceState(0L, desk.live) { value = desk.month }
+                val used by produceState(0L, desk.runs) { value = desk.month }
                 Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), (if (c.limit == 0) t("بێ سنوور", "No limit") else l.short(c.limit * 1_000_000L) + t(" تۆکن", " tokens")) + t("، بەکارهاتوو: ", ", used: ") + l.short(used)) { open = "limit" }
+            }
+            if (desk.connected) Section(t("پەیوەندییەکان", "Connections")) {
+                Line(Icons.branch, "GitHub", desk.account?.let { t("بەستراوە بە ", "Connected as ") + "\u2068${it.login}\u2069" } ?: t("ڕیپۆکانت، لق و داواکاری تێکەڵکردن", "Your repositories, branches and pull requests")) { go(Screen.GITHUB) }
             }
             Section(t("ئەجێنت", "Agent")) {
                 Line(Icons.eye, t("پرسیار پێش گۆڕینی فایل", "Ask before changing files"), c.ask.title(l)) { open = "ask" }

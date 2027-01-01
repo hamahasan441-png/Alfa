@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,9 +89,11 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
         }
     }
     val notify = rememberLauncherForActivityResult(RequestPermission()) { }
-    val busy = desk.live != null
-    val mine = desk.live?.id == talk.id
-    val can = !busy && (talk.draft.isNotBlank() || desk.files.isNotEmpty() || desk.photos.isNotEmpty())
+    val mine = desk.busy(talk.id)
+    // A few chats may work at once; one more waits until one of them is done.
+    val full = !mine && desk.full
+    val ultra = talk.id in desk.ultra
+    val can = !mine && !full && (talk.draft.isNotBlank() || desk.files.isNotEmpty() || desk.photos.isNotEmpty())
     fun send() {
         if (!can) return
         // Asked for once, when a long answer could first be worth a notice.
@@ -103,9 +106,17 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
 
     Column(modifier.widthIn(max = WIDE).fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
         desk.permit?.takeIf { mine }?.let { PermitCard(it) }
+        if (full) Small(t("${l.num(Desk.RUNS)} چات پێکەوە کار دەکەن. کاتێک یەکێکیان تەواو بوو دەتوانیت بینێریت.", "${Desk.RUNS} chats are working at once. You can send when one of them is done."), Modifier.padding(horizontal = 12.dp))
         if (error.isNotEmpty()) Small(error, Modifier.padding(horizontal = 12.dp), palette.error)
         val shape = RoundedCornerShape(26.dp)
         Column(Modifier.fillMaxWidth().shadow(if (palette.dark) 0.dp else 10.dp, shape, ambientColor = palette.ink.copy(alpha = 0.10f), spotColor = palette.ink.copy(alpha = 0.14f)).clip(shape).background(palette.sheet).border(1.dp, palette.line, shape)) {
+            desk.flow?.let { f ->
+                Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Icon(Icons.team, null, Modifier.size(18.dp), tint = palette.accent)
+                    Text(f.name, Modifier.weight(1f), palette.accent, style = MaterialTheme.typography.labelMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Plain(Icons.close, t("لابردنی کاری ئامادە", "Remove the workflow"), color = palette.muted, size = 40.dp) { desk.flow = null }
+                }
+            }
             if (desk.files.isNotEmpty() || desk.photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 desk.photos.forEach { p -> Photo(p) { desk.photos = desk.photos.filter { it !== p } } }
                 desk.files.forEach { f -> FileChip(f.name) { desk.files = desk.files - f } }
@@ -127,6 +138,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     Chip(c.mode.icon, c.mode.title(l), t("گۆڕینی شێوازی کار", "Change mode")) { modes = true }
                     Chip(Icons.think, if (c.level == Level.AUTO) t("بیرکردنەوە", "Thinking") else c.level.title(l), t("گۆڕینی ئاستی بیرکردنەوە", "Change thinking level")) { levels = true }
+                    if (ultra) Chip(Icons.team, t("ئەڵترا", "Ultra"), t("ناچالاککردنی ئەڵترا", "Turn off Ultra")) { desk.ultra(false) }
                     if (c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
                 }
                 val stop = mine && !can || mine
@@ -140,6 +152,10 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
 
     if (modes) Sheet(t("شێوازی کار", "Mode"), { modes = false }) { Mode.entries.forEach { m -> Option(m.title(l), m.say(l), m.icon, c.mode == m) { desk.choose(c.copy(mode = m)); modes = false } } }
     if (levels) Sheet(t("ئاستی بیرکردنەوە", "Thinking level"), { levels = false }) {
+        val used = remember { desk.month }
+        Option(t("ئەڵترا", "Ultra"), t("تیمێک لە یاریدەدەران پێکەوە تێدەگەن، دەگۆڕن و دەپشکنن، بە بیرکردنەوەی زۆر قووڵ. چەند قات تۆکن بەکاردێنێت. ئەم مانگە: ${l.short(used)}", "A team of helpers understands, changes and checks at once, with very deep thinking. It uses several times the tokens. This month: ${l.short(used)}") +
+            (if (c.limit == 0) "" else t(" لە ${l.short(c.limit * 1_000_000L)}", " of ${l.short(c.limit * 1_000_000L)}")), Icons.team, ultra) { desk.ultra(!ultra); levels = false }
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = palette.line)
         Level.entries.forEach { v -> Option(v.title(l), v.say(l), null, c.level == v) { desk.choose(c.copy(level = v)); levels = false } }
         Small(t("هەر مۆدێلێک نزیکترین ئاستی خۆی بەکاردێنێت. هەندێک مۆدێل ئاستیان نییە.", "Each model uses the nearest level it has. Some models have none."), Modifier.padding(14.dp))
     }
@@ -149,14 +165,29 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
         Option(t("فایلی پرۆژە", "Project file"), desk.names[talk.project]?.let { if (talk.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else it }.orEmpty(), Icons.folder) { adding = false; choosing = true }
         if (desk.connected) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
     }
-    if (choosing) Sheet(t("فایلێک هەڵبژێرە", "Choose a file"), { choosing = false }) {
-        val library = remember { desk.projects.library(Project(talk.project, "")) }
-        val entries by produceState<List<Entry>?>(null) { value = withContext(Dispatchers.IO) { runCatching { desk.projects.library(desk.projects.find(talk.project)).state().entries }.getOrDefault(emptyList()) } }
-        if (entries?.isEmpty() == true) Small(t("ئەم پرۆژەیە هێشتا فایلی تێدا نییە.", "This project has no files yet."), Modifier.padding(14.dp))
-        entries?.forEach { e -> Option(e.path, "", Icons.file) {
-            choosing = false
-            if (!full()) scope.launch { withContext(Dispatchers.IO) { runCatching { library.open(e) } }.onSuccess { desk.files = desk.files + Attached(e.path, it) }.onFailure { error = l.of("فایلەکە نەخوێندرایەوە.", "The file could not be read.") } }
-        } }
+    if (choosing) FileSheet({ desk.shelf(talk) }, { choosing = false }) { shelf, e ->
+        choosing = false
+        if (!full()) scope.launch { withContext(Dispatchers.IO) { runCatching { shelf.open(e).also { require(it.length <= ATTACH) } } }.onSuccess { desk.files = desk.files + Attached(e.path, it) }.onFailure { error = l.of("ئەم فایلە دەق نییە یان زۆر گەورەیە.", "This file is not text, or is too large.") } }
+    }
+}
+private const val ATTACH = 200_000
+
+/** Any file of the chat's project. A repository may hold thousands, so there is a search field. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FileSheet(shelf: () -> Shelf?, onClose: () -> Unit, onPick: (Shelf, Entry) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val all by produceState<Pair<Shelf, List<Entry>>?>(null) { value = withContext(Dispatchers.IO) { runCatching { shelf()?.let { it to it.entries() } }.getOrNull() } }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(all) { if (all == null) kotlinx.coroutines.delay(600); loaded = true }
+    val seen = remember(all, query) { val words = query.lowercase().split(' ').filter { it.isNotBlank() }; all?.second.orEmpty().filter { e -> words.all { it in e.path.lowercase() } } }
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), sheetMaxWidth = WIDE, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = palette.sheet, contentColor = palette.ink) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 20.dp), Arrangement.spacedBy(8.dp)) {
+            Text(t("فایلێک هەڵبژێرە", "Choose a file"), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)
+            if (all?.second.orEmpty().size > 8) SearchField(query, t("گەڕان لە فایلەکان", "Search files")) { query = it }
+            if (loaded && seen.isEmpty()) Small(if (query.isNotBlank()) t("هیچ فایلێک نەدۆزرایەوە.", "No file was found.") else if (all == null) t("فایلەکان دوای یەکەم پەیام دێنە سەر مۆبایلەکە.", "The files come to the phone with your first message.") else t("ئەم پرۆژەیە هێشتا فایلی تێدا نییە.", "This project has no files yet."), Modifier.padding(14.dp))
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) { items(seen.size, { seen[it].path }) { i -> Option(seen[i].path, "", Icons.file) { onPick(all!!.first, seen[i]) } } }
+        }
     }
 }
 

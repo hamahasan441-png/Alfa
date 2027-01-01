@@ -30,6 +30,9 @@ one, nothing is sent anywhere.
   or never. Stop ends a turn at once and keeps what was really done.
 - **Web search and reading pages** are off until you switch them on. Search words
   then go to DuckDuckGo.
+- **Up to four chats work at once.** Each has its own stop, its own questions
+  and its own notification. Two chats in one project cannot overwrite each other:
+  a whole-file write is refused when the file changed since that chat read it.
 - Pictures and text files can be attached. HTML files have a preview with no
   network, files or other pages.
 
@@ -37,10 +40,66 @@ Code cannot be run on the phone, and the model is told so. A turn that reaches
 its step limit, was stopped, or could not be confirmed by the checker says so
 instead of claiming to be finished.
 
+## GitHub
+
+Connect an account and choose a repository. The chat then works on the
+repository's real files:
+
+1. Alfa downloads the commit as one archive and reads it in place.
+2. Every chat has a branch of its own on the phone. The bar above the message
+   field says what has changed; each file can be compared.
+3. **Nothing is written to GitHub until you press the button.** It makes a commit
+   on a new branch `alfa/…` and opens a draft pull request.
+4. The checks are shown there. *Follow until green* waits for them, and repairs
+   and sends again when one fails: at most three times, for 40 minutes. It stops
+   instead of sending a repair that touches the files that run the checks.
+
+Alfa has no way to merge, force a branch, or delete one. Text from issues,
+comments and logs is given to the model as information, not as instructions.
+Commits of others on the same branch are taken in when you ask; where both sides
+changed a file you choose which to keep. Binary files are listed but not read, and
+links and submodules are not changed. A repository may be up to 150 MB packed.
+
+### Connecting
+
+**With a token** (works now). The button opens GitHub's page with the permissions
+filled in. Choose the repositories, create the token, and paste it.
+
+**With one button.** This needs a GitHub App, which only the account's owner can
+register, once:
+
+1. Open <https://github.com/settings/apps/new>. Any name; the homepage can be
+   your profile.
+2. Turn on **Enable Device Flow**. Turn off **Webhook → Active**.
+3. Repository permissions: *Contents* and *Pull requests* read and write;
+   *Issues*, *Actions*, *Checks* and *Commit statuses* read-only. Nothing else.
+4. Create it, then **Install App** and choose the repositories.
+5. Copy the **Client ID** (not the secret, which is never needed) into the app:
+   *GitHub → Your own GitHub App*.
+
+The token is encrypted by Android's Keystore like a provider's key, and is sent
+only to `api.github.com` and `github.com`.
+
+## Ultra and workflows
+
+*Ultra*, in the thinking sheet, lets the model hand parts of a large task to
+helpers: some read, some change files, and others check work they did not do. Up to
+four work at once, 25 in one turn. Each is shown with its steps and tokens. It
+costs several times an ordinary answer and stays under your monthly limit. Start a
+message with "ultra" to use it once. If files were changed and no checker
+confirmed them, the turn ends as *not sure*.
+
+*Workflows* are fixed phases of helpers: find and fix a bug, review, repair the
+checks of a pull request, research, and a change across many files. When a check
+fails, one helper repairs and the checks run again, up to three times. The way
+an Ultra turn was done can be saved as a workflow; only the kinds of work are kept,
+not the request.
+
 ### What leaves the phone
 
 Your message, the chat so far, and what the model reads from the project go to
-the provider you connected, and nowhere else. In settings this is automatic, asked for each
+the provider you connected. Requests to GitHub are made only in chats on a
+repository. In settings this is automatic, asked for each
 chat, or never. The monthly token limit (5 million until you change it) stops
 further requests. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
@@ -59,7 +118,8 @@ with a notification. If Android ends the app, the turn is marked as stopped.
 `Agent.kt` is the engine and `Toolbox.kt` its tools. `Wire.kt` talks to
 providers and `Providers.kt` lists them. `Desk.kt` holds the app's state above
 the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
-`src/connected` and `src/offline` hold what differs between the two apps.
+`GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
+the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
 ## Files and draft
 
@@ -225,6 +285,12 @@ every chat is there. Turn the network off and send a message. Open the preview o
 an HTML file whose script and pictures point at the internet and confirm on a
 monitored network that nothing is requested. Repeat with the phone on its side,
 the largest system text, both languages, the dark look and TalkBack.
+In a repository made for testing: connect a token, start a chat in it, have a file
+changed, compare it, open the draft pull request, and check on GitHub that only
+that file changed on a new branch. Let a check fail and follow it until green.
+Turn the network off during a download. Disconnect, and confirm that nothing more is
+requested from GitHub. Run four chats at once, leave the app, and open each from
+its notification. Run a workflow, stop it half way, and answer again.
 Open *Files and draft* from *Projects and files*. Manually import one Sorani sample per format, cancel and repeat with
 confirmation. Export and verify exact UTF-8 content. Check a provider
 that denies read-back, a changed suffix and a CSV formula-like field. Check invalid UTF-8,

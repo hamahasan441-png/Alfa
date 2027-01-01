@@ -86,7 +86,7 @@ class ChatsTest {
 
     @Test fun unknownChoicesFallBack() {
         val kept = HashMap<String, String>()
-        val c = Choices(Lang.EN, Look.DARK, Mode.META, Level.DEEPEST, "openai", mapOf("openai" to "m"), "s", Ask.NEVER, Outside.ASK, true, 25, false, "short")
+        val c = Choices(Lang.EN, Look.DARK, Mode.META, Level.DEEPEST, "openai", mapOf("openai" to "m"), "s", Ask.NEVER, Outside.ASK, true, 25, false, "short", "Iv23liABCDEF")
         c.write { k, v -> kept[k] = v }
         assertEquals(c, Choices.read(kept::get))
         assertEquals(Choices(), Choices.read { "nonsense" }.copy(models = emptyMap(), server = "", instructions = ""))

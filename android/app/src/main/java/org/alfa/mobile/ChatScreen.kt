@@ -39,9 +39,10 @@ internal fun ChatScreen(desk: Desk, go: (Screen) -> Unit) {
             VerticalDivider(color = palette.line)
             Conversation(desk, null, go)
         } else {
+            // Another screen ends this one before the menu could slide away, so it is shut first: on the way back the chat is there, not the menu.
             androidx.activity.compose.BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
             ModalNavigationDrawer(
-                { ModalDrawerSheet(Modifier.widthIn(max = 330.dp).fillMaxWidth(0.86f), drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp), drawerContainerColor = palette.side, windowInsets = WindowInsets(0)) { Side(desk, go, { scope.launch { drawer.close() } }) } },
+                { ModalDrawerSheet(Modifier.widthIn(max = 330.dp).fillMaxWidth(0.86f), drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp), drawerContainerColor = palette.side, windowInsets = WindowInsets(0)) { Side(desk, { to -> scope.launch { drawer.snapTo(DrawerValue.Closed); go(to) } }, { scope.launch { drawer.close() } }) } },
                 drawerState = drawer, scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)
             ) { Conversation(desk, { keys?.hide(); scope.launch { drawer.open() } }, go) }
         }
@@ -56,13 +57,14 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
     var connect by rememberSaveable { mutableStateOf(false) }
     val send = { text: String ->
         keys?.hide()
-        if (desk.ready) desk.send(text) else if (desk.connected) connect = true else desk.send(text, sample = true)
+        if (desk.ready) { desk.send(text); Unit } else if (desk.connected) connect = true else { desk.send(text, sample = true); Unit }
     }
     Column(Modifier.fillMaxSize().background(palette.ground)) {
         Header(desk, talk, onMenu, go)
         Box(Modifier.weight(1f).fillMaxWidth().imePadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
                 if (talk.turns.isEmpty()) Welcome(desk, go, Modifier.weight(1f)) else key(talk.id) { Turns(desk, talk, go, Modifier.weight(1f)) }
+                if (desk.repo(talk.project) != null) RepoBar(desk, talk, go)
                 Composer(desk, send, Modifier.align(Alignment.CenterHorizontally))
                 Text(
                     if (desk.ready || talk.turns.any { !it.sample }) t("ئەلفا هەڵە دەکات. زانیاری گرنگ بپشکنە.", "Alfa can make mistakes. Check what matters.") else t("هێشتا هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected yet"),
@@ -123,13 +125,15 @@ private val IDEAS = listOf(
 private fun Welcome(desk: Desk, go: (Screen) -> Unit, modifier: Modifier) {
     val l = lang
     var projects by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
         Mark(52.dp)
         Text(t("چۆن یارمەتیت بدەم؟", "How can I help?"), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        val repo = desk.repo(desk.open.project)
         val project = if (desk.open.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else desk.names[desk.open.project].orEmpty()
         Row(Modifier.padding(top = 4.dp).clip(CircleShape).clickable(onClickLabel = t("گۆڕینی پرۆژە", "Change project"), role = Kind.Button) { projects = true }.heightIn(min = 44.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Icon(Icons.folder, null, Modifier.size(16.dp), tint = palette.muted)
+            Icon(if (repo != null) Icons.branch else Icons.folder, null, Modifier.size(16.dp), tint = palette.muted)
             Text(project, color = palette.muted, style = MaterialTheme.typography.labelMedium.said)
             Icon(Icons.down, null, Modifier.size(13.dp), tint = palette.muted)
         }
@@ -154,8 +158,10 @@ private fun Welcome(desk: Desk, go: (Screen) -> Unit, modifier: Modifier) {
         }
         Spacer(Modifier.height(20.dp))
     }
+    if (picking) RepoSheet(desk, { picking = false; go(Screen.GITHUB) }) { picking = false }
     if (projects) Sheet(t("پرۆژەی ئەم چاتە", "Project of this chat"), { projects = false }) {
-        desk.names.forEach { (id, name) -> Option(if (id == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else name, "", Icons.folder, id == desk.open.project) { projects = false; desk.place(id) } }
+        desk.names.forEach { (id, name) -> Option(if (id == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else name, if (desk.repo(id) != null) "GitHub" else "", if (desk.repo(id) != null) Icons.branch else Icons.folder, id == desk.open.project) { projects = false; desk.place(id) } }
+        if (desk.connected) Option(t("ڕیپۆیەکی GitHub", "A GitHub repository"), if (desk.account == null) t("هەژمارەکەت ببەستەوە", "Connect your account") else t("هەڵیبژێرە و کاری تێدا بکە", "Choose one and work in it"), Icons.plus) { projects = false; if (desk.account == null) go(Screen.GITHUB) else picking = true }
         Option(t("بەڕێوەبردنی پرۆژەکان", "Manage projects"), "", Icons.gear) { projects = false; go(Screen.FILES) }
     }
 }
@@ -173,13 +179,14 @@ private fun Turns(desk: Desk, talk: Talk, go: (Screen) -> Unit, modifier: Modifi
     LaunchedEffect(talk.turns.size) { follow = true }
     val last = talk.turns.last()
     LaunchedEffect(last, desk.permit, follow) { if (follow) list.scrollToItem(talk.turns.size) }
-    val free = desk.live == null
+    val free = !desk.busy(talk.id)
     val acts = Acts(
         again = { desk.again() }, edit = { desk.branch(it) },
-        run = { desk.send(desk.lang.of("پلانەکە جێبەجێ بکە.", "Carry out the plan."), emptyList(), emptyList(), Mode.AGENT, last.sample) },
-        answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample) },
+        run = { desk.send(desk.lang.of("پلانەکە جێبەجێ بکە.", "Carry out the plan."), emptyList(), emptyList(), Mode.AGENT, last.sample, flow = null) },
+        answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample, flow = null) },
         undo = { t, c -> desk.undo(talk, t, c) }, picture = desk.chats::picture,
-        settings = { go(if (last.trouble?.kind == Trouble.Kind.LIMIT) Screen.SETTINGS else Screen.CONNECT) }
+        settings = { go(when (last.trouble?.kind) { Trouble.Kind.LIMIT -> Screen.SETTINGS; Trouble.Kind.GITHUB_KEY -> Screen.GITHUB; else -> Screen.CONNECT }) },
+        keep = { t, name -> t.asFlow(name)?.let(desk::keep) }
     )
     Box(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -57,7 +57,7 @@ class ChatScreenTest {
     private fun await(text: String, part: Boolean = false) = wait { ui.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
     private fun type(text: String) = ui.onNodeWithContentDescription("Message Alfa…").performTextInput(text)
     private fun press(label: String) = ui.onNodeWithContentDescription(label).performClick()
-    private fun ask(text: String) { type(text); press("Send"); wait { desk.live == null && desk.shown.turns.isNotEmpty() } }
+    private fun ask(text: String) { type(text); press("Send"); wait { desk.runs.isEmpty() && desk.shown.turns.isNotEmpty() } }
 
     @Test fun chatsAreSeparateAndComeBack() {
         show()
@@ -114,7 +114,7 @@ class ChatScreenTest {
         wait { ui.onAllNodesWithContentDescription("Stop").fetchSemanticsNodes().isNotEmpty() }
         press("Stop")
         await("Stopped")
-        assertNull(desk.live)
+        assertTrue(desk.runs.isEmpty())
     }
 
     @Test fun withoutAModelNothingIsSentAndTheMessageStays() {
@@ -125,7 +125,7 @@ class ChatScreenTest {
         assertEquals("My words", desk.shown.draft)
         ui.onNodeWithText("See a sample").performClick()
         await("Sample, not a model's answer")
-        wait { desk.live == null }
+        wait { desk.runs.isEmpty() }
         assertTrue(desk.shown.turns.single().sample)
     }
 

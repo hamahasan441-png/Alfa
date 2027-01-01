@@ -21,6 +21,7 @@ internal class Wire(private val link: Link) : Brain {
     private val by = "${link.provider.id}/${link.model}"
     private val claude = link.provider.protocol == Protocol.ANTHROPIC
     private var sent = 0
+    override fun another() = Wire(link)
 
     override fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit): Answer {
         var tries = 0
@@ -331,7 +332,7 @@ private fun rejected(c: HttpURLConnection): Rejected {
     return Rejected(c.responseCode, say, c.getHeaderField("retry-after")?.toLongOrNull()?.takeIf { it in 0..60 }?.times(1000))
 }
 
-private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+internal fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
     val out = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(4096)
     while (out.size() < max) { val n = read(buffer, 0, minOf(buffer.size, max - out.size())); if (n < 0) break; out.write(buffer, 0, n) }

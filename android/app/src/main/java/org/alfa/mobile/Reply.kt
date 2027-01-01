@@ -56,6 +56,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "calculate" -> Icons.sum
     "now" -> Icons.clock
     "open_page" -> Icons.globe
+    "open_repo", "github_checks" -> Icons.branch
+    "github_issues", "github_reviews" -> Icons.chat
     else -> Icons.run
 }
 
@@ -73,6 +75,10 @@ private fun Block.Did.title(l: Lang): String {
         "now" -> l.of("کاتی بینی", "Checked the time")
         "web_search" -> if (run) l.of("لە وێبدا دەگەڕێت", "Searching the web") else l.of("لە وێبدا گەڕا", "Searched the web")
         "open_page" -> if (run) l.of("پەڕەیەک دەخوێنێتەوە", "Reading a page") else l.of("پەڕەیەکی خوێندەوە", "Read a page")
+        "open_repo" -> if (run) l.of("ڕیپۆکە دادەبەزێنێت", "Downloading the repository") else l.of("ڕیپۆکەی دابەزاند", "Downloaded the repository")
+        "github_issues" -> if (run) l.of("ئیشووەکان دەخوێنێتەوە", "Reading the issues") else l.of("ئیشووەکانی خوێندەوە", "Read the issues")
+        "github_checks" -> if (run) l.of("پشکنینەکان و لۆگەکان دەخوێنێتەوە", "Reading the checks and logs") else l.of("پشکنینەکانی خوێندەوە", "Read the checks")
+        "github_reviews" -> if (run) l.of("تێبینییەکان دەخوێنێتەوە", "Reading the comments") else l.of("تێبینییەکانی خوێندەوە", "Read the comments")
         else -> name
     }
 }
@@ -96,7 +102,7 @@ internal fun groups(blocks: List<Block>): List<Group> {
 
 internal class Acts(
     val again: () -> Unit, val edit: (Turn) -> Unit, val run: () -> Unit, val answer: (String) -> Unit,
-    val undo: suspend (Turn, Change) -> Boolean, val picture: (String) -> java.io.File, val settings: () -> Unit
+    val undo: suspend (Turn, Change) -> Boolean, val picture: (String) -> java.io.File, val settings: () -> Unit, val keep: (Turn, String) -> Unit
 )
 
 @Composable
@@ -104,6 +110,7 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
     val l = lang
     Column(Modifier.widthIn(max = WIDE).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         Asked(turn, free, acts)
+        if (turn.flow.isNotEmpty() || turn.ultra) Tag(turn.flow.ifEmpty { t("ئەڵترا", "Ultra") })
         if (turn.sample) Tag(t("نموونە، نەک وەڵامی مۆدێل", "Sample, not a model's answer"))
         if (turn.plan.isNotEmpty()) Plan(turn)
         val groups = remember(turn.blocks) { groups(turn.blocks) }
@@ -118,12 +125,13 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
                         Text(b.role.title(l), color = palette.accent, style = MaterialTheme.typography.titleSmall)
                         HorizontalDivider(Modifier.weight(1f), color = palette.line)
                     }
+                    is Block.Team -> Team(b, turn.busy)
                     is Block.Question -> Question(b, last && free && turn.end == End.ASKED, acts.answer)
                     else -> Unit
                 }
             }
         }
-        if (turn.busy && groups.lastOrNull() !is Group.Work) Waiting(if (groups.isEmpty()) t("بیر دەکاتەوە", "Thinking") else "")
+        if (turn.busy && groups.lastOrNull() !is Group.Work && (groups.lastOrNull() as? Group.One)?.block?.let { it is Block.Team && it.members.any { m -> m.state == null || m.state == State.RUNNING } } != true) Waiting(if (groups.isEmpty()) t("بیر دەکاتەوە", "Thinking") else "")
         if (turn.changes.isNotEmpty() && !turn.busy) Changes(turn, acts)
         Ending(turn, last && free, acts)
     }
@@ -245,6 +253,50 @@ private fun Did(b: Block.Did) {
     }
 }
 
+/** Helpers at work side by side; each opens to what it was asked and what it reported. */
+@Composable
+private fun Team(team: Block.Team, busy: Boolean) {
+    val l = lang
+    val done = team.members.count { it.state == State.DONE }
+    Card {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Icon(Icons.team, null, Modifier.size(20.dp), tint = palette.accent)
+            Text(team.title.ifBlank { l.of("یاریدەدەران", "Helpers") }, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall.said)
+            val used = team.members.sumOf { it.used }
+            Small(l.of("${l.num(done)} لە ${l.num(team.members.size)}", "$done of ${team.members.size}") + if (used > 0) " · ${l.short(used)}" + l.of(" تۆکن", " tokens") else "")
+        }
+        team.members.forEach { m ->
+            var open by rememberSaveable(team.id, m.job.name) { mutableStateOf(false) }
+            val wrong = m.state == State.FAILED || m.good == false
+            val say = when {
+                m.state == null -> if (busy) l.of("چاوەڕێی نۆرەیە", "Waiting its turn") else l.of("دەستی پێ نەکرد", "Did not start")
+                m.state == State.RUNNING && busy -> m.now?.let { it.title(l) + if (it.about.isEmpty()) "" else " \u2068${it.about}\u2069" } ?: l.of("بیر دەکاتەوە", "Thinking")
+                m.state != State.DONE -> l.of("تەواو نەبوو", "Did not finish")
+                m.good == false -> l.of("هەڵەی دۆزییەوە", "Found something wrong")
+                m.good == true -> l.of("پشتڕاستی کردەوە", "Confirmed it")
+                else -> if (m.steps == 0) l.of("تەواو", "Done") else l.of("تەواو، ${l.num(m.steps)} هەنگاو", "Done, ${m.steps} steps")
+            }
+            Row(Modifier.fillMaxWidth().clickable(role = Kind.Button) { open = !open }.heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(20.dp), Alignment.Center) {
+                    if (m.state == State.RUNNING && busy) CircularProgressIndicator(Modifier.size(16.dp), palette.accent, 2.dp)
+                    else if (m.state == null) Box(Modifier.size(9.dp).border(1.5.dp, palette.muted, CircleShape))
+                    else Icon(if (wrong) Icons.warn else Icons.check, null, Modifier.size(18.dp), tint = if (wrong) palette.error else palette.accent)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(m.job.name, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Small(m.job.sort.title(l) + " · " + say, color = if (wrong) palette.error else palette.muted)
+                }
+                Icon(Icons.down, null, Modifier.size(16.dp).rotate(if (open) 180f else 0f), tint = palette.muted)
+            }
+            if (open) Column(Modifier.padding(start = 48.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+                if (m.job.role.isNotBlank()) Small(m.job.role)
+                if (m.out.isNotBlank()) Markdown(m.out) else if (m.state != State.DONE) SelectionContainer { Text(m.job.ask, color = palette.muted, style = MaterialTheme.typography.bodySmall.said) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
 @Composable
 private fun Plan(turn: Turn) {
     val l = lang
@@ -358,7 +410,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
                 Text(trouble.title(l), style = MaterialTheme.typography.bodyMedium)
                 if (trouble.say.isNotBlank()) Text(trouble.say, color = palette.muted, style = MaterialTheme.typography.bodySmall.said, maxLines = 5, overflow = TextOverflow.Ellipsis)
                 if (last) Row {
-                    if (trouble.kind == Trouble.Kind.KEY || trouble.kind == Trouble.Kind.MODEL || trouble.kind == Trouble.Kind.LIMIT) TextButton(acts.settings) { Text(l.of("سێتینگ", "Settings")) }
+                    if (trouble.kind == Trouble.Kind.KEY || trouble.kind == Trouble.Kind.MODEL || trouble.kind == Trouble.Kind.LIMIT || trouble.kind == Trouble.Kind.GITHUB_KEY) TextButton(acts.settings) { Text(l.of("سێتینگ", "Settings")) }
                     TextButton(acts.again) { Text(l.of("دووبارە هەوڵ بدەوە", "Try again")) }
                 }
             }
@@ -370,6 +422,12 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     }
     if (last && turn.mode == Mode.PLAN && turn.end == End.DONE) Button(acts.run, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
         Icon(Icons.run, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(l.of("پلانەکە جێبەجێ بکە", "Carry out the plan"))
+    }
+    if (!turn.busy && turn.ultra && turn.end == End.DONE && turn.blocks.any { it is Block.Team }) {
+        var naming by rememberSaveable { mutableStateOf(false) }
+        var kept by rememberSaveable { mutableStateOf(false) }
+        TextButton({ naming = true }, enabled = !kept) { Icon(if (kept) Icons.check else Icons.save, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (kept) l.of("هەڵگیرا لە کارە ئامادەکان", "Saved to workflows") else l.of("وەک کاری ئامادە هەڵیبگرە", "Save as a workflow")) }
+        if (naming) Ask(l.of("ناوی کاری ئامادە", "Workflow name"), "", { naming = false }, limit = 60, say = l.of("تەنها جۆری کارەکان هەڵدەگیرێن، نەک وردەکاری ئەم داواکارییە.", "Only the kinds of work are kept, not the details of this request.")) { acts.keep(turn, it); kept = true }
     }
     if (!turn.busy && turn.blocks.any { it is Block.Said }) {
         val copy = rememberCopy()

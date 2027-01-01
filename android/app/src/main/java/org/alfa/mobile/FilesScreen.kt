@@ -25,6 +25,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
     var error by remember { mutableStateOf("") }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var view by remember { mutableStateOf<Pair<Entry, String>?>(null) }
     var deleting by remember { mutableStateOf<Entry?>(null) }
     fun run(action: () -> Unit) {
@@ -35,7 +36,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
             desk.refresh()
         }
     }
-    LaunchedEffect(desk.live == null) { space = withContext(Dispatchers.IO) { runCatching { desk.projects.state() }.getOrNull() } }
+    LaunchedEffect(desk.runs.size) { space = withContext(Dispatchers.IO) { runCatching { desk.projects.state() }.getOrNull() } }
     val now = space?.active
     Column(Modifier.fillMaxSize()) {
         TopBar(t("پرۆژە و فایلەکان", "Projects and files"), onBack)
@@ -62,9 +63,14 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
                     }
                 }
             }
+            if (desk.connected) Card {
+                Option(t("ڕیپۆیەکی GitHub", "A GitHub repository"), if (desk.account == null) t("هەژمارەکەت ببەستەوە", "Connect your account") else t("لە چاتێکی نوێدا کاری تێدا بکە", "Work in it in a new chat"), Icons.branch) { if (desk.account == null) go(Screen.GITHUB) else picking = true }
+                desk.repoList.take(5).forEach { r -> Option(r.name, if (r.private) t("تایبەت", "Private") else t("گشتی", "Public"), Icons.branch) { desk.enter(r); go(Screen.CHAT) } }
+            }
             Card { Option(t("فایل و ڕەشنووس", "Files and draft"), t("هاوردە، هەناردە و ZIP", "Import, export and ZIP"), Icons.share) { go(Screen.NOTEBOOK) } }
         }
     }
+    if (picking) RepoSheet(desk, { picking = false; go(Screen.GITHUB) }) { done -> picking = false; if (done) go(Screen.CHAT) }
     if (choosing) Sheet(t("پرۆژەکان", "Projects"), { choosing = false }) {
         space?.projects?.forEach { p -> Option(p.title(l), "", Icons.folder, p == now) { choosing = false; if (p != now) run { desk.projects.select(now!!, p) } } }
         if ((space?.projects?.size ?: 99) <= MAX_PROJECTS) Option(t("پرۆژەی نوێ", "New project"), "", Icons.plus) { choosing = false; naming = true }

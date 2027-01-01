@@ -78,7 +78,17 @@ internal sealed interface Block {
     data class Did(val id: String, val name: String, val about: String, val out: String = "", val state: State = State.RUNNING) : Block
     data class Now(val role: Role) : Block
     data class Question(val text: String, val choices: List<String>) : Block
+    data class Team(val id: String, val title: String, val members: List<Member>) : Block
 }
+
+/** What a helper is for: finding out, changing files, or judging what others did. */
+internal enum class Sort {
+    READ, WRITE, CHECK;
+    fun title(l: Lang) = when (this) { READ -> l.of("خوێنەر", "Reader"); WRITE -> l.of("نووسەر", "Writer"); CHECK -> l.of("پشکنەر", "Checker") }
+}
+internal data class Job(val name: String, val sort: Sort, val role: String, val ask: String)
+/** state null: waits its turn. good: what a checker found. now: what it is doing at this moment. */
+internal data class Member(val job: Job, val state: State? = null, val out: String = "", val good: Boolean? = null, val used: Long = 0, val steps: Int = 0, val now: Block.Did? = null)
 
 internal enum class State { RUNNING, DONE, FAILED, REFUSED }
 internal data class Step(val text: String, val state: State?)
@@ -98,7 +108,9 @@ internal data class Turn(
     val files: List<String> = emptyList(), val pictures: List<String> = emptyList(),
     val blocks: List<Block> = emptyList(), val plan: List<Step> = emptyList(), val changes: List<Change> = emptyList(),
     val notes: List<Note> = emptyList(), val end: End = End.RUNNING, val trouble: Trouble? = null,
-    val used: Used = Used(), val millis: Long = 0, val sample: Boolean = false
+    val used: Used = Used(), val millis: Long = 0, val sample: Boolean = false,
+    /** Many helpers and the deepest thinking, or the saved workflow with this name. */
+    val ultra: Boolean = false, val flow: String = ""
 ) {
     val busy get() = end == End.RUNNING
     val answer get() = (blocks.lastOrNull { it is Block.Said } as? Block.Said)?.text.orEmpty()
@@ -165,11 +177,18 @@ private fun Block.encode() = when (this) {
     is Block.Did -> json("did" to name, "id" to id, "about" to about, "out" to out, "state" to state)
     is Block.Now -> json("now" to role)
     is Block.Question -> json("question" to text, "choices" to choices)
+    is Block.Team -> json("team" to title.ifEmpty { " " }, "id" to id, "members" to members.map { m -> m.job.encode().apply { m.state?.let { addProperty("state", it.name) }; addProperty("out", m.out); m.good?.let { addProperty("good", it) }; addProperty("used", m.used); addProperty("steps", m.steps) } })
 }
+internal fun Job.encode() = json("name" to name, "sort" to sort, "role" to role, "ask" to ask)
+internal fun job(o: JsonObject) = Job(o.text("name"), o.one("sort", Sort.READ), o.text("role"), o.text("ask"))
 private fun block(o: JsonObject): Block = when {
     o.has("did") -> Block.Did(o.text("id"), o.text("did"), o.text("about"), o.text("out"), o.one("state", State.FAILED))
     o.has("thought") -> Block.Thought(o.text("thought"))
     o.has("now") -> Block.Now(o.one("now", Role.WORKER))
+    o.has("team") -> Block.Team(o.text("id"), o.text("team").trim(), o.list("members").map { m ->
+        // What was running or waiting when the app closed did not finish.
+        Member(job(m), State.entries.find { it.name == m.text("state") }.let { if (it == State.RUNNING || it == null) State.FAILED else it }, m.text("out"), m.get("good")?.asBoolean, m.long("used"), m.long("steps").toInt())
+    })
     o.has("question") -> Block.Question(o.text("question"), o.texts("choices"))
     else -> Block.Said(o.text("said"))
 }
@@ -181,7 +200,8 @@ private fun Turn.encode() = json(
     "changes" to changes.map { c -> json("path" to c.path, "undone" to c.undone).also { o -> c.before?.let { o.addProperty("before", it) }; c.after?.let { o.addProperty("after", it) } } },
     "notes" to notes.map { n -> json("mine" to n.mine, "parts" to n.parts.map { it.encode() }, "raw" to n.raw, "by" to n.by) },
     "end" to end, "trouble" to trouble?.let { json("kind" to it.kind, "say" to it.say) },
-    "in" to used.input, "out" to used.output, "guessed" to used.guessed, "millis" to millis, "sample" to sample
+    "in" to used.input, "out" to used.output, "guessed" to used.guessed, "millis" to millis, "sample" to sample,
+    "ultra" to ultra, "flow" to flow
 )
 private fun turn(o: JsonObject): Turn {
     val end = o.one("end", End.STOPPED)
@@ -196,7 +216,7 @@ private fun turn(o: JsonObject): Turn {
         o.list("notes").map { n -> Note(n.yes("mine"), n.list("parts").map(::part), n.get("raw"), n.text("by")) },
         if (stopped) End.STOPPED else end,
         (o.get("trouble") as? JsonObject)?.let { Trouble(it.one("kind", Trouble.Kind.OTHER), it.text("say")) },
-        Used(o.long("in"), o.long("out"), o.yes("guessed")), o.long("millis"), o.yes("sample")
+        Used(o.long("in"), o.long("out"), o.yes("guessed")), o.long("millis"), o.yes("sample"), o.yes("ultra"), o.text("flow")
     )
 }
 
