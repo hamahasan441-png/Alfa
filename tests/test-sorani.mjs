@@ -605,6 +605,29 @@ console.log("== 3u. what the twentieth independent review found (2026-12-31)")
   }
 }
 
+console.log("== 3v. what the twenty-first independent review found (2026-12-31)")
+{
+  // Reviewer-authored at a3e13fd (a05-review22-unseen.json, KK01-KK28).
+  // First run: 20/28 on frozen labels (25/28 after withdrawals), parity
+  // 25/28; KK12, KK16 and KK24 are the regressions.
+  const rows = [
+    ["Do not reset the production database.", "داتابەیسی پرۆداکشن ڕێسێت مەکە.", ["no_database"]],
+    ["Do the migration completely offline, without network access.", "کۆچەکە بە تەواوەتی ئۆفلاین بکە، بەبێ دەستگەیشتن بە تۆڕ.", ["offline"]],
+    ["Why does the login page fail after logout?", "بۆچی پەڕەی چوونەژوورەوە دوای چوونەدەرەوە شکست دەهێنێت؟", []],
+  ]
+  for (const [en, ckb, limits] of rows) {
+    eq(`limits, both languages: ${en.slice(0, 40)}`, [limitsOf(en), limitsOf(ckb)], [limits, limits])
+  }
+  for (const s of ["داتابەیسی staging ڕێسێت مەکە.", "داتابەیسی پرۆداکشن ڕیسێت مەکە."]) {
+    eq(`reset database: ${s.slice(0, 40)}`, limitsOf(s), ["no_database"])
+  }
+  const ckbWhy = "بۆچی پەڕەی چوونەژوورەوە دوای چوونەدەرەوە شکست دەهێنێت؟"
+  eq("why-fail question is not a change request", [analyzeTask(ckbWhy).mutating, analyzeTask(ckbWhy).primary], [false, "explain"])
+  for (const s of ["کۆچەکە ئۆفلاین بکە بەبێ تۆڕ.", "بەبێ تۆڕ کار بکە.", "Do the migration completely offline."]) {
+    eq(`offline: ${s.slice(0, 40)}`, limitsOf(s), ["offline"])
+  }
+}
+
 console.log("== 4. spelling ==")
 eq("Arabic-keyboard letters read the same", limitsOf("تکایه‌ هه‌ڵه‌كه‌ چاك بكه‌ به‌ڵام فایلی index.html مه‌گۆڕه‌."), limitsOf("تکایە هەڵەکە چاک بکە بەڵام فایلی index.html مەگۆڕە."))
 {

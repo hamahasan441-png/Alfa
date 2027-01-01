@@ -202,7 +202,16 @@ the same size class as the English text and 14 of 30 the same intent.
   temporary files." keep `no_delete` in English, like Sorani — the delete
   object accepts determiner-less adjective + `files`; (JJ04) Sorani `ئامادە`
   maps to "prepare" (light verb), so `تەنها پلانێک ئامادە بکە، هیچ کۆدێک
-  مەنووسە.` glosses "only prepare plan, …" and keeps `wait_approval`.
+  مەنووسە.`   glosses "only prepare plan, …" and keeps `wait_approval`.
+- **Found by the twenty-first independent review** (28 reviewer-authored pairs
+  at `facca19`, 20/28 first run, parity 25/28, now `tests/test-sorani.mjs`
+  §3v): (KK12) `reset` → `ڕێسێت`/`ریسێت`, so `داتابەیسی پرۆداکشن ڕێسێت
+  مەکە.` → "do not reset database production." → `["no_database"]`;
+  (KK16) the why-fail window in `intents.js` is 60 characters and `page`,
+  `logout` are in the lexicon, so `بۆچی پەڕەی چوونەژوورەوە دوای
+  چوونەدەرەوە شکست دەهێنێت؟` is non-mutating `explain`; (KK24) `network` →
+  `تۆڕ` and `OFFLINE` accepts a noun phrase before "completely offline", so
+  the offline migration keeps `offline` in both languages.
 
 ## Unreleased (on top of 178.0.0) — a task knows its workspace: the folder, file, archive or project it names
 
