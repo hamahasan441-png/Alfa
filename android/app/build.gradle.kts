@@ -17,13 +17,13 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.12.0"
+        versionCode = 16
+        versionName = "0.13.0"
         ndk { abiFilters += "arm64-v8a"; if (providers.gradleProperty("alfa.emulator").isPresent) abiFilters += "x86_64" }
     }
     flavorDimensions += "access"
     productFlavors {
-        // No INTERNET permission: only the sample answers.
+        // No INTERNET permission: an imported model or the built-in sample.
         create("offline") { dimension = "access" }
         // The app people use. It reaches a provider only after they connect one.
         create("connected") { dimension = "access"; applicationId = "org.alfa.mobile" }

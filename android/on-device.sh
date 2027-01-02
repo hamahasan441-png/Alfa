@@ -19,5 +19,5 @@ try() { # flavor, package, what to run
 }
 try connected org.alfa.mobile
 # The app without the internet permission runs code as well.
-try offline org.alfa.mobile.pilot -e class org.alfa.mobile.EngineTest
+try offline org.alfa.mobile.pilot -e class org.alfa.mobile.EngineTest,org.alfa.mobile.LocalAgentTest
 exit "$failed"

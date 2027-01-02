@@ -136,7 +136,7 @@ class PhoneTest {
     private fun show(l: Lang = Lang.EN) {
         root = File(ui.activity.cacheDir, "test-${UUID.randomUUID()}").also { check(it.mkdirs()) }
         ui.activityRule.scenario.onActivity { a ->
-            desk = Desk(root, a.getSharedPreferences(root.name, Context.MODE_PRIVATE), FakeVault(mutableMapOf("anthropic" to "k")), connected = true, brainOf = { Fake(script) }, phone = hand)
+            desk = Desk(root, a.getSharedPreferences(root.name, Context.MODE_PRIVATE), FakeVault(mutableMapOf("anthropic" to "k")), connected = true, brainOf = { Fake(script) }, hand = hand)
             // Even where nothing else is asked, the phone is.
             desk.choose(Choices(l, ask = Ask.NEVER, provider = "anthropic", models = mapOf("anthropic" to "claude-opus-5-6")))
             a.setContent { AlfaTheme(false, desk.lang) { Alfa(desk) } }

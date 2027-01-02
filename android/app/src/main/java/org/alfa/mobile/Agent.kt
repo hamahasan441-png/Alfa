@@ -497,7 +497,7 @@ internal class Agent(
         val at = digest?.let { d -> before.indexOfFirst { it.id == d.upto } } ?: -1
         val old = digest?.takeIf { at >= 0 }
         val left = before.drop(at + 1)
-        if (fits(left) == left.size) return old?.notes.orEmpty() + history(left)
+        if (fits(left) == left.size || brain.brief) return old?.notes.orEmpty() + history(left)
         // Well under the limit, so that it is not done again for every message.
         val cut = left.size - fits(left, ROOM / 3).coerceAtLeast(1)
         if (cut <= 0) return old?.notes.orEmpty() + history(left)
@@ -519,7 +519,7 @@ internal class Agent(
                 for (part in all) {
                     gate.spend(Used())
                     val ask = Note(false, listOf(Part.Text("The memory so far:\n${text.ifEmpty { "(none)" }}\n\nThe next part of the conversation:\n<conversation>\n$part\n</conversation>")))
-                    val a = patiently(rest, halt, { pause(it ?: Pause.DIGEST) }) { brain.answer(Request(DIGESTER, listOf(ask), emptyList(), Level.FAST, { null }), halt) { } }
+                    val a = patiently(rest, halt, { pause(it ?: Pause.DIGEST) }) { brain.answer(Request(DIGESTER, listOf(ask), emptyList(), Level.FAST), halt) { } }
                     gate.spend(a.used)
                     set { it.copy(used = it.used + a.used) }
                     if (a.why == Why.REFUSED || a.note.text.isBlank()) return bare(old, lines)
@@ -604,6 +604,8 @@ internal class Agent(
         val system = system(how, tools)
         var cut = 0
         var squeezed = 0
+        // Where the request itself stands: after what is remembered, before what was done for it.
+        val own = if (past.size < start.size) past.size else start.lastIndex
         fun add(n: Note) { notes += n; if (keep) set { it.copy(notes = it.notes + n) } }
         // The request itself belongs to the chat's memory as well.
         if (keep && turn.notes.lastOrNull() != notes.last()) set { it.copy(notes = it.notes + notes.last()) }
@@ -620,9 +622,9 @@ internal class Agent(
                     // Half an answer is not left standing beside the whole one.
                     set { it.copy(blocks = if (p != null) shown else it.blocks, pause = p) }
                     if (p == null) gate.spend(Used())
-                }) { who.answer(Request(system, notes.toList(), now, level, picture), halt, ::hear) }
+                }) { who.answer(Request(system, notes.toList(), now, level, own, picture), halt, ::hear) }
             } catch (e: Trouble) {
-                if (e.kind != Trouble.Kind.LONG || squeezed++ == 2) throw e
+                if (e.kind != Trouble.Kind.LONG || who.brief || squeezed++ == 2) throw e
                 set { it.copy(blocks = shown) }
                 val less = squeeze(notes, keep, earlier, halt)
                 notes.clear(); notes += less

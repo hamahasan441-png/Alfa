@@ -161,7 +161,10 @@ class SteadyTest {
         talk("q", "Other", "secret of another project", "green")
         val now = talk("p", "Now", "green?", "")
         talk("p", "Sample", "green sample", "green", sample = true)
+        // What was said with the model of the phone is not told to a provider, not even as a title.
+        val home = talk("p", "At home", "green at home", "green").let { t -> t.copy(turns = t.turns + t.turns[0].copy(id = "2", model = LOCAL_PREFIX + "CPU")) }.also(chats::save)
         val a = Archive(chats, "p", now.id)
+        assertTrue("At home" !in a.search("green") && "At home" !in a.search("")); assertThrows(Refuse::class.java) { a.read(home.id.take(8), 1) }
         a.search("چایخانە green").let { assertTrue(it, tea.id.take(8) in it && "چایخانە" in it && "another" !in it && now.id.take(8) !in it && "sample" !in it) }
         assertTrue("No earlier chat" in a.search("zebra")); assertTrue("Tea shop" in a.search(""))
         assertTrue("page 1 of 4" in a.read(tea.id.take(8), 1)); assertTrue("چایخانە" in a.read("[${tea.id.take(8)}]", 4))

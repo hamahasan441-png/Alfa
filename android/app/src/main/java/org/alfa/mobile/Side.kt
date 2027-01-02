@@ -89,7 +89,7 @@ internal fun Side(desk: Desk, go: (Screen) -> Unit, close: () -> Unit, modifier:
                 Go(Icons.folder, t("پرۆژە و فایلەکان", "Projects and files")) { go(Screen.FILES) }
                 Go(Icons.chart, t("ستۆدیۆی ترەیدینگ", "Trading Studio")) { go(Screen.TRADING) }
                 Go(Icons.phone, t("زیرەکی ناوخۆیی", "On-device AI")) { go(Screen.LOCAL_AI) }
-                if (desk.connected) Go(Icons.hand, t("مۆبایل", "Phone")) { go(Screen.PHONE) }
+                if (desk.connected && !desk.local) Go(Icons.hand, t("مۆبایل", "Phone")) { go(Screen.PHONE) }
                 Go(Icons.spark, t("سکێڵەکان", "Skills")) { go(Screen.SKILLS) }
                 Go(Icons.team, t("کارە ئامادەکان", "Workflows")) { go(Screen.FLOWS) }
                 Spacer(Modifier.height(8.dp))

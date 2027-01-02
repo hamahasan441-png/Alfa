@@ -10,6 +10,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 internal data class LocalModel(val name: String, val size: Long, val sha: String, val verified: Boolean)
 internal enum class ModelIssue { FORMAT, TARGET, SIZE, STORAGE, HASH }
@@ -22,7 +25,7 @@ internal class InvalidModel(val issue: ModelIssue) : IOException()
  */
 internal class LocalModelStore(private val root: File, private val free: () -> Long = { root.usableSpace }) {
     companion object {
-        private val lock = Any() // Shared across screen recreation, including an import winding down.
+        private val lock = ReentrantLock(true) // Shared across screen recreation, including an import winding down.
         private const val LFM_FILE = "LFM3-1.7B_mixed_int4_ekv4096.litertlm"
         private const val LFM_SIZE = 1_441_693_696L
         private const val LFM_SHA = "662dd1c3d844081ccfaaac8ee26daf477788f08aedbc7588d52465296064de64"
@@ -51,16 +54,30 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
         root.listFiles()?.forEach { if (it !in keep) it.deleteRecursively() }
     }
 
-    fun load(): LocalModel? = synchronized(lock) { read().also(::tidy) }
+    // Keep an active model and GPU cache stable while the service reads them.
+    fun <T> using(model: LocalModel, halt: Halt? = null, work: () -> T): T {
+        while (!lock.tryLock(150, TimeUnit.MILLISECONDS)) halt?.check()
+        try {
+            halt?.check()
+            if (read()?.sha != model.sha) throw Trouble(Trouble.Kind.LOCAL)
+            return work()
+        } finally { lock.unlock() }
+    }
 
-    fun delete() = synchronized(lock) {
+    // The index is published atomically. Avoid waiting for a long generation to open settings.
+    fun load(): LocalModel? {
+        if (!lock.tryLock()) return read()
+        return try { read().also(::tidy) } finally { lock.unlock() }
+    }
+
+    fun delete() = lock.withLock {
         if (root.exists() && !root.deleteRecursively()) throw IOException()
     }
 
     fun install(
         displayName: String, size: Long?, expected: String, open: () -> InputStream?,
         check: () -> Unit = {}, progress: (Long) -> Unit = {}
-    ): LocalModel = synchronized(lock) {
+    ): LocalModel = lock.withLock {
         val name = displayName.substringAfterLast('/').trim().replace(Regex("[\\p{Cc}\\p{Cf}]"), "")
         if (!name.endsWith(".litertlm", true) || name.length > 255) throw InvalidModel(ModelIssue.FORMAT)
         if (CHIP.containsMatchIn(name)) throw InvalidModel(ModelIssue.TARGET)

@@ -52,7 +52,7 @@ private fun ModelIssue.explain(l: Lang) = when (this) {
     ModelIssue.HASH -> l.of("پەنجەمۆری SHA-256 ناگونجێت. فایلەکە هێنەناوە.", "SHA-256 mismatch. The file was rejected.")
 }
 
-private fun ModelAnswer.problem(l: Lang) = when (state) {
+internal fun ModelAnswer.problem(l: Lang) = when (state) {
     ModelAnswer.State.STOPPED -> l.of("وەستێنرا.", "Stopped.")
     ModelAnswer.State.TOO_LONG -> l.of("پرسیارەکە کورت بکەرەوە یان چاتەکە پاک بکەرەوە.", "Shorten the question or clear the chat to free up space.")
     ModelAnswer.State.DIED -> l.of("مۆدێلەکە داخرا. مۆدێلێکی بچووکتر تاقی بکەرەوە.", "The model process closed. Try a smaller model.")
@@ -72,9 +72,9 @@ private fun prompt(history: List<Exchange>, question: String): String {
     return if (before.isEmpty()) question else "${before}User: $question"
 }
 
-/** Private, in-memory conversation. No connection to the provider, agent or file tools. */
+/** The private chat remains tool-free. The separate opt-in below selects a brain for the main chat. */
 @Composable
-internal fun LocalModelScreen(initialPrompt: String, onBack: () -> Unit) {
+internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> Unit, openChat: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val l = lang
     val copy = rememberCopy()
@@ -84,7 +84,7 @@ internal fun LocalModelScreen(initialPrompt: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var model by remember { mutableStateOf<LocalModel?>(null) }
     var expanded by remember { mutableStateOf(false) }
-    var gpu by remember { mutableStateOf(false) }
+    var gpu by remember { mutableStateOf(desk.phone?.gpu == true) }
     var digest by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<LocalWork?>(null) }
@@ -158,7 +158,7 @@ internal fun LocalModelScreen(initialPrompt: String, onBack: () -> Unit) {
         val setup = ModelSetup(store.file(selected).absolutePath, store.cache(selected).absolutePath, gpu)
         perform(LocalWork.ASK) {
             val answer = runInterruptible(Dispatchers.IO) {
-                client.ask(setup, request) { n -> progress = n.toLong() }
+                store.using(selected) { client.ask(setup, request) { n -> progress = n.toLong() } }
             }
             if (answer.state == ModelAnswer.State.DONE && answer.text.isNotBlank()) {
                 val seconds = l.num((answer.loadMs + answer.answerMs) / 1000.0)
@@ -207,6 +207,36 @@ internal fun LocalModelScreen(initialPrompt: String, onBack: () -> Unit) {
                                 Small(if (active.verified) t("پەنجەمۆرەکە یەکسانە.", "SHA-256 matched at import.") else t("پەنجەمۆرەکە بەراورد نەکراوە.", "SHA-256 recorded without a reference checksum."))
                                 SelectionContainer { Text(active.sha, style = Mono) }
                                 TextButton({ deleting = true }, enabled = idle) { Text(t("سڕینەوەی مۆدێل", "Remove local model"), color = palette.error) }
+                            }
+                        }
+                        if (active != null && supported) {
+                            val selection = PhoneSelection(active.sha, gpu)
+                            val chosen = desk.phone == selection
+                            HorizontalDivider()
+                            Text(t("ئەجێنتی ناوخۆیی", "On-device agent"), style = MaterialTheme.typography.titleMedium)
+                            Small(t("لە چاتی سەرەکی کار دەکات. چاتەکان هەڵدەگیرێن. بە پێی دۆخ و مۆڵەتەکان فایل و سکێڵ و کۆد بەکاردەهێنێت. وێب و پرۆڤایدەر و MCP ناچالاکن.",
+                                "In the main chat, history is saved. Modes and permissions control project tools, skills and code. Web, cloud models and MCP are off."))
+                            val limit = remember(active) { currentBudget(context, active.size) }
+                            Small(t("بەپێی دۆخی ئێستا تا ${num(limit)} بانگی مۆدێل بۆ هەر داواکارییەک. لە سەرەتای هەر داواکارییەکدا دووبارە دیاری دەکرێت.",
+                                "Currently up to $limit model calls per turn. Recalculated when each turn starts."))
+                            if (desk.follows.values.any { it.how == null })
+                                Small(t("چالاککردن بەدواداچوونی خۆکاری GitHub دەوەستێنێت.", "Switching stops automatic GitHub follow-ups."))
+                            Button({
+                                desk.selectPhone(selection)
+                                openChat()
+                            }, Modifier.fillMaxWidth(), enabled = idle) {
+                                Text(if (chosen) t("کردنەوەی چاتی ناوخۆیی", "Open local chat")
+                                    else t("بەکارهێنان لە چاتی سەرەکی", "Use in main chat") + if (gpu) " · GPU" else " · CPU")
+                            }
+                            if (chosen && idle && desk.lab != null) {
+                                Small(t("دەتوانیت لە سێتینگ مۆدێلەکە بە ئەرکی ڕاستەقینە تاقی بکەیتەوە.", "Use Settings to test this model on built-in tasks."))
+                            }
+                        }
+                        if (desk.local) {
+                            if (idle && active?.sha != desk.phone?.sha)
+                                Small(t("مۆدێلی چاتی سەرەکی بەردەست نییە. مۆدێلێک هەڵبژێرە.", "Main chat is paused. Select a model to continue."), color = palette.error)
+                            TextButton({ desk.selectPhone(null) }, enabled = idle) {
+                                Text(t("ناچالاککردنی ئەجێنت و گەڕانەوە بۆ ڕێکخستنی پێشوو", "Turn off local agent and restore previous settings"))
                             }
                         }
                         if (supported && (active == null || expanded)) {

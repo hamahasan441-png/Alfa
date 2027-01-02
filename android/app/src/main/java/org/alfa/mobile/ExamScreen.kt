@@ -34,13 +34,14 @@ internal fun ExamScreen(desk: Desk, onBack: () -> Unit) {
                 Text(t("${l.num(desk.tasks.size)} ئەرکی ڕاستەقینە دەدات بە مۆدێلەکەت. دوای هەر یەکێکیان ئەپەکە خۆی بەرنامەیەک لەسەر فایلەکان کار پێ دەکات کە مۆدێلەکە نایبینێت، بۆیە قسەی مۆدێلەکە ژمێردراو نییە.",
                     "Gives your model ${desk.tasks.size} real tasks. After each, the app runs a check on the files that the model never sees, so what the model says does not count."), color = palette.muted)
                 Card { Column(Modifier.padding(vertical = 8.dp)) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Text(t("مۆدێل", "Model"), color = palette.muted, style = MaterialTheme.typography.labelMedium); Text("\u2068${desk.choices.model}\u2069", style = MaterialTheme.typography.titleMedium) }
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Text(t("مۆدێل", "Model"), color = palette.muted, style = MaterialTheme.typography.labelMedium); Text("\u2068${desk.modelLabel}\u2069", style = MaterialTheme.typography.titleMedium) }
                     Toggle(Icons.team, t("بە ئەڵترا", "With Ultra"), t("چەند یارمەتیدەرێک بۆ هەر ئەرکێک، چەند هێندە تۆکن", "Several helpers for each task, and several times the tokens"), deep) { deep = it }
                     Text(t("لێرە بوەستە", "Stop at"), Modifier.padding(start = 16.dp, top = 6.dp), palette.muted, style = MaterialTheme.typography.labelMedium)
                     Picks(EXAM_CAPS, cap, { l.cap(it) }) { cap = it }
                 } }
                 Button({ desk.examine(deep, cap * 1000L) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), desk.ready && desk.tasks.isNotEmpty(), RoundedCornerShape(16.dp)) { Text(t("دەست پێ بکە", "Start")) }
-                Small(t("تێچووەکەی لەسەر هەژماری خۆتە. هیچ چات و فایلێکی تۆ نانێردرێت، تەنها ئەرکە ئامادەکان.", "It is charged to your own account. None of your chats or files are sent, only the built-in tasks."))
+                if (desk.local) Small(t("ئەرکەکان لەسەر مۆبایلەکەت جێبەجێ دەبن. پێویستیان بە کات و پاتری هەیە.", "Tasks run on the phone and can take time and battery power."))
+                else Small(t("تێچووەکەی لەسەر هەژماری خۆتە. هیچ چات و فایلێکی تۆ نانێردرێت، تەنها ئەرکە ئامادەکان.", "It is charged to your own account. None of your chats or files are sent, only the built-in tasks."))
                 if (now != null && now.trouble != null) Card { Column(Modifier.padding(16.dp), Arrangement.spacedBy(4.dp)) {
                     Text(t("پێش کۆتایی وەستا", "Stopped before the end"), color = palette.error, style = MaterialTheme.typography.titleMedium)
                     Small(if (now.trouble.kind == Trouble.Kind.CAP) t("گەیشتە ئەو سنوورەی داتنابوو.", "It reached the limit you set.") else now.trouble.title(l))

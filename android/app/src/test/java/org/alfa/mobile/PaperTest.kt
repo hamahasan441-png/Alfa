@@ -110,6 +110,10 @@ class PaperTest {
         assertFalse(Toolbox.MAKE in box(office = false).tools(true))
         assertFalse(Toolbox.MAKE in box().tools(false))
         assertTrue(Toolbox.SHEETS in box().tools(false))
+        // A model that reads text only is offered the papers, and no pictures of them.
+        Toolbox(store.library(DEFAULT_PROJECT), Memories(File(root, "memory")), "default", null, null, lab, office = Office(papers, lab, press) { "" }, blind = true).let { b ->
+            for (x in listOf(b, b.another())) { assertTrue(Toolbox.MAKE in x.tools(true)); assertFalse(Toolbox.SHEETS in x.tools(true)) }
+        }
     }
 
     @Test fun aFileOfAMessageIsReadWithoutBeingInTheProject() {

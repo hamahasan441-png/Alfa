@@ -88,6 +88,14 @@ class SteadyScreenTest {
         ui.onNodeWithText("Go on").performScrollTo().performClick()
         wait { desk.runs.isEmpty() && desk.shown.turns.single().end == End.DONE }
         assertEquals("Finished.", desk.shown.turns.single().answer)
+        // What the model of the phone had begun does not go on with a provider until the person says so.
+        File(root, "chats/$id.json").writeText(disk)
+        Chats(File(root, "chats")).let { c -> val t = c.open(id)!!; assertTrue(t.turns.single().cut); c.save(t.copy(turns = t.turns.map { it.copy(model = LOCAL_PREFIX + "CPU") })) }
+        ui.activity.getSharedPreferences(root.name, Context.MODE_PRIVATE).edit().putString("going", "$id 0 ${System.currentTimeMillis()}").commit()
+        script.clear()
+        desk = launch()
+        assertTrue(desk.runs.isEmpty())
+        ui.runOnUiThread { desk.goOn(); assertTrue(desk.runs.isEmpty()); assertNotNull(desk.consent); desk.agree(false) }
     }
 
     @Test fun aQuestionIsAnsweredFromOutside() {

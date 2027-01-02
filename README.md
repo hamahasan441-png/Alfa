@@ -146,8 +146,8 @@ on the phone to test its own work. Give it a goal and it works in rounds until
 programs show that the goal is reached. It looks closely at your pictures, edits them on
 the phone, and can have new ones made with your own key after showing the price. Work
 goes on after a lost connection or when Android closed the app. The Trading Studio runs simulations on
-the phone. The separate on-device assistant accepts an imported LiteRT-LM model.
-No model ships with the APK. The engineering agent uses your connected provider.
+the phone. An imported LiteRT-LM model can run the engineering agent locally or answer in a separate temporary chat.
+No model ships with the APK. Both Android builds support the on-device agent.
 The combined app has not been
 tested on a real phone yet. The plan it follows is
 [plan 3.1](docs/android-master-plan/MASTER-PLAN-3.1.md)

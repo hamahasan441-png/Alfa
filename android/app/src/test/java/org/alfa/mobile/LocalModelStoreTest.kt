@@ -87,4 +87,29 @@ class LocalModelStoreTest {
         assertNull(store().load())
         assertFalse(dir.exists())
     }
+
+    @Test fun anAgentCannotSilentlySwitchModels() {
+        val old = install()
+        val replacement = install(bytes + byteArrayOf(1))
+        assertEquals(Trouble.Kind.LOCAL, assertThrows(Trouble::class.java) {
+            store().using(old) { fail("Unexpected inference") }
+        }.kind)
+        assertEquals("ok", store().using(replacement) { "ok" })
+    }
+
+    @Test fun queuedGenerationCanStopWithoutStoppingTheOwner() {
+        val model = install()
+        val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            store().using(model) {
+                val waiting = Halt()
+                val job = pool.submit<Boolean> {
+                    try { store().using(model, waiting) { false } } catch (_: Stopped) { true }
+                }
+                waiting.stop()
+                assertTrue(job.get(3, java.util.concurrent.TimeUnit.SECONDS))
+                assertEquals(model, store().load())
+            }
+        } finally { pool.shutdownNow() }
+    }
 }
