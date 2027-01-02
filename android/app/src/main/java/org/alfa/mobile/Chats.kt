@@ -64,12 +64,12 @@ internal class Chats(private val dir: File) {
     }
 
     fun picture(name: String): File {
-        require(Regex("[0-9a-f-]{36}\\.jpg").matches(name))
+        require(Regex("[0-9a-f-]{36}\\.(jpg|png)").matches(name))
         return File(dir, name)
     }
     fun keep(picture: ByteArray): String {
         check(dir.isDirectory || dir.mkdirs())
-        return "${UUID.randomUUID()}.jpg".also { File(dir, it).writeBytes(picture) }
+        return "${UUID.randomUUID()}.${if (isPng(picture)) "png" else "jpg"}".also { File(dir, it).writeBytes(picture) }
     }
 
     fun clear() = heads().forEach { delete(it.id) }

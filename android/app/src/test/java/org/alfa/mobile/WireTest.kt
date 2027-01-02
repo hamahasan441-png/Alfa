@@ -117,7 +117,9 @@ class WireTest {
         val foreign = Note(true, listOf(Part.Text("t"), Part.Call("1", "read_file", JsonObject())), JsonParser.parseString("[{\"type\":\"thinking\"}]"), "anthropic/other")
         openai().answer(ask(Note(false, listOf(Part.Picture("p"), Part.Text("look"))), foreign, Note(false, listOf(Part.Result("1", "read_file", "r", false)))), Halt()) { }
         val m = got[0].body.getAsJsonArray("messages")
-        assertTrue(m[1].asJsonObject["content"].asJsonArray[0].asJsonObject["image_url"].asJsonObject["url"].asString.startsWith("data:image/jpeg;base64,AQID"))
+        // The name by which tools know the picture stands right before it.
+        assertTrue(m[1].asJsonObject["content"].asJsonArray[0].asJsonObject["text"].asString.startsWith("Picture p"))
+        assertTrue(m[1].asJsonObject["content"].asJsonArray[1].asJsonObject["image_url"].asJsonObject["url"].asString.startsWith("data:image/jpeg;base64,AQID"))
         assertEquals("t", m[2].asJsonObject["content"].asString)
         assertFalse("thinking" in got[0].body.toString())
     }

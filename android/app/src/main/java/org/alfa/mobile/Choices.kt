@@ -50,7 +50,15 @@ internal data class Choices(
     /** "provider|model" to what the person says it costs: dollars for a million tokens in, and out. */
     val prices: Map<String, String> = emptyMap(),
     /** Alfa may look for skills and servers by itself. Adding one always waits for a yes. */
-    val finds: Boolean = true
+    val finds: Boolean = true,
+    /** "provider|model" that makes pictures, NOBODY, or empty: the first provider with a key that can. */
+    val painter: String = "",
+    /** Alfa may look into earlier chats of the same project. */
+    val recall: Boolean = true,
+    /** Alfa may use the phone around it. */
+    val phone: Boolean = true,
+    /** What the person no longer wants to be asked about, by the names in Ease. */
+    val eased: Set<Ease> = emptySet()
 ) {
     val model get() = models[provider].orEmpty()
 
@@ -58,7 +66,7 @@ internal data class Choices(
         put("lang", lang.name); put("look", look.name); put("mode", mode.name); put("level", level.name)
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
         put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
-        put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways"); put("finds", "$finds")
+        put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways"); put("finds", "$finds"); put("painter", painter); put("recall", "$recall"); put("phone", "$phone"); put("eased", eased.joinToString(",") { it.key })
         put("dollars", "$dollars"); put("prices", prices.entries.joinToString("\n") { "${it.key}\t${it.value}" })
         for (s in Sort.entries) put("helper." + s.name, helpers[s].orEmpty())
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
@@ -78,9 +86,12 @@ internal data class Choices(
                 get("cap")?.toIntOrNull()?.takeIf { it in CAPS } ?: d.cap, get("minutes")?.toIntOrNull()?.takeIf { it in MINUTES } ?: d.minutes, yes("ways", d.ways),
                 Sort.entries.mapNotNull { s -> get("helper." + s.name)?.takeIf { '|' in it && provider(it.substringBefore('|')) != null }?.let { s to it } }.toMap(),
                 get("dollars")?.toIntOrNull()?.takeIf { it in DOLLARS } ?: d.dollars,
-                get("prices").orEmpty().lines().mapNotNull { x -> x.split('\t').takeIf { it.size == 2 && ownPrice(it[1]) != null }?.let { it[0] to it[1] } }.toMap(), yes("finds", d.finds)
+                get("prices").orEmpty().lines().mapNotNull { x -> x.split('\t').takeIf { it.size == 2 && ownPrice(it[1]) != null }?.let { it[0] to it[1] } }.toMap(), yes("finds", d.finds),
+                get("painter")?.takeIf { it == NOBODY || '|' in it && it.substringBefore('|') in PAINTERS }.orEmpty(), yes("recall", d.recall), yes("phone", d.phone),
+                get("eased").orEmpty().split(',').mapNotNull { k -> Ease.entries.find { it.key == k } }.toSet()
             )
         }
     }
 }
 internal const val INSTRUCTIONS = 2000
+internal const val NOBODY = "none"

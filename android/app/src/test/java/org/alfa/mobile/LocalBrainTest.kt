@@ -71,6 +71,14 @@ class LocalBrainTest {
         val plan = """{"name":"set_plan","args":{"steps":[{"state":"doing","text":"hi"}]}}"""
         assertEquals("set_plan", localCall(plan, listOf(Toolbox.PLAN)).name)
     }
+    @Test fun everyToolOfTheAppCanBeDescribedAndCalled() {
+        // Some tools have optional parts, decimals, and fields that the model names itself.
+        for (t in Toolbox.ALL) assertTrue(t.name, localQuestion(Request("s", listOf(Note(false, listOf(Part.Text("x")))), listOf(t), Level.AUTO)).system.contains(t.name + "{"))
+        val form = """{"name":"edit_document","args":{"path":"a.pdf","steps":[{"do":"fill","fields":{"Name":"Ali"}}]}}"""
+        assertEquals("edit_document", localCall(form, listOf(Toolbox.CHANGE)).name)
+        assertTrue(runCatching { localCall(form.replace("\"Ali\"", "[]"), listOf(Toolbox.CHANGE)) }.isFailure)
+        assertTrue(runCatching { localCall("""{"name":"read_file","args":{"path":"a.md","from":1.5}}""", listOf(Toolbox.READ)) }.isFailure)
+    }
     @Test fun requestsAreBoundedAcrossTools() {
         val t = run(sum, sum, budget = 2)
         assertEquals(End.LIMIT, t.end)
@@ -95,6 +103,14 @@ class LocalBrainTest {
         fun cause(part: Part) = (runCatching { localQuestion(Request("s", listOf(Note(false, listOf(part))), emptyList(), Level.AUTO)) }.exceptionOrNull() as Trouble).kind
         assertEquals(Trouble.Kind.LONG, cause(Part.Text("x".repeat(20000))))
         assertEquals(Trouble.Kind.LOCAL_IMAGE, cause(Part.Picture("file")))
+    }
+    /** PDF, Word and the helpers together still leave room for the request. */
+    @Test fun theToolsFitBesideALongRequest() {
+        val away = Toolbox.WEB + Toolbox.FORGE + listOf(Toolbox.FINDER, Toolbox.ADDER, Toolbox.PAINT, Toolbox.SEE, Toolbox.DO, Toolbox.LOOK, Toolbox.TOUCH, Toolbox.JOIN, Toolbox.SHEETS, Toolbox.CHATS)
+        val tools = Toolbox.ALL - away.toSet() + listOf(Toolbox.HELPERS, Toolbox.PROOFS, Toolbox.WAYS, Toolbox.KEEP)
+        val ask = "x".repeat(2000)
+        val q = localQuestion(Request("s".repeat(50000), listOf(Note(false, listOf(Part.Text(ask)))), tools, Level.AUTO))
+        assertTrue("${q.system.length}", ask in q.user)
     }
     @Test fun resourceBudgetAdaptsToThePhone() {
         assertEquals(6, phoneBudget(8_000_000_000, 1_000_000_000, 8, true))

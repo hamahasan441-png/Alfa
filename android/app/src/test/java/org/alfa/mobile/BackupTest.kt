@@ -22,7 +22,7 @@ class BackupTest {
         val root = folder.newFolder(name)
         val store = ProjectStore(root)
         store.library(DEFAULT_PROJECT).save("notes/یەک.md", "سڵاو")
-        store.create(DEFAULT_PROJECT, "پرۆژە", listOf(ProjectFile("main.py", "print(1)")))
+        store.create(DEFAULT_PROJECT, "پرۆژە", listOf(ProjectFile("main.py", "print(1)"), ProjectFile("form.pdf", store.papers.keep("%PDF-1".toByteArray(), Paper.PDF)!!)))
         val chats = Chats(File(root, "chats"))
         val picture = chats.keep(byteArrayOf(1, 2, 3))
         val talk = Talk(UUID.randomUUID().toString(), "default", "چات", at = 9, turns = listOf(Turn("t", "hi", 1, Mode.AUTO, Level.AUTO, "m", pictures = listOf(picture), end = End.DONE)))
@@ -53,7 +53,7 @@ class BackupTest {
         val (new, gone) = full("new")
         val b = Backup(new)
         val kept = b.open(ByteArrayInputStream(bytes))
-        assertEquals(listOf<Any>(5L, 1, 1, 2), listOf<Any>(kept.at, kept.chats, kept.projects, kept.files))
+        assertEquals(listOf<Any>(5L, 1, 1, 3), listOf<Any>(kept.at, kept.chats, kept.projects, kept.files))
         // Nothing has changed before the yes.
         assertNotNull(Chats(File(new, "chats")).open(gone.id))
         var said = emptyMap<String, String>()
@@ -67,6 +67,7 @@ class BackupTest {
         val store = ProjectStore(new)
         assertEquals(listOf("پرۆژە"), store.state().projects.drop(1).map { it.name })
         assertEquals("پرۆژە", store.state().active.name)
+        assertEquals("%PDF-1", store.papers.bytes(store.library(store.state().active).let { it.open(it.at("form.pdf")!!) }).decodeToString())
         assertEquals("سڵاو", store.library(DEFAULT_PROJECT).let { it.open(it.at("notes/یەک.md")!!) })
         assertEquals(listOf("likes tea"), Memories(File(new, "memory")).all("default"))
         assertEquals("mine", Flows(File(new, "flows/own.json")).all().single().name)
@@ -117,9 +118,13 @@ class BackupTest {
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> if (n.endsWith(".jpg")) null else n to b }))
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> (if (n.endsWith(".jpg")) "data/chats/../../vault.xml" else n) to b }))
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> n to if (n.startsWith("data/chats/") && n.endsWith(".json")) ByteArray(b.size) { ' '.code.toByte() } else b }))
-        assertEquals(Unfit.NEWER, refused(new, change { n, b -> n to if (n == "alfa-backup.json") b.decodeToString().replace("\"alfa\":1", "\"alfa\":2").toByteArray() else b }))
+        assertEquals(Unfit.NEWER, refused(new, change { n, b -> n to if (n == "alfa-backup.json") b.decodeToString().replace("\"alfa\":2", "\"alfa\":3").toByteArray() else b }))
+        // A paper that is not what it was.
+        assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> n to if (n.startsWith("data/papers/")) "%PDF-2".toByteArray() else b }))
         assertFalse(File(new, "restore").exists())
         assertNotNull(Chats(File(new, "chats")).open(mine.id))
+        // One that an earlier version wrote still fits.
+        assertEquals(1, Backup(new).open(ByteArrayInputStream(change { n, b -> n to if (n == "alfa-backup.json") b.decodeToString().replace("\"alfa\":2", "\"alfa\":1").toByteArray() else b }), keep = false).chats)
         // Reading it to the end is how a backup is checked after it was written.
         assertEquals(1, Backup(new).open(ByteArrayInputStream(bytes), keep = false).chats)
         assertFalse(File(new, "restore/new").exists())

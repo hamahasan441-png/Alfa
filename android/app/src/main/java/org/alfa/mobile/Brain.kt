@@ -5,6 +5,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** Something that answers: an imported phone model, a connected provider, or the built-in sample. Alfa ships no model. */
 internal interface Brain {
     val name: String
+    /** Shortens long chats by itself, so no summary is asked of it. */
+    val brief: Boolean get() = false
     /** Blocks until the answer is complete. Throws Trouble, or Stopped once halt is set. */
     fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit): Answer
     /** For a helper that asks at the same time. */

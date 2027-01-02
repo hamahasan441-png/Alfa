@@ -20,11 +20,11 @@ function out(text) {
 }
 function flush() { if (held) post({ out: held }); held = ''; last = clock() }
 
-function finish(code, error, files = {}, gone = [], skipped = [], pictures = []) {
+function finish(code, error, files = {}, gone = [], skipped = [], pictures = [], shown = []) {
   if (tail) held += (lost > tail.length ? `\n… ${lost - tail.length} characters left out …\n` : '') + tail
   tail = ''
   flush()
-  post({ done: { code, error: error || '', files, gone, skipped, pictures } })
+  post({ done: { code, error: error || '', files, gone, skipped, pictures, shown } })
 }
 
 onmessage = async (e) => {
@@ -51,10 +51,28 @@ async function python(job) {
   const own = (n) => Object.keys(job.files).some((p) => p === n + '.py' || p.startsWith(n + '/'))
   const need = Object.values(JSON.parse(lock).packages).filter((p) => p.imports.some((i) => asked.has(i.split('.')[0]) && !own(i.split('.')[0]))).map((p) => p.name)
   if (need.length) await py.loadPackage(need, { messageCallback: () => {}, errorCallback: (m) => out(m + '\n') })
+  // Files that are not text are fetched from the app one by one.
+  for (const [path, at] of Object.entries(job.papers ?? {})) {
+    const r = await fetch('./papers/' + at)
+    if (!r.ok) throw new Error(`${path} could not be read`)
+    py.FS.mkdirTree('/project/' + path.split('/').slice(0, -1).join('/'))
+    py.FS.writeFile('/project/' + path, new Uint8Array(await r.arrayBuffer()))
+  }
   post({ started: true })
   const space = py.toPy({ job: JSON.stringify(job) })
   const end = JSON.parse(await py.runPythonAsync(wrap, { globals: space, filename: '/alfa/wrap.py' }))
-  finish(end.code, '', end.files, end.gone, end.skipped, end.pictures)
+  for (const name of end.papers) {
+    // In pieces, so that no message grows as large as a whole scan.
+    const bytes = py.FS.readFile('/project/' + name)
+    for (let at = 0; at < bytes.length; at += PIECE) post({ paper: { name, size: bytes.length, data: base64(bytes.subarray(at, at + PIECE)) } })
+  }
+  finish(end.code, '', end.files, end.gone, end.skipped, end.pictures, end.shown)
+}
+const PIECE = 1_500_000 // a multiple of three, so that the pieces join
+function base64(bytes) {
+  let text = ''
+  for (let at = 0; at < bytes.length; at += 24_576) text += String.fromCharCode.apply(null, bytes.subarray(at, at + 24_576))
+  return btoa(text)
 }
 
 // ---- JavaScript ---------------------------------------------------------------------

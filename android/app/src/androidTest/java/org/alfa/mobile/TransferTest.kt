@@ -74,11 +74,13 @@ class TransferTest {
         }
         assertArrayEquals(doc.text.toByteArray(), file.readBytes())
         provider.name = "کتێب.zip"
-        val files = listOf(ProjectFile("داتا/ناو.json", doc.text))
-        val zip = encodeProject(files)
+        val papers = Papers(java.io.File(file.parentFile, "papers-${System.nanoTime()}"))
+        val paper = papers.keep("%PDF-1.4 a paper".toByteArray(), Paper.PDF)!!
+        val files = listOf(ProjectFile("داتا/ناو.json", doc.text), ProjectFile("نامە.pdf", paper)).sortedBy { it.path }
+        val zip = encodeProject(files, papers::bytes)
         resolver.writeProject(uri, zip)
         assertArrayEquals(zip, file.readBytes())
-        assertEquals(files, resolver.importProject(uri))
+        assertEquals(files, resolver.importProject(uri, papers))
         provider.name = "wrong.txt"
         assertThrows(IllegalArgumentException::class.java) { resolver.writeProject(uri, byteArrayOf()) }
         assertArrayEquals(zip, file.readBytes())

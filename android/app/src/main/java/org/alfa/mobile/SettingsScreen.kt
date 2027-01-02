@@ -1,8 +1,10 @@
 package org.alfa.mobile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -68,6 +70,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                     val used by produceState(Triple(0L, 0.0, 0L), desk.runs, desk.exam?.busy) { value = Triple(desk.month, desk.spent, desk.blind) }
                     Line(Icons.sum, t("سنووری مانگانە", "Monthly limit"), listOfNotNull(l.cap(c.limit * 1000).takeIf { c.limit > 0 || c.dollars == 0 }, l.money(c.dollars.toDouble()).takeIf { c.dollars > 0 }).joinToString(t("، ", ", ")) + t(" · بەکارهاتوو: ", " · used: ") + (l.short(used.first) + t(" تۆکن", " tokens")) + if (used.second > 0) t("، ", ", ") + l.money(used.second) + if (used.third > 0) "+" else "" else "") { open = "limit" }
                     if (p != null && desk.ready) Line(Icons.coin, t("نرخی مۆدێلەکە", "Price of the model"), priceLine(desk, p, l)) { open = "price" }
+                    Line(Icons.image, t("دروستکردنی وێنە", "Making pictures"), if (c.painter == NOBODY) t("ناچالاکە", "Off") else desk.painting()?.let { (x, m) -> "${x.title(l)} · \u2068${m.substringAfterLast('/')}\u2069" } ?: t("کلیلی OpenRouter، OpenAI، Gemini یان xAI پێویستە", "Needs a key of OpenRouter, OpenAI, Gemini or xAI")) { open = "painter" }
                 }
                 if (desk.ready && desk.lab != null) Line(Icons.target, t("تاقیکردنەوەی مۆدێلەکە", "Try out the model"), t("دە ئەرکی ڕاستەقینە، ئەپەکە خۆی وەڵامەکان دەپشکنێت", "Ten real tasks, and the app itself checks the answers")) { go(Screen.EXAM) }
             }
@@ -82,8 +85,10 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                     Toggle(Icons.globe, t("گەڕان لە وێب", "Web search"), t("وشەی گەڕان بۆ DuckDuckGo دەچێت", "Search words go to DuckDuckGo"), c.web) { desk.choose(c.copy(web = it)) }
                     Toggle(Icons.bell, t("کارکردن لە پشتەوە", "Work in the background"), t("کاتێک ئەپێکی تر دەکەیتەوە بەردەوام دەبێت", "Keeps going while another app is open"), c.background) { desk.choose(c.copy(background = it)) }
                 }
+                if (desk.connected && !desk.local) Line(Icons.hand, t("مۆبایل", "Phone"), if (c.phone) t("زەنگ، ڕۆژژمێر، نامە، پەیوەندی، ئەپەکان", "Alarms, calendar, messages, calls, apps") else t("ناچالاکە", "Off")) { go(Screen.PHONE) }
                 Line(Icons.spark, t("سکێڵەکان", "Skills"), l.of("${l.num(desk.skills.count { it.on })} چالاکن", "${desk.skills.count { it.on }} are on")) { go(Screen.SKILLS) }
                 Line(Icons.edit, t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions.ifBlank { t("ئەلفا چۆن وەڵامت بداتەوە؟", "How should Alfa answer you?") }) { open = "instructions" }
+                if (desk.connected && !desk.local) Toggle(Icons.chat, t("بینینی چاتەکانی پێشوو", "Earlier chats"), t("کاتێک پێویست بێت لە چاتەکانی هەمان پرۆژەدا دەگەڕێت", "Alfa may look into other chats of the same project when it helps"), c.recall) { desk.choose(c.copy(recall = it)) }
                 Line(Icons.save, t("بیرگەی پرۆژەکان", "Project memory"), t("ئەو شتانەی ئەلفا لەبیری دەمێنێت", "What Alfa remembers")) { open = "memory" }
             }
             if (desk.connected || desk.local) Section(t("ئەڵترا و ئامانج", "Ultra and goals")) {
@@ -103,6 +108,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
             Section(t("دەربارە", "About")) {
                 val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
                 val rows = remember(l) { listOf(l.of("وەشان", "Version") to l.num(version)) + facts(context, l) }
+                Line(Icons.warn, t("تۆماری هەڵەکان", "Error record"), t("تەنها ئەگەر خۆت بینێریت دەڕوات", "It leaves the phone only if you send it")) { open = "faults" }
                 rows.forEach { (name, value) -> Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp)) { Text(name, Modifier.weight(0.4f), palette.muted, style = MaterialTheme.typography.bodyMedium); Text(value, Modifier.weight(0.6f), style = MaterialTheme.typography.bodyMedium) } }
                 Small(if (desk.connected) t("چات، فایل و کلیلەکانت لەسەر ئەم مۆبایلە دەمێننەوە. پەیامەکانت تەنها بۆ ئەو پرۆڤایدەرە دەچن کە خۆت هەڵتبژاردووە.", "Your chats, files and keys stay on this phone. Messages go only to the provider you chose.") else t("ئەم وەشانە مۆڵەتی ئینتەرنێتی نییە. مۆدێلی ناوخۆیی یان نموونە بەکاربهێنە.", "This version has no internet permission. Use an imported model or try the sample."), Modifier.padding(16.dp))
             }
@@ -111,6 +117,23 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
     }
     Sort.entries.find { open == "helper." + it.name }?.let { HelperSheet(desk, it, close) }
     when (open) {
+        "painter" -> PainterSheet(desk, close)
+        "faults" -> Sheet(t("تۆماری هەڵەکان", "Error record"), close) {
+            var gone by remember { mutableStateOf(false) }
+            val text by produceState<String?>(null, gone) { value = withContext(Dispatchers.IO) { Faults.read(context) } }
+            val say = text
+            Small(t("تەنها جۆری هەڵە و شوێنەکەی لە کۆدی ئەپەکەدا. هیچ چات، فایل یان کلیلێکی تێدا نییە.", "Only the kinds of errors and where in the app's code they happened. No chat, file or key is in it."), Modifier.padding(horizontal = 14.dp))
+            if (say == null) Small(t("هیچ هەڵەیەک تۆمار نەکراوە.", "No error is on record."), Modifier.padding(14.dp))
+            else {
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Text(say, Modifier.padding(14.dp).fillMaxWidth().background(palette.code, RoundedCornerShape(10.dp)).padding(10.dp).heightIn(max = 320.dp).verticalScroll(rememberScrollState()), palette.codeInk, style = Mono)
+                }
+                Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp)) {
+                    Button({ share(context, say) }, shape = RoundedCornerShape(14.dp)) { Text(t("ناردن", "Share")) }
+                    TextButton({ Faults.clear(); gone = !gone }) { Text(t("سڕینەوە", "Delete")) }
+                }
+            }
+        }
         "limits" -> Limits(desk, close)
         "outside" -> Sheet(t("ناردنی چات بۆ پرۆڤایدەر", "Sending chats to the provider"), close) { Outside.entries.forEach { o -> Option(o.title(l), "", null, c.outside == o) { desk.choose(c.copy(outside = o)); close() } } }
         "limit" -> LimitSheet(desk, close)

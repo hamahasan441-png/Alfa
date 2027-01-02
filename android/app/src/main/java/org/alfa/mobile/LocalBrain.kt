@@ -20,6 +20,7 @@ internal class LocalBrain(
     private val infer: (ModelQuestion, Halt) -> ModelAnswer
 ) : Brain {
     override val name = LOCAL_PREFIX + model
+    override val brief get() = true
     private val requests = AtomicInteger()
 
     override fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit): Answer {
@@ -62,14 +63,18 @@ private fun String.clip(n: Int): String {
     return take(half) + " …[shortened]… " + takeLast(half)
 }
 
+/** Absent where nothing has to be given. */
+private fun needs(schema: JsonObject) = schema.getAsJsonArray("required")?.map { it.asString }.orEmpty()
+
 /** A compact signature derived from the exact schema the Agent offered for this step. */
 private fun signature(field: JsonObject): String {
     field.getAsJsonArray("enum")?.let { return it.joinToString("|") { v -> v.asString } }
     return when (val type = field["type"].asString) {
         "array" -> "[" + signature(field.getAsJsonObject("items")) + "]"
         "object" -> {
-            val needs = field.getAsJsonArray("required").map { it.asString }
-            field.getAsJsonObject("properties").entrySet().joinToString(",", "{", "}") { (k, v) ->
+            val needs = needs(field)
+            val fields = field.getAsJsonObject("properties") ?: return "{NAME:VALUE}"
+            fields.entrySet().joinToString(",", "{", "}") { (k, v) ->
                 k + (if (k in needs) ":" else "?:") + signature(v.asJsonObject)
             }
         }
@@ -144,7 +149,7 @@ private fun JsonReader.value(depth: Int = 0): JsonElement {
             endArray()
         }
         JsonToken.STRING -> JsonPrimitive(nextString())
-        JsonToken.NUMBER -> JsonPrimitive(nextString().toInt())
+        JsonToken.NUMBER -> nextString().let { n -> n.toIntOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(n.toDouble().also { require(it.isFinite()) }) }
         JsonToken.BOOLEAN -> JsonPrimitive(nextBoolean())
         else -> error("Invalid argument")
     }
@@ -155,11 +160,14 @@ private fun matches(v: JsonElement, schema: JsonObject): Boolean {
     return when (schema["type"].asString) {
         "string" -> v.isJsonPrimitive && v.asJsonPrimitive.isString
         "boolean" -> v.isJsonPrimitive && v.asJsonPrimitive.isBoolean
-        "integer" -> v.isJsonPrimitive && v.asJsonPrimitive.isNumber
+        "integer" -> v.isJsonPrimitive && v.asJsonPrimitive.isNumber && v.asNumber is Int
+        "number" -> v.isJsonPrimitive && v.asJsonPrimitive.isNumber
         "array" -> v.isJsonArray && v.asJsonArray.all { matches(it, schema.getAsJsonObject("items")) }
         "object" -> {
             val fields = schema.getAsJsonObject("properties")
-            v.isJsonObject && schema.getAsJsonArray("required").all { v.asJsonObject.has(it.asString) } &&
+            // Without fields of its own it holds names and plain values, such as the fields of a form.
+            if (fields == null) v.isJsonObject && v.asJsonObject.entrySet().all { it.value.isJsonPrimitive }
+            else v.isJsonObject && needs(schema).all { v.asJsonObject.has(it) } &&
                 v.asJsonObject.entrySet().all { (k, item) -> fields.has(k) && matches(item, fields.getAsJsonObject(k)) }
         }
         else -> false

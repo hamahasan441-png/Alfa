@@ -1,5 +1,7 @@
 package org.alfa.mobile
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +39,22 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
             desk.refresh()
         }
     }
+    val context = LocalContext.current
+    val adding = rememberLauncherForActivityResult(StartActivityForResult()) { r ->
+        val uri = r.data?.data
+        val project = space?.active
+        if (r.resultCode == android.app.Activity.RESULT_OK && uri != null && project != null) scope.launch {
+            error = withContext(Dispatchers.IO) { runCatching {
+                val f = context.contentResolver.attach(uri, desk.projects.papers)
+                val library = desk.projects.library(project)
+                val name = f.name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").trim()
+                val dot = name.lastIndexOf('.').let { if (it < 1) name.length else it }
+                // Nothing that is there already is written over.
+                library.save(generateSequence(1) { it + 1 }.map { if (it == 1) name else name.take(dot) + " ($it)" + name.drop(dot) }.first { library.at(it) == null }, f.text)
+            } }.exceptionOrNull()?.let { if (it is DocumentError || it is TooLarge) it.why(l) else l.of("فایلەکە زیاد نەکرا. ناوەکەی بپشکنە، و پرۆژەیەک تا ${l.num(MAX_FILES)} فایل هەڵدەگرێت.", "The file was not added. Check its name; a project holds up to $MAX_FILES files.") }.orEmpty()
+            space = withContext(Dispatchers.IO) { runCatching { desk.projects.state() }.getOrNull() }
+        }
+    }
     LaunchedEffect(desk.runs.size) { space = withContext(Dispatchers.IO) { runCatching { desk.projects.state() }.getOrNull() } }
     val now = space?.active
     Column(Modifier.fillMaxSize()) {
@@ -45,6 +64,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
                 Option(now?.title(l).orEmpty(), t("پرۆژەی ئێستا، بۆ گۆڕین لێی بدە", "Current project, tap to change"), Icons.folder) { choosing = true }
             }
             Button({ now?.let { desk.new(it.id) }; go(Screen.CHAT) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), now != null, MaterialTheme.shapes.large) { Icon(Icons.new, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("چاتی نوێ لەم پرۆژەیەدا", "New chat in this project")) }
+            OutlinedButton({ runCatching { adding.launch(openDocumentIntent(papers = true, pictures = true)) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }, Modifier.fillMaxWidth().heightIn(min = 52.dp), now != null, MaterialTheme.shapes.large) { Icon(Icons.plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("زیادکردنی فایل", "Add a file")) }
             if (error.isNotEmpty()) Text(error, color = palette.error)
             val files = space?.files?.entries
             if (files?.isEmpty() == true) Column(Modifier.fillMaxWidth().padding(vertical = 36.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
@@ -54,7 +74,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
                 files.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = palette.line)
                     Row(Modifier.fillMaxWidth().clickable(role = Kind.Button) { scope.launch { withContext(Dispatchers.IO) { runCatching { desk.projects.library(now!!).open(e) } }.onSuccess { view = e to it }.onFailure { error = l.of("فایلەکە نەخوێندرایەوە.", "The file could not be read.") } } }.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                        Icon(Icons.file, null, Modifier.size(20.dp), tint = palette.accent)
+                        Icon(if (Paper.of(e.path)?.picture == true) Icons.image else Icons.file, null, Modifier.size(20.dp), tint = palette.accent)
                         Column(Modifier.weight(1f)) {
                             Text(e.path.substringAfterLast('/'), style = MaterialTheme.typography.bodyLarge.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if ('/' in e.path) Text(e.path.substringBeforeLast('/'), color = palette.muted, style = MaterialTheme.typography.labelSmall.said)

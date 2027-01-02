@@ -1,0 +1,4 @@
+{
+  "pypdf": {"version": "7.4.2", "imports": ["pypdf"], "depends": []},
+  "python-docx": {"version": "1.2.0", "imports": ["docx"], "depends": ["lxml", "typing-extensions"]}
+}

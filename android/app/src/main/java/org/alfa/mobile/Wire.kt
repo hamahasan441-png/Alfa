@@ -67,8 +67,10 @@ internal class Wire(private val link: Link) : Brain {
                     val said = n.parts.filter { it !is Part.Result }
                     if (said.any { it is Part.Picture }) add(obj("role" to "user", "content" to JsonArray().apply {
                         for (p in said) if (p is Part.Text) add(obj("type" to "text", "text" to p.text))
-                        else if (p is Part.Picture && PICTURE in skip) add(obj("type" to "text", "text" to BLIND))
-                        else if (p is Part.Picture) r.picture(p.file)?.let { add(obj("type" to "image_url", "image_url" to obj("url" to "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(it)))) }
+                        else if (p is Part.Picture) {
+                            add(obj("type" to "text", "text" to called(p, PICTURE in skip)))
+                            if (PICTURE !in skip) r.picture(p.file)?.let { add(obj("type" to "image_url", "image_url" to obj("url" to "data:${kind(it)};base64," + Base64.getEncoder().encodeToString(it)))) }
+                        }
                     })) else if (said.isNotEmpty()) add(obj("role" to "user", "content" to n.text))
                 } else if (n.raw != null && n.by == by) add(n.raw)
                 else add(obj("role" to "assistant", "content" to n.text).apply {
@@ -99,7 +101,10 @@ internal class Wire(private val link: Link) : Brain {
                     // Results answer the calls before them, so they come first.
                     for (p in n.parts.sortedBy { it !is Part.Result && !n.mine }) when (p) {
                         is Part.Text -> if (p.text.isNotBlank()) add(obj("type" to "text", "text" to p.text))
-                        is Part.Picture -> if (PICTURE in skip) add(obj("type" to "text", "text" to BLIND)) else r.picture(p.file)?.let { add(obj("type" to "image", "source" to obj("type" to "base64", "media_type" to "image/jpeg", "data" to Base64.getEncoder().encodeToString(it)))) }
+                        is Part.Picture -> {
+                            add(obj("type" to "text", "text" to called(p, PICTURE in skip)))
+                            if (PICTURE !in skip) r.picture(p.file)?.let { add(obj("type" to "image", "source" to obj("type" to "base64", "media_type" to kind(it), "data" to Base64.getEncoder().encodeToString(it)))) }
+                        }
                         is Part.Call -> add(obj("type" to "tool_use", "id" to p.id, "name" to p.name, "input" to p.args))
                         is Part.Result -> add(obj("type" to "tool_result", "tool_use_id" to p.id, "content" to p.text, "is_error" to p.error))
                     }
@@ -309,7 +314,9 @@ internal class Wire(private val link: Link) : Brain {
     companion object {
         private const val RETRIES = 2
         private const val PICTURE = "picture"
-        private const val BLIND = "(There is a picture here, which this model cannot be shown.)"
+        /** The name by which a tool can take the picture that follows. */
+        private fun called(p: Part.Picture, blind: Boolean) = if (blind) "(Picture ${p.file.label} is here, which this model cannot be shown.)" else "Picture ${p.file.label}:"
+        private fun kind(picture: ByteArray) = if (isPng(picture)) "image/png" else "image/jpeg"
         private val OPTIONAL = listOf("stream_options", "reasoning_effort", "reasoning", "output_config", "thinking", "fallbacks", "cache_control")
         private val refused = ConcurrentHashMap<String, Set<String>>()
         private val afford = ConcurrentHashMap<String, Int>()
@@ -331,7 +338,7 @@ internal class Rejected(val code: Int, val say: String, val wait: Long?) : IOExc
 }
 
 /** Every request goes through here: the address is checked again, and a redirect never carries the key away. */
-private fun connect(link: Link, path: String): HttpURLConnection {
+internal fun connect(link: Link, path: String, header: String = ""): HttpURLConnection {
     val base = address(link.base) ?: throw Trouble(Trouble.Kind.OTHER, "address")
     return (URL(base + path).openConnection() as HttpURLConnection).apply {
         instanceFollowRedirects = false
@@ -341,12 +348,13 @@ private fun connect(link: Link, path: String): HttpURLConnection {
         setRequestProperty("user-agent", "Alfa")
         if (link.provider.protocol == Protocol.ANTHROPIC) setRequestProperty("anthropic-version", "2023-06-01")
         if (link.key.isNotEmpty()) {
-            if (link.provider.protocol == Protocol.ANTHROPIC) setRequestProperty("x-api-key", link.key) else setRequestProperty("authorization", "Bearer ${link.key}")
+            if (header.isNotEmpty()) setRequestProperty(header, link.key)
+            else if (link.provider.protocol == Protocol.ANTHROPIC) setRequestProperty("x-api-key", link.key) else setRequestProperty("authorization", "Bearer ${link.key}")
         }
     }
 }
 
-private fun rejected(c: HttpURLConnection): Rejected {
+internal fun rejected(c: HttpURLConnection): Rejected {
     val body = runCatching { c.errorStream?.use { it.readNBytesCompat(20_000).decodeToString() } }.getOrNull().orEmpty()
     val parsed = parse(body) ?: runCatching { JsonParser.parseString(body).asJsonArray.first().asJsonObject }.getOrNull()
     val say = (parsed?.get("error") as? JsonObject)?.let(::said) ?: parsed?.str("error") ?: parsed?.str("message") ?: ""
@@ -391,7 +399,7 @@ internal fun models(link: Link, halt: Halt = Halt()): List<Offer> {
     } finally { c.disconnect() }
 }
 
-private fun obj(vararg items: Pair<String, Any?>) = JsonObject().apply {
+internal fun obj(vararg items: Pair<String, Any?>) = JsonObject().apply {
     for ((k, v) in items) when (v) {
         is JsonElement -> add(k, v)
         is Boolean -> addProperty(k, v)

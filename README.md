@@ -143,7 +143,9 @@ on your projects' files step by step, several chats at work at once, and undo fo
 every change. It can work in your GitHub repositories and open a draft pull request
 when you press the button, and it runs Python, JavaScript, TypeScript and web pages
 on the phone to test its own work. Give it a goal and it works in rounds until
-programs show that the goal is reached. The Trading Studio runs simulations on
+programs show that the goal is reached. It looks closely at your pictures, edits them on
+the phone, and can have new ones made with your own key after showing the price. Work
+goes on after a lost connection or when Android closed the app. The Trading Studio runs simulations on
 the phone. An imported LiteRT-LM model can run the engineering agent locally or answer in a separate temporary chat.
 No model ships with the APK. Both Android builds support the on-device agent.
 The combined app has not been

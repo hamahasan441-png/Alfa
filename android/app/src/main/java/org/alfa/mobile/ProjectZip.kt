@@ -10,10 +10,11 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 internal const val MAX_FILES = 64
-private const val MAX_ARCHIVE = 1024 * 1024
+internal const val MAX_ARCHIVE = 32 * 1024 * 1024
 private const val MAX_RECORDS = 128 // includes explicit directories
 private const val MAX_DEPTH = 8
 
+/** text: what it holds, or the mark of a file that is not text. */
 internal data class ProjectFile(val path: String, val text: String)
 
 internal fun pathKey(name: String): String =
@@ -57,35 +58,31 @@ internal fun validateProject(files: List<ProjectFile>, export: Boolean) {
     val paths = Paths()
     for (file in files) {
         paths.add(file.path)
-        val format = DocumentFormat.fromName(file.path) ?: throw DocumentError(Problem.TYPE)
-        Document(file.text, format).validate(export)
+        validate(file.path, file.text, export)
     }
 }
 
-internal fun encodeProject(files: List<ProjectFile>): ByteArray {
+/** bytes: what a mark stands for. */
+internal fun encodeProject(files: List<ProjectFile>, bytes: (String) -> ByteArray = { throw DocumentError(Problem.TYPE) }): ByteArray {
     validateProject(files, export = true)
+    require(files.sumOf { it.text.weight } <= MAX_ARCHIVE)
     val output = ByteArrayOutputStream()
     ZipOutputStream(output).use { zip ->
         for (file in files.sortedBy { it.path }) {
             // Fixed timestamp for stable approval across picker recreation.
             zip.putNextEntry(ZipEntry(file.path).apply { time = 946684800000L })
-            zip.write(file.text.toByteArray())
+            zip.write(if (file.text.isMark) bytes(file.text) else file.text.toByteArray())
             zip.closeEntry()
         }
     }
     return output.toByteArray().also { require(it.size <= MAX_ARCHIVE) }
 }
 
-internal fun readProject(input: InputStream): List<ProjectFile> {
-    val bytes = ByteArray(MAX_ARCHIVE + 1)
-    var length = 0
-    while (length < bytes.size) {
-        val n = input.read(bytes, length, bytes.size - length)
-        if (n < 0) break
-        require(n > 0)
-        length += n
-    }
-    require(length in 22..MAX_ARCHIVE)
+/** keep: takes a file that is not text and gives its mark, or null when it is not what its name says. */
+internal fun readProject(input: InputStream, keep: (ByteArray, Paper) -> String? = { _, _ -> null }): List<ProjectFile> {
+    val bytes = requireNotNull(input.upTo(MAX_ARCHIVE))
+    val length = bytes.size
+    require(length >= 22)
     val records = ZipIndex(ByteBuffer.wrap(bytes, 0, length).order(ByteOrder.LITTLE_ENDIAN)).records()
     val files = mutableListOf<ProjectFile>()
     ZipInputStream(bytes.inputStream(0, length)).use { zip ->
@@ -97,7 +94,8 @@ internal fun readProject(input: InputStream): List<ProjectFile> {
             } else {
                 require(files.size < MAX_FILES)
                 // Bound actual bytes even if a local header lies about size.
-                files.add(ProjectFile(entry.name, readTextFile(zip)))
+                val paper = Paper.of(entry.name)
+                files.add(ProjectFile(entry.name, if (paper == null) readTextFile(zip) else keep(requireNotNull(zip.upTo(record.size.toInt())), paper) ?: throw DocumentError(Problem.TYPE)))
             }
             require(entry.size == record.size && entry.compressedSize == record.compressed && entry.crc == record.crc)
         }
@@ -144,6 +142,7 @@ private class ZipIndex(private val data: ByteBuffer) {
         var p = central
         var local = 0
         val paths = Paths()
+        var whole = 0L
         val records = mutableListOf<Record>()
         repeat(count) {
             require(p + 46 <= end && data.getInt(p) == 0x02014b50 && u16(p + 34) == 0)
@@ -158,7 +157,9 @@ private class ZipIndex(private val data: ByteBuffer) {
             require(u16(p + 38) and 0x08 == 0 && (directory || u16(p + 38) and 0x10 == 0))
             extras(p + 46 + u16(p + 28), u16(p + 30))
             val record = Record(path, u32(p + 24), u32(p + 20), u32(p + 16))
-            require(record.size <= LIMIT * 3 && record.compressed <= MAX_ARCHIVE)
+            require(record.size <= (if (Paper.of(path) == null) LIMIT * 3 else Papers.MOST) && record.compressed <= MAX_ARCHIVE)
+            whole += record.size
+            require(whole <= 3L * MAX_ARCHIVE)
             if (directory) require(record.size == 0L)
             require(local == offset(p + 42) && local + 30 <= central && data.getInt(local) == 0x04034b50)
             require(flags == u16(local + 6) && method == u16(local + 8))

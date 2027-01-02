@@ -24,7 +24,9 @@ OWNER = "2765fbbcfc873b3f337a9474bd46edb62452214552bb06d51c34f17ad3ab643a"
 PERMISSIONS = {
     PILOT: set(),
     ALFA: {"android.permission." + name for name in (
-        "INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS")},
+        "INTERNET", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS",
+        # Asked for when they are first needed. There is none for sending messages or for calling.
+        "READ_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR")} | {"com.android.alarm.permission.SET_ALARM"},
 }
 
 
@@ -57,7 +59,7 @@ def check(apk, package):
         require(not any(n.lower().endswith(".litertlm") for n in z.namelist()), "Bundled model")
         for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt"):
             require(len(z.read("assets/licenses/" + name)) > 0, "Missing " + name)
-        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "Superpowers-MIT.txt"):
+        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "pypdf-BSD-3.txt", "python-docx-MIT.txt", "Superpowers-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
         skills = [n for n in z.namelist() if re.fullmatch(r"assets/skills/[a-z0-9-]+/SKILL\.md", n)]
         require(len(skills) == 24, "Review the list of skills")
@@ -68,7 +70,7 @@ def check(apk, package):
                     "Changed library " + library["file_name"])
         wheels = {n.rsplit("/", 1)[1] for n in z.namelist() if n.endswith(".whl")}
         require(wheels == {p["file_name"] for p in lock.values()}, "Library list and files differ")
-        for name in ("py/pyodide.asm.wasm", "py/pyodide.asm.mjs", "py/pyodide.mjs", "py/python_stdlib.zip", "ts/internal.js", "page.js", "work.js", "node.js", "host.js", "wrap.py", "index.html"):
+        for name in ("py/pyodide.asm.wasm", "py/pyodide.asm.mjs", "py/pyodide.mjs", "py/python_stdlib.zip", "ts/internal.js", "page.js", "work.js", "node.js", "host.js", "wrap.py", "paper.py", "pdf.py", "word.py", "letters.txt", "index.html"):
             require("assets/run/" + name in z.namelist(), "Missing engine part " + name)
         for entry in native:
             lib = Path(work) / "lib.so"

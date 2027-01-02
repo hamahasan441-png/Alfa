@@ -19,15 +19,16 @@ private fun text(bytes: ByteArray): String? = if (bytes.any { it == 0.toByte() }
  * One commit, kept as the archive GitHub sent and never unpacked, so no name inside
  * it can reach another place on the phone. Nothing ever writes to it.
  */
-internal class Pack(file: File) : AutoCloseable {
+internal class Pack(file: File, private val papers: Papers? = null) : AutoCloseable {
     private val zip = ZipFile(file)
     // GitHub puts everything in one folder named after the commit.
     private val files = zip.entries().asSequence().filter { !it.isDirectory && '/' in it.name }.associateBy { it.name.substringAfter('/') }
     val paths: Set<String> get() = files.keys
     fun size(path: String) = files[path]?.size ?: 0
-    /** null for a picture, a program or a very large file. */
+    /** The mark of a PDF, a Word file or a picture. null for a program or a very large file. */
     fun read(path: String): String? {
         val e = files[path] ?: return null
+        Paper.of(path)?.let { kind -> return if (papers == null || e.size > Papers.MOST) null else zip.getInputStream(e).use { it.upTo(Papers.MOST) }?.let { papers.keep(it, kind) } }
         if (e.size > TEXT) return null
         val bytes = zip.getInputStream(e).use { it.readNBytesCompat(TEXT + 1) }
         return if (bytes.size > TEXT) null else text(bytes)
@@ -75,19 +76,19 @@ internal class Branch(private val dir: File, private val packs: (String) -> Pack
         val p = path.removePrefix("./").trimStart('/')
         when (val id = work.files[p]) { null -> if (p in pack.paths) Entry(work.base, p) else null; "" -> null; else -> Entry(id, p) }
     }
-    fun size(path: String): Long = synchronized(lock) { work.files[path]?.takeIf { it.isNotEmpty() }?.let { body(it).length() } ?: pack.size(path) }
+    fun size(path: String): Long = synchronized(lock) { work.files[path]?.takeIf { it.isNotEmpty() }?.let { body(it).let { f -> if (f.length() < 200) f.readText().let { s -> if (s.isMark) s.weight else f.length() } else f.length() } } ?: pack.size(path) }
 
     private fun text(path: String, id: String?): String? = when (id) { null -> pack.read(path); "" -> null; else -> body(id).readText() }
 
     override fun open(entry: Entry): String = synchronized(lock) {
         check(at(entry.path) == entry)
-        text(entry.path, work.files[entry.path]) ?: throw java.io.IOException("${entry.path} is not text, or is larger than a megabyte")
+        text(entry.path, work.files[entry.path]) ?: throw java.io.IOException("${entry.path} is not a kind of file that can be read here, or is too large")
     }
 
     override fun put(path: String, text: String): String? = synchronized(lock) {
         val p = path.removePrefix("./").trimStart('/')
         require(p.length <= 400 && p.split('/').all { s -> s.isNotBlank() && s != "." && s != ".." && !s.equals(".git", true) && s.none { it.isISOControl() || it == '\\' || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069' } })
-        require('\u0000' !in text && Charsets.UTF_8.newEncoder().canEncode(text) && text.toByteArray().size <= TEXT)
+        require(suits(p, text) && Charsets.UTF_8.newEncoder().canEncode(text) && text.toByteArray().size <= TEXT)
         // A file cannot stand where a folder is, or inside another file.
         val now = entries()
         val parents = generateSequence(p.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }.takeWhile { it.isNotEmpty() }.toSet()
@@ -143,7 +144,7 @@ internal class Branch(private val dir: File, private val packs: (String) -> Pack
 }
 
 /** The repositories that were opened, their commits, and each chat's branch. */
-internal class Repos(private val root: File) {
+internal class Repos(private val root: File, private val papers: Papers? = null) {
     private val list = File(root, "list.json")
     private val packs = HashMap<String, Pack>()
     private val open = HashMap<String, Branch>()
@@ -171,7 +172,7 @@ internal class Repos(private val root: File) {
         hub.download(repo.name, sha, file(sha), halt, seen)
         runCatching { Pack(file(sha)).close() }.onFailure { file(sha).delete(); throw Trouble(Trouble.Kind.GITHUB, "The download was damaged.") }
     }
-    private fun pack(sha: String): Pack = synchronized(packs) { packs.getOrPut(sha) { Pack(file(sha)) } }
+    private fun pack(sha: String): Pack = synchronized(packs) { packs.getOrPut(sha) { Pack(file(sha), papers) } }
 
     private fun dir(chat: String): File { require(UUID.fromString(chat).toString() == chat); return File(File(root, "work"), chat) }
     /** The commit a chat stands on. */

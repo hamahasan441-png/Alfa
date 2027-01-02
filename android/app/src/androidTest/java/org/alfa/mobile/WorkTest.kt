@@ -208,9 +208,10 @@ class WorkTest {
         script += says("Short."); script += says("Again."); script += says("Third.")
         type("ultra: what is two and two?"); press("Send")
         await("Short.")
+        wait { desk.runs.isEmpty() }
         assertTrue(desk.shown.turns.last().ultra)
         type("say ultra"); press("Send")
-        await("Again.")
+        await("Again."); wait { desk.runs.isEmpty() }
         assertFalse(desk.shown.turns.last().ultra)
         ui.onNodeWithText("Thinking").performClick()
         ui.onNode(hasText("Ultra") and hasText("A team of helpers", substring = true)).performClick()

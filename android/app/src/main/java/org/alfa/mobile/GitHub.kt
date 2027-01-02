@@ -170,7 +170,7 @@ internal class GitHub(
      * One commit on top of head with these files; null text deletes. The branch moves only
      * forward: when someone else has moved it meanwhile, this fails and nothing is lost.
      */
-    fun commit(name: String, branch: String, head: String, files: Map<String, String?>, message: String, fresh: Boolean, halt: Halt): String {
+    fun commit(name: String, branch: String, head: String, files: Map<String, String?>, message: String, fresh: Boolean, halt: Halt, bytes: (String) -> ByteArray = { throw Trouble(Trouble.Kind.GITHUB, "A file is missing.") }): String {
         val at = "/repos/${path(name)}/git"
         val tree = get("$at/commits/$head", halt).asJsonObject.getAsJsonObject("tree").str("sha")
         val seen = HashMap<String, Map<String, JsonObject>?>()
@@ -186,7 +186,10 @@ internal class GitHub(
             if (text == null && old == null) continue
             items.add(JsonObject().apply {
                 addProperty("path", path); addProperty("mode", mode); addProperty("type", "blob")
-                if (text == null) add("sha", com.google.gson.JsonNull.INSTANCE) else addProperty("content", text)
+                if (text == null) add("sha", com.google.gson.JsonNull.INSTANCE)
+                else if (!text.isMark) addProperty("content", text)
+                // What is not text goes up first, and the tree names it.
+                else addProperty("sha", post("POST", "$at/blobs", JsonObject().apply { addProperty("content", java.util.Base64.getEncoder().encodeToString(bytes(text))); addProperty("encoding", "base64") }, halt).str("sha"))
             })
         }
         if (items.isEmpty) throw Trouble(Trouble.Kind.GITHUB, "Nothing has changed.")
@@ -291,11 +294,11 @@ internal class GitHub(
     }
 
     /** One text file of a commit. */
-    fun text(repo: String, sha: String, file: String, halt: Halt): String {
+    fun text(repo: String, sha: String, file: String, halt: Halt, most: Int = 200_000): String {
         // Without a sign-in GitHub answers only 60 questions an hour; plain files are not counted.
-        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > 200_000) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
+        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > most) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
         val o = open("/repos/${path(repo)}/contents/${path(file)}?ref=$sha", halt).asJsonObject
-        if (o.num("size") > 200_000 || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
+        if (o.num("size") > most || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
         return words(file, java.util.Base64.getMimeDecoder().decode(o.str("content")))
     }
     private fun words(file: String, bytes: ByteArray): String {

@@ -2,6 +2,7 @@ package org.alfa.mobile
 
 import android.content.Context
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.fot.core.phonemodel.ModelAnswer
@@ -46,13 +47,16 @@ class LocalAgentTest {
             }
             ui.waitUntil(10000) { ui.waitForIdle(); desk.loaded && desk.ready }
             ui.onNodeWithContentDescription("Message Alfa…").performTextInput("Write local.md")
-            ui.onNodeWithContentDescription("Send").performClick()
-            ui.waitUntil(10000) { desk.permit != null || desk.shown.turns.lastOrNull()?.end == End.FAILED }
+            // The IME can still be resizing the window. Activate the visible button by its semantics.
+            ui.waitUntil(10000) { ui.waitForIdle(); desk.shown.draft == "Write local.md" }
+            ui.onNodeWithContentDescription("Send").assertIsDisplayed().assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            ui.waitUntil(10000) { ui.waitForIdle(); desk.permit != null || desk.shown.turns.lastOrNull()?.end == End.FAILED }
             ui.runOnIdle {
                 assertEquals("write_file", desk.permit?.call?.name)
                 desk.permit!!.answer(true)
             }
-            ui.waitUntil(10000) { desk.runs.isEmpty() }
+            ui.waitUntil(10000) { ui.waitForIdle(); desk.runs.isEmpty() }
             ui.runOnIdle {
                 val turn = desk.shown.turns.single()
                 assertFalse(turn.sample)

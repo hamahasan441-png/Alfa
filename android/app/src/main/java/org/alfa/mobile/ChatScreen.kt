@@ -116,6 +116,8 @@ private fun Header(desk: Desk, talk: Talk, onMenu: (() -> Unit)?, go: (Screen) -
 
 private class Idea(val icon: ImageVector, val ku: String, val en: String, val askKu: String, val askEn: String)
 private val IDEAS = listOf(
+    Idea(Icons.image, "وێنەیەک دروست بکە یان بگۆڕە", "Make or change a picture", "وێنەیەکم بۆ دروست بکە لە: ", "Make me a picture of: "),
+    Idea(Icons.eye, "وێنە و نووسین بخوێنەرەوە", "Read a picture", "ئەو وێنەیەی هاوپێچم کردووە بە وردی بخوێنەرەوە: هەموو نووسینەکانی و ئەوەی تێیدایە.", "Read the picture I attached carefully: all of its writing, and what is in it."),
     Idea(Icons.run, "پەڕەیەکی وێب دروست بکە", "Build a web page", "پەڕەیەکی وێبی جوان و تەواو لە یەک فایلی index.html دروست بکە بۆ: ", "Build a complete, good-looking web page in one index.html file for: "),
     Idea(Icons.list, "پلانێک دابنێ", "Make a plan", "پلانێکی هەنگاو بە هەنگاو دابنێ بۆ: ", "Make a step-by-step plan for: "),
     Idea(Icons.edit, "دەقێک باشتر بکە", "Improve my writing", "ئەم دەقە ڕوونتر و باشتر بنووسەوە و بڵێ چیت گۆڕی:\n\n", "Rewrite this so it is clearer, and say what you changed:\n\n"),
@@ -187,8 +189,9 @@ private fun Turns(desk: Desk, talk: Talk, go: (Screen) -> Unit, modifier: Modifi
         answer = { desk.send(it, emptyList(), emptyList(), last.mode, last.sample, flow = null, skill = null) },
         undo = { t, c -> desk.undo(talk, t, c) }, picture = desk.chats::picture,
         settings = { go(when (last.trouble?.kind) { Trouble.Kind.LOCAL -> Screen.LOCAL_AI; Trouble.Kind.LIMIT -> Screen.SETTINGS; Trouble.Kind.GITHUB_KEY -> Screen.GITHUB; else -> Screen.CONNECT }) },
-        keep = { t, name -> t.asFlow(name)?.let(desk::keep) }, further = { desk.further(it) },
-        skill = { name -> desk.skills.find { it.name == name }?.title(desk.lang) ?: name }
+        keep = { t, name -> t.asFlow(name)?.let(desk::keep) }, further = { desk.further(it) }, on = { desk.goOn() },
+        skill = { name -> desk.skills.find { it.name == name }?.title(desk.lang) ?: name },
+        use = { f -> scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { f.readBytes() }.getOrNull() }?.let { if (desk.photos.size < PHOTOS) desk.photos = desk.photos + listOf(it) } } }
     )
     Box(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -45,6 +45,8 @@ internal fun ServersScreen(desk: Desk, onBack: () -> Unit) {
     var halt by remember { mutableStateOf<Halt?>(null) }
     var error by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { halt?.stop() } }
+    // A plugin named it; the person enters the key here.
+    LaunchedEffect(desk.address) { desk.address?.let { url = it.url; name = it.name; desk.address = null } }
     fun work(what: suspend (Halt) -> Unit) {
         val h = Halt()
         halt = h
