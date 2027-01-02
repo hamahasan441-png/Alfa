@@ -106,7 +106,7 @@ internal fun SkillsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = WIDE).align(Alignment.CenterHorizontally), Arrangement.spacedBy(16.dp)) {
             Text(t("سکێڵ ڕێنمایی شارەزایانەیە بۆ جۆرێکی کار. ئەلفا خۆی ئەوەی بۆ کارەکە دەگونجێت دەیکاتەوە، یان خۆت بۆ پەیامێک هەڵیدەبژێریت.", "A skill is expert advice for one kind of work. Alfa opens the one that fits by itself, or you choose one for a message."), color = palette.muted)
             val on = desk.skills.filter { it.on }
-            Small(l.of("\u2068${l.num(on.size)}\u2069 چالاکن. لیستی ناوەکانیان نزیکەی ${l.short(on.filter { !it.quiet }.sumOf { it.cost }.toLong())} تۆکنە لە هەر داواکارییەکدا.", "${on.size} are on. The list of their names is about ${l.short(on.filter { !it.quiet }.sumOf { it.cost }.toLong())} tokens in every request."), Modifier.padding(horizontal = 6.dp))
+            Small(l.of("\u2068${l.num(on.size)}\u2069 چالاکن. بۆ هەر داواکارییەک تا ${l.num(SkillRouter.LIMIT)} سکێڵ پێشنیار دەکرێت.", "${on.size} are on. Alfa suggests up to ${SkillRouter.LIMIT} skills per request."), Modifier.padding(horizontal = 6.dp))
             own.groupBy { it.pack }.toList().sortedBy { it.first }.forEach { (name, all) -> Section(if (name.isEmpty()) t("هی خۆت", "Yours") else t("پلەگین: ", "Plugin: ") + "\u2068$name\u2069") {
                 all.forEach { s -> Way(s, l) { open = s.name } }
                 if (name.isNotEmpty()) Line(Icons.gear, t("هەموو پلەگینەکە", "The whole plugin"), t("چالاککردن، نوێکردنەوە، ناردن، سڕینەوە", "Switch, update, send, delete")) { error = ""; pack = name }
@@ -285,8 +285,7 @@ private fun Review(all: List<Got>, lost: Int, busy: Boolean, error: String, onCl
         }
         Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
             val take = all.filter { it.skill.from in chosen }
-            val cost = take.filter { !it.skill.quiet }.sumOf { it.skill.cost }
-            Small(t("دەبنە بەشێک لەوەی بە مۆدێلەکە دەوترێت، بەڵام هیچ مۆڵەتێکی نوێی پێ نادەن.", "They become part of what the model is told, but give it no new permission.") + if (cost > 0) l.of(" لە هەر داواکارییەکدا نزیکەی ${l.short(cost.toLong())} تۆکنی زیاتر.", " About ${l.short(cost.toLong())} more tokens in every request.") else "")
+            Small(t("سکێڵەکان هیچ مۆڵەتێکی نوێ نادەن. ئەلفا تەنها وەسفی سکێڵە پێشنیارکراوەکان بۆ مۆدێل دەنێرێت.", "Skills grant no new permissions. Only suggested descriptions are included in the automatic list."))
             Button({ onTake(take, true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), !busy && take.isNotEmpty(), MaterialTheme.shapes.large) { Text(l.of("${l.num(take.size)} زیاد بکە و چالاکیان بکە", "Add ${take.size} and switch on")) }
             TextButton({ onTake(take, false) }, Modifier.fillMaxWidth(), !busy && take.isNotEmpty()) { Text(t("زیادیان بکە، بەڵام ناچالاک", "Add, but leave them off")) }
             if (error.isNotEmpty()) Text(error, color = palette.error)

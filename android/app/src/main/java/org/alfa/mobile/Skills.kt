@@ -6,7 +6,7 @@ import com.google.gson.JsonParser
 import java.io.File
 
 /**
- * A way of working, in the open SKILL.md form: the model always sees name and say, and reads the
+ * A way of working, in the open SKILL.md form: the model sees selected names and descriptions, and reads the
  * rest when a task fits. files: what lies beside SKILL.md. from: where it was taken from, empty for
  * those that came with the app. A skill is advice; it never allows anything that was not allowed before.
  */
@@ -25,7 +25,7 @@ internal data class Skill(
     val quiet get() = kind == COMMAND || more["only"] == "person"
     /** The plugin that it came with. */
     val pack get() = more["pack"].orEmpty()
-    /** Tokens that every request spends on knowing that it is there. */
+    /** Estimated tokens when this description is included in a prompt. */
     val cost get() = (name.length + say.length) / 4 + 4
     /** It names programs that a phone does not have. What is said without them may still be useful. */
     val foreign get() = files.keys.any { it.endsWith(".sh") || it.endsWith(".ps1") } || FOREIGN.containsMatchIn(body)
