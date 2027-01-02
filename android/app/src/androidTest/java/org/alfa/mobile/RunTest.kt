@@ -3,6 +3,7 @@ package org.alfa.mobile
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.After
@@ -43,7 +44,10 @@ class RunTest {
     private fun await(text: String, part: Boolean = false) = wait { ui.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
     private fun ask(text: String) {
         ui.onNodeWithContentDescription("Message Alfa…").performTextInput(text)
-        ui.onNodeWithContentDescription("Send").performClick()
+        // The IME can still be resizing the window. Activate the visible button by its semantics.
+        wait { desk.shown.draft == text }
+        ui.onNodeWithContentDescription("Send").assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         wait { desk.runs.isEmpty() && desk.shown.turns.isNotEmpty() }
     }
     private fun picture() = ByteArrayOutputStream().also { Bitmap.createBitmap(40, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
@@ -51,8 +55,11 @@ class RunTest {
     @Test fun aCodeBlockRunsAndStops() {
         script += says("Here:\n\n```python\nprint(6 * 7)\n```")
         ask("Six times seven?")
-        ui.onNodeWithText("Run").performClick()
-        await("42"); await("Finished in 1.3 s")
+        ui.onNodeWithText("Run").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        wait { ran.isNotEmpty() }
+        await("42")
+        await("Finished in 1.3 s")
         assertEquals("print(6 * 7)", ran.single().code)
         play = { _, halt, hear -> hear("half way\n"); while (true) { halt.check(); Thread.sleep(20) }; @Suppress("UNREACHABLE_CODE") Ended(0, "") }
         ui.onNodeWithText("Run again").performClick()
@@ -69,7 +76,8 @@ class RunTest {
     @Test fun aProgramThatAsksWaitsForItsInput() {
         script += says("```python\nprint(input())\n```")
         ask("Echo")
-        ui.onNodeWithText("Run").performClick()
+        ui.onNodeWithText("Run").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         await("Ready")
         assertTrue(ran.isEmpty())
         ui.onNodeWithText("What the program will read, one answer per line").performTextInput("salam")

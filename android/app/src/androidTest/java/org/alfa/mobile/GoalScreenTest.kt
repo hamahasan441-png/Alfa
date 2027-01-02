@@ -2,6 +2,7 @@ package org.alfa.mobile
 
 import android.content.Context
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.After
@@ -70,7 +71,10 @@ class GoalScreenTest {
     }
     private fun send(text: String, hint: String = "Write your goal…") {
         ui.onNodeWithContentDescription(hint).performTextInput(text)
-        ui.onNodeWithContentDescription("Send").performClick()
+        // The IME can still be resizing the window. Activate the visible button by its semantics.
+        wait { desk.shown.draft == text }
+        ui.onNodeWithContentDescription("Send").assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     @Test fun aGoalIsChosenLimitedAndReached() {
@@ -128,7 +132,10 @@ class GoalScreenTest {
         ui.runOnUiThread { desk.helper(Sort.CHECK, "mistral|judge-1") }
         // The way people really write it, with either of the two letters.
         ui.onNodeWithContentDescription("Message Alfa…").performTextInput("ئەلترا، بیپشکنە")
-        ui.onNodeWithContentDescription("Send").performClick(); done()
+        // The IME can still be resizing the window. Activate the visible button by its semantics.
+        wait { desk.shown.draft == text }
+        ui.onNodeWithContentDescription("Send").assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick); done()
         assertTrue(desk.shown.turns.last().ultra)
         assertEquals(listOf("openai api.openai.com test/model", "mistral api.mistral.ai judge-1"), links.toList())
         ui.onNodeWithContentDescription("Alfa's menu").performClick()
