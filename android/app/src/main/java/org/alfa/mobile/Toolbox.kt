@@ -43,7 +43,8 @@ internal interface Forge {
 /** Alfa's own abilities. They stay inside the files of one chat, kept in the app's private storage. */
 internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null,
     /** Ways of working that are switched on, and what servers of the person offer. */
-    skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null, val gallery: Gallery? = null, private val archive: Archive? = null) {
+    skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null, val gallery: Gallery? = null, private val archive: Archive? = null,
+    private val office: Office? = null, /** Papers that came with messages of this chat, by name. They are not in the project. */ private val given: Map<String, String> = emptyMap()) {
     @Volatile var skills = skills; private set
     /** Tools that came with a server which was added in this turn. */
     @Volatile var gained = emptyList<Far>(); private set
@@ -51,7 +52,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
     fun has(tool: Tool) = (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
-        (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS)
+        (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS) && (office != null || tool !in PAPER)
     fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
     /** Tools for pictures, once a chat that began without any has one. */
     fun sight(now: List<Tool>) = if (now.isEmpty()) now else SIGHT.filter { it !in now && has(it) }
@@ -62,11 +63,13 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     fun unready(call: Part.Call): Outcome? = if (call.broken || ADDER.needs.any { call.word(it).isEmpty() }) run(call) else market!!.unready(call.word("link"), call.word("how"))?.let(::fail)
     private fun Part.Call.word(key: String) = args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty().trim()
     /** The same files and abilities for a helper, which knows only what it has read itself. It does not add new ones. */
-    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained, gallery = gallery, archive = archive)
+    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained, gallery = gallery, archive = archive, office = office, given = given)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
         fun s(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        // A change that is saved under another name is about that one.
+        if (call.name == CHANGE.name && s("to").isNotBlank()) return s("to").take(120)
         return listOf("path", "query", "url", "expression", "text", "question", "prompt", "chat", "number", "code", "name", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
     }
 
@@ -97,7 +100,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
             if (away != null) away.call(call.args, halt) else Args(call.args).run(tool, halt, hear)
         } catch (e: DocumentError) {
             fail(when (e.problem) {
-                Problem.TYPE -> "That file type is not supported. Use one of: ${DocumentFormat.entries.joinToString { "." + it.extension }}. Nothing was done."
+                Problem.TYPE -> "That file type is not supported. Use one of: ${DocumentFormat.entries.joinToString { "." + it.extension }}${if (office == null) "" else ", or .pdf and .docx with make_document"}. Nothing was done."
                 Problem.TEXT -> "A file must hold 1 to $LIMIT characters of ordinary text. Split it into smaller files. Nothing was done."
                 Problem.JSON -> "That text is not valid JSON, so the file was not changed. Check commas, quotes and repeated keys."
                 Problem.CSV -> "That text is not valid CSV, so the file was not changed. Every row needs the same number of cells."
@@ -121,6 +124,18 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val entry = shelf.at(path) ?: run { known.remove(path); throw Refuse("There is no file at $path. Use list_files to see what exists.") }
         return entry to shelf.open(entry).also { known[entry.path] = entry.id }
     }
+    /** A file of the project, or else a paper that came with a message. */
+    private fun look(path: String): Pair<String, String> =
+        if (shelf.at(path) == null) given[path]?.let { path to it } ?: given.entries.singleOrNull { it.key.equals(path, true) }?.toPair() ?: read(path).let { it.first.path to it.second }
+        else read(path).let { it.first.path to it.second }
+    private fun mark(path: String) = look(path).let { (name, text) -> if (text.isMark) name to text else throw Refuse("$name is a text file. Nothing was done.") }
+    /** A picture that text or a step names: a file of the project, or a picture of this chat. */
+    private fun picture(name: String): ByteArray {
+        if (name.startsWith("http", true) || name.startsWith("data:", true)) throw Refuse("Pictures come from this chat or this project, not from the web: $name. Nothing was done.")
+        val path = name.removePrefix("./").trimStart('/')
+        if (shelf.at(path) != null || path in given) return look(path).second.let { if (it.paper?.picture == true) office!!.papers.bytes(it) else throw Refuse("$path is not a picture. Nothing was done.") }
+        return (gallery ?: throw Refuse("There is no picture at $name.")).find(name)
+    }
     /** Refuses to write over, or delete, a text that this agent has never seen. */
     private fun same(path: String) {
         val now = shelf.at(path)
@@ -141,7 +156,8 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
             if (if (language == Language.PAGE) path.isEmpty() else path.isEmpty() == code.isEmpty()) throw Refuse(if (language == Language.PAGE) "Give path, an .html file of the project. Nothing was run." else "Give either path, a file of the project, or code. Nothing was run.")
             val main = if (path.isEmpty()) "" else read(path).first.path
             val from = shelf.entries().associate { it.path to it.id }
-            val (files, left) = copies(shelf, main)
+            val (own, left) = copies(shelf, main)
+            val files = own + given.filterKeys { it !in own && shelf.at(it) == null }
             val args = (o.get("args") as? JsonArray)?.mapNotNull { e -> e.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
             val seconds = int("seconds", 60).coerceIn(1, 300)
             val end = lab!!.run(Program(language, code.ifEmpty { null }, main, files, text("input"), args, seconds), halt, hear)
@@ -155,14 +171,14 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 })
                 append(if (out.isBlank()) "\nIt printed nothing." else "\nOutput:\n" + out.trimEnd())
                 if (end.pictures.isNotEmpty()) append(if (language == Language.PAGE) "\n\nA picture of the page follows." else "\n\nThe pictures it drew follow: ${end.pictures.size}.")
-                if (left > 0) append("\n\n$left file(s) were not copied into the run: they are not text, or the project is too large for one.")
-                if (end.skipped.isNotEmpty()) append("\nFiles it wrote that are not text, or too large, and are lost: ${end.skipped.take(20).joinToString()}")
+                if (left > 0) append("\n\n$left file(s) were not copied into the run: they are of a kind that cannot be read here, or the project is too large for one.")
+                if (end.skipped.isNotEmpty()) append("\nFiles it wrote that are lost, being too large or neither text nor PDF, Word or a picture: ${end.skipped.take(20).joinToString()}")
                 if (end.gone.isNotEmpty()) append("\nIt deleted these in its copy only: ${end.gone.take(20).joinToString()}. To delete them in the project use delete_file.")
             }
             val bad = end.code != 0
             val short = end.code?.toString().orEmpty()
             if (end.files.isEmpty()) return Outcome(say, bad, short = short, pictures = end.pictures)
-            val names = end.files.entries.take(40).joinToString { "${it.key} (${it.value.length} characters)" }
+            val names = end.files.entries.take(40).joinToString { "${it.key} (${if (it.value.isMark) size(it.value.weight) else "${it.value.length} characters"})" }
             if (!flag("keep")) return Outcome("$say\nIt wrote these in its copy only: $names. To save them in the project, run it again with keep.", bad, short = short, pictures = end.pictures)
             return Outcome(say, bad, short = short, keep = {
                 val made = mutableListOf<Change>()
@@ -177,6 +193,114 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 }
                 Outcome(say + (if (made.isEmpty()) "" else "\nSaved in the project: ${made.joinToString { it.path }}") + (if (lost.isEmpty()) "" else "\nNot saved: ${lost.joinToString("; ")}"), bad, short = short, more = made, pictures = end.pictures)
             })
+        }
+        private fun unpaper(path: String) { Paper.of(path)?.let { k -> throw Refuse(if (k.picture) "$path is a picture, not text. Nothing was done." else if (office != null) "$path is not a text file. Make a PDF or Word file with make_document, and change one with edit_document. Nothing was done." else "$path is not a text file. Nothing was done.") } }
+
+        private fun paper(name: String, mark: String, from: Int, halt: Halt): Outcome {
+            val kind = mark.paper!!
+            val say = "$name, ${kind.ending.uppercase()}, ${size(mark.weight)}"
+            if (kind.picture) return gallery?.let { g -> val b = g.studio.take((office ?: throw Refuse("$say. It cannot be read here.")).papers.bytes(mark)); val (w, h) = g.studio.size(b); Outcome("$say. The picture, $w x $h, follows.", short = "$w x $h", pictures = listOf(b), quiet = true) } ?: throw Refuse("$say. Pictures cannot be seen here.")
+            val office = office ?: throw Refuse("$say. Such files can only be read where programs run.")
+            if (kind == Paper.PDF) {
+                val s = office.pdf(mark, from, PAGE, halt)
+                val last = s.int("pages")
+                val pages = s.list("text").map { it.asJsonObject }
+                val out = buildString {
+                    append("$say, $last page(s)."); s.text("title").let { if (it.isNotBlank()) append(" Title: $it.") }
+                    val bare = pages.filter { it.get("text").asString.count(Char::isLetterOrDigit) < 20 && it.get("pictures").asBoolean }.map { it.get("n").asInt }
+                    if (bare.isNotEmpty()) append(" Page ${bare.joinToString()} is a picture, such as a scan, without text that can be taken out: look at it with see_pages.")
+                    append(" Text is taken out line by line; tables and some letters can come out wrong, so check with see_pages what has to be exact.\n")
+                    pages.forEach { append("\n[page ${it.get("n").asInt}]\n").append(it.get("text").asString.take(3 * PAGE)).append('\n') }
+                    val end = pages.lastOrNull()?.get("n")?.asInt ?: last
+                    if (end < last) append("\n… ${last - end} more page(s). Read on with from=${end + 1}.")
+                    val fields = s.list("fields").map { it.asJsonObject }
+                    if (fields.isNotEmpty()) append("\nIt is a form. Its fields, for the step fill of edit_document:\n" + fields.joinToString("\n") { f ->
+                        val choices = f.getAsJsonArray("choices").joinToString { it.asString }
+                        "${f.get("name").asString} (${f.get("kind").asString}, page ${f.get("page").asInt}${if (choices.isEmpty()) "" else ": $choices"}) = ${f.get("value").asString.ifEmpty { "empty" }.take(200)}"
+                    })
+                }
+                return Outcome(out, short = "$last")
+            }
+            val (s, _) = office.word(mark, from, PAGE, halt)
+            val last = s.int("blocks")
+            val parts = s.list("text").map { it.asJsonObject }
+            return Outcome(buildString {
+                append("$say, $last part(s). The number before each part is for edit_document; it does not stand in the document, and the signs of Markdown show how it looks.")
+                if (s.text("title").isNotBlank()) append(" Title: ${s.text("title")}.")
+                s.list("heads").map { it.asString }.filter { it.isNotBlank() }.let { if (it.isNotEmpty()) append("\nAt the top and foot of the pages: ${it.joinToString(" | ")}") }
+                if (s.int("pictures") > 0) append("\nIt holds ${s.int("pictures")} picture(s): see them with see_pages.")
+                if (s.o.get("tracked")?.asBoolean == true) append("\nIt has tracked changes. What is shown is the text with all of them accepted.")
+                append('\n')
+                parts.forEach { append("\n[${it.get("n").asInt}] ").append(it.get("text").asString.take(3 * PAGE)) }
+                val end = parts.lastOrNull()?.get("n")?.asInt ?: last
+                if (end < last) append("\n\n… ${last - end} more part(s). Read on with from=${end + 1}.")
+                s.list("boxes").map { it.asString }.let { if (it.isNotEmpty() && from == 1) append("\n\nIn text boxes: ${it.joinToString(" | ")}") }
+            }, short = "$last")
+        }
+
+        private fun sheets(halt: Halt): Outcome {
+            val (name, mark) = mark(path())
+            val office = office!!
+            when (mark.paper) {
+                Paper.PDF -> {
+                    val file = office.papers.file(mark)
+                    val last = office.press.sizes(file).size
+                    val want = Office.pages(text("pages").ifEmpty { "1" }, last).distinct()
+                    val some = want.take(4)
+                    return Outcome("$name, $last page(s). Page ${some.joinToString { "${it + 1}" }} follow${if (some.size == 1) "s" else ", in this order"}. To read small writing, enlarge a part with look_closer." + if (want.size > 4) " Four pages come at once; ask again for the others." else "", short = some.joinToString { "${it + 1}" }, pictures = office.press.shots(office.papers.file(office.face(mark, halt)), some), quiet = true)
+                }
+                Paper.WORD -> {
+                    val (s, shots) = office.word(mark, 1, 1, halt, text("pages").ifEmpty { "all" })
+                    if (shots.isEmpty()) throw Refuse("$name holds no pictures. The pages of a Word file cannot be drawn on this phone; read its text with read_file.")
+                    return Outcome("The pages of a Word file cannot be drawn on this phone. Of the ${s.int("pictures")} picture(s) inside $name, ${shots.size} follow.", pictures = shots.map { gallery!!.studio.take(it) }, quiet = true)
+                }
+                else -> return paper(name, mark, 1, halt)
+            }
+        }
+
+        /** Keeps a new paper in the project. The file must still be what it was when the work on it began. */
+        private fun kept(path: String, was: String?, mark: String, say: String, pages: List<Int>, halt: Halt): Outcome {
+            val change = synchronized(shelf.lock) {
+                if (shelf.at(path)?.id != was) throw Refuse("$path was changed by someone else meanwhile. Nothing was done.")
+                val before = shelf.put(path, mark)
+                wrote(path)
+                if (before == mark) null else Change(path, before, mark)
+            }
+            if (mark.paper != Paper.PDF) return Outcome("$say Its pages cannot be drawn on this phone: read it with read_file to check the words, and tell the person that how it looks shows only when they open it.", change = change)
+            val file = office!!.papers.file(mark)
+            val last = office.press.sizes(file).size
+            val look = pages.filter { it in 1..last }.take(2)
+            val shots = if (gallery != null && look.isNotEmpty()) office.press.shots(office.papers.file(office.face(mark, halt)), look.map { it - 1 }, 1400) else emptyList()
+            return Outcome("$say It has $last page(s), ${size(mark.weight)}." + if (shots.isEmpty()) "" else " Page ${look.joinToString()} follow${if (look.size == 1) "s" else ""}: look whether it is as it should be, and see the others with see_pages.", change = change, pictures = shots, quiet = true)
+        }
+        private fun fresh(path: String): String? { synchronized(shelf.lock) { same(path); return shelf.at(path)?.id } }
+
+        private fun make(halt: Halt): Outcome {
+            val path = path()
+            val kind = Paper.of(path)?.takeIf { !it.picture } ?: throw Refuse("path ends in .pdf or .docx. Nothing was done.")
+            if (text("text").isBlank() == text("from").isBlank()) throw Refuse("Give either text, or from with a file of the project. Nothing was done.")
+            val was = fresh(path)
+            var lost = ""
+            val words = if (text("from").isBlank()) text("text") else look(path("from")).let { (name, t) -> when {
+                t.paper == Paper.WORD -> office!!.word(t, 1, 400_000, halt).first.let { s -> if (s.int("pictures") > 0) lost = " The ${s.int("pictures")} picture(s) of $name are not in it."; s.list("text").joinToString("\n\n") { it.asJsonObject.get("text").asString } }
+                t.isMark -> throw Refuse("from takes a text file, best Markdown, or a Word file. Nothing was done.")
+                else -> t
+            } }
+            val page = Page.of(text("paper"), flag("lying"), o.number("size") ?: 0f, o.get("numbers") == null || flag("numbers"), text("header"))
+            val mark = office!!.make(kind, words, page, text("paper"), flag("lying"), ::picture, halt)
+            return kept(path, was, mark, "${if (was == null) "Made" else "Made anew"}: $path.$lost", listOf(1, 2), halt)
+        }
+
+        private fun change(halt: Halt): Outcome {
+            val (name, mark) = mark(path())
+            if (mark.paper!!.picture) throw Refuse("$name is a picture. Nothing was done.")
+            val steps = (o.get("steps") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+            if (steps.size !in 1..60) throw Refuse("Give 1 to 60 steps. Nothing was done.")
+            val to = path("to").ifEmpty { name }
+            if (Paper.of(to) != mark.paper) throw Refuse("to must end in .${mark.paper!!.ending} as well. Nothing was done.")
+            val was = fresh(to)
+            val (new, say, pages) = office!!.edit(mark, steps, ::picture, { p -> mark(p.removePrefix("./").trimStart('/')).second }, halt)
+            return kept(to, was, new, "$say Saved as $to.", pages.ifEmpty { listOf(1) }, halt)
         }
         private fun flag(key: String) = o.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
 
@@ -203,7 +327,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 val under = path().trimEnd('/')
                 val entries = shelf.entries().filter { under.isEmpty() || under == "." || it.path == under || it.path.startsWith("$under/") }
                 val cut = if (under.isEmpty() || under == ".") 0 else under.length + 1
-                fun size(e: Entry) = (shelf as? Branch)?.let { "${it.size(e.path)} bytes" } ?: shelf.open(e).let { s -> "${s.length} characters, ${s.lines().size} lines" }
+                fun size(e: Entry) = (shelf as? Branch)?.let { "${it.size(e.path)} bytes" } ?: shelf.open(e).let { s -> if (s.isMark) "${s.paper!!.ending.uppercase()}, ${size(s.weight)}" else "${s.length} characters, ${s.lines().size} lines" }
                 Outcome(
                     if (entries.isEmpty()) if (cut == 0) "The project has no files yet." else "There is nothing under $under."
                     else if (entries.size <= LISTED) entries.joinToString("\n") { "${it.path}  (${size(it)})" }
@@ -214,14 +338,15 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 )
             }
             READ -> {
-                val (entry, text) = read(path())
+                val (name, text) = look(path())
+                if (text.isMark) paper(name, text, int("from", 1).coerceAtLeast(1), halt) else {
                 val lines = text.split('\n')
                 val from = int("from", 1).coerceIn(1, lines.size)
                 val page = StringBuilder()
                 var at = from
                 while (at <= lines.size && page.length < PAGE) { page.append(at).append('\t').append(lines[at - 1].take(PAGE)).append('\n'); at++ }
                 if (at <= lines.size) page.append("… ${lines.size - at + 1} more lines. Read on with from=$at.")
-                Outcome("${entry.path}, ${lines.size} lines:\n$page", short = "${lines.size}")
+                Outcome("$name, ${lines.size} lines:\n$page", short = "${lines.size}") }
             }
             SEARCH -> {
                 val query = text("query").lowercase()
@@ -229,14 +354,18 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 val under = path().trimEnd('/')
                 val hits = shelf.entries().asSequence().filter { under.isEmpty() || it.path == under || it.path.startsWith("$under/") }.flatMap { e ->
                     // A picture or a program has no lines to search.
-                    val words = try { shelf.open(e) } catch (_: java.io.IOException) { "" }
+                    val words = try { shelf.open(e).let { if (it.isMark) "" else it } } catch (_: java.io.IOException) { "" }
                     val inside = words.split('\n').mapIndexedNotNull { i, line -> if (query in line.lowercase()) "${e.path}:${i + 1}: ${line.trim().take(200)}" else null }
                     if (inside.isEmpty() && query in e.path.lowercase()) listOf("${e.path} (the name matches)") else inside
                 }.take(500).toList()
                 Outcome(if (hits.isEmpty()) "Nothing contains \"$query\"." else hits.take(60).joinToString("\n") + if (hits.size > 60) "\n… ${hits.size - 60} more" else "", short = "${hits.size}")
             }
+            SHEETS -> sheets(halt)
+            MAKE -> make(halt)
+            CHANGE -> change(halt)
             WRITE -> synchronized(shelf.lock) {
                 val text = text("text")
+                unpaper(path())
                 same(path())
                 val before = shelf.put(path(), text)
                 wrote(path())
@@ -244,6 +373,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 else Outcome("${if (before == null) "Created" else "Replaced"} ${path()}, ${text.length} characters. ${checked(path())}", change = Change(path(), before, text))
             }
             EDIT -> synchronized(shelf.lock) {
+                unpaper(path())
                 val (entry, text) = read(path())
                 val old = text("old")
                 val new = text("new")
@@ -308,8 +438,8 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         private const val PAGE = 14_000
         private const val LISTED = 300
         val LIST = Tool("list_files", "List the files of the project with their sizes. A large project comes one folder level at a time.", emptyList(), mapOf("path" to field("string", "Only what is under this folder")))
-        val READ = Tool("read_file", "Read a file. Lines are numbered; the numbers are not part of the file. Long files come in pages.", listOf("path"),
-            mapOf("path" to field("string", "Relative path"), "from" to field("integer", "First line to read, from 1")))
+        val READ = Tool("read_file", "Read a file, also a PDF, a Word file or a picture. Lines are numbered; the numbers are not part of the file. Long files come in pages.", listOf("path"),
+            mapOf("path" to field("string", "Relative path"), "from" to field("integer", "First line to read, from 1. For a PDF the first page, for Word the first part")))
         val SEARCH = Tool("search_files", "Find text in all files of the project, ignoring case.", listOf("query"), mapOf("query" to field("string", "Text to find"), "path" to field("string", "Only in this folder or file")))
         val WRITE = Tool("write_file", "Create a file or replace all of it. To change part of a file use edit_file.", listOf("path", "text"),
             mapOf("path" to field("string", "Relative path with an extension, such as notes/plan.md"), "text" to field("string", "The whole new content")), changes = true)
@@ -366,7 +496,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 })
             }))
         val RUN = Tool("run_code", "Run Python, JavaScript or TypeScript on the phone, on a copy of the project's files, and get what it printed and its exit code; or open an HTML page of the project and get its errors, its words and a picture. Give path to run a file of the project, or code to run a program of your own that can use those files. There is no network, no pip and no npm.\n" +
-            "Python has its standard library and numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex and pytest. Figures shown or saved come back as pictures. Tests: import pytest; raise SystemExit(pytest.main([\"-q\"])).\n" +
+            "Python has its standard library and numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex, pypdf, python-docx and pytest. PDF, Word and picture files of the project can be opened too. Figures shown or saved come back as pictures. Tests: import pytest; raise SystemExit(pytest.main([\"-q\"])).\n" +
             "JavaScript has assert, events, fs, path, readline, test, url and util of Node; a file that uses node:test reports by itself. TypeScript runs without its types being checked.\n" +
             "With an .html path, code is optional steps taken on the open page, with click(css), type(css, text), press(key), wait(ms), text(css), \$(css) and \$\$(css), all to be awaited; what it returns is given back: await type(\"#name\", \"Ali\"); await click(\"#add\"); return \$\$(\"li\").length", emptyList(), mapOf(
             "path" to field("string", "A .py, .js, .ts or .html file of the project"), "code" to field("string", "Or a program of your own. With an .html path: steps to take on the page"),
@@ -413,6 +543,22 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
             "pictures" to names("Names of up to 8 pictures of this chat to change, or to take people, things or style from. They are sent to that provider"),
             "only" to JsonObject().apply { addProperty("type", "object"); addProperty("description", "With one picture: change nothing outside this part. The app itself keeps the rest exactly"); add("properties", JsonObject().apply { PART.forEach { (k, v) -> add(k, v.deepCopy()) } }); add("required", some("left", "top", "right", "bottom")); addProperty("additionalProperties", false) },
             "clear" to field("boolean", "A see-through background, for a logo or sticker")), changes = true)
+        val SHEETS = Tool("see_pages", "See pages of a PDF as pictures, up to four at once: for scans, tables, forms, stamps, signatures and whether a page looks right. Each can then be enlarged with look_closer. For a Word file you get the pictures inside it.", listOf("path"),
+            mapOf("path" to field("string", "The PDF or Word file"), "pages" to field("string", "Such as 1,3,5-7 or last. The first page unless given")))
+        val MAKE = Tool("make_document", "Make a PDF or Word file from Markdown, set cleanly on pages, with Kurdish and Arabic written correctly from right to left. Headings, bold, lists, tables, quotes, code, links and --- work. A line [page] begins a new page, and ![caption](picture) on a line of its own puts in a picture of this chat or project, with a width if wanted: ![caption](name 60%). Write the finished text, without remarks to the person in it. To design freely, such as an invoice or a poster with colours and columns, write a program with run_code and keep instead.", listOf("path"), mapOf(
+            "path" to field("string", "Ends in .pdf or .docx"), "text" to field("string", "The whole document in Markdown"), "from" to field("string", "Or a Markdown or Word file whose text is taken"),
+            "paper" to field("string", "A4 unless given").apply { add("enum", some("A4", "A5", "Letter")) }, "lying" to field("boolean", "Wider than high, for broad tables"), "size" to field("number", "Of the letters in points, 11 unless given"),
+            "numbers" to field("boolean", "Page numbers; true unless given"), "header" to field("string", "A short line at the top of every page")), changes = true)
+        val CHANGE = Tool("edit_document", "Change a PDF or Word file and leave the rest as it was. Steps are done in order, all or none. Read the file first. do is one of:\n" +
+            "PDF: pages (pages: the ones to keep, in the order wanted, such as 3,1-2) · remove (pages) · turn (pages, by: 90, 180 or 270 clockwise) · add (from: another PDF, its pages, at: the number that the first of them gets; at the end without it) · fill (fields: {name: value}; true or false for a box to tick)\n" +
+            "On pages, with left, top, right, bottom in percent of the page from its upper left corner: write (text, size in points, color, bold, align: start, center or end, at: top, middle or bottom, background) · cover (color: lays a patch over it, white unless given. What is under it stays in the file, so it does not make a secret safe) · picture (picture: of this chat or project, such as a signature with a clear background; opacity). number (text such as {n} or {n} / {all}, from: first number, at: bottom or top, align, kurdish: true for ٠-٩) · watermark (text, opacity, color)\n" +
+            "The printed words of a PDF cannot be rewritten: cover them and write over them, or make the document anew.\n" +
+            "Word, where at is the number of a part as read_file shows it, before any of these steps: replace (old, new, all: keeps the look of the words) · set (at, text) · insert (text after part at; 0 for the beginning) · remove (at, such as 4 or 4-6) · cell (at, row, column, text) · row (at, after row, cells). text is Markdown as in make_document.", listOf("path", "steps"), mapOf("path" to field("string", ""),
+            "steps" to rows("", listOf("do"), mapOf("do" to field("string", "").apply { add("enum", some("pages", "remove", "turn", "add", "fill", "write", "cover", "picture", "number", "watermark", "replace", "set", "insert", "cell", "row")) }) +
+                listOf("pages", "from", "at", "text", "color", "background", "align", "picture", "old", "new").associateWith { field("string", "") } + listOf("by", "left", "top", "right", "bottom", "size", "opacity", "row", "column").associateWith { field("number", "") } + listOf("bold", "kurdish", "all").associateWith { field("boolean", "") } +
+                mapOf("cells" to names(""), "fields" to JsonObject().apply { addProperty("type", "object"); addProperty("description", "Name and value") })),
+            "to" to field("string", "Save it under this name instead, and leave the first file as it is")), changes = true)
+        private val PAPER = listOf(SHEETS, MAKE, CHANGE)
         private val SIGHT = listOf(LOOK, TOUCH, JOIN)
         val PROOFS = Tool("set_proofs", "Set the conditions that prove the goal. The app runs each program itself on the project's files, now and after every round, and nobody who does the work can change them. You get how each one stands now. Send the whole list again to replace it.", listOf("proofs"), mapOf(
             "proofs" to rows("One to twelve conditions that together mean the goal is reached", listOf("text"), mapOf("text" to field("string", "What must hold, in the person's language, in one short sentence")) + PROGRAM)))
@@ -422,7 +568,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
         val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true

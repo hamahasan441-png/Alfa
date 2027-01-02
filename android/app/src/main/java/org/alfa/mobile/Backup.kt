@@ -105,6 +105,7 @@ internal class Backup(private val root: File) {
                     seen(bytes, said.bytes)
                 }
                 if (bytes != said.bytes || CHOICES !in names) throw Unfitting(Unfit.DAMAGED)
+                if (keep && !Papers(File(stage, "papers")).sound()) throw Unfitting(Unfit.DAMAGED)
                 if (keep && count(stage, said.at).copy(bytes = bytes) != said) throw Unfitting(Unfit.DAMAGED)
                 return said
             }
@@ -144,14 +145,14 @@ internal class Backup(private val root: File) {
     fun drop() { if (!go.isFile) area.deleteRecursively() }
 
     companion object {
-        private const val FORMAT = 1
+        private const val FORMAT = 2
         private const val NOTE = "alfa-backup.json"
         private const val CHOICES = "choices.json"
-        private val PARTS = listOf("chats", "memory", "library", "projects", "flows", "exams", "skills", "servers", "repos")
+        private val PARTS = listOf("chats", "memory", "library", "projects", "flows", "exams", "skills", "servers", "repos", "papers")
         private const val ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
         private val PLACES = Regex(
             "chats/$ID\\.(json|jpg|png)|memory/(default|$ID)\\.txt|library/($ID\\.[A-Za-z0-9_-]+)|projects/(selected|$ID/title|$ID/$ID\\.[A-Za-z0-9_-]+)|" +
-                "(flows/own|exams/list|servers/list|skills/[a-z0-9][a-z0-9-]{0,63})\\.json|repos/(list\\.json|packs/[0-9a-f]{40,64}\\.zip|work/$ID/(work\\.json|$ID\\.txt))"
+                "(flows/own|exams/list|servers/list|skills/[a-z0-9][a-z0-9-]{0,63})\\.json|repos/(list\\.json|packs/[0-9a-f]{40,64}\\.zip|work/$ID/(work\\.json|$ID\\.txt))|papers/[0-9a-f]{64}\\.(${Paper.kept})"
         )
         /** Only what the app itself would write, at the place where it would write it. */
         private fun fits(name: String): Boolean {

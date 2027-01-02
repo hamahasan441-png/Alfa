@@ -61,11 +61,19 @@ internal fun copies(shelf: Shelf, near: String): Pair<Map<String, String>, Int> 
     val folder = near.substringBeforeLast('/', "")
     val out = LinkedHashMap<String, String>()
     var room = 8_000_000
+    // Pictures, PDF and Word files come along as far as a phone carries them.
+    var more = 24_000_000L
+    var papers = 0
     var left = 0
     for (e in shelf.entries().sortedByDescending { it.path == near || folder.isNotEmpty() && it.path.startsWith("$folder/") }) {
-        // A picture or a program is not text, and stays behind.
-        val text = if (out.size < 3000 && room > 0) try { shelf.open(e) } catch (_: java.io.IOException) { null } else null
-        if (text == null || text.length > room) left++ else { room -= text.length; out[e.path] = text }
+        val paper = Paper.of(e.path) != null
+        // What is neither text nor one of these stays behind.
+        val text = if (if (paper) papers < 300 && more > 0 else out.size - papers < 3000 && room > 0) try { shelf.open(e) } catch (_: java.io.IOException) { null } else null
+        when {
+            text == null || text.length > room || text.weight > more -> left++
+            text.isMark -> { more -= text.weight; papers++; out[e.path] = text }
+            else -> { room -= text.length; out[e.path] = text }
+        }
     }
     return out to left
 }
@@ -75,7 +83,7 @@ internal fun copies(shelf: Shelf, near: String): Pair<Map<String, String>, Int> 
  * The program works in the closed process Android gives to web pages: it has no network, none of
  * the app's storage, and only the copies of files that it is handed.
  */
-internal class Engine(private val app: Context) : Lab {
+internal class Engine(private val app: Context, private val papers: Papers = Papers(java.io.File(app.noBackupFilesDir, "papers"))) : Lab {
     private val main = Handler(Looper.getMainLooper())
     private val seats = Semaphore(2, true)
 
@@ -95,6 +103,7 @@ internal class Engine(private val app: Context) : Lab {
         fun use(halt: Halt): Ended {
             main.post { try { open() } catch (e: Exception) { trouble("Android System WebView is missing or switched off on this phone.") } }
             val out = StringBuilder()
+            val made = LinkedHashMap<String, java.io.ByteArrayOutputStream>()
             var from = System.nanoTime()
             var until = from + START * 1_000_000_000L
             var running = false
@@ -108,13 +117,17 @@ internal class Engine(private val app: Context) : Lab {
                     val m = heard.poll(100, TimeUnit.MILLISECONDS) ?: continue
                     m.get("out")?.asString?.let { if (out.length < MOST) { out.append(it); hear(out.toString()) } }
                     if (m.has("started")) { running = true; from = System.nanoTime(); until = from + program.seconds * 1_000_000_000L }
+                    m.getAsJsonObject("paper")?.let { p -> made.getOrPut(p.get("name").asString) { java.io.ByteArrayOutputStream(p.get("size").asInt.coerceIn(0, Papers.MOST + 1)) }.write(Base64.getDecoder().decode(p.get("data").asString)) }
                     val end = m.getAsJsonObject("done") ?: continue
                     val say = end.get("error")?.asString.orEmpty()
                     fun names(key: String) = end.getAsJsonArray(key)?.map { it.asString }.orEmpty()
+                    val lost = mutableListOf<String>()
+                    // A figure that was only shown is a picture of this run, not a file it wrote.
+                    val files = made.filterKeys { it !in names("shown") }.mapNotNull { (name, b) -> Paper.of(name)?.let { papers.keep(b.toByteArray(), it) }?.let { name to it } ?: run { lost += name; null } }.toMap()
                     return Ended(
                         if (say.isEmpty()) end.get("code").asInt else null, out.toString(), (System.nanoTime() - from) / 1_000_000, trouble = say,
-                        files = end.getAsJsonObject("files")?.entrySet()?.associate { it.key to it.value.asString }.orEmpty(), gone = names("gone"), skipped = names("skipped"),
-                        pictures = listOfNotNull(look) + end.getAsJsonArray("pictures")?.mapNotNull { jpeg(Base64.getDecoder().decode(it.asJsonObject.get("data").asString)) }.orEmpty()
+                        files = end.getAsJsonObject("files")?.entrySet()?.associate { it.key to it.value.asString }.orEmpty() + files, gone = names("gone"), skipped = names("skipped") + lost,
+                        pictures = listOfNotNull(look) + names("pictures").mapNotNull { n -> made[n]?.let { jpeg(it.toByteArray()) } }
                     )
                 }
             } finally { main.post(::close) }
@@ -126,7 +139,10 @@ internal class Engine(private val app: Context) : Lab {
             addProperty("path", program.path)
             addProperty("input", program.input)
             add("args", Gson().toJsonTree(program.args))
-            if (page) addProperty("wait", 1200) else add("files", Gson().toJsonTree(program.files))
+            if (page) addProperty("wait", 1200) else {
+                add("files", Gson().toJsonTree(program.files.filterValues { !it.isMark }))
+                add("papers", Gson().toJsonTree(program.files.filterValues { it.isMark }.mapValues { papers.file(it.value).name }))
+            }
         }.toString()
 
         @SuppressLint("SetJavaScriptEnabled")
@@ -143,7 +159,7 @@ internal class Engine(private val app: Context) : Lab {
             }
             view.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = if (page) show(app, request.url, program.files) else serve(app, request.url)
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = if (page) show(app, request.url, program.files, papers) else serve(app, request.url) { name -> program.files.values.find { it.isMark && it.startsWith("\u0000$name ") }?.let(papers::file) }
                 override fun onPageFinished(view: WebView, url: String) { if (port == null && web != null) talk(view) }
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     // Too much memory ends the web process, not the app.
@@ -198,22 +214,24 @@ internal class Engine(private val app: Context) : Lab {
         private const val OPEN = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; form-action 'none'; base-uri 'none'"
         const val RULES = "default-src 'none'; script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
 
-        fun serve(app: Context, url: Uri): WebResourceResponse {
+        /** given: a file of this run that is not text, by its own name. */
+        fun serve(app: Context, url: Uri, given: (String) -> java.io.File? = { null }): WebResourceResponse {
             val name = url.path.orEmpty().removePrefix("/")
+            if (url.scheme == "https" && url.authority == Uri.parse(PLACE).authority && name.startsWith("papers/")) return given(name.removePrefix("papers/"))?.let { give("a.zip", it.inputStream(), RULES) } ?: shut(404)
             if (url.scheme != "https" || url.authority != Uri.parse(PLACE).authority || name !in PARTS && !LIBRARY.matches(name)) return shut(403)
             return try { give(name, app.assets.open("run/$name"), RULES) } catch (_: java.io.IOException) { shut(404) }
         }
         /** A page sees the project's files as if a server gave them, and nothing else. */
-        private fun show(app: Context, url: Uri, files: Map<String, String>): WebResourceResponse {
+        private fun show(app: Context, url: Uri, files: Map<String, String>, papers: Papers): WebResourceResponse {
             val name = url.path.orEmpty().removePrefix("/")
             if (url.scheme != "https" || url.authority != Uri.parse(SITE).authority) return shut(403)
             if (url.path == FIRST) return give(name, app.assets.open("run/page.js"), OPEN)
             val text = files[name] ?: files[name.trimEnd('/') + "/index.html"] ?: return shut(404)
+            text.paper?.let { return give(name, papers.file(text).inputStream(), OPEN, it.mime) }
             val html = Language.file(name) == Language.PAGE || name !in files
             return give(if (html) "a.html" else name, (if (html) first(text, "<script src=\"$FIRST\"></script>") else text).byteInputStream(), OPEN)
         }
-        private fun give(name: String, body: java.io.InputStream, rules: String): WebResourceResponse {
-            val type = TYPES[name.substringAfterLast('.')] ?: "text/plain"
+        private fun give(name: String, body: java.io.InputStream, rules: String, type: String = TYPES[name.substringAfterLast('.')] ?: "text/plain"): WebResourceResponse {
             return WebResourceResponse(type, if (type.startsWith("text/")) "utf-8" else null, 200, "OK", mapOf("Content-Security-Policy" to rules, "Cache-Control" to "no-store"), body)
         }
         private fun shut(code: Int) = WebResourceResponse("text/plain", "utf-8", code, "Closed", emptyMap(), "".byteInputStream())

@@ -137,7 +137,9 @@ internal data class Turn(
     /** What was attached, as the model got it, until the turn is through. */
     val given: List<Part> = emptyList(),
     /** Marks of calls that leave the phone and have begun. */
-    val sent: List<String> = emptyList()
+    val sent: List<String> = emptyList(),
+    /** PDF, Word and other such files that were attached, by name, as their marks. */
+    val papers: Map<String, String> = emptyMap()
 ) {
     val busy get() = end == End.RUNNING
     val shots get() = blocks.flatMap { if (it is Block.Shots) it.files else emptyList() }
@@ -247,7 +249,7 @@ private fun Turn.encode() = json(
     "end" to end, "trouble" to trouble?.let { json("kind" to it.kind, "say" to it.say) },
     "in" to used.input, "out" to used.output, "guessed" to used.guessed, "read" to used.read, "written" to used.written, "cost" to used.cost, "part" to used.part, "millis" to millis, "sample" to sample,
     "ultra" to ultra, "flow" to flow, "skill" to skill, "goal" to goal?.encode(), "tried" to tried?.let { if (it) "yes" else "no" },
-    "cut" to cut, "given" to given.map { it.encode() }, "sent" to sent
+    "cut" to cut, "given" to given.map { it.encode() }, "sent" to sent, "papers" to json(*papers.toList().toTypedArray())
 )
 private fun turn(o: JsonObject): Turn {
     val end = o.one("end", End.STOPPED)
@@ -265,7 +267,7 @@ private fun turn(o: JsonObject): Turn {
         Used(o.long("in"), o.long("out"), o.yes("guessed"), o.long("read"), o.long("written"), (o.get("cost") as? JsonPrimitive)?.asDouble, o.yes("part")), o.long("millis"), o.yes("sample"), o.yes("ultra"), o.text("flow"), o.text("skill"),
         // When the app was closed in the middle of a round, nobody has tried the files as they are now.
         (o.get("goal") as? JsonObject)?.let(::goal)?.let { if (stopped) it.stale() else it }, o.text("tried").let { if (it.isEmpty()) null else it == "yes" },
-        cut = stopped || o.yes("cut"), given = o.list("given").map(::part), sent = o.texts("sent")
+        cut = stopped || o.yes("cut"), given = o.list("given").map(::part), sent = o.texts("sent"), papers = (o.get("papers") as? JsonObject)?.entrySet()?.associate { it.key to it.value.asString }.orEmpty()
     )
 }
 

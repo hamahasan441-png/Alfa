@@ -24,4 +24,4 @@ metadata:
 
 The first slide says what it is about and for whom; the last one says what should happen now, not "Questions?".
 
-Numbers on slides need their source in small type. Do not invent any. A PowerPoint file cannot be made here; say so when one is asked for and offer this.
+Numbers on slides need their source in small type. Do not invent any. A PowerPoint file cannot be made here; say so when one is asked for and offer this. For something to hand out, make_document makes a PDF or Word file.

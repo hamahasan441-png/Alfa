@@ -78,15 +78,14 @@ internal class Library(private val dir: File, private val project: Boolean = fal
 
     fun save(path: String, text: String) = synchronized(mutex) {
         require(fair(path))
-        require(Charsets.UTF_8.newEncoder().canEncode(text) && text.isNotBlank() && text.length <= LIMIT && '\u0000' !in text)
+        require(Charsets.UTF_8.newEncoder().canEncode(text) && text.isNotBlank() && text.length <= LIMIT && suits(path, text))
         val current = state()
         check(current.pending == null && current.entries.size < MAX_FILES)
         if (project) {
             val paths = Paths()
             current.entries.forEach { paths.add(it.path) }
             paths.add(path)
-            val format = DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)
-            Document(text, format).validate(export = false)
+            validate(path, text, export = false)
         }
         val key = canonical(path)
         require(current.entries.none { canonical(it.path) == key })
@@ -98,8 +97,7 @@ internal class Library(private val dir: File, private val project: Boolean = fal
      * this one, and a crash between the two steps leaves the old text whole.
      */
     override fun put(path: String, text: String): String? = synchronized(mutex) {
-        val format = DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)
-        Document(text, format).validate(export = false)
+        validate(path, text, export = false)
         val old = state().entries.find { canonical(it.path) == canonical(path) } ?: run { save(path, text); return null }
         check(state().pending == null)
         val before = open(old)
@@ -145,7 +143,7 @@ internal class Library(private val dir: File, private val project: Boolean = fal
             check(question.id == answer && entry in question.choices)
             clear()
         } else check(current.pending == null && entry in current.entries)
-        filename(entry).inputStream().use { readTextFile(it) }
+        filename(entry).let { f -> if (f.length() < 200) f.readText().takeIf { it.isMark }?.let { return it }; f.inputStream().use { readTextFile(it) } }
     }
 
     companion object { val mutex = Any() }

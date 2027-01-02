@@ -20,6 +20,8 @@ internal data class ProjectExport(val files: List<ProjectFile>, val bytes: ByteA
 internal class ProjectStore(private val root: File) {
     private val projects = File(root, "projects")
     private val selected = File(projects, "selected")
+    /** The files of every project and chat that are not text. */
+    val papers = Papers(File(root, "papers"))
 
     /** A project by its ID, or the original files when it no longer exists. */
     fun find(id: String): Project = state().projects.find { it.id == id } ?: DEFAULT_PROJECT
@@ -99,7 +101,7 @@ internal class ProjectStore(private val root: File) {
         check(approved == null || approved.startsWith(versions))
         val library = library(project)
         val files = entries.map { ProjectFile(it.path, library.open(it)) }
-        val bytes = encodeProject(files)
+        val bytes = encodeProject(files, papers::bytes)
         val digest = MessageDigest.getInstance("SHA-256")
         val token = versions + digest.digest(bytes).joinToString("") { "%02x".format(it) }
         check(approved == null || token == approved)

@@ -16,10 +16,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-internal fun openDocumentIntent() = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+internal fun openDocumentIntent(papers: Boolean = false, pictures: Boolean = false) = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
     addCategory(Intent.CATEGORY_OPENABLE)
     type = "*/*"
-    putExtra(Intent.EXTRA_MIME_TYPES, DocumentFormat.inputTypes)
+    putExtra(Intent.EXTRA_MIME_TYPES, DocumentFormat.inputTypes + Paper.entries.filter { if (it.picture) pictures else papers }.map { it.mime })
     putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 

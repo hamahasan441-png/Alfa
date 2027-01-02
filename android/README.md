@@ -76,7 +76,7 @@ full source apps or deploy FOT's overnight research service.
 - **Up to four chats work at once.** Each has its own stop, its own questions
   and its own notification. Two chats in one project cannot overwrite each other:
   a whole-file write is refused when the file changed since that chat read it.
-- Pictures and text files can be attached. HTML files have a preview with no
+- Pictures, PDF, Word and text files can be attached. HTML files have a preview with no
   network, files or other pages.
 - **Earlier chats.** When you speak of something from before, Alfa can look into
   other chats of the same project, and of no other. Settings can switch it off.
@@ -106,6 +106,30 @@ part is to change, the app itself keeps everything outside it as it was. A reque
 have been paid for is never repeated by the app.
 
 Every picture can be enlarged, saved to the phone, shared, or taken into the next message.
+
+## PDF and Word
+
+A PDF or Word file comes with a message from the phone or another app, is added to a
+project, or lies in a repository. It stays the file it is, up to 20 MB, in projects, backups, ZIPs
+and commits, and every change to it can be put back.
+
+| | PDF | Word (.docx) |
+|---|---|---|
+| Read | text by page with the places of a form; what is only a picture is looked at | headings, lists, tables, headers and text boxes, in numbered parts |
+| See | every page, in the app and by the model | the words in the app; the pages in Word or a similar app |
+| Make | from Markdown, with tables, pictures, links and page numbers | the same |
+| Change | fill in a form, write, cover, place a picture, number, watermark; order, remove, turn and add pages | replace, set, insert and remove parts, cells and rows; the rest keeps its form |
+
+Sorani and Arabic are set from right to left with joined letters, and can be searched and copied
+in the file. Other producers write Arabic letters in many ways, so text taken from their files can
+have mistakes; the model is told to look at the page when a word must be exact. Scans are read by
+looking at them, so the model has to be one that can see. Text that stands in a PDF already can be covered
+and written over, not edited, and covering does not remove it from the file: do not use it to
+hide secrets. Digital signatures, passwords and old `.doc` files are not handled. Changing a signed
+PDF breaks its signature.
+
+All of it happens on the phone, in the same closed place where programs run. The provider gets the
+text and pages that the model reads.
 
 ## Work that goes on
 
@@ -141,7 +165,7 @@ it works. You can press **Run** on a code block or a file yourself.
 
 | | What there is |
 |---|---|
-| Python 3.14 | the standard library, pytest, numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex |
+| Python 3.14 | the standard library, pytest, numpy, pandas, scipy, sympy, matplotlib, pillow, networkx, pyyaml, jinja2, beautifulsoup4, lxml, regex, pypdf, python-docx |
 | JavaScript | modules and `require`, and of Node: assert, events, fs, path, readline, test, url, util |
 | TypeScript | types are removed, not checked |
 | HTML pages | opened at a phone's size with the project's CSS and JavaScript; Alfa can click and type, and gets the errors, the words and a picture |
@@ -355,7 +379,7 @@ the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
 `Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
 tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), `Market.kt` finds, checks and adds them, and `Servers.kt`
 speaks the Model Context Protocol. `Pictures.kt` holds the
-pictures of a chat, `Darkroom.kt` changes them, `Painter.kt` has them made, and `Photos.kt` shows them. `Steady.kt` is waiting,
+pictures of a chat, `Papers.kt` keeps PDF, Word and picture files, `Office.kt` reads, makes and changes them with `assets/run/pdf.py` and `word.py`, `Print.kt` sets pages, `PaperView.kt` shows them, `Darkroom.kt` changes pictures, `Painter.kt` has them made, and `Photos.kt` shows them. `Steady.kt` is waiting,
 summing up and going on, `Archive.kt` looks into earlier chats, and `Faults.kt` is the error record. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
@@ -438,10 +462,10 @@ project, file versions or ZIP bytes invalidates the approval. Keep the .zip
 suffix in the Android picker. Success requires exact provider read-back.
 An interrupted write may leave an incomplete external file.
 
-This pilot handles classic stored or deflated ZIPs up to 1 MiB and 128
+This pilot handles classic stored or deflated ZIPs up to 32 MiB and 128
 records including directories. It accepts 1–64 files in the formats
 above with up to 8 path components, 150 UTF-8 path bytes and 40,000 UTF-16
-units per file. The reader stops at the first byte over a file's limit. It rejects the whole archive for
+units per file, and PDF, Word and picture files of up to 20 MB. The reader stops at the first byte over a file's limit. It rejects the whole archive for
 unsupported data, malformed structures, CRC errors, links, special files,
 unsafe paths or collisions after NFC normalization and uppercasing. It
 requires matching local and central record order. No nested archives,
@@ -503,7 +527,7 @@ repositories. Check independently before release. Plugin and dependency
 signatures, third-party notices and redistribution rights still need review.
 See `app/gradle.lockfile`, `gradle/verification-metadata.xml`,
 `pilot-runtime.sha256` and `app/src/main/assets/notices/`. The font is Vazirmatn
-33.003 under the SIL Open Font License. `ui-tooling-preview` is compile-only, for
+33.003 under the SIL Open Font License; `make-print-fonts.py` makes the two that PDFs are printed with from it. `ui-tooling-preview` is compile-only, for
 the editor's previews, and is not packaged. Keep dependency
 updates separate and inspect changed origins, licenses and hashes.
 
@@ -523,7 +547,7 @@ adb shell getconf PAGE_SIZE
 
 `on-emulator.sh` does the same on an emulator, as the workflow's `device` job does for
 every pull request. Only there, or on a phone, does `EngineTest` run real Python,
-JavaScript and pages.
+JavaScript and pages, and `OfficeTest` make, read, fill and look at real PDF and Word files.
 
 Reports are in `app/build/reports/device-tests/`; check them for skips. The chat tests use a scripted model
 and storage of their own: separate chats, a file written and put back, a delete

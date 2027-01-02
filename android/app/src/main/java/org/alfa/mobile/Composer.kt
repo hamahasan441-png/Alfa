@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.Role as Kind
 
-private const val FILES = 5
+internal const val FILES_SENT = 5
 
 @Composable
 private fun Chip(icon: ImageVector, text: String, label: String, onClick: () -> Unit) {
@@ -58,7 +58,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     var adding by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    fun full(): Boolean = (desk.files.size >= FILES).also { if (it) error = l.of("زۆرترین ${l.num(FILES)} فایل.", "At most $FILES files.") }
+    fun full(): Boolean = (desk.files.size >= FILES_SENT).also { if (it) error = l.of("زۆرترین ${l.num(FILES_SENT)} فایل.", "At most $FILES_SENT files.") }
     /** Read one after another, since a photo is large until it is reduced. */
     fun take(uris: List<Uri>, then: () -> Unit = {}) = scope.launch {
         error = ""
@@ -74,10 +74,9 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     val file = rememberLauncherForActivityResult(StartActivityForResult()) { r ->
         val uri = r.data?.data
         if (r.resultCode == Activity.RESULT_OK && uri != null && !full()) scope.launch {
-            val name = withContext(Dispatchers.IO) { runCatching { context.contentResolver.displayName(uri) }.getOrNull() } ?: "file"
-            withContext(Dispatchers.IO) { runCatching { context.contentResolver.readDocument(uri) } }
-                .onSuccess { desk.files = desk.files + Attached(name, it.text); error = "" }
-                .onFailure { error = ((it as? DocumentError)?.problem ?: Problem.TEXT).message(l) }
+            withContext(Dispatchers.IO) { runCatching { context.contentResolver.attach(uri, desk.projects.papers) } }
+                .onSuccess { desk.files = desk.files + it; error = "" }
+                .onFailure { error = it.why(l) }
         }
     }
     val photo = rememberLauncherForActivityResult(PickMultipleVisualMedia(PHOTOS)) { take(it) }
@@ -170,13 +169,13 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     if (adding) Sheet(t("زیادکردن بۆ پەیام", "Add to your message"), { adding = false }) {
         Option(t("کامێرا", "Camera"), t("وێنەیەک بگرە", "Take a photo"), Icons.camera) { adding = false; shot = "shot-${System.currentTimeMillis()}.jpg"; runCatching { camera.launch(shotAt(context, shot).second) }.onFailure { shot = ""; error = l.of("کامێرا نەکرایەوە.", "The camera did not open.") } }
         Option(t("وێنە", "Pictures"), t("یەک یان چەند دانە لە گەلەرییەوە", "One or several from your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
-        Option(t("فایلی دەق یان کۆد", "Text or code file"), t("لە مۆبایلەکەتەوە", "From your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent()) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
+        Option(t("فایل", "File"), t("PDF، Word، دەق یان کۆد لە مۆبایلەکەتەوە", "PDF, Word, text or code from your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent(papers = true)) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
         Option(t("فایلی پرۆژە", "Project file"), desk.names[talk.project]?.let { if (talk.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else it }.orEmpty(), Icons.folder) { adding = false; choosing = true }
         if (desk.connected) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
     }
     if (choosing) FileSheet({ desk.shelf(talk) }, { choosing = false }) { shelf, e ->
         choosing = false
-        if (!full()) scope.launch { withContext(Dispatchers.IO) { runCatching { shelf.open(e).also { require(it.length <= ATTACH) } } }.onSuccess { desk.files = desk.files + Attached(e.path, it) }.onFailure { error = l.of("ئەم فایلە دەق نییە یان زۆر گەورەیە.", "This file is not text, or is too large.") } }
+        if (!full()) scope.launch { withContext(Dispatchers.IO) { runCatching { shelf.open(e).also { require(it.length <= ATTACH && it.paper?.picture != true) } } }.onSuccess { desk.files = desk.files + Attached(e.path, it) }.onFailure { error = l.of("ئەم فایلە دەق نییە یان زۆر گەورەیە.", "This file is not text, or is too large.") } }
     }
 }
 private const val ATTACH = 200_000
@@ -228,7 +227,7 @@ private fun PermitCard(p: Permit) {
                 Text(if (p.far != null) l.of("ئەلفا دەیەوێت «\u2068${p.far.ability.title.ifEmpty { p.far.ability.name }}\u2069» لە \u2068${p.far.server}\u2069 بەکاربهێنێت", "Alfa wants to use \"${p.far.ability.title.ifEmpty { p.far.ability.name }}\" on ${p.far.server}") else when (p.call.name) {
                     Toolbox.DELETE.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بسڕێتەوە", "Alfa wants to delete this file")
                     Toolbox.RUN.name -> l.of("ئەلفا دەیەوێت ئەم بەرنامەیە کار پێ بکات و فایلەکانی لە پرۆژەکەدا هەڵبگرێت", "Alfa wants to run this program and save the files it writes")
-                    Toolbox.EDIT.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بگۆڕێت", "Alfa wants to edit this file")
+                    Toolbox.EDIT.name, Toolbox.CHANGE.name -> l.of("ئەلفا دەیەوێت ئەم فایلە بگۆڕێت", "Alfa wants to edit this file")
                     else -> if (p.before == null) l.of("ئەلفا دەیەوێت ئەم فایلە دروست بکات", "Alfa wants to create this file") else l.of("ئەلفا دەیەوێت ئەم فایلە بنووسێتەوە", "Alfa wants to rewrite this file")
                 }, style = MaterialTheme.typography.titleSmall)
             }
@@ -245,6 +244,7 @@ private fun PermitCard(p: Permit) {
     if (look && p.far != null) FileView(p.far.ability.name + ".json", com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(p.call.args), null) { look = false }
     else if (look) {
         val before = p.before.orEmpty()
+        if (p.call.name == Toolbox.MAKE.name || p.call.name == Toolbox.CHANGE.name) return FileView(p.about + if (p.call.name == Toolbox.MAKE.name) ".md" else ".json", if (p.call.name == Toolbox.MAKE.name) arg("text").ifEmpty { arg("from") } else com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(p.call.args.get("steps"))) { look = false }
         val after = when (p.call.name) {
             Toolbox.EDIT.name -> if (runCatching { p.call.args.get("all").asBoolean }.getOrDefault(false)) before.replace(arg("old"), arg("new")) else before.replaceFirst(arg("old"), arg("new"))
             Toolbox.DELETE.name -> before

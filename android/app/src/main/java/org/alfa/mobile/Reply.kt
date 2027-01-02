@@ -54,6 +54,9 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "search_files", "web_search" -> Icons.search
     "write_file", "edit_file" -> Icons.edit
     "delete_file" -> Icons.trash
+    "see_pages" -> Icons.eye
+    "make_document" -> Icons.file
+    "edit_document" -> Icons.edit
     "remember" -> Icons.save
     "calculate" -> Icons.sum
     "now" -> Icons.clock
@@ -77,6 +80,9 @@ internal fun Block.Did.title(l: Lang): String {
         "wait" -> l.of("چاوەڕێی پەیوەندییە", "Waiting for the connection")
         "read_file" -> if (run) l.of("دەخوێنێتەوە", "Reading") else l.of("خوێندییەوە", "Read")
         "search_files" -> if (run) l.of("لە فایلەکاندا دەگەڕێت", "Searching files") else l.of("لە فایلەکاندا گەڕا", "Searched files")
+        "see_pages" -> if (run) l.of("لاپەڕەکان دەبینێت", "Looking at pages") else l.of("لاپەڕەکانی بینی", "Looked at pages")
+        "make_document" -> if (run) l.of("بەڵگەنامە دروست دەکات", "Making a document") else l.of("بەڵگەنامەی دروست کرد", "Made a document")
+        "edit_document" -> if (run) l.of("بەڵگەنامەکە دەگۆڕێت", "Changing the document") else l.of("بەڵگەنامەکەی گۆڕی", "Changed the document")
         "write_file" -> if (run) l.of("دەنووسێت", "Writing") else l.of("نووسی", "Wrote")
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
@@ -184,7 +190,9 @@ private fun Asked(turn: Turn, free: Boolean, acts: Acts) {
     val copy = rememberCopy()
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.End) {
         if (turn.pictures.isNotEmpty()) Sent(turn.pictures.map(acts.picture), acts)
-        turn.files.forEach { FileChip(it) }
+        var look by remember { mutableStateOf<String?>(null) }
+        turn.files.forEach { n -> FileChip(n, if (n in turn.papers) ({ look = n }) else null) }
+        look?.let { n -> PaperView(n, turn.papers.getValue(n), null) { look = null } }
         if (turn.ask.isNotEmpty()) Box {
             Surface(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth(0.86f).wrapContentWidth(Alignment.End).clip(RoundedCornerShape(20.dp))
@@ -203,9 +211,9 @@ private fun Asked(turn: Turn, free: Boolean, acts: Acts) {
 private const val LONG = 500
 
 @Composable
-internal fun FileChip(name: String, onRemove: (() -> Unit)? = null) {
+internal fun FileChip(name: String, onOpen: (() -> Unit)? = null, onRemove: (() -> Unit)? = null) {
     Row(
-        Modifier.background(palette.sheet, RoundedCornerShape(12.dp)).border(1.dp, palette.line, RoundedCornerShape(12.dp)).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 0.dp).heightIn(min = 40.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = t("کردنەوە", "Open"), role = Kind.Button, onClick = onOpen)).background(palette.sheet, RoundedCornerShape(12.dp)).border(1.dp, palette.line, RoundedCornerShape(12.dp)).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 0.dp).heightIn(min = 40.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically
     ) {
         Icon(Icons.file, null, Modifier.size(18.dp), tint = palette.accent)
@@ -364,8 +372,10 @@ private fun Question(q: Block.Question, active: Boolean, answer: (String) -> Uni
 
 /** Lines that only one of two texts has, in order: enough to see what changed. */
 internal fun difference(before: String, after: String): List<Pair<Char, String>> {
-    val a = if (before.isEmpty()) emptyList() else before.split('\n')
-    val b = if (after.isEmpty()) emptyList() else after.split('\n')
+    // Of a file that is not text only its kind and size can be said.
+    fun lines(s: String) = if (s.isEmpty()) emptyList() else if (s.isMark) listOf("${s.paper!!.ending.uppercase()}, ${size(s.weight)}, ${s.substring(1, 9)}") else s.split('\n')
+    val a = lines(before)
+    val b = lines(after)
     var top = 0
     while (top < a.size && top < b.size && a[top] == b[top]) top++
     var tail = 0
@@ -404,6 +414,8 @@ private fun Changes(turn: Turn, acts: Acts) {
                     Text(c.path, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (c.undone) Small(l.of("گەڕێنرایەوە", "Undone")) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Small(if (c.before == null) l.of("نوێ", "New") else if (c.after == null) l.of("سڕایەوە", "Deleted") else l.of("گۆڕدرا", "Changed"))
+                        val paper = (c.after ?: c.before.orEmpty()).takeIf { it.isMark }
+                        if (paper != null) { Small("\u2068${size(paper.weight)}\u2069"); return@Row }
                         Small("\u2066+${l.num(lines.count { it.first == '+' })}\u2069", color = palette.add)
                         val gone = lines.count { it.first == '-' }
                         if (gone > 0) Small("\u2066−${l.num(gone)}\u2069", color = palette.error)
@@ -498,6 +510,7 @@ internal fun Whole(onClose: () -> Unit, content: @Composable () -> Unit) {
 /** A file in full, or what changed in it. */
 @Composable
 internal fun FileView(path: String, text: String, before: String? = null, onClose: () -> Unit) {
+    if (text.isMark) return PaperView(path, text, before, onClose)
     val copy = rememberCopy()
     val page = path.endsWith(".html") || path.endsWith(".htm")
     val drawn = before == null && (page || path.endsWith(".md"))

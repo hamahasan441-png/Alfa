@@ -52,6 +52,10 @@ the same size class as the English text and 14 of 30 the same intent.
 - **The app works with pictures**: several at once, from the camera or another app, and a
   closer look at small print; editing on the phone itself, with Sorani text; and making or
   changing them with your own OpenRouter, OpenAI, Gemini or xAI key, after you have seen the price.
+- **The app works with PDF and Word**: it reads them with their tables and forms, looks at
+  their pages, fills in forms in Sorani, puts pages together, turns and marks them, makes both
+  kinds from text with Sorani set from right to left and findable in the file, and changes a
+  Word file without losing its form. Files come from the phone, another app or GitHub.
 - **The app's work goes on** after a lost connection or when Android closed it, without
   repeating a server's call unasked. Long chats are summed up instead of losing their beginning,
   earlier chats can be searched, and some questions can be answered from the notification.

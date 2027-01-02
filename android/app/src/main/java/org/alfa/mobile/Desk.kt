@@ -77,7 +77,9 @@ internal class Desk(
     private val registry: Registry = Registry(),
     val studio: Darkroom = Darkroom(), private val painterOf: (Link) -> Painter = ::Painter,
     /** How long a chat waits for a connection or a busy provider. */
-    private val rest: Rest = PATIENT
+    private val rest: Rest = PATIENT,
+    /** Draws pages, and the app's own programs for PDF and Word. */
+    press: Press? = null, asset: (String) -> String = { throw java.io.IOException(it) }
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -87,7 +89,10 @@ internal class Desk(
     val chats = Chats(File(root, "chats"))
     val memories = Memories(File(root, "memory"))
     val projects = ProjectStore(root)
-    val repos = Repos(File(root, "repos"))
+    val repos = Repos(File(root, "repos"), projects.papers)
+    private val office = if (lab != null && press != null) Office(projects.papers, lab, press, asset) else null
+    /** How the screen shows files that are not text. */
+    val reading = Reading(projects.papers, { mark, halt -> checkNotNull(office).word(mark, 1, 200_000, halt).first.list("text").joinToString("\n\n") { it.asJsonObject.get("text").asString } }, { mark, halt -> office?.face(mark, halt) ?: mark })
     private val saved = Flows(File(root, "flows/own.json"))
     private val ways = Skills(File(root, "skills"), shipped)
     private val far = Servers(File(root, "servers/list.json"))
@@ -149,9 +154,12 @@ internal class Desk(
             look(open)
             runCatching { wake() }.onFailure(Faults::note)
             loaded = true
-            withContext(Dispatchers.IO) { runCatching { backup.drop() } }
+            withContext(Dispatchers.IO) { runCatching { backup.drop() }; runCatching { tidyPapers() } }
         }
     }
+
+    /** Files that no chat, project or branch names any more are let go. */
+    private fun tidyPapers() = projects.papers.tidy(sequenceOf("chats", "library", "projects", "repos/work").flatMap { File(root, it).walk() }.filter { it.isFile && it.extension !in setOf("jpg", "png") })
 
     private fun blank(project: String) = Talk(UUID.randomUUID().toString(), project, at = System.currentTimeMillis())
 
@@ -254,11 +262,13 @@ internal class Desk(
     private fun show(talk: Talk) { files = emptyList(); photos = emptyList(); flow = null; skill = null; fresh = fresh - talk.id; open = talk; look(talk); prefs.edit().putString("open", talk.id).apply() }
 
     /** What another app shared waits in a new chat until the person sends it. */
-    fun receive(context: Context, text: String, from: List<android.net.Uri>) { scope.launch { receive(text, withContext(Dispatchers.IO) { from.mapNotNull { runCatching { studio.read(context, it) }.getOrNull() } }) } }
-    fun receive(text: String, pictures: List<ByteArray>) {
+    fun receive(context: Context, text: String, from: List<android.net.Uri>) { scope.launch { receive(text, withContext(Dispatchers.IO) { from.filter { kind(context, it) == null }.mapNotNull { runCatching { studio.read(context, it) }.getOrNull() } }, withContext(Dispatchers.IO) { from.filter { kind(context, it) != null }.take(FILES_SENT).mapNotNull { runCatching { context.contentResolver.attach(it, projects.papers) }.getOrNull() } }) } }
+    private fun kind(context: Context, uri: android.net.Uri) = runCatching { Paper.typed(context.contentResolver.getType(uri)) }.getOrNull()?.takeIf { !it.picture }
+    fun receive(text: String, pictures: List<ByteArray>, papers: List<Attached> = emptyList()) {
         if (shown.turns.isNotEmpty()) { keepDraft(); show(blank(open.project)) }
         if (text.length > ASK_LIMIT) files = files + Attached("text.txt", text.take(200_000)) else if (text.isNotEmpty()) draft(listOf(shown.draft, text).filter { it.isNotBlank() }.joinToString("\n").take(ASK_LIMIT))
         photos = (photos + pictures).take(PHOTOS)
+        files = (files + papers).take(FILES_SENT)
     }
 
     fun draft(text: String) { open = open.copy(draft = text); runs[open.id]?.let { it.talk = it.talk.copy(draft = text) } }
@@ -420,7 +430,15 @@ internal class Desk(
         val asked = into.turns.lastOrNull()?.takeIf { goal == null && !replace && mode == Mode.GOAL && it.end == End.ASKED }?.let { t ->
             t.goal?.let { g -> g.copy(text = g.text + "\n\n" + (t.blocks.lastOrNull { it is Block.Question } as? Block.Question)?.text.orEmpty() + "\n" + ask) }
         }
-        val first = if (on && last != null) last.copy(end = End.RUNNING, trouble = null, cut = false, changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = files.map { it.name } + last?.files.orEmpty(), pictures = last?.pictures.orEmpty(),
+        // Two different files of one name are told apart.
+        val papers = last?.papers.orEmpty().toMutableMap()
+        val had = before.fold(emptyMap<String, String>()) { all, t -> all + t.papers }
+        val named = files.map { f -> if (!f.text.isMark) f else {
+            val name = generateSequence(1) { it + 1 }.map { n -> if (n == 1) f.name else "${f.name.substringBeforeLast('.')} ($n).${f.name.substringAfterLast('.')}" }.first { n -> ((papers[n] ?: had[n]) ?: f.text) == f.text }
+            papers[name] = f.text
+            Attached(name, f.text)
+        } }
+        val first = if (on && last != null) last.copy(end = End.RUNNING, trouble = null, cut = false, changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, "", files = named.map { it.name } + last?.files.orEmpty(), papers = papers, pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
             changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), skill = skill?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
@@ -451,11 +469,11 @@ internal class Desk(
                     val gallery = Gallery(before.flatMap { it.pictures + it.shots } + start.pictures + start.shots, studio, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, chats::keep, if (sample) null else painter(chosen))
                     val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
                         if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf), gallery,
-                        if (sample || !chosen.recall) null else Archive(chats, into.project, id))
+                        if (sample || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers)
                     // A message sent again keeps exactly what the model was given the first time.
                     val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
                     val input = if (on && last?.given?.isNotEmpty() == true) last.given else old +
-                        files.map { Part.Text("$FILE${it.name}\n${it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
+                        named.map { Part.Text("$FILE${it.name}\n${if (it.text.isMark) about(it) else it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
                     val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
                     start = start.copy(given = input)
                     var saved = System.nanoTime()
@@ -782,7 +800,7 @@ internal class Desk(
             val (at, changes) = synchronized(b.lock) { b.work to b.pending() }
             val branch = at.branch.ifEmpty { branchName(title, talk.id) }
             if (changes.isNotEmpty()) {
-                val head = hub.commit(repo.name, branch, at.head.ifEmpty { at.base }, changes.associate { it.path to it.after }, title, fresh = at.head.isEmpty(), halt)
+                val head = hub.commit(repo.name, branch, at.head.ifEmpty { at.base }, changes.associate { it.path to it.after }, title, fresh = at.head.isEmpty(), halt, projects.papers::bytes)
                 // Kept at once: whatever fails next, the same commit is not made twice.
                 b.change { it.copy(branch = branch) }
                 b.sent(at, head)
@@ -872,6 +890,7 @@ internal class Desk(
         following[id] = job to h
         job.start()
     }
+    private fun about(f: Attached) = "(${f.text.paper!!.ending.uppercase()}, ${size(f.text.weight)}. " + (if (office == null) "It cannot be read here.)" else "It is not in the project. Read it with read_file under this name${if (f.text.paper == Paper.PDF) ", and look at its pages with see_pages when they are scans, tables or forms" else ""}. When you change it, the new file is saved in the project.)")
     /** From a notice. False when nothing waits under that name any more. */
     fun answer(chat: String, permit: String, yes: Boolean): Boolean = runs[chat]?.permits?.find { it.id == permit }?.let { it.answer(yes); true } ?: false
     fun unfollow(id: String) { following[id]?.second?.stop() }
@@ -885,7 +904,7 @@ internal class Desk(
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
                 Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app).also { Faults.watch(app, File(app.noBackupFilesDir, "faults.txt")) }, working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
-                    shipped = { shipped(app.assets) }, studio = Darkroom(app))
+                    shipped = { shipped(app.assets) }, studio = Darkroom(app), press = AndroidPress(app), asset = { name -> app.assets.open(name).use { it.readBytes().decodeToString() } })
             }.also { one = it }
         }
     }

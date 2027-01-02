@@ -96,7 +96,7 @@ internal fun markdown(text: String): List<Md> {
     return out
 }
 
-private val INLINE = Regex("`([^`\\n]+)`|\\*\\*(.+?)\\*\\*|__(.+?)__|~~(.+?)~~|(?<![\\w*])\\*([^*\\s][^*\\n]*?)\\*(?![\\w*])|(?<![\\w_])_([^_\\s][^_\\n]*?)_(?![\\w_])|\\[([^\\]\\n]+)]\\((https?://[^\\s)]+)[^)]*\\)|(https?://[^\\s<>()\\[\\]\"']+[^\\s<>()\\[\\]\"'.,;:!?،؛])")
+internal val INLINE = Regex("`([^`\\n]+)`|\\*\\*(.+?)\\*\\*|__(.+?)__|~~(.+?)~~|(?<![\\w*])\\*([^*\\s][^*\\n]*?)\\*(?![\\w*])|(?<![\\w_])_([^_\\s][^_\\n]*?)_(?![\\w_])|\\[([^\\]\\n]+)]\\((https?://[^\\s)]+)[^)]*\\)|(https?://[^\\s<>()\\[\\]\"']+[^\\s<>()\\[\\]\"'.,;:!?،؛])")
 
 internal fun inline(text: String, code: Color, accent: Color): AnnotatedString = buildAnnotatedString {
     fun put(s: String, depth: Int) {

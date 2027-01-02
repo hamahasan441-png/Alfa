@@ -82,7 +82,7 @@ internal class Darkroom(context: Context? = null) : Studio {
             val x = (a.centerX() - w / 2).coerceIn(0f, b.width - w); val y = (a.centerY() - h / 2).coerceIn(0f, b.height - h)
             cut(b, RectF(x, y, x + w, y + h))
         } ?: cut(b, Area.of(s))
-        "turn" -> turned(b, s.number("by") ?: 90f, color(s, "color", Color.WHITE))
+        "turn" -> turned(b, s.number("by") ?: 90f, ink(s, "color", Color.WHITE))
         "flip" -> Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { if (s.word("way") == "down") postScale(1f, -1f) else postScale(-1f, 1f) }, true)
         "flatten" -> flatten(b, s)
         "resize" -> resize(b, s)
@@ -272,7 +272,7 @@ internal class Darkroom(context: Context? = null) : Studio {
         val r = Area.of(s).box(b)
         val box = Rect(r.left.toInt(), r.top.toInt(), ceil(r.right).toInt().coerceAtMost(b.width), ceil(r.bottom).toInt().coerceAtMost(b.height))
         when (s.word("way").ifEmpty { "fill" }) {
-            "fill" -> Canvas(b).drawRect(box, Paint().apply { color = color(s, "color", Color.BLACK); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) })
+            "fill" -> Canvas(b).drawRect(box, Paint().apply { color = ink(s, "color", Color.BLACK); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) })
             "blur" -> blurred(b, box, max(box.width(), box.height()) / 22 + 2)
             "pixels" -> {
                 val part = Bitmap.createBitmap(b, box.left, box.top, box.width(), box.height())
@@ -309,7 +309,7 @@ internal class Darkroom(context: Context? = null) : Studio {
         val b = if (max(from.width, from.height) > 2048) fit(from, 2048.0 / max(from.width, from.height)) else from
         val w = b.width; val h = b.height
         val p = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
-        val want = if (s.word("color").isEmpty()) p[0] else color(s, "color", Color.WHITE)
+        val want = if (s.word("color").isEmpty()) p[0] else ink(s, "color", Color.WHITE)
         val near = (s.number("by") ?: 18f).coerceIn(0f, 100f) * 2.55f
         fun far(c: Int) = maxOf(abs(Color.red(c) - Color.red(want)), abs(Color.green(c) - Color.green(want)), abs(Color.blue(c) - Color.blue(want))).toFloat()
         // Beyond the limit the edge fades, so that no hard rim stays.
@@ -332,14 +332,6 @@ internal class Darkroom(context: Context? = null) : Studio {
     }
 
     // ---- writing and drawing on it --------------------------------------------------------------
-
-    private fun color(s: JsonObject, key: String, other: Int): Int {
-        val t = s.word(key).ifEmpty { return other }
-        if (t == "clear") return Color.TRANSPARENT
-        // As in CSS: the see-through part comes last, where Android wants it first.
-        return runCatching { Color.parseColor(if (Regex("#[0-9a-fA-F]{8}").matches(t)) "#" + t.takeLast(2) + t.substring(1, 7) else if (Regex("#[0-9a-fA-F]{3}").matches(t)) "#" + t.drop(1).map { "$it$it" }.joinToString("") else t) }
-            .getOrElse { throw Refuse("$key is a colour such as #ffcc00, #00000080 or white.") }
-    }
 
     private fun letters(size: Float, ink: Int, bold: Boolean) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         typeface = face
@@ -371,14 +363,14 @@ internal class Darkroom(context: Context? = null) : Studio {
 
     private fun text(b: Bitmap, s: JsonObject): Bitmap {
         val words = s.word("text").ifEmpty { throw Refuse("text is empty.") }.take(4000)
-        fun maybe(key: String) = if (s.word(key).isEmpty()) null else color(s, key, 0)
-        write(Canvas(b), words, Area.of(s).box(b), (s.number("size") ?: 7f).coerceIn(0.5f, 100f) / 100 * b.height, color(s, "color", Color.WHITE), maybe("outline"), maybe("background"), s.flag("bold"), s.word("align"), s.word("at"))
+        fun maybe(key: String) = if (s.word(key).isEmpty()) null else ink(s, key, 0)
+        write(Canvas(b), words, Area.of(s).box(b), (s.number("size") ?: 7f).coerceIn(0.5f, 100f) / 100 * b.height, ink(s, "color", Color.WHITE), maybe("outline"), maybe("background"), s.flag("bold"), s.word("align"), s.word("at"))
         return b
     }
 
     private fun draw(b: Bitmap, s: JsonObject): Bitmap {
         val wide = (s.number("line") ?: 0.6f).coerceIn(0.05f, 20f) / 100 * max(b.width, b.height)
-        val p = Paint(SMOOTH).apply { color = color(s, "color", Color.RED); strokeWidth = wide; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; style = if (s.flag("fill")) Paint.Style.FILL else Paint.Style.STROKE }
+        val p = Paint(SMOOTH).apply { color = ink(s, "color", Color.RED); strokeWidth = wide; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; style = if (s.flag("fill")) Paint.Style.FILL else Paint.Style.STROKE }
         val c = Canvas(b)
         // A line runs from one point to the other, so these two are not put in order.
         fun end(key: String, other: Float, of: Int) = (s.number(key) ?: other).coerceIn(-10f, 110f) / 100 * of
@@ -413,7 +405,7 @@ internal class Darkroom(context: Context? = null) : Studio {
         var w = b.width + 2 * add; var h = b.height + 2 * add
         ratio(s)?.let { if (w < h * it) w = (h * it).roundToInt() else h = (w / it).roundToInt() }
         val soft = s.word("color") == "blur"
-        val out = blank(w, h, if (soft) Color.BLACK else color(s, "color", Color.WHITE))
+        val out = blank(w, h, if (soft) Color.BLACK else ink(s, "color", Color.WHITE))
         val c = Canvas(out)
         if (soft) {
             val few = fit(b, min(1.0, 240.0 / max(b.width, b.height)))
@@ -428,7 +420,7 @@ internal class Darkroom(context: Context? = null) : Studio {
 
     override fun join(pictures: List<ByteArray>, layout: String, gap: Float, color: String, words: List<String>): ByteArray {
         val all = pictures.map { open(it, if (pictures.size > 4) 1100 else 1600) }
-        val back = color(JsonObject().apply { addProperty("color", color) }, "color", Color.WHITE)
+        val back = ink(JsonObject().apply { addProperty("color", color) }, "color", Color.WHITE)
         val cells: List<RectF>
         val w: Float; val h: Float
         val space = gap.coerceIn(0f, 20f) / 100 * 1400
@@ -492,4 +484,12 @@ internal class Darkroom(context: Context? = null) : Studio {
         const val MOST = 12_500_000L
         val SMOOTH = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     }
+}
+
+internal fun ink(s: JsonObject, key: String, other: Int): Int {
+    val t = s.word(key).ifEmpty { return other }
+    if (t == "clear") return Color.TRANSPARENT
+    // As in CSS: the see-through part comes last, where Android wants it first.
+    return runCatching { Color.parseColor(if (Regex("#[0-9a-fA-F]{8}").matches(t)) "#" + t.takeLast(2) + t.substring(1, 7) else if (Regex("#[0-9a-fA-F]{3}").matches(t)) "#" + t.drop(1).map { "$it$it" }.joinToString("") else t) }
+        .getOrElse { throw Refuse("$key is a colour such as #ffcc00, #00000080 or white.") }
 }
