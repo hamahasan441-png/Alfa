@@ -294,11 +294,11 @@ internal class GitHub(
     }
 
     /** One text file of a commit. */
-    fun text(repo: String, sha: String, file: String, halt: Halt): String {
+    fun text(repo: String, sha: String, file: String, halt: Halt, most: Int = 200_000): String {
         // Without a sign-in GitHub answers only 60 questions an hour; plain files are not counted.
-        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > 200_000) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
+        if (badge() == null) return words(file, send("GET", "$raw/${path(repo)}/$sha/${path(file)}", null, null, halt).also { if (it.size > most) throw Trouble(Trouble.Kind.GITHUB, "$file is too large.") })
         val o = open("/repos/${path(repo)}/contents/${path(file)}?ref=$sha", halt).asJsonObject
-        if (o.num("size") > 200_000 || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
+        if (o.num("size") > most || o.str("encoding") != "base64") throw Trouble(Trouble.Kind.GITHUB, "$file is too large.")
         return words(file, java.util.Base64.getMimeDecoder().decode(o.str("content")))
     }
     private fun words(file: String, bytes: ByteArray): String {

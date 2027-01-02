@@ -106,8 +106,8 @@ internal class Market(
         val fit = found.seen.filter { s -> query.isBlank() || query.lowercase().split(Regex("\\W+")).any { it.isNotEmpty() && it in s.path.lowercase() } }.ifEmpty { found.seen }
         fun at(s: Seen) = if (found.repo.isEmpty()) s.path else "github.com/${found.repo}/tree/${found.sha}" + if (s.path.isEmpty()) "" else "/" + s.path
         if (found.seen.size > 1) return Outcome("${found.repo} has ${found.seen.size} skills${if (fit.size < found.seen.size) ", ${fit.size} of them fit" else ""}. Look at one with its link:\n" + fit.take(60).joinToString("\n") { s ->
-            val say = if (fit.size <= 6) runCatching { skill(hub.text(found.repo, found.sha, (s.path + "/SKILL.md").trimStart('/'), halt), s.name).say.take(200) }.getOrDefault("") else ""
-            "- ${s.name}${if (say.isEmpty()) "" else ": $say"}\n  ${at(s)}"
+            val say = if (fit.size <= 6 && s.kind.isEmpty()) runCatching { skill(hub.text(found.repo, found.sha, (s.path + "/SKILL.md").trimStart('/'), halt), s.name).say.take(200) }.getOrDefault("") else ""
+            "- ${s.name}${if (s.kind.isEmpty()) "" else " (${s.kind})"}${if (say.isEmpty()) "" else ": $say"}\n  ${at(s)}"
         } + if (fit.size > 60) "\n… ${fit.size - 60} more; give a query." else "")
         val s = try { fetch(hub, shelf, found, found.seen[0], halt) } catch (e: NotSkill) { throw Refuse("It cannot be used: ${e.en}") }
         have().find { it.from == s.from && it.at == s.at && it.body == s.body && it.on }?.let { return Outcome("You already have this, as ${it.name}. Open it with use_skill.") }
@@ -164,18 +164,29 @@ internal class Market(
     private companion object { val COLLECTIONS = listOf("anthropics/skills", "obra/superpowers") }
 }
 
-/** What GitHub has at a link. */
-internal fun lookInto(hub: GitHub, spot: Spot, halt: Halt): Found {
+/** What GitHub has at a link. only and pack: what the collection says of a plugin in another repository. */
+internal fun lookInto(hub: GitHub, spot: Spot, halt: Halt, only: List<String> = emptyList(), pack: String = "", many: Boolean = true): Found {
     val (sha, under, paths) = hub.look(spot, halt)
-    return Found(spot.repo, sha, folders(paths, under).ifEmpty { throw NotSkill("لەوێدا هیچ SKILL.md ێک نییە.", "There is no SKILL.md there.") })
+    val c = contents(paths, under, only = only, many = many) { hub.text(spot.repo, sha, it, halt, 2_000_000) }
+    return Found(spot.repo, sha, c.seen, null, "", c.plugins, c.servers, c.missing, c.pack.ifEmpty { pack }, c.say, under, paths, only).also { it.check() }
 }
 
-/** Reads one skill in full, from GitHub or, when found names no repository, from the files of a chat. */
+/** Reads one in full, from GitHub, from a file of the phone or, when found names neither, from the files of a chat. */
 internal fun fetch(hub: GitHub, shelf: Shelf?, found: Found, seen: Seen, halt: Halt): Skill {
-    fun text(file: String): String = if (found.repo.isEmpty()) shelf!!.at(file)?.let(shelf::open) ?: throw IOException(file) else hub.text(found.repo, found.sha, file, halt)
+    fun text(file: String): String = when { found.zip != null -> found.zip[file] ?: throw IOException(file); found.repo.isEmpty() -> shelf!!.at(file)?.let(shelf::open) ?: throw IOException(file); else -> hub.text(found.repo, found.sha, file, halt) }
     val inside = if (seen.path.isEmpty()) "" else seen.path + "/"
-    return skill(text(inside + "SKILL.md"), seen.path.substringAfterLast('/').ifEmpty { found.repo.substringAfter('/') }, seen.files.associate { it.removePrefix(inside) to text(it) })
-        .copy(from = (if (found.repo.isEmpty()) "project" else "github.com/" + found.repo) + "/" + seen.path, at = found.sha)
+    val s = if (seen.kind.isNotEmpty()) order(text(seen.path), seen.path, seen.kind)
+        else skill(text(inside + "SKILL.md"), seen.path.substringAfterLast('/').ifEmpty { found.place.substringAfterLast('/') }, seen.files.associate { it.removePrefix(inside) to text(it) })
+    val pack = if (found.pack.isEmpty()) emptyMap() else mapOf("pack" to found.pack, "root" to (found.place + "/" + found.under).trimEnd('/'))
+    return s.copy(from = found.place + "/" + seen.path, at = found.sha, more = s.more + pack)
+}
+
+/** One that was read, with what the app saw in it. before: the version the phone has, when that is another. */
+internal class Got(val skill: Skill, val checks: List<Seal>, was: Skill? = null) {
+    val sly = sly(skill)
+    /** The phone has exactly this already. */
+    val same = was != null && was.body == skill.body && was.files == skill.files && was.say == skill.say
+    val before = was.takeIf { !same }
 }
 
 private val IMPORT = Regex("^[ \\t]*(?:from[ \\t]+([A-Za-z_]\\w*)[\\w.]*[ \\t]+import\\b|import[ \\t]+([\\w., \\t]+))", RegexOption.MULTILINE)
@@ -186,12 +197,16 @@ private val INNER = Regex("\\]\\((?!\\w+:|#|/)([^)#\\s]+)|`((?:scripts|reference
 
 private fun ku(n: Int) = Lang.KU.num(n)
 
+private fun whole(s: Skill) = s.say + "\n" + s.body + "\n" + s.files.values.joinToString("\n")
+/** Something in it is hidden, or wants to go behind the person's back. */
+internal fun sly(s: Skill) = whole(s).let { HIDDEN.containsMatchIn(it) || SLY.containsMatchIn(it) }
+
 /** What the app can find out about a skill by itself. Its programs are read and their libraries tried; they are not run. */
 internal fun examine(s: Skill, lab: Lab?, halt: Halt): List<Seal> = buildList {
     add(Seal(true, "ناو، وەسف و دەقەکە تەواون" + if (s.files.isEmpty()) "" else "، لەگەڵ ${ku(s.files.size)} فایل", "Name, description and text are whole" + if (s.files.isEmpty()) "" else ", with ${s.files.size} ${if (s.files.size == 1) "file" else "files"}"))
-    val whole = s.say + "\n" + s.body + "\n" + s.files.values.joinToString("\n")
+    val whole = whole(s)
     if (HIDDEN.containsMatchIn(whole)) add(Seal(false, "پیتی شاراوەی تێدایە کە نابینرێن", "It contains hidden characters that cannot be seen"))
-    SLY.find(whole)?.let { add(Seal(false, "ڕستەیەکی گوماناوی تێدایە: «${it.value.trim()}»", "It has a suspicious phrase: \"${it.value.trim()}\"")) }
+    SLY.find(whole)?.let { add(Seal(false, "ڕستەیەکی گوماناوی تێدایە: «\u2068${it.value.trim()}\u2069»", "It has a suspicious phrase: \"${it.value.trim()}\"")) }
     val gone = INNER.findAll(s.body).map { it.groupValues[1].ifEmpty { it.groupValues[2] }.removePrefix("./") }.distinct().filter { it !in s.files && "$it/" !in s.files.keys.joinToString("|") }.take(5).toList()
     if (gone.isNotEmpty()) add(Seal(false, "باسی فایلێک دەکات کە لەگەڵی نەهاتووە: ${gone.joinToString("، ")}", "It speaks of files that did not come with it: ${gone.joinToString()}"))
     if (s.foreign) add(Seal(false, "هەندێک بەشی بەرنامەی کۆمپیوتەری دەوێت کە لە مۆبایلدا نین", "Parts of it need programs of a computer that a phone does not have"))

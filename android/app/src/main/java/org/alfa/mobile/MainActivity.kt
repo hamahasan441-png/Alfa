@@ -17,7 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
-internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS, TRADING, LOCAL_AI }
+internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS, PHONE, TRADING, LOCAL_AI }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,6 +75,7 @@ internal fun Alfa(desk: Desk) {
                     Screen.SKILLS -> SkillsScreen(desk, go, back)
                     Screen.TRADING -> TradingScreen(desk, back) { localQuestion = it; go(Screen.LOCAL_AI) }
                     Screen.LOCAL_AI -> LocalModelScreen(localQuestion, back)
+                    Screen.PHONE -> PhoneScreen(desk, go, back)
                     Screen.SERVERS -> ServersScreen(desk, back)
                 }
             } } }

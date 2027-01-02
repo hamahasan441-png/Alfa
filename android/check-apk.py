@@ -24,7 +24,9 @@ OWNER = "2765fbbcfc873b3f337a9474bd46edb62452214552bb06d51c34f17ad3ab643a"
 PERMISSIONS = {
     PILOT: set(),
     ALFA: {"android.permission." + name for name in (
-        "INTERNET", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS")},
+        "INTERNET", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS",
+        # Asked for when they are first needed. There is none for sending messages or for calling.
+        "READ_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR")} | {"com.android.alarm.permission.SET_ALARM"},
 }
 
 

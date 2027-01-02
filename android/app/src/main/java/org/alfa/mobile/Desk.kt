@@ -10,9 +10,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
@@ -28,7 +33,9 @@ import java.util.concurrent.TimeoutException
 /** far: the tool of a server that is asked for, and always: the person no longer wants to be asked about it. */
 internal class Permit(val call: Part.Call, val about: String, val before: String?, private val reply: CompletableFuture<Boolean>, val far: Far? = null, val offer: Gain? = null,
     /** A picture that would cost money, and the pictures that would be sent for it. */
-    val quote: Quote? = null, /** It may have been done already, just before the app was closed. */ val twice: Boolean = false, val always: () -> Unit = {}) {
+    val quote: Quote? = null, /** It may have been done already, just before the app was closed. */ val twice: Boolean = false,
+    /** What would be done with the phone, and the permissions that Android itself asks for first. */
+    val deed: Deed? = null, val lacks: List<String> = emptyList(), val always: () -> Unit = {}) {
     val id: String = UUID.randomUUID().toString()
     fun answer(yes: Boolean) { reply.complete(yes) }
 }
@@ -79,7 +86,8 @@ internal class Desk(
     /** How long a chat waits for a connection or a busy provider. */
     private val rest: Rest = PATIENT,
     /** Draws pages, and the app's own programs for PDF and Word. */
-    press: Press? = null, asset: (String) -> String = { throw java.io.IOException(it) }
+    press: Press? = null, asset: (String) -> String = { throw java.io.IOException(it) },
+    private val phone: Phone? = null
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -242,11 +250,12 @@ internal class Desk(
 
     // ---- chats ------------------------------------------------------------------
 
-    fun new(project: String? = null) {
+    /** text: what the message begins with, for the person to finish and send. */
+    fun new(project: String? = null, text: String = "") {
         keepDraft()
         scope.launch {
             val p = project ?: withContext(Dispatchers.IO) { runCatching { projects.state().active.id }.getOrDefault(DEFAULT_PROJECT.id) }
-            show(blank(p))
+            show(blank(p).copy(draft = text))
         }
     }
 
@@ -414,7 +423,7 @@ internal class Desk(
         /** Goes on with the last turn instead of beginning it again. */
         on: Boolean = false, tries: Int = 0
     ): Job? {
-        val ask = text.trim().take(ASK_LIMIT)
+        val ask = text.trim().ifEmpty { if (replace) "" else skill?.let { "/" + it.name }.orEmpty() }.take(ASK_LIMIT)
         val id = into.id
         if (moving != null || id in runs || full || ask.isEmpty() && files.isEmpty() && pictures.isEmpty() && !replace) return null
         if (!sample && choices.outside == Outside.ASK && id !in allowed) { consent = { send(text, files, pictures, mode, false, replace, flow, into, goal, skill, on, tries) }; return null }
@@ -468,12 +477,12 @@ internal class Desk(
                     // The pictures of a try that is now made again are gone.
                     val gallery = Gallery(before.flatMap { it.pictures + it.shots } + start.pictures + start.shots, studio, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, chats::keep, if (sample) null else painter(chosen))
                     val box = Toolbox(shelf, memories, into.project, web, if (repo != null && !sample && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
-                        if (sample) emptyList() else ways.all().filter { it.on }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf), gallery,
-                        if (sample || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers)
+                        if (sample) emptyList() else ways.all().filter { it.on || it.name == skill?.name }, if (sample) emptyList() else reach(), if (sample || !connected || !chosen.finds) null else market(shelf), gallery,
+                        if (sample || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers, phone.takeIf { !sample && connected && chosen.phone })
                     // A message sent again keeps exactly what the model was given the first time.
                     val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
                     val input = if (on && last?.given?.isNotEmpty() == true) last.given else old +
-                        named.map { Part.Text("$FILE${it.name}\n${if (it.text.isMark) about(it) else it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given()) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
+                        named.map { Part.Text("$FILE${it.name}\n${if (it.text.isMark) about(it) else it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given(ask.takeIf { a -> a != "/" + it.name }.orEmpty())) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
                     val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
                     start = start.copy(given = input)
                     var saved = System.nanoTime()
@@ -575,12 +584,16 @@ internal class Desk(
             val away = box.far(call.name)
             val offer = if (call.name == Toolbox.ADDER.name) box.offer(call) ?: return false else null
             val quote = if (call.name == Toolbox.PAINT.name) box.gallery?.quotes?.get(call.id) ?: return false else null
-            if (offer != null || quote != null) { /* whatever is chosen for files, this is always asked */ }
+            val deed = runCatching { box.deed(call) }.getOrNull()
+            if (deed == null && (call.name == Toolbox.SEE.name || call.name == Toolbox.DO.name)) return false
+            val lacks = deed?.let(box::lacks).orEmpty()
+            if (deed != null) { if (!twice && (deed == Deed.Status || deed.ease in choices.eased && lacks.isEmpty())) return true }
+            else if (offer != null || quote != null) { /* whatever is chosen for files, this is always asked */ }
             else if (away != null) { if (!twice && free(away)) return true }
             else if (call.name == Toolbox.REMEMBER.name || c.ask == Ask.NEVER || c.ask == Ask.DELETE && call.name != Toolbox.DELETE.name) return true
             val reply = CompletableFuture<Boolean>()
-            val before = if (away != null || offer != null || quote != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
-            val permit = Permit(call, about, before, reply, away, offer, quote, twice) { away?.let(::trust) }
+            val before = if (deed != null || away != null || offer != null || quote != null) null else runCatching { shelf.at(about)?.let(shelf::open) }.getOrNull()
+            val permit = Permit(call, about, before, reply, away, offer, quote, twice, deed, lacks) { away?.let(::trust); deed?.ease?.let { e -> scope.launch { choose(choices.copy(eased = choices.eased + e)) } } }
             scope.launch { run.permits = run.permits + permit; if (c.background && run.permits.size == 1) working(Moment.WAITS, awake, run.talk) }
             try {
                 while (true) { halt.check(); try { return reply.get(200, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { } }
@@ -618,15 +631,55 @@ internal class Desk(
     fun switch(skill: Skill, on: Boolean) = store { ways.switch(skill.name, on) }
     fun forget(skill: Skill) { if (this.skill?.name == skill.name) this.skill = null; store { ways.remove(skill.name) } }
 
-    /** What a link on GitHub leads to: the repository, its commit, and the folders with a skill. */
+    fun forget(pack: List<Skill>) { if (skill in pack) skill = null; store { pack.forEach { ways.remove(it.name) } } }
+    fun switch(pack: List<Skill>, on: Boolean) = store { pack.forEach { ways.switch(it.name, on) } }
+
+    /** What a link on GitHub leads to: the repository, its commit, and what lies there. */
     suspend fun look(link: String, halt: Halt): Found = withContext(Dispatchers.IO) {
         lookInto(hub, spot(link) ?: throw NotSkill("ئەمە بەستەری ڕیپۆیەکی GitHub نییە.", "This is not a link to a GitHub repository."), halt)
     }
+    /** One plugin of a collection. */
+    suspend fun look(found: Found, plug: Plug, halt: Halt): Found = withContext(Dispatchers.IO) { narrowed(hub, found, plug, halt, if (found.repo.isEmpty() && found.zip == null) shelf(open) else null) }
+    /** What a plugin that the phone has looks like today, where it came from. */
+    suspend fun again(pack: List<Skill>, halt: Halt): Found = withContext(Dispatchers.IO) {
+        val root = pack.firstNotNullOf { it.more["root"] }
+        val f = lookInto(hub, spot(root) ?: root.removePrefix("github.com/").split('/').let { Spot(it[0] + "/" + it[1], "HEAD/" + it.drop(2).joinToString("/")) }, halt, pack = pack[0].pack, many = false)
+        val mine = pack.map { it.from.removePrefix(f.place + "/") }.toSet()
+        // Only a plugin says by itself what belongs to it; from any other folder just the chosen ones are looked at.
+        if (f.paths.any { it == (f.under + "/.claude-plugin/plugin.json").trimStart('/') }) f
+        else Found(f.repo, f.sha, f.seen.filter { it.path in mine }, pack = pack[0].pack, under = f.under, paths = f.paths).also { it.check() }
+    }
     /** Reads one of them in full. Nothing is kept yet. */
-    suspend fun read(found: Found, seen: Seen, halt: Halt): Skill = withContext(Dispatchers.IO) { fetch(hub, if (found.repo.isEmpty()) shelf(open) else null, found, seen, halt) }
+    suspend fun read(found: Found, seen: Seen, halt: Halt): Skill = withContext(Dispatchers.IO) { fetch(hub, if (found.repo.isEmpty() && found.zip == null) shelf(open) else null, found, seen, halt) }
+    /** Reads several at once and says what the app saw in each. What cannot be read is left out and counted in lost. */
+    suspend fun read(found: Found, all: List<Seen>, halt: Halt, lost: (Int) -> Unit = {}, step: (Int) -> Unit = {}): List<Got> {
+        val mine = skills.filter { it.own }.associateBy { it.from }
+        var done = 0
+        val few = Semaphore(6)
+        val got = coroutineScope { all.map { s -> async {
+            val one = few.withPermit { try { read(found, s, halt) } catch (_: NotSkill) { null } catch (_: java.io.IOException) { null } }
+            step(++done)
+            // Its programs are tried when there is only one; for many that would take minutes.
+            one?.let { withContext(Dispatchers.IO) { Got(it, examine(it, lab.takeIf { all.size == 1 }, halt), mine[it.from]) } }
+        } }.awaitAll() }
+        lost(got.count { it == null })
+        return got.filterNotNull()
+    }
     /** The same for skills that lie among the files of the chat that is open. */
-    suspend fun look(): Found = withContext(Dispatchers.IO) { Found("", "", folders(shelf(open)?.entries().orEmpty().map { it.path })) }
-    suspend fun take(skill: Skill): Skill { val s = withContext(Dispatchers.IO) { ways.put(skill) }; refresh(); return s }
+    suspend fun look(): Found = withContext(Dispatchers.IO) {
+        val from = shelf(open)
+        val paths = from?.entries().orEmpty().map { it.path }
+        val c = contents(paths, "") { p -> from!!.at(p)?.let(from::open) ?: throw java.io.IOException(p) }
+        Found("", "", c.seen, plugins = c.plugins, servers = c.servers, missing = c.missing, pack = c.pack, say = c.say, paths = paths).also { it.check() }
+    }
+    suspend fun take(skill: Skill): Skill = take(listOf(skill)).single()
+    suspend fun take(all: List<Skill>, on: Boolean = false): List<Skill> {
+        val kept = withContext(Dispatchers.IO) { all.map { s -> ways.put(s).let { if (on) ways.switch(it.name, true); it.copy(on = on) } } }
+        refresh()
+        return kept
+    }
+    /** An address that the servers screen is opened with. */
+    var address by mutableStateOf<Live?>(null)
 
     // ---- servers ----------------------------------------------------------------------
 
@@ -904,7 +957,8 @@ internal class Desk(
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
                 Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app).also { Faults.watch(app, File(app.noBackupFilesDir, "faults.txt")) }, working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
-                    shipped = { shipped(app.assets) }, studio = Darkroom(app), press = AndroidPress(app), asset = { name -> app.assets.open(name).use { it.readBytes().decodeToString() } })
+                    shipped = { shipped(app.assets) }, studio = Darkroom(app), press = AndroidPress(app), asset = { name -> app.assets.open(name).use { it.readBytes().decodeToString() } },
+                    phone = AndroidPhone(app) { Working.visible })
             }.also { one = it }
         }
     }

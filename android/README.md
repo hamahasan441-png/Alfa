@@ -81,6 +81,30 @@ full source apps or deploy FOT's overnight research service.
 - **Earlier chats.** When you speak of something from before, Alfa can look into
   other chats of the same project, and of no other. Settings can switch it off.
 - **Work goes on.** See [below](#work-that-goes-on).
+- **`/`** lists your skills and commands. `/name` and some words begins one.
+
+## The phone
+
+In the connected app, say what you want in plain words: *wake me at 7*, *put the dentist on Thursday at 4
+and remind me an hour before*, *write to Azad that I am late*. *Phone* in the side menu
+has examples to tap. Alfa can use it in *Auto* and *Agent*.
+
+| Alfa does it | Alfa prepares it, you press the last button | Alfa looks it up |
+|---|---|---|
+| alarm, timer, entries in the calendar with a reminder, open an app, a page of the settings, a link or the map, copy, torch, volume, play and pause | SMS, WhatsApp, mail, call, new contact, share | battery, storage, connection, next alarm, apps, contacts, calendar |
+
+- **It asks first**, also when files may be changed without asking. The card shows the whole
+  number, text and time. Clock, apps and settings, sound, and each kind of looking up can be allowed
+  for good, and that can be taken back in *Phone*. Messages, mail, calls, links, sharing, contacts and
+  new entries in the calendar are asked about every time. Only battery and the like are read without asking.
+- **Permissions of Android** for contacts and the calendar are asked for when they are first needed. The app
+  has none for sending messages or for calling, so it cannot do either by itself. Numbers
+  with `*` or `#` are refused, because they can change settings of the line.
+- **What it finds goes to the provider of the model**, like everything Alfa reads.
+- **What it cannot do:** press buttons or read the screen in other apps, switch Wi-Fi or Bluetooth, read
+  messages that come in, change or delete entries in the calendar (it opens them for you), or open
+  another app while Alfa is not on the screen. The clock app does not report back,
+  so Alfa says that it was told and not that the alarm is set.
 
 ## Pictures
 
@@ -271,11 +295,23 @@ finding the cause of a bug, tests first, review, SQL and more. The model always 
 names and one sentence each, about a thousand tokens per request, and opens the text only
 when a task fits. You can also choose one for your next message, and switch each off.
 
-*Skills → Bring in another* takes the link of a repository or folder on GitHub, or a skill
-that Alfa wrote in your project. You see where it comes from and can read all of it before it
-is added. It is off until you switch it on, and so is every new version. A skill
-is text for the model. It grants nothing: every rule about asking, files and the network stays.
-Some were written for a computer; the app says so when a skill needs programs that a phone does not have.
+*Skills → Bring in more* takes any of these:
+
+- a **link** of a repository or folder on GitHub: one skill, many, a plugin, or a whole collection of plugins
+  (`.claude-plugin/marketplace.json`), from which you choose;
+- a **file** from the phone: a ZIP with any of those, or a single `SKILL.md`. Any other text file becomes a command;
+- what lies in **your project**.
+
+Of a plugin the app takes its skills, its commands and its experts (agents), and offers its servers that
+can be reached over HTTPS. Hooks and servers that are programs need a computer: they
+are named and left out. Everything is read and checked first, and you can read all of it. A part with hidden
+or suspicious text is not chosen unless you choose it. A plugin keeps its own section, to be switched,
+renewed (you see what changed), sent on as a ZIP or deleted as one. At most 100 parts are read at
+a time and 300 are kept.
+
+A **command** is begun only by you: `/name` and some words, which stand where its text wants them. It costs
+nothing until then. A skill is text for the model. It grants nothing: every rule about asking, files and
+the network stays. Some were written for a computer; the app says so when one needs programs that a phone does not have.
 
 ### Alfa finds them itself
 
@@ -358,7 +394,7 @@ repository, when you bring in a skill, and when Alfa looks for one. Then its sea
 `registry.modelcontextprotocol.io`, without your message; *Find skills and tools* in settings stops that. In settings this is automatic, asked for each
 chat, or never. A picture goes to the provider that makes pictures only after your yes to that very
 request. The monthly token limit (5 million until you change it) stops
-further requests. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
+further requests. What Alfa looks up in contacts, calendar or the list of apps goes to the provider, after your yes. What a tool of an MCP server is asked goes to that server. Tokens of an answer that was stopped half way may be missing
 from the count, because providers report them at the end.
 
 The key is encrypted with a key held by Android's Keystore, kept out of backups,
@@ -548,6 +584,7 @@ adb shell getconf PAGE_SIZE
 `on-emulator.sh` does the same on an emulator, as the workflow's `device` job does for
 every pull request. Only there, or on a phone, does `EngineTest` run real Python,
 JavaScript and pages, and `OfficeTest` make, read, fill and look at real PDF and Word files.
+`PhoneTest` catches what would be opened and writes to a calendar of its own; real apps are tried by hand.
 
 Reports are in `app/build/reports/device-tests/`; check them for skips. The chat tests use a scripted model
 and storage of their own: separate chats, a file written and put back, a delete
@@ -564,6 +601,9 @@ every chat is there. Turn the network off and send a message. Open the preview o
 an HTML file whose script and pictures point at the internet and confirm on a
 monitored network that nothing is requested. Repeat with the phone on its side,
 the largest system text, both languages, the dark look and TalkBack.
+Ask for an alarm, a timer, two entries in the calendar, a message, a WhatsApp message, a mail, a call and the
+map, and check each in the app that opens; say no to one, and refuse Android's permission once. Bring in a
+plugin by its link and by its ZIP.
 In a repository made for testing: connect a token, start a chat in it, have a file
 changed, compare it, open the draft pull request, and check on GitHub that only
 that file changed on a new branch. Let a check fail and follow it until green.

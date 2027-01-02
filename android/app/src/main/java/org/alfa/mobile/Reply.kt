@@ -60,6 +60,7 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "remember" -> Icons.save
     "calculate" -> Icons.sum
     "now" -> Icons.clock
+    "see_phone", "use_phone" -> Icons.hand
     "open_page" -> Icons.globe
     "backtest_csv" -> Icons.chart
     "run_code" -> Icons.code
@@ -72,6 +73,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     else -> if (Toolbox.ALL.any { it.name == name }) Icons.run else Icons.link
 }
 
+/** What came of it stands before what it was about, which may be long and cut off. */
+internal fun Block.Did.line(l: Lang) = title(l) + when (state) { State.FAILED -> l.of("، سەرنەکەوت", ", failed"); State.REFUSED -> l.of("، ڕێگەت نەدا", ", not allowed"); else -> "" } + if (about.isEmpty()) "" else " \u2068$about\u2069"
 internal fun Block.Did.title(l: Lang): String {
     val run = state == State.RUNNING
     return when (name) {
@@ -91,6 +94,8 @@ internal fun Block.Did.title(l: Lang): String {
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")
         "now" -> l.of("کاتی بینی", "Checked the time")
+        "see_phone" -> if (run) l.of("لە مۆبایلەکەدا سەیر دەکات", "Looking in the phone") else l.of("لە مۆبایلەکەدا سەیری کرد", "Looked in the phone")
+        "use_phone" -> if (run) l.of("مۆبایلەکە بەکاردەهێنێت", "Using the phone") else l.of("مۆبایلەکەی بەکارهێنا", "Used the phone")
         "find_ability" -> if (run) l.of("بەدوای سکێڵ و ئامرازدا دەگەڕێت", "Looking for skills and tools") else l.of("بەدوای سکێڵ و ئامرازدا گەڕا", "Looked for skills and tools")
         "add_ability" -> if (run) l.of("زیادی دەکات", "Adding") else l.of("زیادی کرد", "Added")
         "look_closer" -> if (run) l.of("لە نزیکەوە سەیری وێنەکە دەکات", "Looking closer at the picture") else l.of("لە نزیکەوە سەیری وێنەکەی کرد", "Looked closer at the picture")
@@ -245,7 +250,7 @@ private fun Work(blocks: List<Block>, now: Boolean, acts: Acts) {
         now && current is Block.Did && current.state == State.RUNNING -> current.title(l) + if (current.about.isEmpty()) "" else " \u2068${current.about}\u2069"
         now -> l.of("بیر دەکاتەوە", "Thinking")
         did.isEmpty() -> l.of("بیرکردنەوە", "Thought it through")
-        did.size == 1 -> did[0].title(l) + if (did[0].about.isEmpty()) "" else " \u2068${did[0].about}\u2069"
+        did.size == 1 -> did[0].line(l)
         else -> l.of("${l.num(did.size)} هەنگاو", "${did.size} steps")
     }
     Column {
@@ -275,7 +280,7 @@ private fun Did(b: Block.Did) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(b.out.isNotEmpty(), role = Kind.Button) { open = !open }.heightIn(min = 32.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icon(b.icon(), null, Modifier.size(16.dp), tint = if (b.state == State.FAILED || b.state == State.REFUSED) palette.error else palette.accent)
             Text(
-                b.title(lang) + (if (b.about.isEmpty()) "" else " \u2068${b.about}\u2069") + when (b.state) { State.FAILED -> t("، سەرنەکەوت", ", failed"); State.REFUSED -> t("، ڕێگەت نەدا", ", not allowed"); else -> "" },
+                b.line(lang),
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }

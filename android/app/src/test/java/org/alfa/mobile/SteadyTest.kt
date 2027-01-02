@@ -178,7 +178,7 @@ class SteadyTest {
         assertTrue(question(Lang.EN, p("write_file"))!!.second)
         assertTrue(question(Lang.EN, p("make_picture", quote = quote(emptyList())))!!.let { it.second && "A red cat" in it.first && "0.05" in it.first })
         assertFalse(question(Lang.EN, p("make_picture", quote = quote(listOf("x"))))!!.second)
-        for (x in listOf(null, p("shop_order", far = far), p("write_file", twice = true), p("run_code"))) assertNull(question(Lang.KU, x))
+        for (x in listOf(null, p("shop_order", far = far), p("write_file", twice = true), p("run_code"), p("use_phone"))) assertNull(question(Lang.KU, x))
     }
 
     @Test fun theErrorRecordHoldsNoWords() {
