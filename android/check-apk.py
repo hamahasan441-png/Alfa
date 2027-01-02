@@ -61,10 +61,10 @@ def check(apk, package):
         require(not any(n.lower().endswith(".litertlm") for n in z.namelist()), "Bundled model")
         for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt", "LLAMA-CPP-MIT.txt", "NLOHMANN-JSON-MIT.txt"):
             require(len(z.read("assets/licenses/" + name)) > 0, "Missing " + name)
-        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "pypdf-BSD-3.txt", "python-docx-MIT.txt", "Superpowers-MIT.txt"):
+        for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "pypdf-BSD-3.txt", "python-docx-MIT.txt", "Superpowers-MIT.txt", "Skills-MIT.txt", "Mermaid-KaTeX-MIT.txt", "Mermaid-third-party.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
         skills = [n for n in z.namelist() if re.fullmatch(r"assets/skills/[a-z0-9-]+/SKILL\.md", n)]
-        require(len(skills) == 25, "Review the list of skills")
+        require(len(skills) == 28, "Review the list of skills")
         # Everything a program may use is in the app: it has no network to fetch the rest.
         lock = json.loads(z.read("assets/run/py/pyodide-lock.json"))["packages"]
         for library in lock.values():
@@ -74,6 +74,8 @@ def check(apk, package):
         require(wheels == {p["file_name"] for p in lock.values()}, "Library list and files differ")
         for name in ("py/pyodide.asm.wasm", "py/pyodide.asm.mjs", "py/pyodide.mjs", "py/python_stdlib.zip", "ts/internal.js", "page.js", "work.js", "node.js", "host.js", "wrap.py", "paper.py", "pdf.py", "word.py", "letters.txt", "index.html"):
             require("assets/run/" + name in z.namelist(), "Missing engine part " + name)
+        for name in ("index.html", "draw.js", "mermaid.min.js", "charts.js", "katex/katex.min.js", "katex/katex.min.css", "katex/fonts/KaTeX_Main-Regular.woff2"):
+            require("assets/draw/" + name in z.namelist(), "Missing drawing part " + name)
         for entry in native:
             lib = Path(work) / "lib.so"
             lib.write_bytes(z.read(entry))

@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Where a person's own runs happen, and copies of the files that lie beside them. */
-internal class Bench(val lab: Lab, val files: (near: String) -> Map<String, String>)
+internal class Bench(val lab: Lab, /** The program that runs by itself after Alfa's work in this project, and how to choose it. */ val after: () -> String? = { null }, val watch: (String?) -> Unit = {}, val files: (near: String) -> Map<String, String>)
 internal val LocalBench = staticCompositionLocalOf<Bench?> { null }
 
 /** The program will wait for somebody to type. */

@@ -52,6 +52,16 @@ class RunTest {
     }
     private fun picture() = ByteArrayOutputStream().also { Bitmap.createBitmap(40, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
 
+    @Test fun aProgramIsChosenToRunAfterTheWork() {
+        val project = DEFAULT_PROJECT.id
+        desk.projects.library(DEFAULT_PROJECT).save("check.py", "print('fine')")
+        ui.activityRule.scenario.onActivity { a -> a.setContent { AlfaTheme(false, desk.lang) { androidx.compose.runtime.CompositionLocalProvider(LocalBench provides desk.bench(Talk("", project))) { FileView("check.py", "print('fine')") {} } } } }
+        ui.onNodeWithTag("after").performClick()
+        wait { desk.choices.after[project] == "check.py" }
+        ui.onNodeWithTag("after").performClick()
+        wait { desk.choices.after.isEmpty() }
+    }
+
     @Test fun aCodeBlockRunsAndStops() {
         script += says("Here:\n\n```python\nprint(6 * 7)\n```")
         ask("Six times seven?")

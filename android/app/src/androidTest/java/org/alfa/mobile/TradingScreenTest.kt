@@ -44,6 +44,7 @@ class TradingScreenTest {
             cursor(33)
             ui.onNodeWithTag("studio-reset").performScrollTo().assertIsEnabled().performClick()
             cursor(32)
+            ui.onNodeWithContentDescription("Full screen chart").performScrollTo().assertIsDisplayed()
         } finally {
             ui.activityRule.scenario.onActivity { activity -> activity.setContent {} }
             ui.waitForIdle()

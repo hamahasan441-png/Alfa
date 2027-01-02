@@ -40,17 +40,24 @@ internal val LocalReading = staticCompositionLocalOf<Reading?> { null }
 
 // ---- to and from other apps ------------------------------------------------------
 
-/** One file from the phone: text as it is, and a PDF or Word file as its mark. */
+/** One file from the phone: text as it is, a PDF or Word file as its mark, and an app as a text that tells what is in it. */
 internal fun ContentResolver.attach(uri: Uri, papers: Papers): Attached {
     require(uri.scheme == ContentResolver.SCHEME_CONTENT)
     val name = displayName(uri)?.substringAfterLast('/')?.trim()?.takeIf { it.isNotEmpty() } ?: "file"
+    if (Apk.named(name) || getType(uri) == Apk.MIME) {
+        val tmp = File.createTempFile("alfa", ".apk")
+        try {
+            (openInputStream(uri) ?: throw java.io.IOException()).use { from -> tmp.outputStream().use { to -> val b = ByteArray(1 shl 16); var all = 0L; while (true) { val n = from.read(b); if (n < 0) break; all += n; if (all > Apk.MOST) throw TooLarge(Apk.MOST); to.write(b, 0, n) } } }
+            return Attached((if (Apk.named(name)) name else "$name.apk") + ".md", Apk.report(if (Apk.named(name)) name else "$name.apk", tmp))
+        } finally { tmp.delete() }
+    }
     val kind = Paper.typed(getType(uri)) ?: Paper.of(name) ?: return readDocument(uri).let { Attached(name, it.text) }
     val bytes = (openInputStream(uri) ?: throw java.io.IOException()).use { it.upTo(Papers.MOST) } ?: throw TooLarge()
     return Attached(if (Paper.of(name) == kind) name else "$name.${kind.ending}", papers.keep(bytes, kind) ?: throw DocumentError(Problem.TYPE))
 }
-internal class TooLarge : java.io.IOException()
+internal class TooLarge(val most: Long = Papers.MOST.toLong()) : java.io.IOException()
 internal fun Throwable.why(l: Lang) = when (this) {
-    is TooLarge -> l.of("فایلەکە لە ${l.num(Papers.MOST / 1_000_000)} MB گەورەترە.", "The file is larger than ${Papers.MOST / 1_000_000} MB.")
+    is TooLarge -> l.of("فایلەکە لە ${l.num(most / 1_000_000)} MB گەورەترە.", "The file is larger than ${most / 1_000_000} MB.")
     is DocumentError -> problem.message(l)
     else -> Problem.TEXT.message(l)
 }

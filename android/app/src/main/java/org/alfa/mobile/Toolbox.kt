@@ -56,7 +56,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
     /** Each file as this agent last knew it. Another chat may be working on the same project. */
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
-    fun has(tool: Tool) = (memory != null || tool != REMEMBER) && (!blind || tool != SHEETS && tool !in SIGHT) && (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
+    fun has(tool: Tool) = (memory != null || tool != REMEMBER) && (!blind || tool != SHEETS && tool != MAP && tool !in SIGHT) && (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
         (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS) && (office != null || tool !in PAPER) && (phone != null || tool !in PHONE) &&
         (floor != null || tool !in STUDIO) && (web != null || tool != PRICES && tool != PAPER_TRADE) && (master || tool != PAPER_TRADE)
     fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
@@ -360,6 +360,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
             PAPER_TRADE -> floor!!.pretend(text("do"), text("name"), text("market"), text("interval"), halt)
             BOOK -> floor!!.book(text("name"), web != null, halt)
             RUN -> program(halt, hear)
+            MAP -> chart(shelf, path().trimEnd('/').let { if (it == ".") "" else it }, PAGE, halt)
             LIST -> {
                 val under = path().trimEnd('/')
                 val entries = shelf.entries().filter { under.isEmpty() || under == "." || it.path == under || it.path.startsWith("$under/") }
@@ -477,6 +478,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         private const val PAGE = 14_000
         private const val LISTED = 300
         val LIST = Tool("list_files", "List the files of the project with their sizes. A large project comes one folder level at a time.", emptyList(), mapOf("path" to field("string", "Only what is under this folder")))
+        val MAP = Tool("project_map", "The code of the project in short: every file with its functions, classes, tables or headings, their line numbers, and which files it uses. Look here first in a project that you do not know, then read only what matters.", emptyList(), mapOf("path" to field("string", "Only this folder or file, in more detail")))
         val READ = Tool("read_file", "Read a file, also a PDF, a Word file or a picture. Lines are numbered; the numbers are not part of the file. Long files come in pages.", listOf("path"),
             mapOf("path" to field("string", "Relative path"), "from" to field("integer", "First line to read, from 1. For a PDF the first page, for Word the first part")))
         val SEARCH = Tool("search_files", "Find text in all files of the project, ignoring case.", listOf("query"), mapOf("query" to field("string", "Text to find"), "path" to field("string", "Only in this folder or file")))
@@ -593,13 +595,13 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         val TOUCH = Tool("edit_picture", "Change a picture of this chat on the phone itself: free, exact, nothing leaves the phone, and the picture given stays as it was. Steps are done in order. Places are percent from the upper left corner of the picture as it is at that step; without them a step is for the whole picture. do is one of:\n" +
             "crop (left, top, right, bottom; or ratio such as 1:1 or 35:45, around that part) · turn (by: degrees clockwise, such as 90 or -2.5) · flip (way: side or down) · flatten (corners: a page photographed at an angle) · resize (width and height in pixels, or one of them; with both, fit: cover, inside or stretch)\n" +
             "colors (brightness, contrast, saturation, warmth from -100 to 100; look: grey, sepia or negative; also for a part) · auto (even light) · scan (a photo of paper becomes a clean white page; grey: true without colour) · sharpen (by: 0 to 200)\n" +
-            "hide (a part; way: fill, blur or pixels. For secrets only fill is safe) · clear (makes one colour see-through; color, by: 0 to 100 how near, way: edges for a background or everywhere for the paper of a signature) · round (by: percent) · margin (by: percent, or ratio; color, or blur for the picture itself behind it)\n" +
+            "hide (a part; way: fill, blur or pixels. For secrets only fill is safe) · clear (makes one colour see-through; color, by: 0 to 100 how near, way: edges for a background or everywhere for the paper of a signature) · cutout (takes a person, animal or thing out of its background, which becomes see-through; give left, top, right, bottom closely around all of it, and when too much or too little came off, do it again from the first picture with stays and goes: several places, spread out, that must stay, or go, such as an opening through which the background shows (both, when it reaches the edge of the picture). Hair and glass come out roughly. For a new background, place the result on another picture, or use margin with by 0 and a color) · round (by: percent) · margin (by: percent, or ratio; color, or blur for the picture itself behind it)\n" +
             "text (text inside a part, made smaller until it fits; size: percent of the height, color, outline, background, bold, align: center, start or end, at: middle, top or bottom). Kurdish and Arabic are written correctly · draw (shape: box, oval, line or arrow from left, top to right, bottom; color, line: thickness in percent, fill) · place (picture on top, in a part; fit: inside or cover, opacity)\n" +
             "You see the result: look at it, and change the steps from the first picture again if something is off.", listOf("picture", "steps"), mapOf("picture" to field("string", "Its name"),
-            "steps" to rows("", listOf("do"), mapOf("do" to field("string", "").apply { add("enum", some("crop", "turn", "flip", "flatten", "resize", "colors", "auto", "scan", "sharpen", "hide", "clear", "round", "margin", "text", "draw", "place")) }) +
+            "steps" to rows("", listOf("do"), mapOf("do" to field("string", "").apply { add("enum", some("crop", "turn", "flip", "flatten", "resize", "colors", "auto", "scan", "sharpen", "hide", "clear", "cutout", "round", "margin", "text", "draw", "place")) }) +
                 listOf("left", "top", "right", "bottom", "by", "width", "height", "brightness", "contrast", "saturation", "warmth", "size", "line", "opacity").associateWith { field("number", "") } +
                 listOf("ratio", "fit", "way", "look", "color", "outline", "background", "text", "align", "at", "shape", "picture").associateWith { field("string", "") } + listOf("grey", "bold", "fill").associateWith { field("boolean", "") } +
-                mapOf("corners" to field("array", "x, y of the upper left, upper right, lower right and lower left corner").apply { add("items", JsonObject().apply { addProperty("type", "number") }) }))))
+                mapOf("corners" to field("array", "x, y of the upper left, upper right, lower right and lower left corner").apply { add("items", JsonObject().apply { addProperty("type", "number") }) }, "stays" to field("array", "x, y, x, y and so on").apply { add("items", JsonObject().apply { addProperty("type", "number") }) }, "goes" to field("array", "As stays").apply { add("items", JsonObject().apply { addProperty("type", "number") }) }))))
         val JOIN = Tool("join_pictures", "Put 2 to 12 pictures of this chat together into one, on the phone: side by side, one under another, or as a grid.", listOf("pictures"), mapOf("pictures" to names("Their names, in order"),
             "layout" to field("string", "").apply { add("enum", some("row", "column", "grid")) }, "gap" to field("number", "Space between them, 0 to 20; 2 unless given"), "color" to field("string", "Behind them; white unless given"), "words" to names("A short text under each, such as before and after")))
         val PAINT = Tool("make_picture", "Have a new picture made by the person's own provider, or one of this chat changed in what it shows: something added or taken away, another background, style or light. It costs money, and the person sees your prompt and the price and decides first. What edit_picture can do (cropping, colours, exact writing, hiding, joining) do there instead. " +
@@ -635,7 +637,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, STRATEGY, PRICES, PAPER_TRADE, BOOK, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, ZIP, SEE, DO)
+        val ALL = listOf(LIST, MAP, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, STRATEGY, PRICES, PAPER_TRADE, BOOK, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, ZIP, SEE, DO)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true

@@ -97,6 +97,7 @@ internal class Darkroom(context: Context? = null) : Studio {
         "margin" -> margin(b, s)
         "round" -> round(b, s.number("by") ?: 8f)
         "clear" -> cleared(b, s)
+        "cutout" -> cutout(b, s)
         else -> throw Refuse("there is no step named \"$what\".")
     }
 
@@ -324,6 +325,18 @@ internal class Darkroom(context: Context? = null) : Studio {
             while (head < tail) { val i = todo[head++]; val x = i % w; p[i] = 0; if (x > 0) visit(i - 1); if (x < w - 1) visit(i + 1); if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w) }
         }
         return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(p, 0, w, 0, 0, w, h) }
+    }
+
+    /** What stands in front, without what is behind it. */
+    private fun cutout(from: Bitmap, s: JsonObject): Bitmap {
+        val b = if (max(from.width, from.height) > 2048) fit(from, 2048.0 / max(from.width, from.height)) else from
+        val w = b.width; val h = b.height
+        if (min(w, h) < 16) throw Refuse("the picture is too small.")
+        val p = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+        val box = Area.of(s).box(b)
+        fun spots(key: String) = (s.get(key) as? com.google.gson.JsonArray)?.mapNotNull { runCatching { it.asFloat }.getOrNull() }.orEmpty().take(80).let { all -> IntArray(all.size / 2 * 2) { i -> (all[i].coerceIn(0f, 100f) / 100 * ((if (i % 2 == 0) w else h) - 1)).toInt() } }
+        val mask = Cutout.mask(p, w, h, intArrayOf(box.left.toInt(), box.top.toInt(), box.right.toInt(), box.bottom.toInt()), spots("stays"), spots("goes")) ?: throw Refuse("nothing could be told apart from the background. Give left, top, right and bottom closely around all of what is to stay, with some background outside of it.")
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(Cutout.lift(p, w, h, mask), 0, w, 0, 0, w, h) }
     }
 
     private fun round(b: Bitmap, by: Float): Bitmap {

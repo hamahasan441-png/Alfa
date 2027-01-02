@@ -94,7 +94,9 @@ internal class Desk(
     private val phoneModels: () -> List<LocalModel> = { emptyList() },
     private val offersOf: (Link) -> List<Offer> = { models(it) },
     /** Public prices. Nothing can be bought there. */
-    dealer: org.alfa.mobile.trading.Exchange? = null
+    dealer: org.alfa.mobile.trading.Exchange? = null,
+    /** Draws the diagrams and formulas of an answer. null: they stay text. */
+    val pen: Pen? = null
 ) {
     /** What was tried as a strategy, and the accounts with pretend money. */
     val floor = File(root, "candles").let { old -> org.alfa.mobile.trading.Floor(File(root, "bench"), dealer ?: org.alfa.mobile.trading.Exchange(old)) }
@@ -319,8 +321,8 @@ internal class Desk(
     private fun show(talk: Talk) { files = emptyList(); photos = emptyList(); flow = null; skill = null; fresh = fresh - talk.id; open = talk; look(talk); prefs.edit().putString("open", talk.id).apply() }
 
     /** What another app shared waits in a new chat until the person sends it. */
-    fun receive(context: Context, text: String, from: List<android.net.Uri>) { scope.launch { receive(text, withContext(Dispatchers.IO) { from.filter { kind(context, it) == null }.mapNotNull { runCatching { studio.read(context, it) }.getOrNull() } }, withContext(Dispatchers.IO) { from.filter { kind(context, it) != null }.take(FILES_SENT).mapNotNull { runCatching { context.contentResolver.attach(it, projects.papers) }.getOrNull() } }) } }
-    private fun kind(context: Context, uri: android.net.Uri) = runCatching { Paper.typed(context.contentResolver.getType(uri)) }.getOrNull()?.takeIf { !it.picture }
+    fun receive(context: Context, text: String, from: List<android.net.Uri>) { scope.launch { receive(text, withContext(Dispatchers.IO) { from.filter { !paper(context, it) }.mapNotNull { runCatching { studio.read(context, it) }.getOrNull() } }, withContext(Dispatchers.IO) { from.filter { paper(context, it) }.take(FILES_SENT).mapNotNull { runCatching { context.contentResolver.attach(it, projects.papers) }.getOrNull() } }) } }
+    private fun paper(context: Context, uri: android.net.Uri) = runCatching { context.contentResolver.getType(uri).let { t -> t == Apk.MIME || Paper.typed(t)?.picture == false } }.getOrDefault(false)
     fun receive(text: String, pictures: List<ByteArray>, papers: List<Attached> = emptyList()) {
         if (shown.turns.isNotEmpty()) { keepDraft(); show(blank(open.project)) }
         if (text.length > ASK_LIMIT) files = files + Attached("text.txt", text.take(200_000)) else if (text.isNotEmpty()) draft(listOf(shown.draft, text).filter { it.isNotBlank() }.joinToString("\n").take(ASK_LIMIT))
@@ -558,6 +560,7 @@ internal class Desk(
                     val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box, device != null), guide, ::view, flow, keep = gallery::keep,
                         team = { sort -> if (sample || device != null) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() },
                         also = others, rest = if (sample) HASTY else rest, digest = into.digest, digested = { d -> scope.launch { if (runs[id] === run) run.talk = run.talk.copy(digest = d) } },
+                        after = if (sample || device != null) null else chosen.after[into.project],
                         firm = { t -> if (!sample) runCatching { chats.save(talk(t)) } }) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
@@ -693,7 +696,7 @@ internal class Desk(
 
     /** The files a chat works on, or null while a repository chat has not begun. */
     /** What the person runs in a chat may use the files of its project. */
-    fun bench(talk: Talk) = lab?.let { Bench(it) { near -> runCatching { shelf(talk) }.getOrNull()?.let { s -> copies(s, near).first }.orEmpty() } }
+    fun bench(talk: Talk) = lab?.let { Bench(it, { choices.after[talk.project] }, { p -> choose(choices.copy(after = if (p == null) choices.after - talk.project else choices.after + (talk.project to p))) }) { near -> runCatching { shelf(talk) }.getOrNull()?.let { s -> copies(s, near).first }.orEmpty() } }
     fun shelf(talk: Talk): Shelf? = if (repos.find(talk.project) != null) repos.base(talk.id)?.takeIf(repos::has)?.let { repos.branch(talk.id) } else projects.library(projects.find(talk.project))
 
     // ---- skills ---------------------------------------------------------------------
@@ -1042,7 +1045,7 @@ internal class Desk(
                 val near = PhoneRuntime(app)
                 Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app).also { Faults.watch(app, File(app.noBackupFilesDir, "faults.txt")) }, working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
                     shipped = { shipped(app.assets) }, studio = Darkroom(app), press = AndroidPress(app), asset = { name -> app.assets.open(name).use { it.readBytes().decodeToString() } },
-                    hand = AndroidPhone(app) { Working.visible }, phoneBrain = near::brain, phoneModels = near.store::all)
+                    hand = AndroidPhone(app) { Working.visible }, phoneBrain = near::brain, phoneModels = near.store::all, pen = PagePen(app, ::paletteOf))
             }.also { one = it }
         }
     }

@@ -114,6 +114,9 @@ There is no background feed, broker login or order placement.
   Export the ledger as CSV or share the summary. Drawdown uses closing equity.
   With six or more trades, 250 seeded bootstrap samples of net trade outcomes
   give an illustrative 95th percentile drawdown.
+- **Full screen chart**, from the button beside the candles: drag, pinch, and press long for exact prices, with
+  averages of 20, 50 and 200 candles and a mark where each trade of the backtest began and ended. It is TradingView's open
+  Lightweight Charts, inside the app and without a network.
 - **Research** compares three rolling windows with normal and doubled costs.
   The optional nine-rule challenge selects on the first 70% of history, then
   checks one frozen rule on the last 30%. Repeated tuning on this series
@@ -178,7 +181,7 @@ full source apps or deploy FOT's overnight research service.
   a planner, a worker, and a checker who did not do the work.
 - **Thinking level**, in the form each model accepts.
 - **Real work on the files of the chat's project**: list, read, search, write,
-  edit and delete, a visible plan, exact arithmetic, and lasting notes. Every
+  edit and delete, a map of what each file defines and uses, a visible plan, exact arithmetic, and lasting notes. Every
   step is shown. Every changed file can be viewed, compared and put back.
 - **Alfa asks before it deletes.** Settings can make it ask before every change,
   or never. Stop ends a turn at once and keeps what was really done.
@@ -191,6 +194,8 @@ full source apps or deploy FOT's overnight research service.
   repositories, MCP servers and models without leaving the chat.
 - Pictures, ZIP, PDF, Word, text and code files can be attached. HTML files have a preview with no
   network, files or other pages.
+- **Diagrams and formulas** are drawn: a `mermaid` block as a diagram you can enlarge, save and share, and formulas
+  between `\( \)`, `\[ \]` or `$$` as they look in a book. What cannot be drawn is shown as it was written.
 - **Earlier chats.** When you speak of something from before, Alfa can look into
   other chats of the same project, and of no other. Settings can switch it off.
 - **Work goes on.** See [below](#work-that-goes-on).
@@ -241,6 +246,10 @@ shows the words, the pictures that would go along, the provider and the estimate
 each quality, and waits for your yes. That holds whatever you chose for files. When only a
 part is to change, the app itself keeps everything outside it as it was. A request that may
 have been paid for is never repeated by the app.
+
+**Taking out the background** is the step `cutout` of `edit_picture`. It is worked out from colours and edges on the phone,
+without a model. It does well where the thing differs from what is behind it. Hair, glass and colours that
+stand on both sides come out roughly, and then Alfa can name places that must stay or go.
 
 Every picture can be enlarged, saved to the phone, shared, or taken into the next message.
 
@@ -315,6 +324,9 @@ it works. You can press **Run** on a code block or a file yourself.
   at once, and so does its time limit of 60 seconds (300 at most).
 - Everything is in the app, about 50 MB of it. Nothing is downloaded, so `pip` and
   `npm` are not there. Android System WebView has to be version 132 or later.
+- **After the work.** Open a Python, JavaScript or TypeScript file of a project and switch on *Run by itself after Alfa's work*. The app
+  then runs it by itself each time Alfa has changed something in that project. What fails goes back to Alfa to repair, with at most
+  four runs, and a turn whose check still fails says so. The example model and models on the phone do not use it.
 - Other languages cannot be run on the phone, and the model is told so. For a
   repository its own checks on GitHub remain the judge.
 
@@ -410,7 +422,7 @@ is known.
 
 ## Skills
 
-A skill is written advice for one kind of work, in the open `SKILL.md` form. 24 come with
+A skill is written advice for one kind of work, in the open `SKILL.md` form. 28 come with
 the app: web pages, small apps, slides, charts, data analysis, correct Sorani, translation,
 finding the cause of a bug, tests first, review, SQL and more. The model always sees their
 names and one sentence each, about a thousand tokens per request, and opens the text only
@@ -456,7 +468,8 @@ In *Plan* mode Alfa can look but not add. *Settings → Find skills and tools* s
 ## MCP servers
 
 *Settings → MCP servers* connects servers that speak the Model Context Protocol over HTTPS
-(Streamable HTTP). DeepWiki, Context7, Microsoft Learn and Hugging Face need no key. For
+(Streamable HTTP). DeepWiki, Context7, Microsoft Learn, Hugging Face,
+Grep (code on GitHub) and CoinGecko (prices) need no key. Exa (web search) allows a few searches without one. For
 another, give its address and, if it has one, its key. Signing in through a web page
 (OAuth) and servers that run as a program on a computer are not supported.
 
@@ -536,7 +549,7 @@ the screens, `Chats.kt` stores it. `Lang.kt` is how both languages are written.
 `Backup.kt` writes and restores, `Prices.kt` knows what models cost, and `Exam.kt`
 tries a model on `assets/exam/tasks.json`. `Skills.kt` reads and keeps skills (`assets/skills`), `Market.kt` finds, checks and adds them, and `Servers.kt`
 speaks the Model Context Protocol. `Pictures.kt` holds the
-pictures of a chat, `Papers.kt` keeps PDF, Word and picture files, `Office.kt` reads, makes and changes them with `assets/run/pdf.py` and `word.py`, `Print.kt` sets pages, `PaperView.kt` shows them, `Darkroom.kt` changes pictures, `Painter.kt` has them made, and `Photos.kt` shows them. `Steady.kt` is waiting,
+pictures of a chat, `Papers.kt` keeps PDF, Word and picture files, `Office.kt` reads, makes and changes them with `assets/run/pdf.py` and `word.py`, `Print.kt` sets pages, `PaperView.kt` shows them, `Darkroom.kt` changes pictures, `Painter.kt` has them made, and `Photos.kt` shows them. `Cutout.kt` takes the background away, `Draw.kt` draws diagrams, formulas and the large chart with `assets/draw`, `Map.kt` is the map of a project, and `Apk.kt` reads app files. `Steady.kt` is waiting,
 summing up and going on, `Archive.kt` looks into earlier chats, and `Faults.kt` is the error record. `GitHub.kt` talks to GitHub, `Repos.kt` keeps each chat's branch, and `Flows.kt`
 the workflows. `src/connected` and `src/offline` hold what differs between the two apps.
 
@@ -609,6 +622,16 @@ change and run what is in it. Nothing that is there already is overwritten.
 **Out.** *Add → Project files as ZIP*, the menu of a chat, or *Files → All files as ZIP*:
 save it where you like or share it. You can also ask for it in the chat; Alfa then makes
 one from the files or folders you name. Tables with formulas stay out, as in every export.
+
+## App files (APK)
+
+Attach an APK to a message, share it to Alfa, or add it under *Files*. The app writes down what is in it, as a text of at most
+40,000 characters: package and version, certificate, permissions, parts and what they answer to, the largest files, native libraries,
+what it was made with, hosts named in the code, and its own classes with their methods. Alfa can then explain it.
+
+It only reads, on the phone. Nothing is run, changed, unlocked or signed anew, the code is not turned back into source, and
+the signature is not checked. Names may have been shortened when the app was built, and packed code stays unread. Use it for your
+own apps, or where you may. The APK itself is not kept. It may have 300 MB.
 
 ## Private projects and ZIP
 

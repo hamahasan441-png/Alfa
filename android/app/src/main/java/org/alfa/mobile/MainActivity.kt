@@ -62,7 +62,7 @@ internal fun Alfa(desk: Desk) {
             val over = remember { Over() }
             var localQuestion by remember { mutableStateOf("") }
             LaunchedEffect(screen) { if (screen != Screen.LOCAL_AI) localQuestion = "" }
-            kept.SaveableStateProvider(screen) { CompositionLocalProvider(LocalOver provides over, LocalReading provides desk.reading) { Box(if (over.look == null) Modifier else Modifier.clearAndSetSemantics { }) {
+            kept.SaveableStateProvider(screen) { CompositionLocalProvider(LocalOver provides over, LocalReading provides desk.reading, LocalPen provides desk.pen) { Box(if (over.look == null) Modifier else Modifier.clearAndSetSemantics { }) {
                 when (screen) {
                     Screen.CHAT -> ChatScreen(desk, go)
                     Screen.SETTINGS -> SettingsScreen(desk, go, back)

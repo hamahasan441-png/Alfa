@@ -61,7 +61,9 @@ internal data class Choices(
     val eased: Set<Ease> = emptySet(),
     val projectMemory: Boolean = true,
     /** Models that answer together with the one of the chat: "provider|model", or the key of a PhoneSelection. */
-    val together: List<String> = emptyList()
+    val together: List<String> = emptyList(),
+    /** Project to the program in it that runs by itself after Alfa's work. */
+    val after: Map<String, String> = emptyMap()
 ) {
     val model get() = models[provider].orEmpty()
 
@@ -70,7 +72,7 @@ internal data class Choices(
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
         put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
         put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways"); put("finds", "$finds"); put("painter", painter); put("recall", "$recall"); put("phone", "$phone"); put("eased", eased.joinToString(",") { it.key })
-        put("projectMemory", "$projectMemory"); put("together", together.joinToString("\n"))
+        put("projectMemory", "$projectMemory"); put("together", together.joinToString("\n")); put("after", after.entries.joinToString("\n") { "${it.key}\t${it.value}" })
         put("dollars", "$dollars"); put("prices", prices.entries.joinToString("\n") { "${it.key}\t${it.value}" })
         for (s in Sort.entries) put("helper." + s.name, helpers[s].orEmpty())
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
@@ -94,7 +96,8 @@ internal data class Choices(
                 get("painter")?.takeIf { it == NOBODY || '|' in it && it.substringBefore('|') in PAINTERS }.orEmpty(), yes("recall", d.recall), yes("phone", d.phone),
                 get("eased").orEmpty().split(',').mapNotNull { k -> Ease.entries.find { it.key == k } }.toSet(),
                 yes("projectMemory", d.projectMemory),
-                get("together").orEmpty().lines().filter { '|' in it && (it.startsWith("$PHONE|") && phoneSelection(it) != null || provider(it.substringBefore('|')) != null) }.distinct().take(TOGETHER)
+                get("together").orEmpty().lines().filter { '|' in it && (it.startsWith("$PHONE|") && phoneSelection(it) != null || provider(it.substringBefore('|')) != null) }.distinct().take(TOGETHER),
+                get("after").orEmpty().lines().mapNotNull { x -> x.split('\t').takeIf { it.size == 2 && it[0].isNotEmpty() && Language.file(it[1]) != null }?.let { it[0] to it[1] } }.toMap()
             )
         }
     }
