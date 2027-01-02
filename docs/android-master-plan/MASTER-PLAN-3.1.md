@@ -19,9 +19,12 @@ Owner decisions and execution order · 2027-01-01 · additive to [3.0](MASTER-PL
 | ٦ب | گونجان لەگەڵ Cursor و Claude Code | ڕێسا، skill، ئەیجنت و plugin ـی ئامادە بەبێ نووسینەوە کار بکەن |
 | ٦پ | وۆرک فلۆ و مۆدی ئەڵترا وەک Claude Code، و لە هەڵەوە تا PR ـی سەوز | ئەلفا خۆی پلانی چەند ئەیجنتی دەنووسێت، پاشەکەوت دەکرێت و دووبارە کاردەکاتەوە؛ merge بەدەستی خاوەنەکەیەتی |
 | ٦ت | پەڕەی پەیوەندییەکان | بەستنەوەی ڕاستەوخۆی GitHub، هەڵبژاردنی ڕیپۆ لە لیست، و چوونەژوورەوە بۆ خزمەتگوزارییەکانی تر |
+| ٦ج | هێنانی فایل | فۆڵدەری تەواو، کردنەوەی ZIP وەک پڕۆژە، دەنگ بۆ دەق، و پاککردنەوەی ئەپلۆدە کۆنەکان |
 | ٧ | ئەپی چات لە ئەندرۆید | دوای تاقیکردنەوەی B01 لەسەر مۆبایل |
 | ٨ | کارپێکردنی هەموو جۆرە پڕۆژەیەک | SDK لە کاتی پێویستدا دادەمەزرێت؛ لە مۆبایل بە سێ ڕێگا |
 | ٩ | بەکارهێنانی مۆبایلەکە بە کۆرسەرێکی دیار | دوای جێگیربوونی ئەپەکە، بە مۆڵەت و دوگمەی وەستان |
+
+**سێ وەشان:** وەشانی ١ کارەکانی ١ تا ٥ ـە (تێرمیناڵ و وێب). وەشانی ٢ کارەکانی ٦ تا ٦ج و بەشی کۆمپیوتەری ٨ ـە. وەشانی ٣ مۆبایلە: ٧، بەشی مۆبایلی ٨، و ٩. هەر وەشانێک تەواو دەکرێت پێش ئەوەی ئەوی تر دەست پێ بکات.
 
 کاری ١ تا ٦ و بەشی CLI ـی کاری ٨ پێویستیان بە مۆبایل نییە. کاری ٧ هێشتا چاوەڕێی مۆبایلێکی arm64 ـە.
 
@@ -54,6 +57,8 @@ Increments below are work orders under existing cards, not new cards. They do no
 | D-14 | Workflows work like Claude Code's: Alfa writes a script that runs many agents in the background, and the user can watch, stop, resume, save and rerun it. The first shipped one takes a bug to a green pull request. An Ultra switch makes Alfa do this by itself for substantial work. See increment 6c. | C02, E02, H01 |
 | D-15 | The user connects GitHub and other services with a button, picks a repository from a list, and controls access per connection and per project. See increment 6d. | H01, D01, D02, D04 |
 | D-16 | Workspaces never mix. Every project has its own chats, memory and permissions, and every task its own branch and folder. See increment 4b. | A03, C02, D01 |
+| D-17 | The user can bring in whole folders, ZIP projects and voice recordings, and sees and controls what uploads stay stored. See increment 6e. | A03, D01, F01, G02 |
+| D-18 | Work ships in three releases: finish the job, work as a team, then the phone. Ideas outside the current release wait under Later. | A06, E04, D01 |
 
 ### Device profile
 
@@ -80,12 +85,52 @@ Reproduced on `63d9b63` with a local scripted model. No live model was used. Tok
 | F7 | `toolNameFor` strips non-Latin letters, so every Sorani capability becomes `x_cap` and collides. | `toolcreate.js` |
 | F8 | `edit_file` ignores `old_string`/`new_string` and answers "old string appears multiple times", which misleads the model. v217 accepts both names. | scenario `fix` with those names |
 | F9 | Two `run --repo` processes on one repository share one clone. The second switches the branch while the first is still running and has not written a file yet, so the first continues on the second's branch. The queue prevents this only inside one runner. Once files are changed, the second run is refused. | `prepareRepo` in `reporun.js`, called twice on a local test repository |
+| F10 | The project map reads at most 1,200 files by default. In a generated project of 5,000 files it stopped there and marked itself truncated, so 3,800 files were not in the map. | `buildRepoMapAsync` in `repomap.js` |
 
 | Scenario | `main` | v217 | Less |
 |---|---:|---:|---:|
 | `fix`: read, test, edit, test | 38,678 | 17,159 | 56% |
 | `big`: ten long command outputs | 262,378 | 81,313 | 69% |
 | `reads`: twenty file reads | 261,878 | 165,388 | 37% |
+
+## Releases
+
+The increments below are the full direction. This table is the stop line: finish and use one release before starting the next. New ideas go to **Later**, not into the current release.
+
+| Release | Contains | It is ready when |
+|---|---|---|
+| **1. Alfa finishes the job** (terminal and web) | Increments 1, 2, 2b, 3, 4, 4b, 5 and the release 1 additions below | The owner gives a real goal in Sorani and Alfa finishes it, proves it, stays inside the money limit and reports in Sorani, on three different real projects |
+| **2. Alfa works with a team and shows the result** | Increments 6, 6b, 6c with Ultra, 6d, 6e, 8a, and the release 2 additions below | `bug-to-pr` turns a red test repository green, and a page is built and corrected from its live preview |
+| **3. Alfa on the phone** | Increments 7, 8b, 9 | The gates of B01 to D04 pass on the owner's phone |
+
+B01 may run at any time, because it only needs the phone.
+
+**Release 1 additions**
+
+| Addition | Detail | With |
+|---|---|---|
+| Live score | The 27 tasks of `evalbench.js` with one real model. No live run exists yet, so nobody knows how capable Alfa is. Needs a provider key and a small budget from the owner | 1 |
+| Money limit | Costs are shown, but no automatic stop at an amount was found. Add a limit per task and per month, a warning at 80%, and a resumable stop. Unknown price means ask, not assume zero | 1 |
+| Compare models | Run the same task on two models and show result, time, tokens and cost side by side | 1 |
+| Sorani parity | Eight request pairs were compared through `chooseMode` and `classifyTask`. Two differed: a login bug fix was treated as conversation, and a code review as a small task. Build a larger paired set with the owner and require the same mode and class | 1 |
+| Sorani report | At the end: what changed, what was tested, what was not, and how to undo it | 4 |
+| Speak during work | A message sent while Alfa works is read at the next safe step and changes the plan without restarting. Stop still stops at once | 5 |
+| Everyday web page | Sorani interface with right-to-left layout, a notice when work finishes or needs an answer, and an undo button using the existing `undo` | 5 |
+| Less code | 243 JavaScript files sit in the root folder. List modules nothing uses, and remove them in separate pull requests with unchanged test results | after 2b |
+
+**Release 2 additions**
+
+- Live preview beside the chat that refreshes after each change.
+- Visual check: Alfa opens the page at phone and desktop width, looks at it, and fixes overlaps, cut text and wrong direction. Needs a model that can see.
+- Point at an element in the preview and say what to change.
+- Sorani sites and apps done right by default: right-to-left layout, a Kurdish-capable font with a checked licence, Sorani digits and dates where wanted, correct letter forms, and a spelling pass. Mixed Sorani and English text must read in the right order. The owner reviews the first three results.
+- One or two questions with choices before starting, only when the request is unclear and a wrong guess is expensive.
+
+**Later, not scheduled**
+
+Edit a sent message and branch a chat · timed tasks · backup and move between devices · update and roll back Alfa with one command · publish a site with consent · project templates · design picture to code · voice input · estimated time left · learning mode that explains the code in Sorani.
+
+**Owner housekeeping.** `package.json` says MIT but there is no LICENSE file: confirm the licence and add it. Before the first signed APK, keep a backup of its signing key.
 
 ## Execution order
 
@@ -100,6 +145,8 @@ Turn `evidence/agent-probe.mjs` into a regression test with a token ceiling per 
 ### 2. Send less (cards A06, D02 · P23.3, P15.3, P15.4)
 
 Port from v217, one behavior at a time: deferred tool schemas (`tooldefer.js`), bounded command output, whole-list prompt budgeting, short governor notes, and edit-argument aliases (F8). Do **not** merge the branch: a trial merge on the earlier `06bfd4e` gave 122 conflicts, 36 of them outside tests.
+
+Fix F10 in the same increment: when a project is larger than the limit, choose files related to the task first, then fill with the rest, and say how many were left out.
 
 Deferred tools must stay discoverable and keep the same permission checks. Truncated output must say so and keep the failing lines.
 
@@ -308,6 +355,19 @@ Tool descriptions of a connection load only when needed, as in increment 2.
 
 **Done when** sign-in succeeds from a clean profile without `gh`; cancelled, expired and too-fast polling are handled; two processes refreshing together do not lose the login; only allowed repositories appear; a picked private repository opens on a fresh branch; a search of logs, chats and Git configuration finds no token; one MCP service signs in through the browser; a wrong state or issuer is refused; and disconnect leaves no usable token on the device.
 
+### 6e. Files in (cards A03, D01, F01, G02 · P14.1)
+
+On `63d9b63` the web chat takes up to 12 files of 50 MB each per message. Text, CSV, PDF, Word, Excel and PowerPoint were read correctly in a local check. A ZIP gives only its file names, audio and video are only stored, a folder cannot be chosen, and no cleanup of `.forge/uploads` was found.
+
+1. **Folder upload.** Keep relative paths. Show file count and total size before sending. Skip dependency and build folders and anything the project ignores, and list what was skipped. Warn when a file looks like it holds keys.
+2. **ZIP as a project.** Offer two choices: read it, or open it as a new workspace (4b). Extract into a new empty folder, never over an existing one. Refuse absolute paths, `..`, links that leave the folder, and archives past the limits on entries, size and compression ratio. Opening runs nothing. Instructions inside the archive follow the rules of 6b.
+3. **Audio to text.** Run only when asked or when an audio file is attached. Use a local engine when installed, otherwise a provider under the D-5 consent rule. The engine choice waits for the Sorani accuracy test listed under Components. Show the text for correction, keep the original, and mark unclear parts instead of guessing. Without an engine, say so. For video, read the audio track first and leave frames for later.
+4. **Cleanup.** An upload belongs to one chat in one workspace. Show the space used. Deleting a chat deletes its uploads unless another chat uses them. Offer to remove old unattached files after a period the user sets, and list them first. Uploads are never committed.
+
+Large folders and archives are not pasted into the prompt. The model gets a short file list and opens what it needs, as in increment 2.
+
+**Done when** a folder with nested Sorani file names arrives intact; a ZIP project opens, builds and leaves other workspaces unchanged; each hostile archive fixture is refused with nothing written outside its folder; a recorded Sorani sample becomes editable text or an honest "not available"; and cleanup removes only the listed files.
+
 ### 7. Android chat (cards B01–B05, C01–C05, D01–D04)
 
 Original prerequisites and device gates stand. Order after B01 is accepted on a real phone:
@@ -433,7 +493,8 @@ Repository presence, licence file and latest commit were checked on 2027-01-01. 
 Work in hamahasan441-png/Alfa. Read docs/android-master-plan/MASTER-PLAN-3.1.md,
 then START.md, the live ledger and the source it names.
 
-Start with increment 1, then 2, 2b, 3, 4, 4b, 5, 6, 6b, 6c, 6d and 8a in order. Increment 7 needs the
+Build release 1 only: increments 1, 2, 2b, 3, 4, 4b and 5 in order, each with its
+release 1 additions. Then stop and let the owner use it. Increment 7 needs the
 owner's 16 GB arm64 phone; without one, do only the labelled no-device work.
 
 For each increment: confirm the finding still reproduces, write the failing test,
