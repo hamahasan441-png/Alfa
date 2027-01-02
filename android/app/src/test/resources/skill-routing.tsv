@@ -1,0 +1,140 @@
+article	Draft a blog about restoring old houses	بلۆگێک لەسەر نۆژەنکردنەوەی خانووی کۆن بنووسە
+article	I need an essay on urban transport	وتارێکم دەوێت لەسەر گواستنەوەی ناو شار
+article	Turn my notes into a newsletter story	تێبینییەکانم بکە بە چیرۆک بۆ هەواڵنامە
+article	Prepare a post for the school magazine	بابەتێک بۆ گۆڤاری قوتابخانە ئامادە بکە
+charts	Visualize the trend in store traffic	ڕەوتی سەردانی دوکان بە هێڵکاری نیشان بدە
+charts	Plot last month's revenue	داهاتی مانگی ڕابردوو لەسەر گراف دابنێ
+charts	Compare districts in a bar chart	بە چارتی ستوونی گەڕەکەکان بەراورد بکە
+charts	Build a dashboard of quarterly totals	داشبۆردی کۆی وەرزەکانم بۆ دروست بکە
+charts	Graph changes in rainfall by region	گۆڕانی باران بە پێی ناوچە بکە بە هێڵکاری
+data-analysis	Which rows in the spreadsheet are outliers	کام ڕیزی خشتەکە بەهای نامۆی هەیە
+data-analysis	Remove duplicate records from this CSV	تۆماری دووبارە لە CSV بسڕەوە
+data-analysis	Calculate medians by group in my dataset	ناوەڕاستی هەر گرووپ لە داتاکەمدا بدۆزەوە
+data-analysis	Clean missing values in the survey table	خانە بەتاڵەکانی خشتەی ڕاپرسی پاک بکەوە
+data-analysis	Analyze the JSON export for patterns	دەرئەنجامی JSON بۆ دۆزینەوەی شێواز شیکەرەوە
+design-critique	Critique the layout of this login screen	ڕەخنە لە ڕێکخستنی شاشەی چوونەژوورەوە بگرە
+design-critique	Evaluate readability of the attached poster	ئاستی خوێندنەوەی پۆستەرەکە هەڵبسەنگێنە
+design-critique	Is the contrast in this interface good enough	کۆنتراستی ئەم ڕووکارە بەسە
+design-critique	What looks wrong with this screenshot	لە دیزاینی ئەم سکرینشۆتەدا چی هەڵەیە
+design-data	Plan the schema for a bookstore	سکیمای بنکەدراوەی کتێبفرۆشی دابنێ
+design-data	Define the endpoints for managing invoices	خاڵەکانی API بۆ بەڕێوەبردنی پسووڵە پێناسە بکە
+design-data	Model the relationships between customers and orders	پەیوەندی کڕیار و داواکاری لە داتابەیس دیاری بکە
+design-data	Design an HTTP contract for bookings	ڕێککەوتنی HTTP بۆ حجزکردن دیزاین بکە
+edit-text	Polish the tone of this announcement	شێوازی نووسینی ئەم ڕاگەیاندنە باشتر بکە
+edit-text	Proofread my draft for typos	ڕەشنووسەکەم بۆ هەڵەی تایپ بپشکنە
+edit-text	Rewrite this paragraph in a friendly voice	ئەم پەرەگرافە بە زمانێکی دۆستانە دابڕێژەوە
+edit-text	Shorten these sentences without changing my voice	ئەم ڕستانە کورتتر بکەوە بەبێ گۆڕینی شێوازم
+find-the-cause	Why does the program crash after login	بۆچی بەرنامەکە دوای چوونەژوورەوە دادەخرێت
+find-the-cause	Trace an intermittent failure during upload	هۆکاری شکستی ناوبەناوی بارکردن بدۆزەوە
+find-the-cause	Diagnose the error in this stack trace	هەڵەکە لەم تۆماری کرەشە دەستنیشان بکە
+find-the-cause	Debug this function returning zero	ئەم فانکشنە دیباگ بکە کە سفر دەگەڕێنێتەوە
+find-the-cause	Find the root cause of the freeze	هۆکاری سەرەکیی گیرکردنەکە چییە
+letters-and-cv	Draft a formal complaint to the airline	سکاڵایەکی فەرمی بۆ کۆمپانیای فڕۆکەوانی بنووسە
+letters-and-cv	Prepare my résumé for an engineering role	سیڤییەکەم بۆ کاری ئەندازیاری ئامادە بکە
+letters-and-cv	Write a cover letter for a teaching position	نامەی داواکاری بۆ کاری مامۆستایی بنووسە
+letters-and-cv	Compose a professional email requesting a refund	ئیمەیلێکی فەرمی بۆ گەڕاندنەوەی پارەکە بنووسە
+make-a-skill	Save our workflow as a reusable skill	شێوازی کارەکەمان بکە بە سکێڵێکی دووبارە بەکارهێنراو
+make-a-skill	Improve my existing SKILL.md	فایلی SKILL.md ـەکەم باشتر بکە
+make-a-skill	Package this method as advice for Alfa	ئەم ڕێبازە بۆ ئەلفا بکە بە سکیل
+make-a-skill	Create a custom skill for writing reports	سکێڵی تایبەت بۆ نووسینی ڕاپۆرت دروست بکە
+plan-a-project	Break my product idea into milestones	بیرۆکەی بەرهەمەکەم دابەش بکە بە قۆناغ
+plan-a-project	Draft a roadmap for the school project	نەخشەڕێی پڕۆژەی قوتابخانە دابنێ
+plan-a-project	Write a project specification before coding	پێش کۆدنوسین پێداویستییەکانی پرۆژەکە بنووسە
+plan-a-project	Organize the tasks and dependencies for launch	ئەرک و وابەستەییەکانی پلانی دەستپێکردن ڕێک بخە
+quiz	Ask me exam questions about cells	پرسیاری تاقیکردنەوەم لێ بکە دەربارەی خانە
+quiz	Turn these notes into flashcards	ئەم تێبینییانە بکە بە فلاشکارت
+quiz	Prepare a multiple choice quiz on geography	کویزێکی فرەبژاردەی جوگرافیا ئامادە بکە
+quiz	Test my knowledge of chemistry one question at a time	زانیاریم لە کیمیا بە پرسیار تاقی بکەوە
+refactor	Split this giant function without changing behavior	ئەم فانکشنە گەورەیە دابەش بکە بەبێ گۆڕینی ڕەفتار
+refactor	Remove duplicate logic from my code	لۆژیکی دووبارە لە کۆدەکەم لاببە
+refactor	Simplify these tangled classes	ئەم کلاسە تێکەڵانە سادەتر بکە
+refactor	Restructure this module while preserving outputs	مۆدیولەکە ڕێکبخەرەوە و دەرئەنجامەکان بپارێزە
+research	Compare reliable sources on water scarcity	سەرچاوە باوەڕپێکراوەکان لەسەر کەمی ئاو بەراورد بکە
+research	Find published studies on sleep and memory	توێژینەوەی بڵاوکراوە لەسەر خەو و یادەوەری بدۆزەوە
+research	Investigate this topic with citations	لەم بابەتە بکۆڵەرەوە بە ژێدەرەوە
+research	Gather evidence from several websites	لە چەند ماڵپەڕێک بەڵگە کۆبکەرەوە
+review-code	Inspect my pull request for regressions	پێداچوونەوە بە گۆڕانکارییەکانی PR بکە
+review-code	Audit this diff before merging	پێش یەکخستن ئەم جیاوازییەی کۆد بپشکنە
+review-code	Review this Kotlin patch for mistakes	هەڵەی ئەم چاکسازییەی کۆتڵین بپشکنە
+review-code	Check this code for edge cases	ئەم کۆدە بۆ حاڵەتە دەگمەنەکان بپشکنە
+second-look	Challenge the assumptions behind my decision	گریمانەکانی پشت بڕیارەکەم بخەرە ژێر پرسیار
+second-look	Find a counterexample to this claim	نموونەی پێچەوانە بۆ ئەم بانگەشەیە بدۆزەوە
+second-look	Try to disprove my conclusion	هەوڵ بدە ئەنجامگیرییەکەم هەڵبوەشێنیتەوە
+second-look	Give me a second opinion on this recommendation	بۆچوونی دووەم لەسەر ئەم پێشنیارە بدە
+slides	Prepare a presentation for parents	پێشکەشکردنێک بۆ دایک و باوکان ئامادە بکە
+slides	Build a pitch deck for investors	سلایدی پێشکەشکردن بۆ وەبەرهێنەران بسازێنە
+slides	Convert this report to PowerPoint slides	ئەم ڕاپۆرتە بکە بە سلایدی پاوەرپۆینت
+slides	Make a full screen slideshow for class	سلایدشۆی تەواوی شاشە بۆ پۆل دروست بکە
+small-app	Build a tip calculator that runs offline	ژمێرەرێکی بەخشیش دروست بکە کە بێ تۆڕ کار بکات
+small-app	Create a browser game in one file	یارییەکی وێبگەڕ بە یەک فایل دروست بکە
+small-app	Make an interactive habit tracker	ئەپێکی چاودێری خوو دروست بکە
+small-app	I want a tiny app for tracking expenses	ئەپێکی بچووکم دەوێت بۆ خەرجییەکانم
+sorani	Correct the Kurdish punctuation in my message	خاڵبەندیی کوردی پەیامەکەم چاک بکە
+sorani	Fix Sorani spelling throughout	ڕێنووسی سۆرانی لە سەرتاپای دەقەکە ڕاست بکەوە
+sorani	Normalize Arabic letter variants in Kurdish	پیتە عەرەبییەکانی دەقی کوردی یەکسان بکە
+sorani	Make this sound natural in Central Kurdish	ئەمە بە کوردییەکی سروشتی دابڕێژە
+speed	Reduce memory consumption during scrolling	بەکارهێنانی ڕام لە کاتی سکرۆڵ کەم بکەوە
+speed	This app is slow to start	ئەم ئەپە لە دەستپێکدا خاوە
+speed	Optimize the page load time	کاتی باربوونی پەڕەکە کەم بکەوە
+speed	Profile the bottleneck in rendering	هۆکاری خاوێتیی ڕەندەر بپێوە
+speed	Improve frame rate on old phones	ڕێژەی فڕەیم لە مۆبایلی کۆن باشتر بکە
+sql	Join the orders and customers tables	خشتەی داواکاری و کڕیار بە JOIN پێکەوە ببەستە
+sql	Explain this SELECT statement	ئەم فەرمانی SELECT ڕوون بکەوە
+sql	Write a query for monthly totals	کوێری بۆ کۆی مانگانە بنووسە
+sql	Fix my GROUP BY clause	بەشی GROUP BY چاک بکە
+sql	Return the newest invoice per customer in SQLite	لە SQLite نوێترین پسووڵەی هەر کڕیارێک بدۆزەوە
+strategy-research	Backtest a breakout on historical prices	باکتێستی شکاندن لەسەر نرخی مێژوویی بکە
+strategy-research	Compare trading strategies after fees	ستراتیژییەکانی ترەیدینگ دوای کرێ بەراورد بکە
+strategy-research	Evaluate a moving average crossover on past candles	یەکتربڕینی ناوەندە جووڵاوەکان لە شەمە کۆنەکان هەڵبسەنگێنە
+strategy-research	Try this rule in paper trading	ئەم یاسایە لە مامەڵەی مەجازی تاقی بکەوە
+strategy-research	Run a walk-forward simulation with double costs	بە دوو هێندە تێچوو تێستی پێشڕەو ئەنجام بدە
+summarise	Give me the main takeaways from the transcript	خاڵە سەرەکییەکانی دەقی گفتوگۆکە بدە
+summarise	Condense this report to five lines	ئەم ڕاپۆرتە لە پێنج دێڕدا پوخت بکەوە
+summarise	Extract action items from the meeting notes	ئەرکەکانی کۆبوونەوە لە تێبینییەکان دەربهێنە
+summarise	Summarize this document in bullets	پوختەی بەڵگەنامەکە بە خاڵ بنووسە
+summarise	What is the gist of this conversation	کرۆکی ئەم گفتوگۆیە چییە
+teach-me	Teach me fractions using real examples	کەرتەکانم بە نموونەی ڕاستەقینە فێر بکە
+teach-me	Explain recursion to a beginner	دووبارە بانگکردنەوە بۆ سەرەتاییەک ڕوون بکەوە
+teach-me	Help me understand my homework	یارمەتیم بدە لە ئەرکی ماڵەوە تێبگەم
+teach-me	Give a step by step lesson about gravity	وانەیەکی هەنگاو بە هەنگاو لەسەر کێشکردن بدە
+tests-first	Write a failing test before implementing the fix	پێش چاکسازی تێستێک بنووسە کە شکستی بهێنێت
+tests-first	Add unit tests for the parser	تێستی یەکە بۆ پشکنەری دەق زیاد بکە
+tests-first	Develop this feature using TDD	بە TDD ئەم تایبەتمەندییە پەرە پێبدە
+tests-first	Cover a regression with a test case	بۆ گەڕانەوەی هەڵەکە حاڵەتێکی تێست بنووسە
+think-it-through	Weigh the pros and cons of moving	سوود و زیانی گواستنەوە هەڵبسەنگێنە
+think-it-through	Help me choose between these options	یارمەتیم بدە لەنێوان ئەم بژاردانە هەڵبژێرم
+think-it-through	Compare the tradeoffs before I decide	پێش بڕیاردان ئەرێنی و نەرێنییەکان بەراورد بکە
+think-it-through	Brainstorm alternatives to renting a car	بیرۆکەی جێگرەوەی بەکرێگرتنی ئۆتۆمبێل پێشنیار بکە
+trade-plan	Calculate position size with one percent risk	قەبارەی پۆزیشن بە مەترسیی یەک لەسەد بژمێرە
+trade-plan	Where would the stop loss go for this entry	ستۆپ لۆس بۆ ئەم چوونەژوورەوەیە لە کوێ دابنێم
+trade-plan	Set a risk budget for a hypothetical trade	بودجەی مەترسی بۆ مامەڵەی گریمانەیی دابنێ
+trade-plan	Define the invalidation level before entering	پێش مامەڵە ئاستی هەڵوەشاندنەوە دیاری بکە
+trade-plan	Outline an entry and exit plan for a trade	پلانی چوونەژوورەوە و دەرچوونی مامەڵە دابنێ
+translate	Translate the menu into French	لیستی خواردنەکە وەربگێڕە بۆ فەرەنسی
+translate	Render this letter in German	نامەکە بکە بە ئەڵمانی
+translate	Convert English subtitles to Arabic	ژێرنووسی ئینگلیزی بکە بە عەرەبی
+translate	Localize these app strings into Turkish	دەقەکانی ئەپەکە بگوازەوە بۆ تورکی
+web-page	Create a landing page for a bakery	پەڕەی سەرەکیی ماڵپەڕی نانەواخانە دروست بکە
+web-page	Build a responsive portfolio with CSS	بە CSS پۆرتفۆلیۆیەکی گونجاو بۆ هەموو شاشەکان دروست بکە
+web-page	Code an HTML homepage for my shop	بە HTML پەڕەی سەرەتای فرۆشگاکەم بنووسە
+web-page	Design a website for our club	وێبسایتێک بۆ یانەکەمان دیزاین بکە
+-	Good morning	بەیانی باش
+-	Thanks a lot	زۆر سوپاس
+-	Hello there	سڵاو
+-	Never mind	بیخیال
+-	Okay	باشە
+-	Repeat that please	تکایە دووبارەی بکەوە
+-	Who are you	تۆ کێیت
+-	What time is it	کاتژمێر چەندە
+-	Turn on the flashlight	لایتەکەی مۆبایل هەڵبکە
+-	Set an alarm for six	ئاگادارکەرەوە بۆ شەش دابنێ
+-	Open the camera	کامێرا بکەرەوە
+-	Mute my phone	دەنگی مۆبایلەکەم ببڕە
+-	Call my brother	پەیوەندی بە براکەمەوە بکە
+-	How is the weather today	کەشوهەوای ئەمڕۆ چۆنە
+-	Play music	مۆسیقا لێبدە
+-	Pause the video	ڤیدیۆکە ڕابگرە
+-	Set a timer for ten minutes	تایمەر بۆ دە خولەک دابنێ
+-	What is seven times nine	حەوت جار نۆ چەندە
+-	Tell me a joke	نوکتەیەکم بۆ بگێڕەوە
+-	Switch to dark mode	دۆخی تاریک هەڵبژێرە
