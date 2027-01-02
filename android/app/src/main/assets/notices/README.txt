@@ -23,6 +23,20 @@ each, with a private character for every joined letter that had none. Same licen
 Some of the skills in assets/skills, each of which says so, follow superpowers
 (Jesse Vincent), MIT License, in other words and made for a phone
 https://github.com/obra/superpowers
+Three more, each of which says so, follow agent-skills (Addy Osmani), taste-skill (Leonxlnx)
+and claude-trading-skills (TraderMonty), MIT License, in other words and made for a phone
+https://github.com/addyosmani/agent-skills   https://github.com/Leonxlnx/taste-skill
+https://github.com/tradermonty/claude-trading-skills
+
+What draws diagrams, formulas and candles (assets/draw):
+
+Mermaid 13.0.0 (Knut Sveidqvist and contributors), MIT License, unchanged
+https://github.com/mermaid-js/mermaid
+KaTeX 0.19.1 with its fonts (Khan Academy and contributors), MIT License, unchanged
+https://github.com/KaTeX/KaTeX
+TradingView Lightweight Charts™ 5.4.0, Apache License 2.0, unchanged
+Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
+https://github.com/tradingview/lightweight-charts
 
 What runs code on the phone (assets/run):
 

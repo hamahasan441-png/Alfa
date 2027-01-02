@@ -14,7 +14,7 @@ class MarkdownTest {
     }
 
     @Test fun halfWrittenTextIsFine() {
-        assertEquals(listOf(Md.Code("py", "x = 1")), markdown("```py\nx = 1"))
+        assertEquals(listOf(Md.Code("py", "x = 1", closed = false)), markdown("```py\nx = 1"))
         for (i in 0..60) markdown("| a | b |\n|--|--|\n| 1 | 2 |\n```\n**x".take(i))
     }
 
@@ -26,6 +26,31 @@ class MarkdownTest {
         assertEquals("[x](javascript:alert)", plain("[x](javascript:alert)"))
         assertTrue(rtl("1. سڵاو x", false))
         assertFalse(rtl("hello سڵاو", true))
+    }
+
+    @Test fun formulasOnTheirOwnLines() {
+        fun parts(s: String) = markdown(s, sums = true)
+        assertEquals(listOf(Md.Words("a"), Md.Code("math", "x^2\ny"), Md.Words("b")), parts("a\n$$\nx^2\ny\n$$\nb"))
+        assertEquals(listOf(Md.Code("math", "x")), parts("\\[x\\]"))
+        assertEquals(listOf(Md.Code("math", "x")), parts("$$ x $$"))
+        // Only what is whole and alone: a half-written one, one with words behind it, and money stay words.
+        for (s in listOf("$$\nx^2", "$\$x$$ and more", "$$\nx\n\n$$", "$$", "$$$$")) assertTrue(s, parts(s).none { it is Md.Code })
+        assertTrue(markdown("$$\nx\n$$").none { it is Md.Code })
+        for (i in 0..30) parts("a\n$$\nx^2\n$$\n\\[y\\]".take(i))
+        assertFalse((parts("```mermaid\ngraph TD").single() as Md.Code).closed)
+    }
+
+    @Test fun formulasAreNotPrices() {
+        fun tex(s: String) = sums(s).map { it.tex }
+        assertEquals(listOf("x^2", "E", "a+b", "f(x)"), tex("\\(x^2\\) and \$E$ and $\$a+b$$ then \$f(x)$."))
+        for (s in listOf("It costs $5 and $10.", "from $5-$10", "$5 to $6", "US$ 5 and US$ 6", "`\$x^2$`", "$ x^2 $", "$100 + $200", "a$", "{\$x}")) assertEquals(s, emptyList<String>(), tex(s))
+        fun show(s: String, drawn: Set<String>) = inline(s, Color.Gray, Color.Blue, drawn)
+        // Stars and underscores of a formula are not Markdown, and what was not drawn is shown as it was written.
+        assertEquals("so \$a_1*b_2*c_3$ b", show("so \$a_1*b_2*c_3$ **b**", emptySet()).text)
+        val t = show("**so \$a_1*b_2*c$** end", setOf("a_1*b_2*c"))
+        assertEquals("so a_1*b_2*c end", t.text)
+        assertEquals(1, t.getStringAnnotations("androidx.compose.foundation.text.inlineContent", 0, t.length).size)
+        assertEquals(1, t.spanStyles.size)
     }
 
     @Test fun differences() {

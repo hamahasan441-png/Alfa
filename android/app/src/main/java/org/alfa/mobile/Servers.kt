@@ -43,7 +43,10 @@ internal val KNOWN = listOf(
     Known("DeepWiki", "https://mcp.deepwiki.com/mcp", "پرسیار لەسەر هەر ڕیپۆیەکی گشتیی GitHub", "Questions about any public GitHub repository"),
     Known("Context7", "https://mcp.context7.com/mcp", "بەڵگەنامەی نوێی کتێبخانەکانی کۆدنووسین", "Current documentation of programming libraries"),
     Known("Microsoft Learn", "https://learn.microsoft.com/api/mcp", "بەڵگەنامەی فەرمیی مایکرۆسۆفت", "Microsoft's own documentation"),
-    Known("Hugging Face", "https://huggingface.co/mcp", "مۆدێل، داتا و توێژینەوەکانی زیرەکیی دەستکرد", "AI models, data sets and papers")
+    Known("Hugging Face", "https://huggingface.co/mcp", "مۆدێل، داتا و توێژینەوەکانی زیرەکیی دەستکرد", "AI models, data sets and papers"),
+    Known("Grep", "https://mcp.grep.app", "نموونەی کۆدی ڕاستەقینە لە ملیۆنێک ڕیپۆی گشتیی GitHub", "Real examples of code from a million public GitHub repositories"),
+    Known("CoinGecko", "https://mcp.coingecko.com/mcp", "نرخ، بازاڕ و هەواڵی دراوە دیجیتاڵییەکان", "Prices, markets and news of digital currencies"),
+    Known("Exa", "https://mcp.exa.ai/mcp", "گەڕانی وێب. بێ کلیل چەند جارێکی کەم، بە کلیلی خۆت زیاتر", "Web search. A few times without a key, more with your own")
 )
 
 /** The address of a server, or null. Unlike a provider's it may carry a query, where some keep the key. */

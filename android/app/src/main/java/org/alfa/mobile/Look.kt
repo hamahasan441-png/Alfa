@@ -59,6 +59,8 @@ private val Dark = Palette(
     error = Color(0xFFFF9B90), onError = Color(0xFF2A0B08), errorSoft = Color(0xFF36201E), add = Color(0xFF7FD9A8), code = Color(0xFF161C1A), codeInk = Color(0xFFDDE6E2)
 )
 private val LocalPalette = staticCompositionLocalOf { Light }
+/** For what is drawn outside of the screen. */
+internal fun paletteOf(dark: Boolean) = if (dark) Dark else Light
 internal val palette: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
 
 @OptIn(ExperimentalTextApi::class)
@@ -158,6 +160,7 @@ internal object Icons {
     val branch = icon("branch", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 9.500c0 4-4 4-10 6")
     val merge = icon("merge", "M7 8.500v7M7 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M7 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M17 15.500V9a3 3 0 0 0-3-3h-2.500M13.500 3.500L11 6l2.500 2.500")
     val chart = icon("chart", "M3 4v16h18M6 15l4-5 4 3 6-8M15 5h5v5")
+    val expand = icon("expand", "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5")
     val target = icon("target", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 12h.01")
     val clock = icon("clock", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3.500 2")
 }

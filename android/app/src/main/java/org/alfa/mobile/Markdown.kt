@@ -3,6 +3,8 @@ package org.alfa.mobile
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,7 +29,8 @@ internal sealed interface Md {
     data class Words(val text: String) : Md
     data class Head(val level: Int, val text: String) : Md
     data class Item(val depth: Int, val mark: String, val text: String) : Md
-    data class Code(val lang: String, val text: String) : Md
+    /** closed: its end has been written, so it is whole. */
+    data class Code(val lang: String, val text: String, val closed: Boolean = true) : Md
     data class Quote(val text: String) : Md
     data class Table(val rows: List<List<String>>) : Md
     data object Rule : Md
@@ -38,7 +42,11 @@ private val FENCE = Regex("^\\s*(```+|~~~+)\\s*([^`]*)$")
 private val RULE = Regex("^\\s*([-*_])(\\s*\\1){2,}\\s*$")
 private val TABLE = Regex("^\\s*\\|?\\s*:?-+:?\\s*(\\|\\s*:?-+:?\\s*)*\\|?\\s*$")
 
-internal fun markdown(text: String): List<Md> {
+/** A formula on lines of its own: between $$ and $$, or \[ and \]. */
+private val SUMS = listOf("$$" to "$$", "\\[" to "\\]")
+
+/** sums: formulas are kept apart, as code whose language is math. */
+internal fun markdown(text: String, sums: Boolean = false): List<Md> {
     val out = mutableListOf<Md>()
     val lines = text.replace("\r\n", "\n").split('\n')
     val words = StringBuilder()
@@ -53,9 +61,22 @@ internal fun markdown(text: String): List<Md> {
             val code = mutableListOf<String>()
             i++
             while (i < lines.size && !(lines[i].trim().startsWith(end) && lines[i].trim().all { it == end[0] })) code += lines[i++]
+            out += Md.Code(fence.groupValues[2].trim().substringBefore(' '), code.joinToString("\n"), i < lines.size)
             i++
-            out += Md.Code(fence.groupValues[2].trim().substringBefore(' '), code.joinToString("\n"))
             continue
+        }
+        val sum = if (sums) SUMS.find { line.trimStart().startsWith(it.first) } else null
+        if (sum != null) {
+            val rest = line.trim().removePrefix(sum.first)
+            val last = if (sum.second in rest) i else (i + 1 until minOf(lines.size, i + 60)).find { sum.second in lines[it] || lines[it].isBlank() } ?: -1
+            val whole = if (last == i) rest else if (last > i) rest + "\n" + lines.subList(i + 1, last + 1).joinToString("\n") else ""
+            // Only when nothing but the formula stands there.
+            if (whole.trimEnd().endsWith(sum.second) && whole.indexOf(sum.second) == whole.trimEnd().length - 2 && whole.length > 2) {
+                flush()
+                out += Md.Code("math", whole.trimEnd().dropLast(2).trim())
+                i = last + 1
+                continue
+            }
         }
         val head = HEAD.find(line)
         val item = ITEM.find(line)
@@ -98,30 +119,50 @@ internal fun markdown(text: String): List<Md> {
 
 internal val INLINE = Regex("`([^`\\n]+)`|\\*\\*(.+?)\\*\\*|__(.+?)__|~~(.+?)~~|(?<![\\w*])\\*([^*\\s][^*\\n]*?)\\*(?![\\w*])|(?<![\\w_])_([^_\\s][^_\\n]*?)_(?![\\w_])|\\[([^\\]\\n]+)]\\((https?://[^\\s)]+)[^)]*\\)|(https?://[^\\s<>()\\[\\]\"']+[^\\s<>()\\[\\]\"'.,;:!?،؛])")
 
-internal fun inline(text: String, code: Color, accent: Color): AnnotatedString = buildAnnotatedString {
+/** A formula inside a line: \( \), $$ $$, or $ $ when what stands there looks like one and not like prices. */
+private val SUM = Regex("\\\\\\((.+?)\\\\\\)|\\$\\$([^$\\n]+?)\\$\\$|(?<![\\w$\\\\])\\$(?![\\s$])([^$\\n]*?[^$\\s\\\\])\\$(?![\\d$])")
+internal class Piece(val from: Int, val until: Int, val tex: String)
+internal fun sums(text: String): List<Piece> {
+    val code = Regex("`[^`\\n]+`").findAll(text).map { it.range }.toList()
+    return SUM.findAll(text).filter { m -> code.none { m.range.first in it } }.mapNotNull { m ->
+        val g = m.groupValues
+        val tex = (g[1].ifEmpty { g[2] }.ifEmpty { g[3] }).trim()
+        if (tex.isEmpty() || g[3].isNotEmpty() && !(Regex("[\\\\^_={}<>+]").containsMatchIn(tex) || Regex("[A-Za-z]'?|[A-Za-z]\\([a-z]\\)").matches(tex))) null else Piece(m.range.first, m.range.last + 1, tex)
+    }.toList()
+}
+
+/** drawn: formulas that stand in the text as pictures, by what was written. Without them every sign stays as it is. */
+internal fun inline(text: String, code: Color, accent: Color, drawn: Set<String>? = null): AnnotatedString = buildAnnotatedString {
+    // One sign stands for each formula meanwhile, so that no star or underscore in it is taken for Markdown.
+    val held = if (drawn == null) emptyList() else sums(text).take(400)
+    val bare = buildString { var at = 0; held.forEachIndexed { i, p -> append(text, at, p.from); append('\uE000' + i); at = p.until }; append(text, at, text.length) }
+    fun say(s: String) = s.forEach { c ->
+        val p = held.getOrNull(c - '\uE000')
+        if (p == null) append(c) else if (p.tex in drawn!!) appendInlineContent(p.tex, p.tex) else append(text, p.from, p.until)
+    }
     fun put(s: String, depth: Int) {
         var at = 0
         for (m in INLINE.findAll(s)) {
-            append(s.substring(at, m.range.first))
+            say(s.substring(at, m.range.first))
             at = m.range.last + 1
             val g = m.groupValues
-            fun styled(style: SpanStyle, inner: String) = withStyle(style) { if (depth < 4) put(inner, depth + 1) else append(inner) }
+            fun styled(style: SpanStyle, inner: String) = withStyle(style) { if (depth < 4) put(inner, depth + 1) else say(inner) }
             val link = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
             when {
                 // Isolated, so a path or a name keeps its order inside Kurdish.
-                g[1].isNotEmpty() -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = code)) { append("\u2068" + g[1] + "\u2069") }
+                g[1].isNotEmpty() -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = code)) { append("\u2068"); say(g[1]); append("\u2069") }
                 g[2].isNotEmpty() -> styled(SpanStyle(fontWeight = FontWeight.Bold), g[2])
                 g[3].isNotEmpty() -> styled(SpanStyle(fontWeight = FontWeight.Bold), g[3])
                 g[4].isNotEmpty() -> styled(SpanStyle(textDecoration = TextDecoration.LineThrough), g[4])
                 g[5].isNotEmpty() -> styled(SpanStyle(fontStyle = FontStyle.Italic), g[5])
                 g[6].isNotEmpty() -> styled(SpanStyle(fontStyle = FontStyle.Italic), g[6])
-                g[7].isNotEmpty() -> withLink(LinkAnnotation.Url(g[8], link)) { append(g[7]) }
+                g[7].isNotEmpty() -> withLink(LinkAnnotation.Url(g[8], link)) { say(g[7]) }
                 else -> withLink(LinkAnnotation.Url(g[9], link)) { append(g[9]) }
             }
         }
-        append(s.substring(at))
+        say(s.substring(at))
     }
-    put(text, 0)
+    put(bare, 0)
 }
 
 /** The direction of the first letter that has one. */
@@ -133,12 +174,29 @@ internal fun rtl(text: String, other: Boolean): Boolean = text.firstNotNullOfOrN
     }
 } ?: other
 
+/** A formula as it stands in a line, once it is drawn. */
+@Composable
+private fun formula(tex: String, size: Float): InlineTextContent? {
+    val space = LocalDensity.current
+    val got = rememberDrawn(Sketch(Sketch.Kind.INLINE, tex, palette.dark, size * space.fontScale))
+    val image = got?.second
+    return if (image == null) null else with(space) { InlineTextContent(Placeholder(got.first.width.dp.toSp(), got.first.height.dp.toSp(), PlaceholderVerticalAlign.TextCenter)) { Image(image, tex, Modifier.fillMaxSize()) } }
+}
+
 @Composable
 internal fun Markdown(text: String, modifier: Modifier = Modifier) {
-    val parts = remember(text) { markdown(text) }
+    val pen = LocalPen.current
+    val parts = remember(text, pen != null) { markdown(text, sums = pen != null) }
     val code = palette.tint
     val accent = palette.accent
-    @Composable fun Words(s: String, style: TextStyle, modifier: Modifier = Modifier) = Text(remember(s, code) { inline(s, code, accent) }, modifier, style = style.said)
+    @Composable fun Words(s: String, style: TextStyle, modifier: Modifier = Modifier) {
+        val formulas = remember(s, pen != null) { if (pen == null) emptyList() else sums(s).map { it.tex }.distinct().take(40) }
+        if (formulas.isEmpty()) Text(remember(s, code) { inline(s, code, accent) }, modifier, style = style.said)
+        else {
+            val pictures = formulas.map { tex -> key(tex) { tex to formula(tex, style.fontSize.value) } }.mapNotNull { (tex, c) -> c?.let { tex to it } }.toMap()
+            Text(remember(s, code, pictures.keys) { inline(s, code, accent, pictures.keys) }, modifier, style = style.said, inlineContent = pictures)
+        }
+    }
     val body = MaterialTheme.typography.bodyLarge
     Column(modifier, Arrangement.spacedBy(10.dp)) {
         for (p in parts) {
@@ -183,7 +241,8 @@ private fun Table(rows: List<List<String>>, cell: @Composable (String, TextStyle
 }
 
 @Composable
-internal fun CodeBox(code: Md.Code) {
+internal fun CodeBox(code: Md.Code, drawn: Boolean = false) {
+    if (!drawn && code.closed && LocalPen.current != null && code.lang.lowercase() in setOf("mermaid", "math", "latex", "tex", "katex") && !code.text.contains("\\documentclass")) return DrawnBox(code)
     val copy = rememberCopy()
     val bench = LocalBench.current
     val language = remember(code.lang) { Language.of(code.lang) }

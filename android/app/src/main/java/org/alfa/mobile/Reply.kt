@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -63,7 +65,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "now" -> Icons.clock
     "see_phone", "use_phone" -> Icons.hand
     "open_page" -> Icons.globe
-    "backtest_csv" -> Icons.chart
+    "backtest_csv", "test_strategy", "market_data", "paper_trade" -> Icons.chart
+    "strategy_book", "project_map" -> Icons.list
     "run_code" -> Icons.code
     "use_skill", "find_ability" -> Icons.spark
     "add_ability" -> Icons.plus
@@ -80,6 +83,7 @@ internal fun Block.Did.title(l: Lang): String {
     val run = state == State.RUNNING
     return when (name) {
         "list_files" -> if (run) l.of("فایلەکان دەبینێت", "Looking at the files") else l.of("فایلەکانی بینی", "Looked at the files")
+        "project_map" -> if (run) l.of("نەخشەی پڕۆژەکە دەکێشێت", "Mapping the project") else l.of("نەخشەی پڕۆژەکەی بینی", "Looked at the map of the project")
         "search_chats" -> if (run) l.of("لە چاتەکانی پێشوودا دەگەڕێت", "Looking in earlier chats") else l.of("لە چاتەکانی پێشوودا گەڕا", "Looked in earlier chats")
         "wait" -> l.of("چاوەڕێی پەیوەندییە", "Waiting for the connection")
         "read_file" -> if (run) l.of("دەخوێنێتەوە", "Reading") else l.of("خوێندییەوە", "Read")
@@ -93,6 +97,10 @@ internal fun Block.Did.title(l: Lang): String {
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
         "backtest_csv" -> if (run) l.of("ستراتیژی تاقی دەکاتەوە", "Testing strategy") else l.of("تاقیکردنەوەی ستراتیژی", "Strategy simulation")
+        "test_strategy" -> if (run) l.of("ستراتیژییەکە تاقی دەکاتەوە", "Testing a strategy") else l.of("ستراتیژییەکی تاقی کردەوە", "Tested a strategy")
+        "market_data" -> if (run) l.of("نرخەکان دەبینێت", "Looking at prices") else l.of("نرخەکانی بینی", "Looked at prices")
+        "paper_trade" -> l.of("ترەیدی بە پارەی خەیاڵی", "Trading with pretend money")
+        "strategy_book" -> l.of("دەفتەری ستراتیژییەکانی بینی", "Looked in the strategy book")
         "run_code" -> if (run) l.of("بەرنامەکە کار پێ دەکات", "Running") else l.of("کاری پێ کرد", "Ran")
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")
@@ -546,6 +554,17 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
                     Plain(Icons.copy, t("لەبەرگرتنەوە", "Copy")) { copy(text) }
                 }
                 HorizontalDivider(color = palette.line)
+                if (bench != null && path.isNotEmpty() && language != null) {
+                    val on = bench.after() == path
+                    Row(Modifier.fillMaxWidth().toggleable(on, role = Kind.Switch) { bench.watch(if (on) null else path) }.padding(horizontal = 18.dp, vertical = 8.dp).testTag("after"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t("دوای کاری ئەلفا خۆی کار بکات", "Run by itself after Alfa's work"), style = MaterialTheme.typography.bodyMedium)
+                            Small(t("بۆ تێست و پشکنین. ئەگەر سەرنەکەوێت، ئەلفا هەڵەکە چاک دەکاتەوە.", "For tests and checks. If it fails, Alfa repairs the cause."))
+                        }
+                        Switch(on, null)
+                    }
+                    HorizontalDivider(color = palette.line)
+                }
                 if (rendered && page) Preview(text, Modifier.weight(1f).fillMaxWidth())
                 else if (rendered) Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp)) { Markdown(text) }
                 else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

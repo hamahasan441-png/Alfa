@@ -106,6 +106,46 @@ class LabTest {
         assertTrue(t.changes.isEmpty())
     }
 
+    /** The person's own check: what it finds goes back to the model, which repairs it, and it runs again. */
+    private fun watched(ends: List<Ended>, mode: Mode, after: String?, vararg answers: Answer): Triple<Turn, List<Request>, Int> {
+        val left = ends.toMutableList(); var runs = 0
+        val lab = object : Lab { override fun run(program: Program, halt: Halt, hear: (String) -> Unit): Ended { assertEquals("check.py", program.path); runs++; return left.removeAt(0) } }
+        val seen = mutableListOf<Request>()
+        val brain = object : Brain { override val name = "m"; override fun answer(request: Request, halt: Halt, hear: (Heard) -> Unit) = answers[seen.size].also { seen += Request(request.system, request.notes.toList(), request.tools, request.level) } }
+        val t = Agent(brain, box(lab), gate, Guide(Lang.EN, ""), { null }, after = after) {}.run(Turn("t", "go", 1, mode, Level.AUTO, "m"), emptyList(), listOf(Part.Text("go")), Halt())
+        return Triple(t, seen, runs)
+    }
+    private val good = Ended(0, "ok"); private val red = Ended(1, "AssertionError: 3 != 4")
+    private fun write(text: String) = use(call("""{"path":"note.md","text":"$text"}""", "write_file"))
+
+    @Test fun thePersonsCheckRunsAfterTheWork() {
+        library.put("check.py", "assert True")
+        val (t, seen, runs) = watched(listOf(red, good), Mode.AUTO, "check.py", write("a"), bye, write("b"), bye)
+        assertEquals(End.DONE, t.end); assertEquals(2, runs); assertEquals(4, seen.size)
+        assertTrue("the app itself runs check.py" in seen[0].system)
+        val told = seen[2].notes.last()
+        assertFalse(told.mine); assertTrue(told.text, "It failed" in told.text && "3 != 4" in told.text)
+        seen.zipWithNext { x, y -> assertEquals(x.notes, y.notes.take(x.notes.size)) }
+        t.notes.zipWithNext { a, b -> assertNotEquals(a.mine, b.mine) }
+        assertEquals(listOf("write_file", "run_code", "write_file", "run_code"), t.blocks.filterIsInstance<Block.Did>().map { it.name })
+        assertEquals(listOf(State.DONE, State.FAILED, State.DONE, State.DONE), t.blocks.filterIsInstance<Block.Did>().map { it.state })
+    }
+
+    @Test fun thePersonsCheckNeverClaimsMoreThanItSaw() {
+        library.put("check.py", "assert False")
+        // Nothing was changed, nothing is run. Without the file, or without the wish, nothing is run either.
+        assertEquals(0, watched(emptyList(), Mode.AUTO, "check.py", bye).third)
+        assertEquals(0, watched(emptyList(), Mode.AUTO, null, write("x"), bye).third)
+        assertEquals(0, watched(emptyList(), Mode.AUTO, "gone.py", write("y"), bye).third)
+        // The model gives up: it is said that the end is not sure.
+        watched(listOf(red), Mode.AUTO, "check.py", write("z"), bye, bye).let { (t, _, runs) -> assertEquals(End.UNSURE, t.end); assertEquals(1, runs) }
+        // It goes on failing: four looks and no more.
+        watched(listOf(red, red, red, red), Mode.AGENT, "check.py", write("1"), bye, write("2"), bye, write("3"), bye, write("4"), bye).let { (t, _, runs) -> assertEquals(End.UNSURE, t.end); assertEquals(4, runs) }
+        val kept = mutableMapOf<String, String>(); Choices(after = mapOf("default" to "a/check.py", "r 1" to "t.js")).write { k, v -> kept[k] = v }
+        assertEquals(mapOf("default" to "a/check.py", "r 1" to "t.js"), Choices.read(kept::get).after)
+        assertEquals(emptyMap<String, String>(), Choices.read { if (it == "after") "x\tnotes.md\n\ty.py\nz" else null }.after)
+    }
+
     @Test fun aPlanMayRunButNotKeep() {
         end = Ended(0, "", files = mapOf("out.txt" to "made"))
         val t = agent(use(call("""{"path":"main.py","keep":true}""")), use(call("""{"path":"main.py"}""")), bye).first(Mode.PLAN)

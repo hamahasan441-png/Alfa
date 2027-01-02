@@ -44,7 +44,7 @@ the same size class as the English text and 14 of 30 the same intent.
   in one file, and its restore; the cost of every turn in dollars where the price is
   known, with a monthly limit; and ten real tasks for the connected model that the
   app checks itself.
-- **The app has skills and speaks MCP**: 24 skills that the model opens when a task
+- **The app has skills and speaks MCP**: 28 skills that the model opens when a task
   fits, more from GitHub or your own project after you have looked at them, and tools
   of MCP servers that are used only after your yes.
 - **The app finds skills and MCP servers itself**: it searches, the app checks what it
@@ -71,6 +71,15 @@ the same size class as the English text and 14 of 30 the same intent.
   source, beside LiteRT-LM files. Several can be kept. None is inside the app.
 - **ZIP files go in and out of the app**: one you attach, share or add is unpacked into a
   folder of the project, and a project or a part of it leaves as one.
+- **The app looks for trading strategies and tests them honestly**: rules in words, backtest and
+  walk-forward on up to 10,000 real candles of up to five Binance markets, seven checks, and a book
+  that keeps the failures too. What holds can trade live prices with pretend money. No order is ever sent.
+- **The app draws**: Mermaid diagrams and formulas in a chat as pictures, and the candles of the Trading
+  Studio over the whole screen with trades and averages marked. All of it without a network.
+- **The app keeps a project in view and checks itself**: a map of what each file defines and uses, and
+  a program you choose that runs by itself after the work; what fails goes back to the model.
+- **The app takes a thing out of its background** by calculation on the phone, and **lists what is in
+  an APK**: permissions, parts, files and names in the code. It reads only, and gets no source code back.
 - **Connections are inside the chat**: GitHub sign-in, the list of repositories and opening
   one by its address, MCP servers and models, from the link beside the message field.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the

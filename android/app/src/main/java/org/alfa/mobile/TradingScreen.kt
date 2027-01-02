@@ -29,7 +29,7 @@ import org.alfa.mobile.trading.*
 import java.io.File
 import java.time.Instant
 
-private enum class StudioTab { BACKTEST, RESEARCH, PAPER }
+private enum class StudioTab { BACKTEST, RESEARCH, STRATEGY, PAPER }
 private enum class Source(val title: String) {
     SAMPLE("Synthetic"), CSV("CSV"), BTCUSDT("BTC/USDT"), ETHUSDT("ETH/USDT")
 }
@@ -50,7 +50,7 @@ private fun CandleData.Invalid.message(l: Lang): String {
 }
 
 @Composable
-internal fun TradingScreen(desk: Desk, onBack: () -> Unit, ask: (String) -> Unit) {
+internal fun TradingScreen(desk: Desk, onBack: () -> Unit, chat: (String) -> Unit, ask: (String) -> Unit) {
     val context = LocalContext.current
     val l = lang
     val scope = rememberCoroutineScope()
@@ -130,6 +130,7 @@ internal fun TradingScreen(desk: Desk, onBack: () -> Unit, ask: (String) -> Unit
                     val title = when (choice) {
                         StudioTab.BACKTEST -> t("باکتێست", "Backtest")
                         StudioTab.RESEARCH -> t("توێژینەوە", "Research")
+                        StudioTab.STRATEGY -> t("ستراتیژی", "Strategies")
                         StudioTab.PAPER -> t("مەجازی", "Paper")
                     }
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).then(if (active) Modifier.background(palette.sheet) else Modifier)
@@ -150,7 +151,9 @@ internal fun TradingScreen(desk: Desk, onBack: () -> Unit, ask: (String) -> Unit
                         span % 60 == 0L -> "${span / 60}m"
                         else -> "${span}s"
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (tab == StudioTab.PAPER) LiveAccounts(desk) { tab = StudioTab.STRATEGY }
+                    // A strategy is tested on markets of its own.
+                    if (tab != StudioTab.STRATEGY) Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("$source  ·  $interval", style = MaterialTheme.typography.titleMedium.said)
                             Small(t("${num(d.bars.size)} شەم", "${d.bars.size} candles"))
@@ -160,6 +163,7 @@ internal fun TradingScreen(desk: Desk, onBack: () -> Unit, ask: (String) -> Unit
                     when (tab) {
                         StudioTab.BACKTEST -> BacktestPane(d, cfg, { editing = true }, ask)
                         StudioTab.RESEARCH -> StudyPane(d, cfg, ask)
+                        StudioTab.STRATEGY -> StrategyPane(desk, remember(d) { Tape(d.source.title, d.bars, real = d.source != Source.SAMPLE && d.source != Source.CSV) }, cfg, chat) { tab = StudioTab.PAPER }
                         StudioTab.PAPER -> PaperPane(d, cfg, cursor.coerceIn(CandleData.MIN, d.bars.size), ::move)
                     }
                 }
@@ -234,7 +238,7 @@ private fun TradeSettings(cfg: TradeConfig, close: () -> Unit, save: (TradeConfi
 }
 
 @Composable
-private fun Stat(name: String, value: String, tone: Double = 0.0) {
+internal fun Stat(name: String, value: String, tone: Double = 0.0) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Small(name, Modifier.weight(1f))
         Text(value, style = Mono, color = when { tone < 0 -> palette.error; tone > 0 -> palette.accent; else -> palette.ink })
@@ -242,12 +246,12 @@ private fun Stat(name: String, value: String, tone: Double = 0.0) {
 }
 
 @Composable
-private fun BlockCard(body: @Composable ColumnScope.() -> Unit) {
+internal fun BlockCard(body: @Composable ColumnScope.() -> Unit) {
     Card { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = body) }
 }
 
 @Composable
-private fun EquityLine(values: List<Double>) {
+internal fun EquityLine(values: List<Double>) {
     if (values.size < 2) return
     val color = if (values.last() < values.first()) palette.error else palette.accent
     val line = palette.line

@@ -93,6 +93,8 @@ internal fun TradingChart(bars: List<Bar>, trades: List<Fill>, modifier: Modifie
         "O ${price.format(bar.open)}   H ${price.format(bar.high)}   L ${price.format(bar.low)}   C ${price.format(bar.close)}"
     }
     val axisWidth = 72.dp
+    var big by remember { mutableStateOf(false) }
+    if (big) BigChart(bars, trades) { big = false }
     Column(modifier.fillMaxWidth()) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             val label = Mono.copy(fontSize = 12.sp, lineHeight = 18.sp)
@@ -221,6 +223,7 @@ internal fun TradingChart(bars: List<Bar>, trades: List<Fill>, modifier: Modifie
                 else t("▲▼ چوونەژوورەوە  ○ دەرچوون", "▲▼ Entry  ○ Exit"),
                 Modifier.weight(1f)
             )
+            Plain(Icons.expand, t("چارتی پڕ بە شاشە", "Full screen chart")) { big = true }
             val out = t("بچووککردنەوە", "Zoom out")
             IconButton(
                 { view.move(total, 0f, 0.75f, if (view.start == null) 1f else 0.5f) },

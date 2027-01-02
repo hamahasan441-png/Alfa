@@ -93,6 +93,10 @@ class TogetherTest {
         show()
         sheet()
         ui.onNodeWithText("Sign in with GitHub").performClick()
+        // Each step by itself, so that a failure names the one that did not happen.
+        wait { fake.sent.isNotEmpty() }
+        wait { desk.account?.login == "me" }
+        await("Choose a repository")
         // Right after the sign-in the list of repositories is there.
         await("me/app")
         ui.onNodeWithText("me/app").performClick()

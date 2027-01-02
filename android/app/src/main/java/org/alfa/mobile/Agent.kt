@@ -40,6 +40,8 @@ internal class Agent(
     private val voice: List<Note>? = null,
     /** Writes the turn down at once: what comes next cannot be taken back. */
     private val firm: (Turn) -> Unit = {},
+    /** A program of the project that the person wants run after every work that changed files. */
+    private val after: String? = null,
     private val show: (Turn) -> Unit
 ) {
     @Volatile private lateinit var turn: Turn
@@ -68,9 +70,10 @@ internal class Agent(
         given = input
         if (on) pickUp()
         start.changes.forEach(trials::changed)
+        loose = start.changes.isNotEmpty()
         val from = System.nanoTime()
         val end = try {
-            val result = work(before, halt)
+            val result = settled(work(before, halt), halt)
             if (result == End.DONE && brain is LocalBrain && turn.changes.isNotEmpty()) {
                 val checks = box.shelf.readBack(turn.changes, halt)
                 halt.check()
@@ -91,6 +94,26 @@ internal class Agent(
             )
         }
         return turn
+    }
+
+    /** Files were changed since the person's own check last ran. */
+    private var loose = false
+    /** Runs the person's own check once the work seems done, and has repaired what it finds, a few times at most. */
+    private fun settled(end: End, halt: Halt): End {
+        if (after == null || helper != null || voice != null || !box.has(Toolbox.RUN)) return end
+        var now = end
+        for (round in 1..4) {
+            if (!loose || now != End.DONE && now != End.UNSURE || box.shelf.at(after) == null) return now
+            loose = false
+            val r = act(Part.Call("after$round-${System.nanoTime()}", Toolbox.RUN.name, JsonObject().apply { addProperty("path", after); addProperty("seconds", 120) }), listOf(Toolbox.RUN), halt)
+            val seen = shots.toList(); shots.clear()
+            if (!r.error) return now
+            // A goal has its own rounds and its own proof, which this failure takes back.
+            if (round == 4 || turn.goal != null) { stale(); return End.UNSURE }
+            now = loop(past + turn.notes + Note(false, listOf(Part.Text("You seemed to be done, so the app ran $after by itself, as the person set it up for this project. It failed:\n\n${r.text}\n\nRepair the cause and then report again, also what was repaired. Do not change $after to make it pass unless it is itself wrong; then say so. If this cannot be repaired here, say why.")) + seen), box.tools(true), WORKING, 30, halt, keep = true)
+            if (now == End.DONE && !loose) return End.UNSURE
+        }
+        return now
     }
 
     private var earlier = emptyList<Turn>()
@@ -825,6 +848,7 @@ internal class Agent(
     private fun note(c: Change) {
         if (c.before != c.after) seen.clear()
         unchecked = unchecked || hired > 0
+        loose = true
         trials.changed(c)
         set { it.copy(changes = merge(it.changes, c)) }
         changed(c)
@@ -852,7 +876,7 @@ internal class Agent(
 
     private fun system(how: String, tools: List<Tool>, brief: Boolean) = buildString {
         append("You are Alfa, an assistant app on the person's Android phone. ").append(how)
-        append("\n\nAnswer in the language the person writes in. In Kurdish, write natural Sorani in Arabic script. Use short Markdown where it helps reading, and put code in fenced blocks with the language named.")
+        append("\n\nAnswer in the language the person writes in. In Kurdish, write natural Sorani in Arabic script. Use short Markdown where it helps reading, and put code in fenced blocks with the language named. The app draws two things: a ```mermaid block as a diagram, where a picture of steps or parts says more than words (quote labels that hold signs: A[\"f(x)\"]), and formulas written as \\( \\) in a line or \\[ \\] on lines of their own.")
         append("\nBe honest: never claim to have done, read or checked something you did not. If something failed or was not checked, say so.")
         if (tools.isNotEmpty()) {
             append("\n\n").append(guide.place.ifEmpty { "Your tools work on the files of one project kept inside the app." }).append(if (Toolbox.READ in tools && box.has(Toolbox.MAKE)) " Files are text, PDF, Word or pictures. A PDF or Word file is a document that people open, print and send: when one is asked for, make or change that file itself and not an HTML page, and look at it before you say that it is ready. Paths are relative. " else " Files hold text only; paths are relative. ").append(if (Toolbox.RUN in tools) "With run_code you can run Python, JavaScript and TypeScript here and try out HTML pages, and nothing else: run such code and its tests before you say that it works, and when you judge the work of others. Repair what fails and run it again. Never say that something was run or tested when it was not." else "Code cannot be run here, so never say that it was run or tested.").append(" Read a file before you change it, and ask for independent things together in one step.")
@@ -863,6 +887,7 @@ internal class Agent(
         if (Toolbox.SKILL in tools && told.isNotEmpty()) append("\n\nYour skills. When one fits the task, open it with use_skill before you begin, and follow it. Do not mention it.\n").append(told.joinToString("\n") { "- ${it.name}: ${it.say}" })
         if (Toolbox.ADDER in tools) append("\n\nYou can gain abilities by yourself. When the task needs expertise or live information that neither your skills nor your tools cover, or the person wants a new skill or tool, use find_ability without being told. Compare what you find by its text and its checks, not by its name or stars, and try its programs with run_code. Add the one that serves the task with add_ability; the person gives the last yes. Do not search for what you already do well. If nothing good exists, write a skill in the project, try it, and add that.")
         if (Toolbox.DO in tools) append("\n\nYou can use this phone. When the person wants something that belongs on it, such as an alarm, a message, a place on the map or an entry in the calendar, do it with use_phone instead of explaining it. What needs their press or a yes is asked for by the app, so do not ask for it a second time in words. Report what the tool said happened, and no more.")
+        if (after != null && helper == null && tools.any { it.changes }) append("\n\nWhen you have changed files and are done, the app itself runs $after and gives you what fails. You need not run it at the end.")
         if (guide.project.isNotBlank()) append("\n\nProject: ").append(guide.project)
         if (!brief && guide.memory.isNotEmpty()) append("\n\nWhat you were asked to remember about this project:\n").append(guide.memory.joinToString("\n") { "- $it" })
         if (guide.instructions.isNotBlank()) append("\n\nHow the person wants you to work:\n").append(guide.instructions.trim())

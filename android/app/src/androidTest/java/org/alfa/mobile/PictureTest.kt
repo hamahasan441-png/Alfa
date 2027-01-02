@@ -113,6 +113,16 @@ class PictureTest {
         assertTrue(isPng(edit(from, """{"do":"round","by":20}""")))
     }
 
+    @Test fun aThingIsTakenOutOfItsBackground() {
+        val photo = edit(four(900, 600, Color.rgb(70, 120, 150)), """{"do":"draw","shape":"oval","fill":true,"left":30,"top":20,"right":70,"bottom":80,"color":"#d05a20"}""")
+        val out = edit(photo, """{"do":"cutout","left":25,"top":12,"right":75,"bottom":88}""")
+        assertTrue(isPng(out))
+        open(out).let { b -> assertEquals(900 to 600, b.width to b.height); near(Color.rgb(208, 90, 32), b, 450, 300, 12); for ((x, y) in listOf(5 to 5, 290 to 130, 890 to 590)) assertEquals(0, Color.alpha(b.getPixel(x, y))) }
+        // A middle that is pointed at goes too.
+        open(edit(photo, """{"do":"draw","shape":"oval","fill":true,"left":45,"top":42,"right":55,"bottom":58,"color":"#467896"},{"do":"cutout","left":25,"top":12,"right":75,"bottom":88,"goes":[50,50]}""")).let { assertEquals(0, Color.alpha(it.getPixel(450, 300))); assertEquals(255, Color.alpha(it.getPixel(320, 300))) }
+        assertThrows(Refuse::class.java) { edit(four(300, 300, Color.WHITE), """{"do":"cutout"}""") }
+    }
+
     @Test fun kurdishWritingIsJoined() {
         val white = four(800, 300, Color.WHITE)
         fun ink(text: String, more: String = ""): Int = open(edit(white, """{"do":"text","text":"$text","color":"#000000","size":40$more}""")).let { b -> var n = 0; for (x in 0 until 800 step 1) if ((0 until 300 step 3).any { Color.red(b.getPixel(x, it)) < 120 }) n++; n }

@@ -38,7 +38,7 @@ android {
 }
 kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencyLocking { lockAllConfigurations() }
-// Python for WebAssembly, its libraries, and what turns TypeScript into JavaScript. They go into
+// Python for WebAssembly, its libraries, what turns TypeScript into JavaScript, and what draws. They go into
 // the app as files for Lab.kt, never as code of the app itself.
 val engine = configurations.create("engine") { isCanBeConsumed = false }
 val pyodide = "314.0.8"
@@ -48,6 +48,10 @@ dependencies {
     implementation(project(":phonemodel"))
     engine("npm:pyodide:$pyodide@tgz")
     engine("npm:amaro:1.3.0@tgz")
+    // Draw diagrams, formulas and candles in a page of Draw.kt that has no network.
+    engine("npm:mermaid:13.0.0@tgz")
+    engine("npm:katex:0.19.1@tgz")
+    engine("npm:lightweight-charts:5.4.0@tgz")
     libraries.forEach { engine("pyodide-library:${it.removeSuffix(".whl")}:$pyodide@whl") }
     @Suppress("UNCHECKED_CAST") (JsonSlurper().parse(more) as Map<String, Map<String, Any>>).forEach { (name, it) -> engine("pypi:${name.replace('-', '_')}:${it["version"]}@whl") }
     implementation("androidx.activity:activity-compose:1.10.1")
@@ -91,6 +95,12 @@ abstract class EngineAssets : DefaultTask() {
                 from(parts.filter { it.extension == "whl" }) { rename(::wheel) }
             }
             into("run/ts") { from(archives.tarTree(parts.single { it.name.startsWith("amaro-") })) { include("package/dist/internal.js"); eachFile { path = "run/ts/$name" } } }
+            into("draw") {
+                fun from(name: String) = archives.tarTree(parts.single { it.name.startsWith("$name-") })
+                from(from("mermaid")) { include("package/dist/mermaid.min.js"); eachFile { path = "draw/$name" } }
+                from(from("lightweight-charts")) { include("package/dist/lightweight-charts.standalone.production.js"); eachFile { path = "draw/charts.js" } }
+                from(from("katex")) { include("package/dist/katex.min.js", "package/dist/katex.min.css", "package/dist/fonts/*.woff2"); eachFile { path = "draw/katex/" + path.substringAfter("package/dist/") } }
+            }
             includeEmptyDirs = false
         }
         // The list of libraries names only those that are here.

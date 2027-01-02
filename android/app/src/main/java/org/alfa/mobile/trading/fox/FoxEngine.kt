@@ -53,6 +53,8 @@ internal class FoxSlot(
     private val bars: List<Bar>,
     private val config: TradeConfig,
     private val startIndex: Int = 0,
+    /** A written strategy in place of config.strategy. It brings its own stops, targets and exits. */
+    private val plan: Plan? = null,
 ) {
     init {
         require(startIndex in 0..bars.size)
@@ -68,7 +70,7 @@ internal class FoxSlot(
         }
     }
 
-    private val decisions = FoxEngine.signals(bars, config.strategy)
+    private val decisions = plan?.entries ?: FoxEngine.signals(bars, config.strategy)
     private val fee = config.feeBps / 10_000
     private val slip = config.slippageBps / 10_000
     private val fills = mutableListOf<Fill>()
@@ -87,9 +89,12 @@ internal class FoxSlot(
     fun step(index: Int, allowEntry: Boolean = true, liquidate: Boolean = false) {
         require(index == startIndex + curve.size && index in bars.indices)
         val bar = bars[index]
+        val leave = if (plan == null || index == startIndex) 0 else plan.exits[index - 1]
+        fun leaves(side: Int) = leave and (if (side > 0) 1 else 2) != 0
+        position?.let { if (leaves(it.side)) close(it, index, bar.open, "EXIT") }
         if (position == null && index > startIndex && balance > 0 && allowEntry) {
             val side = decisions[index - 1]
-            if (side != 0) position = open(index, side, bar.open)
+            if (side != 0 && !leaves(side)) position = open(index, side, bar.open)
         }
 
         val p = position
@@ -115,7 +120,9 @@ internal class FoxSlot(
     private fun open(index: Int, side: Int, price: Double): FoxPosition {
         // Fix a cash allocation from the risk budget. The next open determines
         // units and protection prices. A gap through the stop can exceed risk.
-        val stopRatio = 1 - side * config.stopPct / 100
+        val stopPct = plan?.stops?.get(index - 1)?.coerceIn(0.01, 50.0) ?: config.stopPct
+        val targetPct = plan?.targets?.get(index - 1) ?: config.targetPct
+        val stopRatio = 1 - side * stopPct / 100
         val stopFill = exitPrice(stopRatio, side)
         val costAtStop = abs(1 - stopFill) + fee * (1 + stopFill)
         require(costAtStop > 0)
@@ -123,7 +130,9 @@ internal class FoxSlot(
         val entry = price * (1 + side * slip)
         val units = allocation / entry
         require(units.isFinite() && units > 0)
-        return FoxPosition(side, index, entry, units, entry * stopRatio, entry * (1 + side * config.targetPct / 100))
+        // Without a target the price that would end the position is never reached.
+        val target = if (targetPct.isNaN()) if (side > 0) Double.POSITIVE_INFINITY else 0.0 else maxOf(0.0, entry * (1 + side * targetPct / 100))
+        return FoxPosition(side, index, entry, units, entry * stopRatio, target)
     }
 
     private fun exitPrice(raw: Double, side: Int) = raw * (1 - side * slip)
