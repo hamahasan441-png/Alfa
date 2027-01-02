@@ -426,10 +426,19 @@ A skill is written advice for one kind of work, in the open `SKILL.md` form. 28 
 the app: web pages, small apps, slides, charts, data analysis, correct Sorani, translation,
 finding the cause of a bug, tests first, review, SQL and more. On each turn with skill access, Alfa suggests up to three
 enabled skills within an estimated 512 tokens for their names and descriptions. Larger lists
-are ranked locally from the request and English and Sorani skill metadata. No match can
-leave the list empty. Small lists that already fit are kept intact. Commands and skills marked
-for manual use stay out of automatic suggestions. The model opens full text on demand.
-You can still choose a skill directly for your next message, or switch it off.
+are ranked locally from the request and English and Sorani skill metadata. A request
+with no match can leave the list empty. Small lists that already fit are kept intact.
+Commands and skills marked for manual use stay out of automatic suggestions. The model
+opens full text on demand. You can still choose a skill directly for your next message,
+or switch it off.
+
+The [router](app/src/main/java/org/alfa/mobile/SkillRouter.kt) combines TF-IDF word
+matching with a [bilingual vocabulary](app/src/main/java/org/alfa/mobile/SkillConcepts.kt)
+of 28 task concepts. For example, “سلاید” can find “presentation” in an imported
+skill's description. Exact names come first. The vocabulary runs entirely on the
+phone and needs no embedding download. An unfamiliar synonym can still be missed.
+The [routing benchmark](app/src/test/resources/skill-routing.tsv) is a development
+set. See [measurements and limits](../docs/alfa-v10/skill-routing.md).
 
 *Skills → Bring in more* takes any of these:
 
