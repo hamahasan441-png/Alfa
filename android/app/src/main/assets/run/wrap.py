@@ -1,5 +1,5 @@
 """Runs one program the way `python file.py` would, on the copy of the project in /project."""
-import base64, json, os, sys, types, traceback, pathlib
+import hashlib, json, os, sys, types, traceback, pathlib
 
 job = json.loads(job)
 ROOT = pathlib.Path('/project')
@@ -8,6 +8,8 @@ for name, text in job['files'].items():
     p = ROOT / name
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(text.encode())
+# Files that are not text were put there before. They leave through the worker, and only if they changed.
+papers = {name: hashlib.sha256((ROOT / name).read_bytes()).digest() for name in job.get('papers', {})}
 os.chdir(ROOT)
 code = job.get('code')
 path = str(ROOT / job['path']) if job.get('path') else '/alfa/main.py'
@@ -67,28 +69,35 @@ async def run():
 
 code = await run()
 # What plt.show() would have put on a screen is kept as pictures.
-if 'matplotlib.pyplot' in sys.modules and not any(p.suffix == '.png' for p in ROOT.rglob('*.png')):
+shown = []
+if 'matplotlib.pyplot' in sys.modules and not any(str(p.relative_to(ROOT)) not in papers for p in ROOT.rglob('*.png')):
     plt = sys.modules['matplotlib.pyplot']
     for n in plt.get_fignums()[:4]:
-        try: plt.figure(n).savefig(ROOT / f'figure-{n}.png', dpi=130)
+        try: plt.figure(n).savefig(ROOT / f'figure-{n}.png', dpi=130); shown.append(f'figure-{n}.png')
         except Exception as e: print(f'The figure could not be drawn: {e}', file=sys.stderr)
-files, skipped, pictures, room = {}, [], [], 2_000_000
+files, made, skipped, pictures, room, more = {}, [], [], [], 2_000_000, 24_000_000
+KINDS = ('.pdf', '.docx', '.png', '.jpg', '.jpeg', '.gif', '.webp')
 for p in sorted(ROOT.rglob('*')):
     name = str(p.relative_to(ROOT))
     if not p.is_file() or '__pycache__' in name:
         continue
     data = p.read_bytes()
     old = job['files'].get(name)
-    if old is not None and data == old.encode():
+    if old is not None and data == old.encode() or name in papers and papers[name] == hashlib.sha256(data).digest():
         continue
+    paper = p.suffix.lower() in KINDS
     try:
+        if paper: raise ValueError
         text = data.decode()
         if '\0' in text or len(text) > room: raise ValueError
         room -= len(text)
         files[name] = text
     except ValueError:
-        if p.suffix.lower() in ('.png', '.jpg', '.jpeg', '.gif', '.webp') and len(pictures) < 4 and len(data) < 4_000_000:
-            pictures.append({'name': name, 'data': base64.b64encode(data).decode()})
+        if paper and 0 < len(data) <= more:
+            more -= len(data)
+            made.append(name)
+            if p.suffix.lower() in KINDS[2:] and len(pictures) < 4:
+                pictures.append(name)
         else:
             skipped.append(name)
-json.dumps({'code': code & 255, 'files': files, 'gone': [n for n in job['files'] if not (ROOT / n).is_file()], 'skipped': skipped, 'pictures': pictures})
+json.dumps({'code': code & 255, 'files': files, 'papers': made, 'gone': [n for n in (*job['files'], *papers) if not (ROOT / n).is_file()], 'skipped': skipped, 'pictures': pictures, 'shown': shown})

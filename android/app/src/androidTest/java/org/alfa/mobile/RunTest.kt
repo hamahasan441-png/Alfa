@@ -87,7 +87,7 @@ class RunTest {
         await("It works.")
         assertEquals("plot.py", ran.single().path)
         assertEquals("draw()", ran.single().files["plot.py"])
-        wait { ui.onAllNodesWithContentDescription("Picture from the program").fetchSemanticsNodes().isNotEmpty() }
+        wait { ui.onAllNodesWithContentDescription("Alfa's picture").fetchSemanticsNodes().isNotEmpty() }
         val kept = desk.shown.turns.last().shots.single()
         assertTrue(desk.chats.picture(kept).isFile)
         desk.chats.delete(desk.shown.id)

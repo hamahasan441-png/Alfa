@@ -49,9 +49,14 @@ internal fun share(context: Context, text: String) {
 private fun Block.Did.icon(): ImageVector = when (name) {
     "list_files" -> Icons.folder
     "read_file" -> Icons.file
+    "search_chats" -> Icons.chat
+    "wait" -> Icons.clock
     "search_files", "web_search" -> Icons.search
     "write_file", "edit_file" -> Icons.edit
     "delete_file" -> Icons.trash
+    "see_pages" -> Icons.eye
+    "make_document" -> Icons.file
+    "edit_document" -> Icons.edit
     "remember" -> Icons.save
     "calculate" -> Icons.sum
     "now" -> Icons.clock
@@ -60,6 +65,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "run_code" -> Icons.code
     "use_skill", "find_ability" -> Icons.spark
     "add_ability" -> Icons.plus
+    "look_closer" -> Icons.search
+    "edit_picture", "join_pictures", "make_picture" -> Icons.image
     "open_repo", "github_checks" -> Icons.branch
     "github_issues", "github_reviews" -> Icons.chat
     else -> if (Toolbox.ALL.any { it.name == name }) Icons.run else Icons.link
@@ -69,8 +76,13 @@ internal fun Block.Did.title(l: Lang): String {
     val run = state == State.RUNNING
     return when (name) {
         "list_files" -> if (run) l.of("فایلەکان دەبینێت", "Looking at the files") else l.of("فایلەکانی بینی", "Looked at the files")
+        "search_chats" -> if (run) l.of("لە چاتەکانی پێشوودا دەگەڕێت", "Looking in earlier chats") else l.of("لە چاتەکانی پێشوودا گەڕا", "Looked in earlier chats")
+        "wait" -> l.of("چاوەڕێی پەیوەندییە", "Waiting for the connection")
         "read_file" -> if (run) l.of("دەخوێنێتەوە", "Reading") else l.of("خوێندییەوە", "Read")
         "search_files" -> if (run) l.of("لە فایلەکاندا دەگەڕێت", "Searching files") else l.of("لە فایلەکاندا گەڕا", "Searched files")
+        "see_pages" -> if (run) l.of("لاپەڕەکان دەبینێت", "Looking at pages") else l.of("لاپەڕەکانی بینی", "Looked at pages")
+        "make_document" -> if (run) l.of("بەڵگەنامە دروست دەکات", "Making a document") else l.of("بەڵگەنامەی دروست کرد", "Made a document")
+        "edit_document" -> if (run) l.of("بەڵگەنامەکە دەگۆڕێت", "Changing the document") else l.of("بەڵگەنامەکەی گۆڕی", "Changed the document")
         "write_file" -> if (run) l.of("دەنووسێت", "Writing") else l.of("نووسی", "Wrote")
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
@@ -81,6 +93,10 @@ internal fun Block.Did.title(l: Lang): String {
         "now" -> l.of("کاتی بینی", "Checked the time")
         "find_ability" -> if (run) l.of("بەدوای سکێڵ و ئامرازدا دەگەڕێت", "Looking for skills and tools") else l.of("بەدوای سکێڵ و ئامرازدا گەڕا", "Looked for skills and tools")
         "add_ability" -> if (run) l.of("زیادی دەکات", "Adding") else l.of("زیادی کرد", "Added")
+        "look_closer" -> if (run) l.of("لە نزیکەوە سەیری وێنەکە دەکات", "Looking closer at the picture") else l.of("لە نزیکەوە سەیری وێنەکەی کرد", "Looked closer at the picture")
+        "edit_picture" -> if (run) l.of("وێنەکە دەستکاری دەکات", "Editing the picture") else l.of("وێنەکەی دەستکاری کرد", "Edited the picture")
+        "join_pictures" -> if (run) l.of("وێنەکان لێک دەدات", "Joining the pictures") else l.of("وێنەکانی لێک دا", "Joined the pictures")
+        "make_picture" -> if (run) l.of("وێنە دروست دەکات", "Making a picture") else l.of("وێنەی دروست کرد", "Made a picture")
         "use_skill" -> l.of("سکێڵی کردەوە", "Opened a skill")
         "web_search" -> if (run) l.of("لە وێبدا دەگەڕێت", "Searching the web") else l.of("لە وێبدا گەڕا", "Searched the web")
         "open_page" -> if (run) l.of("پەڕەیەک دەخوێنێتەوە", "Reading a page") else l.of("پەڕەیەکی خوێندەوە", "Read a page")
@@ -103,7 +119,7 @@ internal fun groups(blocks: List<Block>): List<Group> {
     for (b in blocks) {
         if (b is Block.Thought && b.text.isBlank() || b is Block.Said && b.text.isBlank()) continue
         val last = out.lastOrNull()
-        if (b !is Block.Thought && b !is Block.Did) out += Group.One(b)
+        if (b !is Block.Thought && b !is Block.Did && (b as? Block.Shots)?.quiet != true) out += Group.One(b)
         else if (last is Group.Work) out[out.lastIndex] = Group.Work(last.blocks + b)
         else out += Group.Work(listOf(b))
     }
@@ -116,7 +132,11 @@ internal class Acts(
     /** Goes on with a goal that was not reached. */
     val further: (Turn) -> Unit = {},
     /** The title of a skill by its name. */
-    val skill: (String) -> String = { it }
+    val skill: (String) -> String = { it },
+    /** Takes a picture of the chat into the next message. */
+    val use: (java.io.File) -> Unit = {},
+    /** Goes on with a turn that broke off, from where it was. */
+    val on: () -> Unit = {}
 )
 
 @Composable
@@ -133,7 +153,7 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
         groups.forEachIndexed { i, g ->
             val now = turn.busy && i == groups.lastIndex
             when (g) {
-                is Group.Work -> Work(g.blocks, now)
+                is Group.Work -> Work(g.blocks, now, acts)
                 is Group.One -> when (val b = g.block) {
                     is Block.Said -> Markdown(b.text)
                     is Block.Now -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -143,13 +163,15 @@ internal fun Reply(turn: Turn, last: Boolean, free: Boolean, acts: Acts) {
                     }
                     is Block.Round -> RoundLine(b, turn.busy)
                     is Block.Team -> Team(b, turn.busy)
-                    is Block.Shots -> Shots(b.files.map(acts.picture))
+                    is Block.Shots -> Shots(b.files.map(acts.picture), acts)
                     is Block.Question -> Question(b, last && free && turn.end == End.ASKED, acts.answer)
                     else -> Unit
                 }
             }
         }
-        if (turn.busy && groups.lastOrNull() !is Group.Work && (groups.lastOrNull() as? Group.One)?.block?.let { it is Block.Team && it.members.any { m -> m.state == null || m.state == State.RUNNING } } != true) Waiting(if (groups.isEmpty()) t("بیر دەکاتەوە", "Thinking") else "")
+        val pause = turn.pause
+        if (pause != null) Waiting(pause.title(l))
+        else if (turn.busy && groups.lastOrNull() !is Group.Work && (groups.lastOrNull() as? Group.One)?.block?.let { it is Block.Team && it.members.any { m -> m.state == null || m.state == State.RUNNING } } != true) Waiting(if (groups.isEmpty()) t("بیر دەکاتەوە", "Thinking") else "")
         if (turn.changes.isNotEmpty() && !turn.busy) Changes(turn, acts)
         Ending(turn, last && free, acts)
     }
@@ -167,8 +189,10 @@ private fun Asked(turn: Turn, free: Boolean, acts: Acts) {
     var all by rememberSaveable { mutableStateOf(false) }
     val copy = rememberCopy()
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.End) {
-        if (turn.pictures.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { turn.pictures.forEach { Picture(acts.picture(it)) } }
-        turn.files.forEach { FileChip(it) }
+        if (turn.pictures.isNotEmpty()) Sent(turn.pictures.map(acts.picture), acts)
+        var look by remember { mutableStateOf<String?>(null) }
+        turn.files.forEach { n -> FileChip(n, if (n in turn.papers) ({ look = n }) else null) }
+        look?.let { n -> PaperView(n, turn.papers.getValue(n), null) { look = null } }
         if (turn.ask.isNotEmpty()) Box {
             Surface(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth(0.86f).wrapContentWidth(Alignment.End).clip(RoundedCornerShape(20.dp))
@@ -187,44 +211,15 @@ private fun Asked(turn: Turn, free: Boolean, acts: Acts) {
 private const val LONG = 500
 
 @Composable
-internal fun FileChip(name: String, onRemove: (() -> Unit)? = null) {
+internal fun FileChip(name: String, onOpen: (() -> Unit)? = null, onRemove: (() -> Unit)? = null) {
     Row(
-        Modifier.background(palette.sheet, RoundedCornerShape(12.dp)).border(1.dp, palette.line, RoundedCornerShape(12.dp)).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 0.dp).heightIn(min = 40.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = t("کردنەوە", "Open"), role = Kind.Button, onClick = onOpen)).background(palette.sheet, RoundedCornerShape(12.dp)).border(1.dp, palette.line, RoundedCornerShape(12.dp)).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 0.dp).heightIn(min = 40.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically
     ) {
         Icon(Icons.file, null, Modifier.size(18.dp), tint = palette.accent)
         Text(name, Modifier.widthIn(max = 200.dp), style = MaterialTheme.typography.labelMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onRemove != null) Plain(Icons.close, t("لابردن", "Remove"), color = palette.muted, size = 40.dp, onClick = onRemove)
     }
-}
-
-@Composable
-private fun Picture(file: java.io.File) {
-    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap() }.getOrNull() }
-    }
-    Box(Modifier.size(132.dp).clip(RoundedCornerShape(16.dp)).background(palette.soft), Alignment.Center) {
-        image?.let { Image(it, t("وێنەی هاوپێچ", "Attached picture"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Icon(Icons.image, null, tint = palette.muted)
-    }
-}
-
-/** Small in the chat, and whole when touched. */
-@Composable
-private fun Shots(files: List<java.io.File>) {
-    var look by remember { mutableStateOf<java.io.File?>(null) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        files.forEach { f -> Box(Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, palette.line, RoundedCornerShape(16.dp)).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { look = f }) { Drawn(f, Modifier.height(220.dp)) } }
-    }
-    look?.let { f ->
-        androidx.compose.ui.window.Dialog({ look = null }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(onClickLabel = t("داخستن", "Close")) { look = null }.systemBarsPadding(), Alignment.Center) { Drawn(f, Modifier.fillMaxWidth()) }
-        }
-    }
-}
-@Composable
-private fun Drawn(file: java.io.File, modifier: Modifier) {
-    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull() } }
-    image?.let { Image(it, t("وێنەی بەرنامەکە", "Picture from the program"), modifier.aspectRatio(it.width.toFloat() / it.height), contentScale = ContentScale.Fit) } ?: Box(modifier.width(120.dp).background(palette.soft))
 }
 
 @Composable
@@ -240,11 +235,11 @@ private fun Waiting(text: String) {
 }
 
 @Composable
-private fun Work(blocks: List<Block>, now: Boolean) {
+private fun Work(blocks: List<Block>, now: Boolean, acts: Acts) {
     var open by rememberSaveable { mutableStateOf(false) }
     val l = lang
     val did = blocks.filterIsInstance<Block.Did>()
-    val current = blocks.last()
+    val current = blocks.last { it !is Block.Shots }
     val bad = did.count { it.state == State.FAILED }
     val title = when {
         now && current is Block.Did && current.state == State.RUNNING -> current.title(l) + if (current.about.isEmpty()) "" else " \u2068${current.about}\u2069"
@@ -267,7 +262,7 @@ private fun Work(blocks: List<Block>, now: Boolean) {
         AnimatedVisibility(open) {
             Row(Modifier.height(IntrinsicSize.Min).padding(start = 8.dp, top = 4.dp)) {
                 Box(Modifier.width(1.5.dp).fillMaxHeight().background(palette.line))
-                Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(10.dp)) { blocks.forEach { if (it is Block.Thought) Text(it.text.trim(), color = palette.muted, style = MaterialTheme.typography.bodySmall.said) else if (it is Block.Did) Did(it) } }
+                Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(10.dp)) { blocks.forEach { if (it is Block.Thought) Text(it.text.trim(), color = palette.muted, style = MaterialTheme.typography.bodySmall.said) else if (it is Block.Did) Did(it) else if (it is Block.Shots) Shots(it.files.map(acts.picture), acts, quiet = true) } }
             }
         }
     }
@@ -377,8 +372,10 @@ private fun Question(q: Block.Question, active: Boolean, answer: (String) -> Uni
 
 /** Lines that only one of two texts has, in order: enough to see what changed. */
 internal fun difference(before: String, after: String): List<Pair<Char, String>> {
-    val a = if (before.isEmpty()) emptyList() else before.split('\n')
-    val b = if (after.isEmpty()) emptyList() else after.split('\n')
+    // Of a file that is not text only its kind and size can be said.
+    fun lines(s: String) = if (s.isEmpty()) emptyList() else if (s.isMark) listOf("${s.paper!!.ending.uppercase()}, ${size(s.weight)}, ${s.substring(1, 9)}") else s.split('\n')
+    val a = lines(before)
+    val b = lines(after)
     var top = 0
     while (top < a.size && top < b.size && a[top] == b[top]) top++
     var tail = 0
@@ -417,6 +414,8 @@ private fun Changes(turn: Turn, acts: Acts) {
                     Text(c.path, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (c.undone) Small(l.of("گەڕێنرایەوە", "Undone")) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Small(if (c.before == null) l.of("نوێ", "New") else if (c.after == null) l.of("سڕایەوە", "Deleted") else l.of("گۆڕدرا", "Changed"))
+                        val paper = (c.after ?: c.before.orEmpty()).takeIf { it.isMark }
+                        if (paper != null) { Small("\u2068${size(paper.weight)}\u2069"); return@Row }
                         Small("\u2066+${l.num(lines.count { it.first == '+' })}\u2069", color = palette.add)
                         val gone = lines.count { it.first == '-' }
                         if (gone > 0) Small("\u2066−${l.num(gone)}\u2069", color = palette.error)
@@ -444,7 +443,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     val l = lang
     val trouble = turn.trouble
     val note = when (turn.end) {
-        End.STOPPED -> l.of("وەستێنرا", "Stopped")
+        End.STOPPED -> if (turn.cut) l.of("ئەپەکە لە ناوەڕاستی ئەم کارەدا داخرا.", "The app was closed in the middle of this.") else l.of("وەستێنرا", "Stopped")
         End.LIMIT -> if (trouble?.spent == true) trouble.title(l) else l.of("هەنگاوەکانی ئەم نۆرەیە تەواو بوون. بڵێ «بەردەوام بە» بۆ درێژەدان.", "This turn ran out of steps. Say \"continue\" to go on.")
         End.UNSURE -> if (turn.goal != null) l.of("ئەلفا وەستا پێش ئەوەی ئامانجەکە بسەلمێنرێت.", "Alfa stopped before the goal was proven.") else l.of("کارەکە بە تەواوی پشتڕاست نەکرایەوە. سەیری وەڵامەکە بکە.", "The work could not be fully confirmed. Look at the answer above.")
         else -> ""
@@ -457,6 +456,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
                 if (trouble.say.isNotBlank()) Text(trouble.say, color = palette.muted, style = MaterialTheme.typography.bodySmall.said, maxLines = 5, overflow = TextOverflow.Ellipsis)
                 if (last) Row {
                     if (trouble.kind == Trouble.Kind.KEY || trouble.kind == Trouble.Kind.MODEL || trouble.kind == Trouble.Kind.LIMIT || trouble.kind == Trouble.Kind.GITHUB_KEY) TextButton(acts.settings) { Text(l.of("سێتینگ", "Settings")) }
+                    if (!turn.sample && (turn.notes.any { it.mine } || turn.goal != null || turn.blocks.any { it is Block.Team })) TextButton(acts.on) { Text(l.of("لەوێوە بەردەوام بە", "Go on from there")) }
                     TextButton(acts.again) { Text(l.of("دووبارە هەوڵ بدەوە", "Try again")) }
                 }
             }
@@ -465,6 +465,7 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     if (note.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (turn.end == End.STOPPED) Icons.stop else Icons.warn, null, Modifier.size(16.dp), tint = palette.muted)
         Small(note, Modifier.weight(1f))
+        if (last && !turn.sample && turn.end == End.STOPPED) TextButton(acts.on) { Text(l.of("بەردەوام بە", "Go on")) }
     }
     if (last && turn.goal?.proofs?.isNotEmpty() == true && !turn.goal.confirmed && !turn.busy && turn.end != End.ASKED) Button({ acts.further(turn) }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
         Icon(Icons.target, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(l.of("بەردەوام بە لەسەر ئامانجەکە", "Go on with the goal"))
@@ -495,9 +496,21 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     }
 }
 
+/** A window of its own that fills the screen. Since Android 15 it is measured with the bars, so it must not be kept between them, or its end is cut off. */
+@Composable
+internal fun Whole(onClose: () -> Unit, content: @Composable () -> Unit) {
+    val edge = android.os.Build.VERSION.SDK_INT >= 35
+    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = !edge)) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        LaunchedEffect(window) { if (edge) window?.let { w -> w.attributes = w.attributes.apply { fitInsetsTypes = 0 } } }
+        content()
+    }
+}
+
 /** A file in full, or what changed in it. */
 @Composable
 internal fun FileView(path: String, text: String, before: String? = null, onClose: () -> Unit) {
+    if (text.isMark) return PaperView(path, text, before, onClose)
     val copy = rememberCopy()
     val page = path.endsWith(".html") || path.endsWith(".htm")
     val drawn = before == null && (page || path.endsWith(".md"))
@@ -505,7 +518,7 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
     val bench = LocalBench.current
     val language = if (before == null && !page) Language.file(path) else null
     var running by remember { mutableStateOf(false) }
-    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Whole(onClose) {
         Surface(Modifier.fillMaxSize(), color = palette.ground, contentColor = palette.ink) {
             Column(Modifier.systemBarsPadding()) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

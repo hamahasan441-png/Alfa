@@ -32,4 +32,4 @@ Ask for what is missing in one message: the job aimed at, work, education, thing
 
 A cover letter: why this place, the two things you have done that fit most, and when you can talk. Not the CV again.
 
-Make the CV as `cv.html`, clean, one column, printable on A4 with `@media print`, so that it can be saved as PDF, and right to left for Kurdish. Look at it with run_code. A Word file cannot be made here.
+Make a CV or letter with make_document: `cv.pdf` to send, and `cv.docx` as well when the person or the office wants to change it. Look at the PDF's pages before you call it ready; of a Word file you can only check the words, so say that. Where that tool is not offered, make `cv.html`, one column, printable on A4, right to left for Kurdish, and look at it with run_code.

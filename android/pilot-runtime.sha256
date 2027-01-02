@@ -96,3 +96,5 @@ f411555185daefde67e99bec050782a5390ea62270ac6cddc2dab7bea70e53b1  pyodide-librar
 675af05b7a3de6b5f8e0b89eb7644364a809af5f374b911b9f8c6225417c3299  pyodide-library:soupsieve-2.8.3-py3-none-any:314.0.8  soupsieve-2.8.3-py3-none-any-314.0.8.whl
 61ea8bb98049ba1c702ba3ad2607acb7ab94b9af0b6f97498741f50d3249f428  pyodide-library:sympy-1.14.0-py3-none-any:314.0.8  sympy-1.14.0-py3-none-any-314.0.8.whl
 4fec68770a05408e668a4fa53d6bf4f0f684b9dacf820c7c5d6e97d3ad225e29  pyodide-library:typing_extensions-4.15.0-py3-none-any:314.0.8  typing_extensions-4.15.0-py3-none-any-314.0.8.whl
+50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7  pypi:pypdf:7.4.2  pypdf-7.4.2.whl
+3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7  pypi:python_docx:1.2.0  python_docx-1.2.0.whl

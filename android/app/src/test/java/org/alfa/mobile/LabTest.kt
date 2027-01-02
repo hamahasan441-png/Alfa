@@ -123,9 +123,12 @@ class LabTest {
         assertEquals(2, t.shots.size)
         assertEquals(2, seen[1].notes.single { n -> n.parts.any { it is Part.Result } }.parts.count { it is Part.Picture })
         assertTrue(seen[0].system, "run_code" in seen[0].system)
-        // Stored with the chat, and not sent again with later messages.
+        // Stored with the chat, sent again with the next message, and only named after that.
         assertEquals(t.shots, decodeTalk("x", Talk("x", "p", turns = listOf(t)).encode()).turns[0].shots)
-        assertTrue(Agent.history(listOf(t)).flatMap { it.parts }.none { it is Part.Picture })
+        assertEquals(2, Agent.history(listOf(t)).flatMap { it.parts }.count { it is Part.Picture })
+        val later = Agent.history(listOf(t, Turn("n", "and now?", 1, Mode.AUTO, Level.AUTO, "m", blocks = listOf(Block.Said("ok")), end = End.DONE))).flatMap { it.parts }
+        assertTrue(later.none { it is Part.Picture })
+        assertEquals(2, later.count { it is Part.Text && it.text.startsWith("(Picture ") })
     }
 
     @Test fun aBigProjectIsCutNotRefused() {

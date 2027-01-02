@@ -35,9 +35,9 @@ internal fun projectIntent(create: Boolean) =
         }
     }
 
-internal fun ContentResolver.importProject(uri: Uri): List<ProjectFile> {
+internal fun ContentResolver.importProject(uri: Uri, papers: Papers): List<ProjectFile> {
     require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-    return (openInputStream(uri) ?: throw IOException()).use { readProject(it) }
+    return (openInputStream(uri) ?: throw IOException()).use { readProject(it, papers::keep) }
 }
 
 internal fun ContentResolver.writeProject(uri: Uri, bytes: ByteArray) {
@@ -90,7 +90,7 @@ internal fun ProjectPanel(
             } catch (e: Exception) {
                 onStatus(when {
                     e is DocumentError && e.problem == Problem.TYPE ->
-                        l.of("ZIP تەنها فایلی دەقی و کۆد لەخۆ دەگرێت. هەموو پاشگرەکان بپشکنە.", "A ZIP may hold only text and code files. Check every file type.")
+                        l.of("ZIP تەنها دەق، کۆد، PDF، Word و وێنە لەخۆ دەگرێت. هەموو پاشگرەکان بپشکنە.", "A ZIP may hold only text, code, PDF, Word and picture files. Check every file type.")
                     e is DocumentError -> e.problem.message(l)
                     writing -> uncertain
                     else -> l.of("کارەکە سەرکەوتوو نەبوو. ناو، جۆر، قەبارە و ڕێڕەوی فایلەکان بپشکنە.", "That did not work. Check the names, types, sizes and paths of the files.")
@@ -107,7 +107,7 @@ internal fun ProjectPanel(
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
             run("") {
-                ProjectReview(store.state().active, resolver.importProject(uri))
+                ProjectReview(store.state().active, resolver.importProject(uri, store.papers))
             }
         } else onStatus(l.of("هیچ پرۆژەیەک هاوردە نەکرا.", "No project was imported."))
     }
@@ -152,7 +152,7 @@ internal fun ProjectPanel(
             }
         }
     }
-    Text(l.of("ZIP • تا ١ MiB و ٦٤ فایلی دەقی • تا ١٢ پرۆژە", "ZIP • up to 1 MiB and 64 text files • up to 12 projects"))
+    Text(l.of("ZIP • تا ٣٢ MiB و ٦٤ فایل • تا ١٢ پرۆژە", "ZIP • up to 32 MiB and 64 files • up to 12 projects"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(enabled = canAdd, onClick = {
             onStatus("")
@@ -231,9 +231,9 @@ private fun ProjectDialog(
                     Text(l.of("${item.files.size} فایل • بۆ بینینی دەق لە ناوی فایلەکە بدە.", "${item.files.size} files • tap a name to see its text."))
                     item.files.forEach { file ->
                         TextButton(onClick = { inspected = if (inspected == file) null else file }) {
-                            Text(l.of("${file.path} • ${file.text.toByteArray().size} بایت", "${file.path} • ${file.text.toByteArray().size} bytes"))
+                            Text(l.of("${file.path} • ${if (file.text.isMark) file.text.weight else file.text.toByteArray().size} بایت", "${file.path} • ${if (file.text.isMark) file.text.weight else file.text.toByteArray().size} bytes"))
                         }
-                        if (inspected == file) Text(file.text, style = LocalTextStyle.current.said)
+                        if (inspected == file && !file.text.isMark) Text(file.text, style = LocalTextStyle.current.said)
                     }
                 }
             }

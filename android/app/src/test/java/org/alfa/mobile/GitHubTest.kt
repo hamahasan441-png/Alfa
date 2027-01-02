@@ -169,6 +169,18 @@ class GitHubTest {
         assertTrue("link" in trouble { hub.commit("me/app", "alfa/x", a, mapOf("link" to "x"), "No", false, Halt()) }.say)
     }
 
+    @Test fun aPaperGoesUpAsItself() {
+        link()
+        answer = { g -> if (g.path.endsWith("/git/blobs")) ok("""{"sha":"blob"}""", 201) else writes(g) }
+        val mark = "\u0000${"c".repeat(64)}.pdf 4"
+        hub.commit("me/app", "alfa/x", a, mapOf("doc/a.pdf" to mark), "Paper", fresh = false, Halt()) { assertEquals(mark, it); "%PDF".toByteArray() }
+        val up = got.single { it.path.endsWith("/git/blobs") }.json
+        assertEquals("JVBERg== base64", "${up["content"].asString} ${up["encoding"].asString}")
+        val item = got.single { it.method == "POST" && it.path.endsWith("/git/trees") }.json.getAsJsonArray("tree").single().asJsonObject
+        assertEquals("doc/a.pdf blob", "${item["path"].asString} ${item["sha"].asString}")
+        assertNull(item["content"])
+    }
+
     @Test fun aDraftThatIsNotOfferedBecomesAnOrdinaryRequest() {
         link()
         answer = { g -> if (g.json["draft"].asBoolean) ok("""{"message":"Validation Failed","errors":[{"message":"Draft pull requests are not supported in this repository."}]}""", 422) else ok("""{"number":3,"html_url":"https://github.com/me/app/pull/3","state":"open","head":{"sha":"$b"}}""", 201) }

@@ -38,7 +38,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     fun open(entry: Entry, answer: String? = null) =
-        Document(library.open(entry, answer), DocumentFormat.fromName(entry.path) ?: DocumentFormat.TXT)
+        Document(library.open(entry, answer).also { if (it.isMark) throw NotText() }, DocumentFormat.fromName(entry.path) ?: DocumentFormat.TXT)
 
     fun run(message: String, writing: Boolean = false, action: () -> Document?) {
         if (busy) return
@@ -57,6 +57,7 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
                 workspace = withContext(Dispatchers.IO) { runCatching { store.state() }.getOrNull() }
                 status = when {
                     e is DocumentError -> e.problem.message(l)
+                    e is NotText -> l.of("ئەمە دەق نییە. لە پەڕەی «پرۆژە و فایلەکان» بیکەرەوە.", "This is not text. Open it on the screen \"Projects and files\".")
                     writing -> l.of("لەوانەیە فایلەکە ناتەواو بێت. پێش دووبارەکردنەوە شوێنی فایلەکە بپشکنە.", "The file may be incomplete. Check its location before you repeat it.")
                     else -> l.of("کارەکە سەرکەوتوو نەبوو. ناو، قەبارە و مۆڵەتی فایلەکە بپشکنە.", "That did not work. Check the file's name, size and permission.")
                 }
@@ -195,3 +196,5 @@ internal fun Documents(draft: String, saving: Boolean, onLoad: (String) -> Unit)
             dismissButton = { TextButton(onClick = { preview = null }) { Text(l.of("پاشگەزبوونەوە", "Cancel")) } })
     }
 }
+
+private class NotText : Exception()

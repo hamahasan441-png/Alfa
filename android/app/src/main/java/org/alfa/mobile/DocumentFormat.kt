@@ -94,6 +94,12 @@ internal data class Document(val text: String, val format: DocumentFormat) : Ser
     }
 }
 
+/** What a project takes: text of a kind that it knows, or the mark of a file that is not text. */
+internal fun validate(path: String, text: String, export: Boolean) {
+    if (Paper.of(path) != null) { if (!suits(path, text)) throw DocumentError(Problem.TYPE) }
+    else Document(text, DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)).validate(export)
+}
+
 internal fun writeAndVerify(bytes: ByteArray, output: () -> OutputStream, reopen: () -> InputStream) {
     output().use { it.write(bytes) }
     val matches = try {

@@ -97,7 +97,8 @@ class KeepScreenTest {
         ui.onNodeWithText("$4").assertExists()
         ui.onNodeWithText("Sent").performScrollTo().performTextInput("7")
         ui.onNodeWithText("Answered").performScrollTo().performTextInput("9.5")
-        ui.onNodeWithText("Keep").performScrollTo().performClick()
+        // The keyboard still slides in and moves the button, so a tap at a place may miss it.
+        ui.onNodeWithText("Keep").assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         wait { desk.price(provider("anthropic")!!, "claude-opus-5-6")?.own == true }
         assertEquals(7.0, desk.price(provider("anthropic")!!, "claude-opus-5-6")!!.rate.input, 0.0)
     }

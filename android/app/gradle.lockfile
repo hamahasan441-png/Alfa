@@ -170,4 +170,6 @@ pyodide-library:six-1.17.0-py2.py3-none-any:314.0.8=engine
 pyodide-library:soupsieve-2.8.3-py3-none-any:314.0.8=engine
 pyodide-library:sympy-1.14.0-py3-none-any:314.0.8=engine
 pyodide-library:typing_extensions-4.15.0-py3-none-any:314.0.8=engine
+pypi:pypdf:7.4.2=engine
+pypi:python_docx:1.2.0=engine
 empty=androidApis,connectedDebugAndroidTestAnnotationProcessorClasspath,connectedDebugAnnotationProcessorClasspath,connectedDebugReverseMetadataValues,connectedDebugUnitTestAnnotationProcessorClasspath,lintChecks,offlineDebugAndroidTestAnnotationProcessorClasspath,offlineDebugAnnotationProcessorClasspath,offlineDebugReverseMetadataValues,offlineDebugUnitTestAnnotationProcessorClasspath

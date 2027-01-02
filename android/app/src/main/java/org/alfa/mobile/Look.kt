@@ -143,6 +143,7 @@ internal object Icons {
     val code = icon("code", "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14", 2f)
     val run = icon("run", "M13 3L5 14h6l-1 7 8-11h-6z")
     val image = icon("image", "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15 9h.01")
+    val camera = icon("camera", "M4 8h3.500L9.500 5h5L16.500 8H20v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7")
     val clip = icon("clip", "M8 12.500l5.500-5.500a3 3 0 0 1 4.200 4.200L10 19a5 5 0 0 1-7-7l7-7")
     val warn = icon("warn", "M12 4l9 16H3zM12 10v4M12 17h.01")
     val save = icon("save", "M7 4h10v16l-5-4-5 4z")

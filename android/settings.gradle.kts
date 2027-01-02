@@ -28,6 +28,12 @@ dependencyResolutionManagement {
             metadataSources { artifact() }
             content { includeGroup("pyodide-library") }
         }
+        // Python libraries that Pyodide does not have. They are pure Python, and their names begin with p.
+        ivy("https://files.pythonhosted.org/packages/py3/p") {
+            patternLayout { artifact("[module]/[module]-[revision]-py3-none-any.[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("pypi") }
+        }
     }
 }
 rootProject.name = "Alfa"
