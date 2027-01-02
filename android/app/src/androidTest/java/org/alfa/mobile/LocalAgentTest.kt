@@ -32,6 +32,7 @@ class LocalAgentTest {
                     phoneBrain = { chosen, lang ->
                         check(chosen == selection)
                         LocalBrain("test", lang, 6) { q, _ ->
+                            check("local.md uses the private template" in q.system && "other project only" !in q.system)
                             check(listOf("web_search", "open_page", "find_ability", "github_issues").none { it in q.system })
                             val text = when (generations.incrementAndGet()) {
                                 1 -> """ALFA_TOOL {"name":"write_file","args":{"path":"local.md","text":"Local only"}}"""
@@ -46,6 +47,10 @@ class LocalAgentTest {
                 activity.setContent { AlfaTheme(false, desk.lang) { Alfa(desk) } }
             }
             ui.waitUntil(10000) { ui.waitForIdle(); desk.loaded && desk.ready }
+            val project = ui.runOnIdle { desk.shown.project }
+            desk.memories.add(project, "local.md uses the private template")
+            repeat(10) { desk.memories.add(project, "Filler note $it") }
+            desk.memories.add(UUID.randomUUID().toString(), "local.md other project only")
             ui.onNodeWithContentDescription("Message Alfa…").performTextInput("Write local.md")
             // The IME can still be resizing the window. Activate the visible button by its semantics.
             ui.waitUntil(10000) { ui.waitForIdle(); desk.shown.draft == "Write local.md" }
@@ -63,6 +68,7 @@ class LocalAgentTest {
                 assertEquals(End.DONE, turn.end)
                 assertEquals("File saved locally", turn.answer)
                 assertEquals("Local only", turn.changes.single().after)
+                assertEquals(mapOf("local.md" to true), turn.readBack)
                 assertEquals(0L, desk.month)
                 assertEquals(2, generations.get())
                 desk.follow(desk.shown)
