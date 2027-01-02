@@ -439,7 +439,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
             }
             CHATS -> Outcome(text("chat").trim().let { c -> if (c.isEmpty()) archive!!.search(text("query")) else archive!!.read(c, int("page", 1)) })
             SKILL -> {
-                val s = skills.find { it.name == text("name") } ?: throw Refuse("There is no skill named ${text("name")}. There are: ${skills.joinToString { it.name }}.")
+                val s = skills.find { it.name == text("name") } ?: throw Refuse("Unknown skill. Use an exact name from the suggested skills.")
                 val file = text("file").trim().removePrefix("./")
                 if (file.isEmpty()) Outcome(s.given())
                 else Outcome(s.files[file]?.let { if (it.length <= 60_000) it else it.take(60_000) + "\n… the rest is left out." } ?: throw Refuse("This skill has no file $file. It has: ${s.files.keys.joinToString().ifEmpty { "none" }}."))

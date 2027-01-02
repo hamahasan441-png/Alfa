@@ -424,9 +424,12 @@ is known.
 
 A skill is written advice for one kind of work, in the open `SKILL.md` form. 28 come with
 the app: web pages, small apps, slides, charts, data analysis, correct Sorani, translation,
-finding the cause of a bug, tests first, review, SQL and more. The model always sees their
-names and one sentence each, about a thousand tokens per request, and opens the text only
-when a task fits. You can also choose one for your next message, and switch each off.
+finding the cause of a bug, tests first, review, SQL and more. On each turn with skill access, Alfa suggests up to three
+enabled skills within an estimated 512 tokens for their names and descriptions. Larger lists
+are ranked locally from the request and English and Sorani skill metadata. No match can
+leave the list empty. Small lists that already fit are kept intact. Commands and skills marked
+for manual use stay out of automatic suggestions. The model opens full text on demand.
+You can still choose a skill directly for your next message, or switch it off.
 
 *Skills → Bring in more* takes any of these:
 

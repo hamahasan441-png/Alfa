@@ -112,6 +112,16 @@ class SkillTest {
         assertTrue("- tidy: Tidy up" in seen[0].system)
         assertFalse("Sweep" in seen[0].system)
         assertFalse("skill" in seen[1].system || "tidy" in seen[2].system)
+
+        val extras = List(30) { Skill("unrelated-$it", "About maps", "hidden text") }
+        val larger = Toolbox(library, memory, "default", null, skills = extras + mine)
+        Agent(brain, larger, gate, Guide(Lang.EN, ""), { null }, show = { })
+            .run(Turn("t2", "tidy", 0, Mode.AUTO, Level.AUTO, "m"), emptyList(), listOf(Part.Text("tidy")), Halt())
+        val system = seen.last().system
+        assertTrue("- tidy: Tidy up" in system)
+        assertFalse("unrelated-" in system || "Sweep." in system)
+        val miss = larger.run(Part.Call("2", "use_skill", JsonParser.parseString("""{"name":"missing"}""").asJsonObject))
+        assertTrue(miss.error && "unrelated-" !in miss.text)
     }
 
     @Test fun whatAPhoneCannotRunIsSeen() {
