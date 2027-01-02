@@ -46,7 +46,7 @@ private fun Chip(icon: ImageVector, text: String, label: String, onClick: () -> 
 }
 
 @Composable
-internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun Composer(desk: Desk, go: (Screen) -> Unit, onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val l = lang
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -57,6 +57,8 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     var limits by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    var links by rememberSaveable { mutableStateOf(false) }
+    var zipping by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     fun full(): Boolean = (desk.files.size >= FILES_SENT).also { if (it) error = l.of("زۆرترین ${l.num(FILES_SENT)} فایل.", "At most $FILES_SENT files.") }
     /** Read one after another, since a photo is large until it is reduced. */
@@ -148,6 +150,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     Chip(c.mode.icon, c.mode.title(l), t("گۆڕینی شێوازی کار", "Change mode")) { modes = true }
                     Chip(Icons.think, if (c.level == Level.AUTO) t("بیرکردنەوە", "Thinking") else c.level.title(l), t("گۆڕینی ئاستی بیرکردنەوە", "Change thinking level")) { levels = true }
+                    if (desk.connected && !desk.local) Plain(Icons.link, t("بەستنەوەکان: GitHub و سێرڤەرەکان", "Connections: GitHub and servers"), color = palette.accent, size = 44.dp) { links = true }
                     if (c.mode == Mode.GOAL) Chip(Icons.clock, l.span(c.minutes), t("گۆڕینی سنووری کات و تۆکن", "Change the time and token limits")) { limits = true }
                     if (ultra) Chip(Icons.team, t("ئەڵترا", "Ultra"), t("ناچالاککردنی ئەڵترا", "Turn off Ultra")) { desk.ultra(false) }
                     if (!desk.local && c.web && desk.ready) Chip(Icons.globe, t("وێب", "Web"), t("ناچالاککردنی وێب", "Turn off the web")) { desk.choose(c.copy(web = false)) }
@@ -174,10 +177,14 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     if (adding) Sheet(t("زیادکردن بۆ پەیام", "Add to your message"), { adding = false }) {
         if (!desk.local) Option(t("کامێرا", "Camera"), t("وێنەیەک بگرە", "Take a photo"), Icons.camera) { adding = false; shot = "shot-${System.currentTimeMillis()}.jpg"; runCatching { camera.launch(shotAt(context, shot).second) }.onFailure { shot = ""; error = l.of("کامێرا نەکرایەوە.", "The camera did not open.") } }
         if (!desk.local) Option(t("وێنە", "Pictures"), t("یەک یان چەند دانە لە گەلەرییەوە", "One or several from your gallery"), Icons.image) { adding = false; runCatching { photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.onFailure { error = l.of("هەڵبژێری وێنە نەکرایەوە.", "The picture picker did not open.") } }
-        Option(t("فایل", "File"), t("PDF، Word، دەق یان کۆد لە مۆبایلەکەتەوە", "PDF, Word, text or code from your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent(papers = true)) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
+        Option(t("فایل", "File"), t("ZIP، PDF، Word، دەق یان کۆد لە مۆبایلەکەتەوە", "ZIP, PDF, Word, text or code from your phone"), Icons.clip) { adding = false; runCatching { file.launch(openDocumentIntent(papers = true)) }.onFailure { error = l.of("هەڵبژێری فایل نەکرایەوە.", "The file picker did not open.") } }
         Option(t("فایلی پرۆژە", "Project file"), desk.names[talk.project]?.let { if (talk.project == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else it }.orEmpty(), Icons.folder) { adding = false; choosing = true }
+        if (desk.connected && !desk.local) Option(t("بەستنەوەکان", "Connections"), t("GitHub، ڕیپۆکان و سێرڤەرەکان", "GitHub, repositories and servers"), Icons.link) { adding = false; links = true }
+        Option(t("فایلەکانی پرۆژە وەک ZIP", "Project files as ZIP"), t("هەڵگرتن یان ناردنی هەموویان", "Save or send all of them"), Icons.share) { adding = false; zipping = true }
         if (desk.connected && !desk.local) Option(t("گەڕان لە وێب", "Web search"), t("ئەلفا دەتوانێت پەڕە گشتییەکان بخوێنێتەوە", "Alfa may look up public pages"), Icons.globe, c.web) { desk.choose(c.copy(web = !c.web)); adding = false }
     }
+    if (links) Connections(desk, go) { links = false }
+    if (zipping) ZipSheet(desk, talk) { zipping = false }
     if (choosing) FileSheet({ desk.shelf(talk) }, { choosing = false }) { shelf, e ->
         choosing = false
         if (!full()) scope.launch { withContext(Dispatchers.IO) { runCatching { shelf.open(e).also { require(it.length <= ATTACH && it.paper?.picture != true) } } }.onSuccess { desk.files = desk.files + Attached(e.path, it) }.onFailure { error = l.of("ئەم فایلە دەق نییە یان زۆر گەورەیە.", "This file is not text, or is too large.") } }

@@ -1,10 +1,12 @@
 package org.alfa.mobile
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -14,9 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -114,41 +119,87 @@ private fun One(desk: Desk, p: Provider, onDone: () -> Unit) {
 }
 
 @Composable
-internal fun Models(offers: List<Offer>, now: String?, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+internal fun Models(offers: List<Offer>, now: String?, modifier: Modifier = Modifier, also: Set<String> = emptySet(), onPick: (String) -> Unit) {
     val l = lang
     var query by rememberSaveable { mutableStateOf("") }
+    // The order stays as it is while a person taps in it.
+    val first = remember(offers) { also }
     val seen = remember(offers, query) {
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }
-        offers.filter { o -> words.all { it in o.id.lowercase() || it in o.name.lowercase() } }.sortedByDescending { it.id == now }
+        offers.filter { o -> words.all { it in o.id.lowercase() || it in o.name.lowercase() } }.sortedByDescending { it.id == now || it.id in first }
     }
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         if (offers.size > 8) SearchField(query, t("گەڕان لە مۆدێلەکان", "Search models")) { query = it }
         LazyColumn {
-            items(seen, { it.id }) { o -> Option(o.name, listOfNotNull(o.id.takeIf { it != o.name }?.let { "\u2068$it\u2069" }, o.price?.say(l)).joinToString(" · "), null, o.id == now) { onPick(o.id) } }
+            items(seen, { it.id }) { o -> Option(o.name, listOfNotNull(o.id.takeIf { it != o.name }?.let { "\u2068$it\u2069" }, o.price?.say(l)).joinToString(" · "), null, o.id == now || o.id in also) { onPick(o.id) } }
             if (seen.isEmpty()) item { Small(t("هیچ مۆدێلێک نەدۆزرایەوە.", "No model was found."), Modifier.padding(14.dp)) }
         }
     }
 }
 
-/** The models of the connected provider, asked for when the sheet opens. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Who answers: one model, and up to three others that answer the same message beside it. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun ModelSheet(desk: Desk, onConnect: () -> Unit, onClose: () -> Unit) {
+internal fun ModelSheet(desk: Desk, go: (Screen) -> Unit, onClose: () -> Unit) {
     val l = lang
-    val p = provider(desk.choices.provider) ?: return onClose()
-    var offers by remember { mutableStateOf<List<Offer>?>(null) }
+    val c = desk.choices
+    var more by rememberSaveable { mutableStateOf(false) }
+    val keyed by produceState<List<Provider>>(emptyList(), desk) { if (desk.connected) value = desk.keyed() }
+    // While the model of the chat is on the phone, nobody who is not may hear it.
+    val all = if (more && desk.local) emptyList() else keyed
+    var place by rememberSaveable { mutableStateOf(if (desk.local || !desk.connected) PHONE else c.provider) }
+    val p = all.find { it.id == place }
+    var offers by remember { mutableStateOf<Map<String, List<Offer>>>(emptyMap()) }
     var error by remember { mutableStateOf<Trouble?>(null) }
-    LaunchedEffect(p) { try { offers = desk.connect(p, null, desk.choices.server) } catch (e: Trouble) { error = e } }
+    LaunchedEffect(p?.id) { error = null; if (p != null && p.id !in offers) try { offers = offers + (p.id to desk.connect(p, null, c.server)) } catch (e: Trouble) { error = e } }
+    val together = desk.together
+    val full = together.size >= TOGETHER
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), sheetMaxWidth = WIDE, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = palette.sheet, contentColor = palette.ink) {
-        Column(Modifier.fillMaxHeight(0.85f).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(t("مۆدێل", "Model"), style = MaterialTheme.typography.titleLarge); Small(p.title(l)) }
-                TextButton({ onClose(); onConnect() }) { Text(t("گۆڕینی پرۆڤایدەر", "Change provider")) }
+        Column(Modifier.fillMaxHeight(0.88f).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Text(t("مۆدێلەکان", "Models"), Modifier.padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                val shade = SegmentedButtonDefaults.colors(activeContainerColor = palette.mint, activeContentColor = palette.ink, inactiveContainerColor = palette.sheet, inactiveContentColor = palette.muted, activeBorderColor = palette.line, inactiveBorderColor = palette.line)
+                SegmentedButton(!more, { more = false }, SegmentedButtonDefaults.itemShape(0, 2), colors = shade) { Text(t("مۆدێلی سەرەکی", "Main model"), maxLines = 1) }
+                SegmentedButton(more, { more = true }, SegmentedButtonDefaults.itemShape(1, 2), colors = shade) { Text(t("پێکەوە", "Together") + if (together.isEmpty()) "" else " · ${num(together.size)}", maxLines = 1) }
             }
-            val list = offers
-            if (list != null) Models(list, desk.choices.models[p.id], Modifier.weight(1f)) { desk.model(p, it); onClose() }
-            else if (error != null) Text(error!!.title(l), Modifier.padding(8.dp), palette.error)
-            else LinearProgressIndicator(Modifier.fillMaxWidth().padding(8.dp))
+            Small(if (!more) t("ئەمە وەڵامت دەداتەوە و کارەکان دەکات.", "This one answers you and does the work.")
+                else if (desk.local) t("مۆدێلی سەرەکی لەناو مۆبایلەکەدایە، بۆیە تەنها مۆدێلەکانی مۆبایل یارمەتی دەدەن و هیچ شتێک ناچێتە دەرەوە.", "The main model is on the phone, so only models on the phone can help it, and nothing leaves.")
+                else t("تا ${num(TOGETHER)} مۆدێلی تر لە هەمان کاتدا وەڵامی هەمان پەیام دەدەنەوە، و مۆدێلی سەرەکی باشترینی هەموویان کۆ دەکاتەوە. هەریەکەیان تۆکنی خۆی بەکاردێنێت.", "Up to $TOGETHER more models answer the same message at once, and the main one brings the best of them together. Each uses tokens of its own."), Modifier.padding(horizontal = 8.dp))
+            if (more && together.isNotEmpty()) FlowRow(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp)) {
+                together.forEach { k ->
+                    val name = phoneSelection(k)?.name ?: k.substringAfter('|').substringAfterLast('/')
+                    InputChip(true, { desk.together(k) }, { Text("\u2068$name\u2069", maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.widthIn(max = 260.dp), shape = CircleShape,
+                        trailingIcon = { Icon(Icons.close, l.of("لابردنی $name", "Remove $name"), Modifier.size(16.dp)) }, colors = InputChipDefaults.inputChipColors(selectedContainerColor = palette.mint, selectedLabelColor = palette.ink, selectedTrailingIconColor = palette.muted))
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp)) {
+                all.forEach { x -> Chip(place == x.id, x.title(l)) { place = x.id } }
+                Chip(p == null, t("ناو مۆبایلەکە", "On this phone")) { place = PHONE }
+            }
+            val chosen = together.toSet()
+            if (p == null) Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                desk.models.forEach { m ->
+                    val now = desk.phone?.sha == m.sha
+                    val key = together.find { phoneSelection(it)?.sha == m.sha }
+                    if (!more || !now) Option("\u2068${m.title}\u2069", "\u2068${if (m.gguf) "GGUF" else "LiteRT-LM"} · ${size(m.size)}\u2069", null, if (more) key != null else now, enabled = !more || key != null || !full) {
+                        if (more) desk.together(key ?: m.selection.key) else { if (!now) desk.selectPhone(m.selection); onClose() }
+                    }
+                }
+                if (desk.models.isEmpty()) Small(t("هێشتا هیچ مۆدێلێکت نەهێناوەتە ناو مۆبایلەکە. فایلی GGUF یان LiteRT-LM دەتوانیت بهێنیت.", "You have not brought a model onto the phone yet. You can import a GGUF or LiteRT-LM file."), Modifier.padding(14.dp))
+                Option(t("هێنان و بەڕێوەبردنی مۆدێلەکان", "Import and manage models"), "", Icons.plus) { onClose(); go(Screen.LOCAL_AI) }
+            } else {
+                val list = offers[p.id]
+                if (list != null) Models(if (more) list.filter { p.id != c.provider || it.id != c.model } else list, if (more || desk.local || c.provider != p.id) null else c.model, Modifier.weight(1f), chosen.filter { more && it.startsWith(p.id + "|") }.map { it.substringAfter('|') }.toSet()) { id ->
+                    if (!more) { desk.selectPhone(null); desk.model(p, id); onClose() }
+                    else if ("${p.id}|$id" in chosen || !full && "${p.id}|$id" != "${c.provider}|${c.model}") desk.together("${p.id}|$id")
+                }
+                else if (error != null) Text(error!!.title(l), Modifier.padding(8.dp), palette.error)
+                else LinearProgressIndicator(Modifier.fillMaxWidth().padding(8.dp))
+            }
+            if (desk.connected) TextButton({ onClose(); go(Screen.CONNECT) }, Modifier.navigationBarsPadding()) { Text(t("پرۆڤایدەرێکی تر ببەستەوە", "Connect another provider")) }
         }
     }
 }
+@Composable
+private fun Chip(on: Boolean, name: String, onClick: () -> Unit) = FilterChip(on, onClick, { Text(name) }, shape = CircleShape,
+    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.mint, selectedLabelColor = palette.ink), border = FilterChipDefaults.filterChipBorder(true, on, borderColor = palette.line))

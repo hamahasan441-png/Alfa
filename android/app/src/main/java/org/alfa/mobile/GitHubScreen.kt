@@ -27,16 +27,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.Role as Kind
 
-private suspend fun tried(onTrouble: (Trouble?) -> Unit, work: suspend () -> Unit) {
+internal suspend fun tried(onTrouble: (Trouble?) -> Unit, work: suspend () -> Unit) {
     onTrouble(null)
     try { work() } catch (e: CancellationException) { throw e } catch (e: Trouble) { onTrouble(e) } catch (e: Exception) { onTrouble(Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
 }
 
 @Composable
-private fun Failed(e: Trouble?) { if (e != null) Column(Modifier.padding(horizontal = 4.dp)) { Text(e.title(lang), color = palette.error, style = MaterialTheme.typography.bodyMedium); if (e.say.isNotBlank()) Text(e.say, color = palette.muted, style = MaterialTheme.typography.bodySmall.said) } }
+internal fun Failed(e: Trouble?) { if (e != null) Column(Modifier.padding(horizontal = 4.dp)) { Text(e.title(lang), color = palette.error, style = MaterialTheme.typography.bodyMedium); if (e.say.isNotBlank()) Text(e.say, color = palette.muted, style = MaterialTheme.typography.bodySmall.said) } }
 
 @Composable
-private fun Big(text: String, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled && !busy, RoundedCornerShape(16.dp)) {
+internal fun Big(text: String, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled && !busy, RoundedCornerShape(16.dp)) {
     if (busy) CircularProgressIndicator(Modifier.size(20.dp), palette.accent, 2.dp) else Text(text)
 }
 
@@ -70,13 +70,7 @@ internal fun GitHubScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) 
                 Big(t("ڕیپۆیەک هەڵبژێرە", "Choose a repository")) { picking = true }
                 OutlinedButton({ open(if (me.app) "https://github.com/settings/installations" else "https://github.com/settings/personal-access-tokens") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("دیاریکردنی ئەوەی ئەلفا دەیبینێت", "Change what Alfa may see")) }
                 TextButton({ leaving = true }, colors = ButtonDefaults.textButtonColors(contentColor = palette.error)) { Text(t("پچڕاندن", "Disconnect")) }
-            } else if (code != null) {
-                Text(t("ئەم کۆدە لە پەڕەی GitHub بنووسە", "Type this code on GitHub's page"), style = MaterialTheme.typography.titleMedium)
-                Card { Text("\u2066${code.user}\u2069", Modifier.fillMaxWidth().padding(20.dp), style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Mono.fontFamily, textDirection = TextDirection.Ltr), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                Big(t("لەبەری بگرەوە و github.com بکەرەوە", "Copy it and open github.com")) { copy(code.user); open(code.page) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(16.dp), palette.accent, 2.dp); Small(t("چاوەڕێی پەسەندکردنتە. تەنها ئەگەر خۆت داوات کردووە کۆدەکە بنووسە.", "Waiting for you to approve it. Type the code only if you asked for it yourself.")) }
-                TextButton({ desk.cancelSign() }) { Text(t("پاشگەزبوونەوە", "Cancel")) }
-            } else {
+            } else if (code != null) Waiting(desk) else {
                 Text(t("GitHub ببەستەوە تا ئەلفا لە ڕیپۆکانی خۆتدا کار بکات: کۆد بخوێنێتەوە، لە لقێکی جیادا بیگۆڕێت و داواکاری تێکەڵکردن ئامادە بکات.", "Connect GitHub so Alfa can work in your own repositories: read the code, change it on a separate branch, and prepare a pull request."), color = palette.muted)
                 if (app.isNotBlank()) Big(t("چوونەژوورەوە بە GitHub", "Sign in with GitHub")) { trouble = null; desk.signIn(app) }
                 Card { Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
@@ -103,6 +97,20 @@ internal fun GitHubScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) 
     if (leaving) Confirm(t("GitHub بپچڕێنرێت؟", "Disconnect GitHub?"), t("تۆکنەکە لە مۆبایلەکە دەسڕێتەوە. چات و گۆڕانکارییەکانت دەمێننەوە. بۆ ئەوەی بە تەواوی بوەستێنرێت، لە GitHubیش بیسڕەوە.", "The token is deleted from the phone. Your chats and changes stay. To end it completely, revoke it on GitHub too."), t("بیپچڕێنە", "Disconnect"), true, { leaving = false }) { desk.signOut() }
 }
 
+/** The code to type on GitHub's page, until GitHub says that it was. */
+@Composable
+internal fun Waiting(desk: Desk) {
+    val code = desk.signing ?: return
+    val copy = rememberCopy()
+    val links = LocalUriHandler.current
+    fun open(url: String) { runCatching { links.openUri(url) } }
+    Text(t("ئەم کۆدە لە پەڕەی GitHub بنووسە", "Type this code on GitHub's page"), style = MaterialTheme.typography.titleMedium)
+    Card { Text("\u2066${code.user}\u2069", Modifier.fillMaxWidth().padding(20.dp), style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Mono.fontFamily, textDirection = TextDirection.Ltr), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    Big(t("لەبەری بگرەوە و github.com بکەرەوە", "Copy it and open github.com")) { copy(code.user); open(code.page) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(16.dp), palette.accent, 2.dp); Small(t("چاوەڕێی پەسەندکردنتە. تەنها ئەگەر خۆت داوات کردووە کۆدەکە بنووسە.", "Waiting for you to approve it. Type the code only if you asked for it yourself.")) }
+    TextButton({ desk.cancelSign() }) { Text(t("پاشگەزبوونەوە", "Cancel")) }
+}
+
 /** The repositories the connection reaches, the latest first. onClose: whether one was chosen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,22 +131,28 @@ internal fun RepoSheet(desk: Desk, onConnect: () -> Unit, onClose: (Boolean) -> 
         }
         loading = false
     }
-    val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+    val scope = rememberCoroutineScope()
+    /** One that was named in full, or whose address was pasted. */
+    val named = Regex("(?:https?://)?(?:www\\.)?(?:github\\.com/)?([A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}?)(?:\\.git)?(?:/.*)?").matchEntire(query.trim())?.groupValues?.get(1)
+    val words = (named ?: query).lowercase().split(' ').filter { it.isNotBlank() }
     val recent = desk.repoList.map { it.number }
     val seen = found.filter { r -> words.all { it in r.name.lowercase() } }.sortedBy { r -> recent.indexOf(r.number).let { if (it < 0) Int.MAX_VALUE else it } }
     ModalBottomSheet({ onClose(false) }, sheetState = rememberModalBottomSheetState(true), sheetMaxWidth = WIDE, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = palette.sheet, contentColor = palette.ink) {
         Column(Modifier.fillMaxHeight(0.85f).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
             Text(t("ڕیپۆیەک هەڵبژێرە", "Choose a repository"), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)
-            SearchField(query, t("گەڕان لە ڕیپۆکان", "Search repositories")) { query = it }
+            SearchField(query, t("گەڕان، یان owner/name و بەستەر", "Search, or owner/name or a link")) { query = it }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(8.dp))
             Failed(trouble)
             if (trouble?.kind == Trouble.Kind.GITHUB_KEY) TextButton(onConnect) { Text(t("دووبارە بیبەستەوە", "Connect again")) }
             LazyColumn(Modifier.weight(1f)) {
+                if (named != null && found.none { it.name.equals(named, true) }) item {
+                    Option("\u2068$named\u2069", t("لە GitHub بیهێنە", "Get it from GitHub"), Icons.plus, enabled = !loading) { scope.launch { loading = true; tried({ trouble = it }) { desk.enter(withContext(Dispatchers.IO) { desk.hub.repo(named) }); onClose(true) }; loading = false } }
+                }
                 items(seen, { it.number }) { r ->
                     val facts = listOfNotNull(if (r.private) t("تایبەت", "Private") else t("گشتی", "Public"), "\u2068${r.branch}\u2069", if (r.size >= 1000) l.num(r.size / 1000) + " MB" else null, if (r.push) null else t("تەنها خوێندنەوە", "Read only"))
                     Option(r.name, facts.joinToString(" · "), if (r.private) Icons.key else Icons.branch) { desk.enter(r); onClose(true) }
                 }
-                if (!loading && seen.isEmpty() && trouble == null) item {
+                if (!loading && seen.isEmpty() && trouble == null && named == null) item {
                     // Signing in says who you are. What Alfa may see is decided where its GitHub App is installed.
                     Small(if (found.isEmpty() && desk.account?.app == true) t("هێشتا ڕێگەت بە هیچ ڕیپۆیەک نەداوە. لە GitHub ئەپی ئەلفا دابمەزرێنە و ڕیپۆکانت هەڵبژێرە، پاشان ئەم لیستە دووبارە بکەرەوە.", "You have not allowed any repository yet. Install Alfa's app on GitHub, choose your repositories there, then open this list again.")
                         else t("هیچ ڕیپۆیەک نەدۆزرایەوە.", "No repository was found."), Modifier.padding(14.dp))

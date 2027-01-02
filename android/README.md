@@ -13,7 +13,64 @@ side by side:
 choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
 Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download.
 
-## Trading Studio and on-device AI · Android 0.13.0
+## Adaptive on-device agent · Android 0.14.0-dev
+
+- In **Settings → Project memory**, switch note access off to stop reading and
+  adding project notes on new requests. Existing notes stay until you forget
+  them. This setting covers both connected and on-device chats. It does not
+  remove text already in a conversation or change the separate chat history setting.
+- The on-device agent ranks saved notes from this project using sparse TF-IDF
+  word vectors, with Sorani/Arabic keyboard normalization and recency as the
+  tie-breaker. It reserves up to 900 characters for up to five complete notes
+  in the local system prompt. Recent notes fill spare slots. The index lives
+  only for the request. No extra inference, downloads or server are needed.
+- **On-device AI** shows available RAM, core count and the current ceiling for a
+  new turn. CPU/GPU selection remains manual. Calls share a ceiling that can
+  fall during a turn. Moderate heat or battery saver limits a turn to six
+  calls. Severe heat or Android low memory blocks new inference, including
+  the separate model chat. A running generation is not interrupted by polling.
+- Before a local turn with file changes finishes successfully, Alfa checks
+  the final project state under its file lock. The chat records a match for
+  saved text, a document reference or a deletion. Failed reads and mismatches
+  leave the turn unconfirmed. This checks persistence at that moment. It
+  does not certify document rendering, program behavior or factual accuracy.
+  Running one program no longer marks every changed program as tested.
+
+### Several models for one message
+
+Tap the model's name at the top of a chat. **Main model** is the one that answers you and
+does the work. Under **Together** choose up to three more, from any provider you connected
+or from the models on the phone.
+
+- They answer the same message at the same time, each without hearing the others. The main
+  model then gets their answers and says what it makes of them: where they agree, where
+  they differ, and which it followed. Each answer stays in the chat and opens with a tap.
+- They may read the project's files and never change one. Models on the phone get no tools
+  for this. One that fails is shown as failed and the rest go on.
+- Each uses tokens of its own, which the message counts. When *Sending chats to the
+  provider* is set to ask, the question names every provider that will hear it.
+- While the main model is one on the phone, only models on the phone answer with it, and
+  nothing leaves.
+- A workflow has helpers of its own, so the others are not asked there.
+
+### GGUF and LiteRT-LM files
+
+**On-device AI** imports `.gguf` as well as `.litertlm` files, and keeps several at once.
+No model is inside the app; you choose the files.
+
+- GGUF files run on llama.cpp 1.3.0, built with the app from its released source, whose
+  SHA-256 `gradle/verification-metadata.xml` pins. It always uses the processor, with the
+  library that fits the phone's ARM generation. LiteRT-LM files may also use the GPU.
+- The chat form that the file carries is used. Control words inside your text or files
+  are made harmless first, so they cannot end a turn. What a model thinks is not shown.
+- A conversation may hold up to 8,192 tokens, or fewer when the model was trained on fewer.
+  What did not change since the last step is not read again.
+- Only models that write text work. A file split into parts must be joined first. As a start
+  take one of 1–4 billion parameters in `Q4_K_M`; its file must fit into free memory.
+- Tried on a computer with three real models and in the tests with a tiny one made on the
+  spot. **Speed and heat on a real phone have not been measured.**
+
+### Trading Studio and on-device AI
 
 Open **Trading Studio** in the drawer. Both builds work without a server or a model.
 Start with the 480 synthetic hourly candles or use **Change data** to import
@@ -46,8 +103,8 @@ There is no background feed, broker login or order placement.
 - The engineering agent can use `backtest_csv` on a CSV in its current project
   with default settings. It cannot read the separate Studio import through that
   tool. The active model receives the summary.
-- **On-device AI** in the drawer uses FOT's separate-process LiteRT-LM bridge.
-  Import a trusted ARM64-compatible `.litertlm` model, preferably with its
+- **On-device AI** in the drawer runs models in a process of their own, as FOT does.
+  Import a trusted ARM64-compatible `.litertlm` or `.gguf` model, preferably with its
   publisher's SHA-256. Start with CPU. GPU support depends on the device.
   There are no bundled weights. The temporary text chat on this screen has no tool or order access.
   **Ask local AI** prepares a report for review before you send it locally.
@@ -77,7 +134,7 @@ the network in the connected build.
 - Context is bounded to 11,500 characters. Older history and large results may be shortened.
   Oversized current requests and image attachments are rejected. The service runs one
   generation at a time. Depending on free RAM, model size, core count and power saving,
-  a turn shares 6, 12 or 24 inference calls across its workers. Android low-memory and
+  a turn starts with 6, 12 or 24 inference calls shared across its workers. Android low-memory and
   severe thermal signals pause further work until a retry. The per-turn limits still apply.
   Local token counts are estimates and do not consume the provider's monthly allowance.
 - For a device check, select **Before every change**, then ask the agent to calculate
@@ -108,7 +165,9 @@ full source apps or deploy FOT's overnight research service.
 - **Up to four chats work at once.** Each has its own stop, its own questions
   and its own notification. Two chats in one project cannot overwrite each other:
   a whole-file write is refused when the file changed since that chat read it.
-- Pictures, PDF, Word and text files can be attached. HTML files have a preview with no
+- **Connections are in the chat**: the link beside the message field opens GitHub, its
+  repositories, MCP servers and models without leaving the chat.
+- Pictures, ZIP, PDF, Word, text and code files can be attached. HTML files have a preview with no
   network, files or other pages.
 - **Earlier chats.** When you speak of something from before, Alfa can look into
   other chats of the same project, and of no other. Settings can switch it off.
@@ -262,6 +321,10 @@ changed a file you choose which to keep. Binary files are listed but not read, a
 links and submodules are not changed. A repository may be up to 150 MB packed.
 
 ### Connecting
+
+**In the chat.** The link beside the message field signs in, brings the list of your
+repositories right after, and remembers the last ones. One that is not in the list opens by
+`owner/name` or by its address, when it is public or the connection reaches it.
 
 **With one button.** *Sign in with GitHub* shows a short code and opens GitHub's page for
 it. Paste the code and approve, then press *Choose a repository*. Alfa sees only the
@@ -510,11 +573,26 @@ Open notes.txt to see matching paths or ./notes.txt for the root copy.
 An unanswered selection survives relaunch. Cancelling leaves the draft
 alone. Deleting a draft does not delete copies or exports.
 
+## ZIP files
+
+**In.** Attach a ZIP to a message, share it to Alfa from another app, or add it under
+*Files*. It is unpacked into a folder of its own in the project, where Alfa can read,
+change and run what is in it. Nothing that is there already is overwritten.
+
+- Programs, system leftovers (`.git`, `node_modules`, `__MACOSX`…), unsafe names, damaged
+  or locked files and those over a limit stay out, and the app names them.
+- A ZIP may have 20 MB. A project holds up to 500 files. A text may have 40,000 characters
+  and a picture, PDF or Word file 20 MB. Most kinds of source code count as text.
+
+**Out.** *Add → Project files as ZIP*, the menu of a chat, or *Files → All files as ZIP*:
+save it where you like or share it. You can also ask for it in the chat; Alfa then makes
+one from the files or folders you name. Tables with formulas stay out, as in every export.
+
 ## Private projects and ZIP
 
 Open the files panel and use the project menu to create or switch projects.
 The original library stays in place. The active project survives relaunch.
-Each of up to 12 named projects has a separate set of up to 64 copies.
+Each of up to 12 named projects has a separate set of up to 500 copies.
 The single editor draft is shared and remains unchanged on project switch,
 import or deletion. Save a named copy to include an edit in a project.
 Project names have an 80-byte UTF-8 limit. Deletion requires confirmation
@@ -534,9 +612,9 @@ project, file versions or ZIP bytes invalidates the approval. Keep the .zip
 suffix in the Android picker. Success requires exact provider read-back.
 An interrupted write may leave an incomplete external file.
 
-This pilot handles classic stored or deflated ZIPs up to 32 MiB and 128
-records including directories. It accepts 1–64 files in the formats
-above with up to 8 path components, 150 UTF-8 path bytes and 40,000 UTF-16
+The project menu is the strict way, for archives that must come back exactly. It handles classic stored or deflated ZIPs up to 64 MiB and 1,000
+records including directories. It accepts 1–500 files in the formats
+above with up to 16 path components, 150 UTF-8 path bytes and 40,000 UTF-16
 units per file, and PDF, Word and picture files of up to 20 MB. The reader stops at the first byte over a file's limit. It rejects the whole archive for
 unsupported data, malformed structures, CRC errors, links, special files,
 unsafe paths or collisions after NFC normalization and uppercasing. It
@@ -552,9 +630,11 @@ that project's chats. Do not enter keys in a draft, a file or a chat.
 
 Use JDK 21, Linux Android SDK Platform 35, Build Tools 35.0.0, GNU readelf
 and Python 3. Set ANDROID_HOME and JAVA_HOME and put the JDK on PATH.
-Gradle 8.11.1, AGP 8.9.1 and Kotlin 2.1.20 are pinned. The app builds no
-native source. NDK 27.2.12479018 is reserved. No CMake task is configured.
-The two packaged native libraries are AndroidX graphics-path and LiteRT-LM JNI.
+Gradle 8.11.1, AGP 8.9.1 and Kotlin 2.1.20 are pinned. NDK 27.2.12479018 and CMake
+3.22.1 build llama.cpp and its bridge (`phonemodel/src/main/cpp`) from a source archive
+that Gradle fetches once and verifies. The first native build takes some minutes, as there
+is one library for each of seven ARM generations. With `-Palfa.emulator` it is built for
+x86_64 instead. AndroidX graphics-path and LiteRT-LM JNI are packaged as they come.
 
 Run from this directory. The first dependency fetch requires a connection.
 Once cached, repeat with `--offline` before the task names.

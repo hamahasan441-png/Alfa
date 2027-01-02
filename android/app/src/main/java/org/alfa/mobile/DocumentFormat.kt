@@ -60,7 +60,7 @@ internal enum class DocumentFormat(val extension: String, val mime: String) {
     }
 }
 
-internal enum class Problem { TYPE, TEXT, JSON, CSV, FORMULA, VERIFY }
+internal enum class Problem { TYPE, TEXT, JSON, CSV, FORMULA, VERIFY, ZIP }
 
 internal class DocumentError(val problem: Problem) : IllegalArgumentException(problem.name)
 
@@ -97,8 +97,15 @@ internal data class Document(val text: String, val format: DocumentFormat) : Ser
 /** What a project takes: text of a kind that it knows, or the mark of a file that is not text. */
 internal fun validate(path: String, text: String, export: Boolean) {
     if (Paper.of(path) != null) { if (!suits(path, text)) throw DocumentError(Problem.TYPE) }
-    else Document(text, DocumentFormat.fromName(path) ?: throw DocumentError(Problem.TYPE)).validate(export)
+    else Document(text, DocumentFormat.fromName(path) ?: if (isCode(path)) DocumentFormat.TXT else throw DocumentError(Problem.TYPE)).validate(export)
 }
+
+/** Other files of a program that are ordinary text. They are kept and shown, and never run. */
+private val CODE = ("tsx jsx mjs cjs mts cts vue svelte astro scss sass less svg php rb go rs c h cc cpp hpp cxx cs swift m mm dart lua pl r jl scala groovy gradle kts clj ex exs erl hs ml nim zig sol asm s " +
+    "sh bash zsh fish ps1 bat cmd toml ini cfg conf env properties lock rst adoc tex bib log srt vtt tsv jsonl ndjson json5 jsonc graphql gql proto tf hcl cmake mk make dockerfile pro plist po pot diff patch " +
+    "gitignore gitattributes gitmodules editorconfig npmrc nvmrc prettierrc eslintrc babelrc dockerignore htaccess example template tmpl hbs ejs pug jinja j2 webmanifest http ipynb").split(' ').toSet()
+private val NAMES = setOf("dockerfile", "makefile", "license", "licence", "readme", "notice", "authors", "contributing", "changelog", "procfile", "gemfile", "rakefile", "jenkinsfile", "gradlew", "codeowners", "copying", "version")
+internal fun isCode(path: String) = path.substringAfterLast('/').lowercase().let { n -> if ('.' in n) n.substringAfterLast('.') in CODE else n in NAMES }
 
 internal fun writeAndVerify(bytes: ByteArray, output: () -> OutputStream, reopen: () -> InputStream) {
     output().use { it.write(bytes) }

@@ -41,6 +41,7 @@ internal class FakeHub {
             path.endsWith("/login/oauth/access_token") -> ok("""{"access_token":"one","expires_in":28800,"refresh_token":"r1"}""")
             path.startsWith("/user/installations?") -> ok(if (installed) """{"installations":[{"id":5}]}""" else """{"installations":[]}""")
             path.startsWith("/user/installations/5/repositories") -> ok("""{"repositories":[{"id":7,"full_name":"me/app","private":true,"default_branch":"main","size":2100}]}""")
+            path == "/repos/other/tool" -> ok("""{"id":9,"full_name":"other/tool","private":false,"default_branch":"main","size":40}""")
             path.startsWith("/user/repos") -> ok("""[{"id":7,"full_name":"me/app","private":true,"default_branch":"main","size":2100},{"id":8,"full_name":"me/notes","private":false,"default_branch":"trunk","size":80}]""")
             path.endsWith("/user") -> ok("""{"login":"me"}""")
             path.endsWith("/branches?per_page=100&page=1") -> ok("""[{"name":"main"},{"name":"dev"}]""")

@@ -9,9 +9,11 @@ internal enum class Paper(val ending: String, val mime: String, private vararg v
     PDF("pdf", "application/pdf", "%PDF-"),
     WORD("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "PK\u0003\u0004"),
     PNG("png", "image/png", "\u0089PNG"), JPG("jpg", "image/jpeg", "\u00ff\u00d8\u00ff"),
-    GIF("gif", "image/gif", "GIF8"), WEBP("webp", "image/webp", "RIFF");
+    GIF("gif", "image/gif", "GIF8"), WEBP("webp", "image/webp", "RIFF"),
+    /** Made from files of a project. One that a person brings is unpacked, and not kept whole. */
+    ZIP("zip", "application/zip", "PK\u0003\u0004", "PK\u0005\u0006");
 
-    val picture get() = this != PDF && this != WORD
+    val picture get() = this != PDF && this != WORD && this != ZIP
     /** By what stands at the beginning, never by the name alone. A PDF may have a little before it. */
     fun fits(bytes: ByteArray): Boolean {
         fun at(i: Int, s: String) = i + s.length <= bytes.size && s.indices.all { bytes[i + it] == s[it].code.toByte() }
@@ -36,7 +38,7 @@ internal val String.weight: Long get() = MARK.matchEntire(this)?.groupValues?.ge
 /** Whether text may be kept under this name: a mark of the same kind for a paper, and no mark for anything else. */
 internal fun suits(path: String, text: String) = Paper.of(path) == text.paper && (text.paper != null || '\u0000' !in text)
 
-internal fun size(bytes: Long): String = if (bytes < 1000) "$bytes B" else if (bytes < 1_000_000) "${(bytes + 500) / 1000} KB" else "%.1f MB".format(java.util.Locale.ROOT, bytes / 1e6)
+internal fun size(bytes: Long): String = if (bytes < 1000) "$bytes B" else if (bytes < 1_000_000) "${(bytes + 500) / 1000} KB" else if (bytes < 1_000_000_000) "%.1f MB".format(java.util.Locale.ROOT, bytes / 1e6) else "%.1f GB".format(java.util.Locale.ROOT, bytes / 1e9)
 
 /** Each such file once, under its fingerprint. What is written here never changes. */
 internal class Papers(private val dir: File) {

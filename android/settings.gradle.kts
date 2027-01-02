@@ -34,6 +34,12 @@ dependencyResolutionManagement {
             metadataSources { artifact() }
             content { includeGroup("pypi") }
         }
+        // The source of the engine for GGUF files, as its makers released it.
+        ivy("https://github.com/ggml-org") {
+            patternLayout { artifact("[module]/archive/refs/tags/v[revision].[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("ggml-org") }
+        }
     }
 }
 rootProject.name = "Alfa"

@@ -50,10 +50,18 @@ internal class Trials {
     fun now() = synchronized(this) { clock }
     fun changed(c: Change) = synchronized(this) { if (Language.file(c.path) != null) if (c.after == null) open -= c.path else open[c.path] = ++clock }
     /** A program that began at from ended well. What changed while it ran is still open. */
-    fun ran(from: Int) = synchronized(this) { open.entries.removeAll { it.value <= from }; Unit }
+    fun ran(from: Int, path: String, code: String) = synchronized(this) {
+        val target = path.removePrefix("./").trimStart('/')
+        open.entries.removeAll { (name, version) ->
+            version <= from && if (target.isNotBlank()) target == name else {
+                // Be conservative for snippets. A generic test command cannot prove coverage.
+                val module = Regex.escape(name.removeSuffix(".py").replace('/', '.'))
+                name.endsWith(".py") && Regex("""(?m)^[ \t]*(?:from[ \t]+$module[ \t]+import\b|import[ \t]+$module(?=[ \t,;#]|$))""").containsMatchIn(code)
+            }
+        }
+        Unit
+    }
     val untried get() = synchronized(this) { open.keys.sorted() }
-    /** A program of its own counts only when it uses what was changed. */
-    fun about(path: String, code: String) = path.isNotBlank() || "pytest" in code || untried.any { Regex("(?<![\\p{L}\\p{N}_])" + Regex.escape(it.substringAfterLast('/').substringBeforeLast('.')) + "(?![\\p{L}\\p{N}_])").containsMatchIn(code) }
 }
 
 /** A chat's files as one helper changes them. Nobody else sees it, and nothing reaches the chat until it is taken over. */

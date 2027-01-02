@@ -71,7 +71,7 @@ class PaperScreenTest {
         await("Projects and files")
         ui.onNodeWithText("Projects and files").performClick()
         await("cv.docx")
-        ui.onNodeWithText("Add a file").assertIsDisplayed()
+        ui.onNodeWithText("Add a file or ZIP").assertIsDisplayed()
         ui.onNodeWithText("cv.docx").performClick()
         await("نامەی فەرمی", true)
         assertTrue(ui.onAllNodesWithText("DOCX", true).fetchSemanticsNodes().isNotEmpty())

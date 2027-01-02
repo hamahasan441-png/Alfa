@@ -14,14 +14,20 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-internal data class LocalModel(val name: String, val size: Long, val sha: String, val verified: Boolean)
-internal enum class ModelIssue { FORMAT, TARGET, SIZE, STORAGE, HASH }
+internal data class LocalModel(val name: String, val size: Long, val sha: String, val verified: Boolean) {
+    /** A GGUF file, for llama.cpp. Any other is for LiteRT-LM. */
+    val gguf get() = name.endsWith(GGUF, true)
+    val title get() = name.substringBeforeLast('.')
+}
+internal enum class ModelIssue { FORMAT, TARGET, PART, SIZE, STORAGE, HASH }
 internal class InvalidModel(val issue: ModelIssue) : IOException()
+private const val GGUF = ".gguf"
+private const val LITERT = ".litertlm"
 
 /**
  * Adapted from FOT @ 8b5295ab, core/p23/omega/ai/phone/PhoneModelStore.
- * A private, no-backup directory holds one model. Only the atomic switch of the
- * index publishes an import. A cancelled copy never points the reader at a partial file.
+ * A private, no-backup directory holds the models that the person imported. Each has an index of its own, and only the
+ * atomic switch of that index publishes an import. A cancelled copy never points the reader at a partial file.
  */
 internal class LocalModelStore(private val root: File, private val free: () -> Long = { root.usableSpace }) {
     companion object {
@@ -32,46 +38,56 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
         private const val LIMIT = 8L * 1024 * 1024 * 1024
         private const val SPARE = 500_000_000L
         private val CHIP = Regex("Qualcomm|Google_Tensor|MediaTek|_(SM|MT)[0-9]{4}", RegexOption.IGNORE_CASE)
+        /** One piece of a model that was cut up, or the eyes of one without the rest. */
+        private val PIECE = Regex("-[0-9]{5}-of-[0-9]{5}\\.gguf$|^mmproj|[-_.]mmproj", RegexOption.IGNORE_CASE)
         val digestPattern = Regex("[0-9a-fA-F]{64}")
     }
 
-    private val current = File(root, "active")
-    fun file(model: LocalModel) = File(root, model.sha + ".litertlm")
+    /** The one model of earlier versions. */
+    private val first = File(root, "active")
+    private fun index(sha: String) = File(root, "$sha.model")
+    fun file(model: LocalModel) = File(root, model.sha + if (model.gguf) GGUF else LITERT)
     fun cache(model: LocalModel) = File(root, "cache-" + model.sha)
 
-    private fun read(): LocalModel? {
-        if (!current.isFile) return null
-        val model = DataInputStream(current.inputStream()).use {
-            LocalModel(it.readUTF(), it.readLong(), it.readUTF(), it.readBoolean())
-        }
-        if (!digestPattern.matches(model.sha) || model.size !in 9..LIMIT || file(model).length() != model.size)
-            throw InvalidModel(ModelIssue.SIZE)
-        return model
-    }
+    private fun read(index: File): LocalModel? = try {
+        DataInputStream(index.inputStream()).use { LocalModel(it.readUTF(), it.readLong(), it.readUTF(), it.readBoolean()) }
+            .takeIf { digestPattern.matches(it.sha) && it.size in 9..LIMIT && file(it).length() == it.size }
+    } catch (_: IOException) { null }
 
-    private fun tidy(active: LocalModel?) {
-        val keep = listOfNotNull(current, active?.let(::file), active?.let(::cache))
+    private fun listed(): List<Pair<File, LocalModel>> = root.listFiles().orEmpty()
+        .filter { it == first || it.name.endsWith(".model") }.sortedBy { it.name }.mapNotNull { f -> read(f)?.let { f to it } }.distinctBy { it.second.sha }
+
+    /** What no whole model belongs to is let go: cut off imports, and copies that are no longer what they were. */
+    private fun tidy(): List<LocalModel> {
+        val all = listed()
+        val keep = all.flatMap { (f, m) -> listOf(f, file(m), cache(m)) }.toSet()
         root.listFiles()?.forEach { if (it !in keep) it.deleteRecursively() }
+        return all.map { it.second }
     }
 
-    // Keep an active model and GPU cache stable while the service reads them.
+    // Keep a model and its GPU cache stable while the service reads them.
     fun <T> using(model: LocalModel, halt: Halt? = null, work: () -> T): T {
         while (!lock.tryLock(150, TimeUnit.MILLISECONDS)) halt?.check()
         try {
             halt?.check()
-            if (read()?.sha != model.sha) throw Trouble(Trouble.Kind.LOCAL)
+            if (find(model.sha) == null) throw Trouble(Trouble.Kind.LOCAL)
             return work()
         } finally { lock.unlock() }
     }
 
-    // The index is published atomically. Avoid waiting for a long generation to open settings.
-    fun load(): LocalModel? {
-        if (!lock.tryLock()) return read()
-        return try { read().also(::tidy) } finally { lock.unlock() }
+    fun find(sha: String): LocalModel? = listed().find { it.second.sha == sha }?.second
+
+    // An index is published atomically. Avoid waiting for a long generation to open settings.
+    fun all(): List<LocalModel> {
+        if (!lock.tryLock()) return listed().map { it.second }.sortedBy { it.name.lowercase() }
+        return try { tidy().sortedBy { it.name.lowercase() } } finally { lock.unlock() }
     }
 
-    fun delete() = lock.withLock {
-        if (root.exists() && !root.deleteRecursively()) throw IOException()
+    /** Waits until no question runs, as the file may be open. */
+    fun delete(model: LocalModel) = lock.withLock {
+        root.listFiles().orEmpty().filter { (it == first || it.name.endsWith(".model")) && read(it)?.sha == model.sha }.forEach { Files.delete(it.toPath()) }
+        tidy()
+        if (file(model).exists()) throw IOException()
     }
 
     fun install(
@@ -79,16 +95,18 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
         check: () -> Unit = {}, progress: (Long) -> Unit = {}
     ): LocalModel = lock.withLock {
         val name = displayName.substringAfterLast('/').trim().replace(Regex("[\\p{Cc}\\p{Cf}]"), "")
-        if (!name.endsWith(".litertlm", true) || name.length > 255) throw InvalidModel(ModelIssue.FORMAT)
-        if (CHIP.containsMatchIn(name)) throw InvalidModel(ModelIssue.TARGET)
+        val gguf = name.endsWith(GGUF, true)
+        if (!gguf && !name.endsWith(LITERT, true) || name.length > 255) throw InvalidModel(ModelIssue.FORMAT)
+        if (gguf && PIECE.containsMatchIn(name)) throw InvalidModel(ModelIssue.PART)
+        if (!gguf && CHIP.containsMatchIn(name)) throw InvalidModel(ModelIssue.TARGET)
         if (expected.isNotEmpty() && !digestPattern.matches(expected)) throw InvalidModel(ModelIssue.HASH)
         if (size != null && size !in 9..LIMIT) throw InvalidModel(ModelIssue.SIZE)
         if (!root.isDirectory && !root.mkdirs()) throw IOException()
-        // Reserve room for a compiled GPU copy even if the provider did not declare a size.
-        val budget = (free() - SPARE) / 2
+        // Reserve room for a compiled GPU copy even if the provider did not declare a size. A GGUF file is read as it is.
+        val budget = (free() - SPARE) / if (gguf) 1 else 2
         if (budget < (size ?: 9L)) throw InvalidModel(ModelIssue.STORAGE)
         val part = File(root, "model.part")
-        val index = File(root, "index.part")
+        val note = File(root, "index.part")
         val digest = MessageDigest.getInstance("SHA-256")
         var count = 0L
         try {
@@ -96,7 +114,7 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
             (open() ?: throw IOException()).buffered(64 * 1024).use { input ->
                 FileOutputStream(part).use { output ->
                     input.mark(8)
-                    for (ch in "LITERTLM") if (input.read() != ch.code) throw InvalidModel(ModelIssue.FORMAT)
+                    for (ch in if (gguf) "GGUF" else "LITERTLM") if (input.read() != ch.code) throw InvalidModel(ModelIssue.FORMAT)
                     input.reset()
                     val buffer = ByteArray(1024 * 1024)
                     var reported = 0L
@@ -110,7 +128,7 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
                         digest.update(buffer, 0, n)
                         output.write(buffer, 0, n)
                         if (count - reported >= 8 * 1024 * 1024) {
-                            if (free() < SPARE + count) throw InvalidModel(ModelIssue.STORAGE)
+                            if (free() < SPARE + (if (gguf) 0 else count)) throw InvalidModel(ModelIssue.STORAGE)
                             progress(count)
                             reported = count
                         }
@@ -123,7 +141,7 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
             if (name.equals(LFM_FILE, true) && (sha != LFM_SHA || count != LFM_SIZE)) throw InvalidModel(ModelIssue.HASH)
             if (expected.isNotEmpty() && !expected.equals(sha, true)) throw InvalidModel(ModelIssue.HASH)
             val model = LocalModel(name, count, sha, sha == LFM_SHA || expected.isNotEmpty())
-            FileOutputStream(index).use { output ->
+            FileOutputStream(note).use { output ->
                 DataOutputStream(output).apply {
                     writeUTF(name)
                     writeLong(count)
@@ -137,16 +155,16 @@ internal class LocalModelStore(private val root: File, private val free: () -> L
             val place = file(model)
             Files.move(part.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             try {
-                Files.move(index.toPath(), current.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                Files.move(note.toPath(), index(sha).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (e: IOException) {
-                if (read()?.sha != sha) place.delete()
+                if (find(sha) == null) place.delete()
                 throw e
             }
-            tidy(model)
+            tidy()
             model
         } finally {
             part.delete()
-            index.delete()
+            note.delete()
         }
     }
 }

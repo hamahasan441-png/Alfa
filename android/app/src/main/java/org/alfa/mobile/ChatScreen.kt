@@ -65,7 +65,7 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
             Column(Modifier.fillMaxSize()) {
                 if (talk.turns.isEmpty()) Welcome(desk, go, Modifier.weight(1f)) else key(talk.id) { Turns(desk, talk, go, Modifier.weight(1f)) }
                 if (desk.repo(talk.project) != null) RepoBar(desk, talk, go)
-                Composer(desk, send, Modifier.align(Alignment.CenterHorizontally))
+                Composer(desk, go, send, Modifier.align(Alignment.CenterHorizontally))
                 Text(
                     if (desk.ready || talk.turns.any { !it.sample }) t("ئەلفا هەڵە دەکات. زانیاری گرنگ بپشکنە.", "Alfa can make mistakes. Check what matters.") else t("هێشتا هیچ مۆدێلێک نەبەستراوەتەوە", "No model is connected yet"),
                     Modifier.fillMaxWidth().padding(vertical = 7.dp), palette.muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center
@@ -74,8 +74,8 @@ private fun Conversation(desk: Desk, onMenu: (() -> Unit)?, go: (Screen) -> Unit
         }
     } }
     desk.consent?.let {
-        val p = provider(desk.choices.provider)
-        Confirm(t("ئەم چاتە بنێردرێت؟", "Send this chat?"), t("پەیامەکانی ئەم چاتە و ئەو فایلانەی ئەلفا دەیانخوێنێتەوە بۆ ${p?.title(l)} دەنێردرێن.", "The messages of this chat, and the files Alfa reads for it, go to ${p?.title(l)}."), t("بینێرە", "Send"), onClose = { desk.agree(false) }) { desk.agree(true) }
+        val to = desk.goes.joinToString(l.of("، ", ", ")) { it.title(l) }
+        Confirm(t("ئەم چاتە بنێردرێت؟", "Send this chat?"), t("پەیامەکانی ئەم چاتە و ئەو فایلانەی ئەلفا دەیانخوێنێتەوە بۆ $to دەنێردرێن.", "The messages of this chat, and the files Alfa reads for it, go to $to."), t("بینێرە", "Send"), onClose = { desk.agree(false) }) { desk.agree(true) }
     }
     if (connect) Sheet(t("مۆدێلێک ببەستەوە", "Connect a model"), { connect = false }) {
         Text(t("مۆدێلێکی ناوخۆیی هەڵبژێرە یان بە پرۆڤایدەرێکەوە ببەستەوە. پەیامەکەت لێرە دەمێنێتەوە.", "Import a local model or connect a provider. Your message stays here."), Modifier.padding(horizontal = 8.dp), palette.muted, style = MaterialTheme.typography.bodyMedium)
@@ -96,13 +96,13 @@ private fun Header(desk: Desk, talk: Talk, onMenu: (() -> Unit)?, go: (Screen) -
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onMenu != null) Plain(Icons.menu, t("بەشەکانی ئەلفا", "Alfa's menu"), onClick = onMenu) else Spacer(Modifier.width(12.dp))
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("گۆڕینی مۆدێل", "Change model"), role = Kind.Button) { if (desk.local || !desk.connected) go(Screen.LOCAL_AI) else if (desk.ready) models = true else go(Screen.CONNECT) }
+            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("گۆڕینی مۆدێل", "Change model"), role = Kind.Button) { if (desk.ready) models = true else go(if (desk.connected) Screen.CONNECT else Screen.LOCAL_AI) }
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp),
             Arrangement.Center
         ) {
             Text(talk.title.ifBlank { t("ئەلفا", "Alfa") }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Small(if (desk.ready) "\u2068${desk.modelLabel.substringAfterLast('/')}\u2069" else if (desk.connected) t("مۆدێلێک ببەستەوە", "Connect a model") else t("وەشانی تاقیکاری", "Test version"), Modifier.weight(1f, fill = false), if (desk.ready) palette.muted else palette.accent)
+                Small(if (desk.ready) "\u2068${desk.modelLabel.substringAfterLast('/')}\u2069" + desk.together.size.let { if (it == 0) "" else " + ${num(it)}" } else if (desk.connected) t("مۆدێلێک ببەستەوە", "Connect a model") else t("وەشانی تاقیکاری", "Test version"), Modifier.weight(1f, fill = false), if (desk.ready) palette.muted else palette.accent)
                 Icon(Icons.down, null, Modifier.padding(start = 3.dp).size(13.dp), tint = palette.muted)
             }
         }
@@ -111,7 +111,7 @@ private fun Header(desk: Desk, talk: Talk, onMenu: (() -> Unit)?, go: (Screen) -
             Plain(Icons.new, t("چاتی نوێ", "New chat")) { desk.new() }
         } else Plain(Icons.globe, l.of("Switch to English", "گۆڕین بۆ کوردی")) { desk.choose(desk.choices.copy(lang = if (l == Lang.KU) Lang.EN else Lang.KU)) }
     }
-    if (models) ModelSheet(desk, { go(Screen.CONNECT) }) { models = false }
+    if (models) ModelSheet(desk, go) { models = false }
 }
 
 private class Idea(val icon: ImageVector, val ku: String, val en: String, val askKu: String, val askEn: String)

@@ -89,7 +89,10 @@ internal class Desk(
     press: Press? = null, asset: (String) -> String = { throw java.io.IOException(it) },
     /** What Alfa does with the phone around it. phone is the model that runs on it. */
     private val hand: Phone? = null,
-    private val phoneBrain: (PhoneSelection, Lang) -> Brain = { _, _ -> throw Trouble(Trouble.Kind.LOCAL) }
+    private val phoneBrain: (PhoneSelection, Lang) -> Brain = { _, _ -> throw Trouble(Trouble.Kind.LOCAL) },
+    /** The models that the person imported. */
+    private val phoneModels: () -> List<LocalModel> = { emptyList() },
+    private val offersOf: (Link) -> List<Offer> = { models(it) }
 ) {
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
@@ -137,17 +140,41 @@ internal class Desk(
     private var providerReady by mutableStateOf(false)
     // Device-specific, excluded from portable choices and backups. Never fall back to a provider.
     var phone by mutableStateOf(prefs.getString("local.sha", null)?.let {
-        PhoneSelection(it, prefs.getBoolean("local.gpu", false))
+        PhoneSelection(it, prefs.getBoolean("local.gpu", false), prefs.getString("local.name", null).orEmpty())
     }); private set
     val local get() = phone != null
     val ready get() = local || providerReady
     val modelLabel get() = phone?.label ?: choices.model
+    /** The models on the phone. */
+    var models by mutableStateOf<List<LocalModel>>(emptyList()); private set
+    fun know(all: List<LocalModel>) { models = all }
+    /** Who answers together with the model of the chat. While that one is on the phone, nobody who is not. */
+    val together get() = choices.together.filter { k ->
+        val near = phoneSelection(k)
+        if (near != null) near.sha != phone?.sha && models.any { it.sha == near.sha } else !local && connected && k != "${choices.provider}|${choices.model}"
+    }
+    /** Lets one more model answer, or one fewer. */
+    fun together(key: String) {
+        val now = choices.together
+        if (key !in now && together.size >= TOGETHER) return
+        // Chats that were allowed to leave for one provider were not allowed to leave for another.
+        if (key !in now && phoneSelection(key) == null) allowed = emptySet()
+        // What cannot answer now makes room.
+        choose(choices.copy(together = if (key in now) now - key else (together + key)))
+    }
+    /** Where the words of a chat go. */
+    val goes get() = (listOfNotNull(provider(choices.provider)) + together.mapNotNull { provider(it.substringBefore('|')) }).distinct()
+    private fun voices(c: Choices, keys: List<String>) = keys.map { k ->
+        val near = phoneSelection(k)
+        if (near != null) Voice(near.name.ifEmpty { near.label }, true) { phoneBrain(near, c.lang) }
+        else Voice(k.substringAfter('|').substringAfterLast('/'), false) { brainOf(provider(k.substringBefore('|'))?.let { link(it, k.substringAfter('|')) } ?: throw Trouble(Trouble.Kind.KEY)) }
+    }
     fun selectPhone(selection: PhoneSelection?) {
         consent = null
         allowed = emptySet()
         // An existing GitHub watcher must not publish work from a new local turn.
         if (selection != null) following.keys.toList().forEach(::unfollow)
-        prefs.edit().putString("local.sha", selection?.sha).putBoolean("local.gpu", selection?.gpu == true).apply()
+        prefs.edit().putString("local.sha", selection?.sha).putBoolean("local.gpu", selection?.gpu == true).putString("local.name", selection?.name).apply()
         phone = selection
     }
     var loaded by mutableStateOf(false); private set
@@ -193,6 +220,7 @@ internal class Desk(
         flows = withContext(Dispatchers.IO) { saved.all() }
         skills = withContext(Dispatchers.IO) { ways.all() }
         servers = withContext(Dispatchers.IO) { far.all() }
+        models = withContext(Dispatchers.IO) { runCatching(phoneModels).getOrDefault(emptyList()) }
         heads = h; names = n + repoList.associate { it.id to it.name }
     }
 
@@ -251,7 +279,7 @@ internal class Desk(
         val secret = key?.trim() ?: vault.get(p.id).orEmpty()
         // A header cannot carry a line break, and no real key has a space.
         if (secret.any { it.isWhitespace() || it.code !in 33..126 } || (secret.isEmpty() && !p.own)) throw Trouble(Trouble.Kind.KEY)
-        val offers = models(Link(p, base, secret, ""))
+        val offers = offersOf(Link(p, base, secret, ""))
         if (offers.isEmpty()) throw Trouble(Trouble.Kind.MODEL)
         if (key != null && secret.isNotEmpty()) vault.put(p.id, secret)
         offers
@@ -463,12 +491,12 @@ internal class Desk(
         // Two different files of one name are told apart.
         val papers = last?.papers.orEmpty().toMutableMap()
         val had = before.fold(emptyMap<String, String>()) { all, t -> all + t.papers }
-        val named = files.map { f -> if (!f.text.isMark) f else {
+        val named = files.map { f -> if (!f.text.isMark || f.text.paper == Paper.ZIP) f else {
             val name = generateSequence(1) { it + 1 }.map { n -> if (n == 1) f.name else "${f.name.substringBeforeLast('.')} ($n).${f.name.substringAfterLast('.')}" }.first { n -> ((papers[n] ?: had[n]) ?: f.text) == f.text }
             papers[name] = f.text
             Attached(name, f.text)
         } }
-        val first = if (on && last != null) last.copy(model = device?.label ?: last.model, end = End.RUNNING, trouble = null, cut = false, changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, device?.label.orEmpty(), files = named.map { it.name } + last?.files.orEmpty(), papers = papers, pictures = last?.pictures.orEmpty(),
+        val first = if (on && last != null) last.copy(model = device?.label ?: last.model, end = End.RUNNING, trouble = null, cut = false, readBack = emptyMap(), changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, device?.label.orEmpty(), files = named.map { it.name } + last?.files.orEmpty(), papers = papers, pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
             changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), skill = skill?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
@@ -480,6 +508,7 @@ internal class Desk(
         if (id == open.id) prefs.edit().putString("open", id).apply()
         if (choices.background && !sample) working(Moment.START, awake, run.talk)
         val chosen = choices
+        val others = if (sample) emptyList() else voices(chosen, together)
         val base = bases[id]
         run.job = scope.launch {
             val done = withContext(Dispatchers.IO) {
@@ -505,19 +534,26 @@ internal class Desk(
                     // The pictures of a try that is now made again are gone.
                     val gallery = Gallery(before.flatMap { it.pictures + it.shots } + start.pictures + start.shots, studio, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, chats::keep, if (sample || device != null) null else painter(chosen))
                     // A phone model reads text only and little at a time, so it gets the tools of the project alone.
-                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
+                    val memory = memories.takeIf { chosen.projectMemory }
+                    val box = Toolbox(shelf, memory, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
                         if (sample) emptyList() else ways.all().filter { it.on || it.name == skill?.name }, if (network) reach() else emptyList(), if (!network || !chosen.finds) null else market(shelf), gallery,
                         if (sample || device != null || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers, hand.takeIf { network && chosen.phone }, blind = device != null)
                     // A message sent again keeps exactly what the model was given the first time.
                     val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
+                    // A ZIP that the person sends is unpacked first, so that every tool finds its files.
+                    val zips = named.filter { it.text.paper == Paper.ZIP }.associateWith { f ->
+                        try { shelf.unpack(f.name, projects.papers.file(f.text), projects.papers, run.halt).also { z ->
+                            start = start.copy(blocks = start.blocks + Block.Did("zip", "open_zip", f.name, z.title(chosen.lang) + "\n\n" + z.files.take(200).joinToString("\n"), State.DONE)); update(start)
+                        } } catch (e: DocumentError) { throw Trouble(Trouble.Kind.OTHER, "\u2068${f.name}\u2069: " + e.problem.message(chosen.lang)) }
+                    }
                     val input = if (on && last?.given?.isNotEmpty() == true) last.given else old +
-                        named.map { Part.Text("$FILE${it.name}\n${if (it.text.isMark) about(it) else it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given(ask.takeIf { a -> a != "/" + it.name }.orEmpty())) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
-                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
+                        named.map { f -> Part.Text("$FILE${f.name}\n" + (zips[f]?.let { z -> "(ZIP. The app unpacked it into the folder ${z.folder} of the project, where your tools can read and change its files:)\n" + z.say(if (device != null) 30 else 200) } ?: if (f.text.isMark) about(f) else f.text)) } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given(ask.takeIf { a -> a != "/" + it.name }.orEmpty())) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
+                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memory?.all(into.project).orEmpty(), place, chosen.ways)
                     start = start.copy(given = input)
                     var saved = System.nanoTime()
                     val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box, device != null), guide, ::view, flow, keep = gallery::keep,
                         team = { sort -> if (sample || device != null) brain else helper(chosen, sort)?.let(brainOf) ?: brain.another() },
-                        rest = if (sample) HASTY else rest, digest = into.digest, digested = { d -> scope.launch { if (runs[id] === run) run.talk = run.talk.copy(digest = d) } },
+                        also = others, rest = if (sample) HASTY else rest, digest = into.digest, digested = { d -> scope.launch { if (runs[id] === run) run.talk = run.talk.copy(digest = d) } },
                         firm = { t -> if (!sample) runCatching { chats.save(talk(t)) } }) { t ->
                         update(t)
                         // Little is lost if the system closes the app during long work.
@@ -646,7 +682,7 @@ internal class Desk(
     /** Puts one file back. False when it has been changed since, and then nothing is touched. */
     suspend fun undo(talk: Talk, turn: Turn, change: Change): Boolean {
         val ok = withContext(Dispatchers.IO) { runCatching { undo(shelf(talk)!!, change) }.getOrDefault(false) }
-        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }, goal = x.goal?.stale(), tried = if (x.tried == true) false else x.tried) }) }
+        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }, goal = x.goal?.stale(), readBack = x.readBack - change.path, tried = if (x.tried == true) false else x.tried) }) }
         look(talk)
         return ok
     }
@@ -999,9 +1035,10 @@ internal class Desk(
         @Volatile private var one: Desk? = null
         fun of(context: Context): Desk = one ?: synchronized(this) {
             one ?: context.applicationContext.let { app ->
+                val near = PhoneRuntime(app)
                 Desk(app.noBackupFilesDir, app.getSharedPreferences("choices", Context.MODE_PRIVATE), Keystore(app), lab = Engine(app).also { Faults.watch(app, File(app.noBackupFilesDir, "faults.txt")) }, working = { moment, left, talk -> Working.set(app, moment, left, talk.id, talk.title) }, notes = app.getSharedPreferences("private_draft", Context.MODE_PRIVATE), questions = { app.assets.open("exam/tasks.json").use { it.readBytes().decodeToString() } },
                     shipped = { shipped(app.assets) }, studio = Darkroom(app), press = AndroidPress(app), asset = { name -> app.assets.open(name).use { it.readBytes().decodeToString() } },
-                    hand = AndroidPhone(app) { Working.visible }, phoneBrain = PhoneRuntime(app)::brain)
+                    hand = AndroidPhone(app) { Working.visible }, phoneBrain = near::brain, phoneModels = near.store::all)
             }.also { one = it }
         }
     }

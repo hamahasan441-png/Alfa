@@ -4,6 +4,7 @@
 com.google.ai.edge.litertlm:litertlm-android:0.19.1=debugCompileClasspath,debugRuntimeClasspath,litertlmFile
 com.google.code.gson:gson:2.11.0=debugCompileClasspath,debugRuntimeClasspath
 com.google.errorprone:error_prone_annotations:2.27.0=debugCompileClasspath,debugRuntimeClasspath
+ggml-org:llama.cpp:1.3.0=llamaSource
 org.jetbrains.kotlin:kotlin-stdlib:2.1.20=debugCompileClasspath,debugRuntimeClasspath
 org.jetbrains:annotations:13.0=debugCompileClasspath,debugRuntimeClasspath
 empty=androidApis,androidJdkImage,debugAnnotationProcessorClasspath
