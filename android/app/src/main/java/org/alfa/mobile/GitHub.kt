@@ -15,10 +15,9 @@ import java.net.URLEncoder
 
 /**
  * The public name of the GitHub App behind one-tap sign-in. It is no secret, and the
- * device flow needs no secret beside it. Empty until the owner of Alfa registers the app;
- * the person can also enter their own on the GitHub screen.
+ * device flow needs no secret beside it. The person can enter their own on the GitHub screen.
  */
-internal const val GITHUB_CLIENT = ""
+internal const val GITHUB_CLIENT = "Iv23liqauFhxkCYUngky"
 
 internal const val GITHUB_TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new?name=Alfa&description=Alfa+on+my+phone&expires_in=90" +
     "&contents=write&pull_requests=write&issues=read&actions=read&statuses=read"

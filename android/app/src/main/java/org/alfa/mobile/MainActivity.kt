@@ -69,7 +69,7 @@ internal fun Alfa(desk: Desk) {
                     Screen.CONNECT -> ConnectScreen(desk, back)
                     Screen.FILES -> FilesScreen(desk, go, back)
                     Screen.NOTEBOOK -> Notebook(back)
-                    Screen.GITHUB -> GitHubScreen(desk, back)
+                    Screen.GITHUB -> GitHubScreen(desk, go, back)
                     Screen.FLOWS -> FlowsScreen(desk, go, back)
                     Screen.EXAM -> ExamScreen(desk, back)
                     Screen.SKILLS -> SkillsScreen(desk, go, back)

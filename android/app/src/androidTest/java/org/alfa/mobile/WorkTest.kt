@@ -29,12 +29,18 @@ internal class FakeHub {
     val verdicts = mutableListOf<String>()
     @Volatile var commits = 0
     @Volatile var head = ""
+    /** Whether the GitHub App was given a repository. */
+    @Volatile var installed = false
     private fun sha(n: Int) = "c$n".padEnd(40, '0')
     fun hub(vault: Vault) = GitHub(vault, "https://api.test", "https://site.test", dial = ::Line)
 
     private fun answer(method: String, path: String, body: String): Pair<Int, ByteArray> {
         fun ok(s: String) = 200 to s.toByteArray()
         return when {
+            path.endsWith("/login/device/code") -> ok("""{"device_code":"d","user_code":"WDJB-MJHT","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}""").also { sent += body }
+            path.endsWith("/login/oauth/access_token") -> ok("""{"access_token":"one","expires_in":28800,"refresh_token":"r1"}""")
+            path.startsWith("/user/installations?") -> ok(if (installed) """{"installations":[{"id":5}]}""" else """{"installations":[]}""")
+            path.startsWith("/user/installations/5/repositories") -> ok("""{"repositories":[{"id":7,"full_name":"me/app","private":true,"default_branch":"main","size":2100}]}""")
             path.startsWith("/user/repos") -> ok("""[{"id":7,"full_name":"me/app","private":true,"default_branch":"main","size":2100},{"id":8,"full_name":"me/notes","private":false,"default_branch":"trunk","size":80}]""")
             path.endsWith("/user") -> ok("""{"login":"me"}""")
             path.endsWith("/branches?per_page=100&page=1") -> ok("""[{"name":"main"},{"name":"dev"}]""")
@@ -201,6 +207,26 @@ class WorkTest {
         fake.verdicts += List(9) { "failure" }
         assertEquals(Follow.How.GUARDED, follow(".github/workflows/ci.yml"))
         assertEquals(1, fake.commits)
+    }
+
+    @Test fun oneButtonSignsInAndTheRepositoryIsChosen() {
+        fun github() { press("Alfa's menu"); await("Settings"); ui.onAllNodesWithText("Settings").onLast().performClick(); await("GitHub"); ui.onNodeWithText("GitHub").performScrollTo().performClick() }
+        fake.installed = true
+        show(github = false)
+        github()
+        await("Sign in with GitHub"); ui.onNodeWithText("Sign in with GitHub").performClick()
+        await("WDJB-MJHT", part = true)
+        assertTrue(fake.sent.single(), GITHUB_CLIENT in fake.sent.single())
+        await("Connected by signing in")
+        ui.onNodeWithText("Choose a repository").performClick()
+        await("me/app"); ui.onNodeWithText("me/app").performClick()
+        await("How can I help?")
+        wait { desk.repo(desk.shown.project)?.name == "me/app" }
+        // Signed in, but nothing was allowed: the list says what is missing.
+        fake.installed = false
+        github()
+        await("Choose a repository"); ui.onNodeWithText("Choose a repository").performClick()
+        await("You have not allowed any repository yet", part = true)
     }
 
     @Test fun ultraIsForOneChatOrOneMessage() {
