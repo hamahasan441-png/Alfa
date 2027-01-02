@@ -26,6 +26,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var space by remember { mutableStateOf<Workspace?>(null) }
     var error by remember { mutableStateOf("") }
+    var shown by rememberSaveable { mutableIntStateOf(100) }
     var told by remember { mutableStateOf("") }
     var zipping by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -76,7 +77,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
                 Icon(Icons.file, null, Modifier.size(32.dp), tint = palette.muted)
                 Small(t("هێشتا فایلی تێدا نییە. داوا لە ئەلفا بکە شتێک دروست بکات.", "No files yet. Ask Alfa to make something."))
             } else if (files != null) Card {
-                files.forEachIndexed { i, e ->
+                files.take(shown).forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = palette.line)
                     Row(Modifier.fillMaxWidth().clickable(role = Kind.Button) { scope.launch { withContext(Dispatchers.IO) { runCatching { desk.projects.library(now!!).open(e) } }.onSuccess { view = e to it }.onFailure { error = l.of("فایلەکە نەخوێندرایەوە.", "The file could not be read.") } } }.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                         Icon(if (Paper.of(e.path)?.picture == true) Icons.image else Icons.file, null, Modifier.size(20.dp), tint = palette.accent)
@@ -88,6 +89,7 @@ internal fun FilesScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
                     }
                 }
             }
+            if (files != null && files.size > shown) TextButton({ shown += 100 }, Modifier.fillMaxWidth()) { Text(t("${num(files.size - shown)} فایلی تر", "${files.size - shown} more files")) }
             if (now != null && !files.isNullOrEmpty()) OutlinedButton({ zipping = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.large) { Icon(Icons.share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("هەموو فایلەکان وەک ZIP", "All files as ZIP")) }
             if (desk.connected) Card {
                 Option(t("ڕیپۆیەکی GitHub", "A GitHub repository"), if (desk.account == null) t("هەژمارەکەت ببەستەوە", "Connect your account") else t("لە چاتێکی نوێدا کاری تێدا بکە", "Work in it in a new chat"), Icons.branch) { if (desk.account == null) go(Screen.GITHUB) else picking = true }
