@@ -10,7 +10,20 @@ internal object SkillRouter {
         "that", "me", "my", "please", "use", "with", "you", "can", "when", "from", "how", "do", "help",
         "لە", "بە", "بۆ", "یان", "کە", "ئەو", "ئەم", "من", "تکایە", "بکە", "بکەم", "دەکات", "پێ", "چی", "چۆن")
 
-    private fun terms(text: String) = WordVectors.terms(text) - stop
+    // Keep the original token too. A short ending alone is ambiguous in Sorani.
+    private val endings = listOf("ەکان", "ەکەی", "ەکە", "ێکی", "ێک", "ەی", "ە", "ی")
+    private fun terms(text: String): Set<String> = buildSet {
+        for (word in WordVectors.terms(text)) {
+            if (word in stop) continue
+            add(word)
+            if (word.first() !in '\u0600'..'\u06ff') continue
+            // کۆدەکە → کۆد, دەقێکی → دەق. Match nominal forms like پوختەکردن to پوختە.
+            val noun = word.removeSuffix("کردن")
+            if (noun.length >= 3) add(noun)
+            val ending = endings.firstOrNull { noun.endsWith(it) } ?: continue
+            if (noun.length - ending.length >= 3) add(noun.removeSuffix(ending))
+        }
+    }
 
     fun select(skills: List<Skill>, ask: String): List<Skill> {
         val active = skills.filter { it.on && !it.quiet }

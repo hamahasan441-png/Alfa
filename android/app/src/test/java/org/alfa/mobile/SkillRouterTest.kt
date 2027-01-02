@@ -10,17 +10,37 @@ class SkillRouterTest {
     }
 
     @Test fun findsShippedSkillsInBothLanguages() {
+        // A regression set, not a held-out accuracy estimate.
+        val pairs = listOf(
+            Triple("review-code", "Check this code for bugs", "کۆدەکە بۆ هەڵە بپشکنە"),
+            Triple("translate", "Translate my email to Arabic", "وەرگێڕان بۆ عەرەبی"),
+            Triple("data-analysis", "Which month had the most sales in this CSV", "کام مانگ زۆرترین فرۆشتنی لەم CSV دا هەیە"),
+            Triple("charts", "Draw a line chart for the numbers", "بۆ ئەم ژمارانە چارت دروست بکە"),
+            Triple("sql", "Find slow SQL queries", "پرسیاری SQL بنووسە"),
+            Triple("tests-first", "Write tests for this function", "تێست بۆ ئەم فانکشنە بنووسە"),
+            Triple("refactor", "Refactor this module", "ئەم کۆدە ڕێکبخەرەوە"),
+            Triple("letters-and-cv", "Build a CV for me", "ژیاننامە بۆ داواکاری کار بنووسە"),
+            Triple("web-page", "Design a web page", "پەڕەی وێبی جوان دروست بکە"),
+            Triple("slides", "Create slides for this meeting", "سلاید بۆ ئەو کۆبوونەوەیە دروست بکە"),
+            Triple("summarise", "Summarise this long text", "ئەم دەقە پوخت بکەرەوە"),
+            Triple("quiz", "Make me a quiz", "تاقیکردنەوە لە بابەتەکەدا دروست بکە")
+        )
+        for ((expected, en, ku) in pairs) {
+            for (request in listOf(en, ku)) {
+                val names = SkillRouter.select(catalog, request).map { it.name }
+                assertTrue("$request -> $names", expected in names)
+                assertTrue(names.size <= 3)
+            }
+        }
+    }
+
+    @Test fun matchesKeyboardVariantsAndSoraniEndings() {
         for ((request, expected) in listOf(
-            "review code for faults" to "review-code",
-            "translate this paragraph" to "translate",
             "پێداچوونەوەی كـۆد" to "review-code",
             "شیکردنەوەی داتا لە CSV" to "data-analysis",
-            "دروستکردنی سکێڵ" to "make-a-skill",
-            "وەرگێڕان" to "translate"
+            "دروستکردنی سکێڵ" to "make-a-skill"
         )) {
-            val names = SkillRouter.select(catalog, request).map { it.name }
-            assertTrue("$request -> $names", expected in names)
-            assertTrue(names.size <= 3)
+            assertTrue(SkillRouter.select(catalog, request).any { it.name == expected })
         }
     }
 
