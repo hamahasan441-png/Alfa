@@ -131,11 +131,7 @@ class GoalScreenTest {
         brain = Cast("other" to listOf(calls("run_helpers", """{"title":"Look","jobs":[{"name":"c","kind":"check","role":"r","ask":"look"}]}"""), says("Done.")), "check" to right)
         ui.runOnUiThread { desk.helper(Sort.CHECK, "mistral|judge-1") }
         // The way people really write it, with either of the two letters.
-        ui.onNodeWithContentDescription("Message Alfa…").performTextInput("ئەلترا، بیپشکنە")
-        // The IME can still be resizing the window. Activate the visible button by its semantics.
-        wait { desk.shown.draft == text }
-        ui.onNodeWithContentDescription("Send").assertIsDisplayed().assertIsEnabled()
-            .performSemanticsAction(SemanticsActions.OnClick); done()
+        send("ئەلترا، بیپشکنە", "Message Alfa…"); done()
         assertTrue(desk.shown.turns.last().ultra)
         assertEquals(listOf("openai api.openai.com test/model", "mistral api.mistral.ai judge-1"), links.toList())
         ui.onNodeWithContentDescription("Alfa's menu").performClick()
