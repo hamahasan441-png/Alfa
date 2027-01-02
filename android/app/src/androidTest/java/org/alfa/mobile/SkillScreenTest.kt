@@ -106,15 +106,27 @@ class SkillScreenTest {
         ui.onNodeWithContentDescription("Close").performClick()
         tap("Add, but leave it off")
         wait { desk.skills.any { it.name == "tidy" && !it.on } }
-        script += { r, _ -> assertFalse("tidy" in r.system); says("Without")(r, Halt()) }
-        ui.runOnUiThread { desk.send("One") }
+        // Use the same relevant request on both sides of the switch. Capture the
+        // prompts here and assert on the test thread, outside the agent coroutine.
+        val ask = "Tidy this text"
+        val prompts = CopyOnWriteArrayList<String>()
+        script += { r, h -> prompts += r.system; says("Without")(r, h) }
+        ui.runOnUiThread { desk.send(ask) }
         wait { desk.runs.isEmpty() && desk.shown.turns.size == 1 }
+        assertFalse("tidy" in prompts.single())
 
         tap(iso("tidy")); tap("On"); wait { desk.skills.any { it.name == "tidy" && it.on } }
-        script += { r, h -> assertTrue("- tidy: Tidy up a text" in r.system); calls("use_skill", """{"name":"tidy"}""")(r, h) }
-        script += { r, h -> assertTrue("Sweep from left" in r.notes.last().parts.filterIsInstance<Part.Result>().single().text); says("With")(r, h) }
-        ui.runOnUiThread { desk.send("Two") }
+        var result = ""
+        script += { r, h -> prompts += r.system; calls("use_skill", """{"name":"tidy"}""")(r, h) }
+        script += { r, h ->
+            result = r.notes.last().parts.filterIsInstance<Part.Result>().singleOrNull()?.text.orEmpty()
+            says("With")(r, h)
+        }
+        ui.runOnUiThread { desk.send(ask) }
         wait { desk.runs.isEmpty() && desk.shown.turns.size == 2 }
+        assertTrue("- tidy: Tidy up a text" in prompts[1])
+        assertFalse("Sweep from left" in prompts[1])
+        assertTrue("Sweep from left" in result)
         assertEquals("With", desk.shown.turns.last().answer)
         tap("Delete")
         ui.onAllNodesWithText("Delete").onLast().performClick()
@@ -218,11 +230,29 @@ class SkillScreenTest {
         await("Greets somebody", true)
         ui.onNodeWithText("Greets somebody", true).performClick(); ui.waitForIdle()
         var sent = ""
-        script += { r, h -> sent = r.notes.last().parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }; assertTrue("- tidy: " in r.system && "- greet: " !in r.system); says("Silav")(r, h) }
+        val prompts = CopyOnWriteArrayList<String>()
+        script += { r, h ->
+            prompts += r.system
+            sent = r.notes.last().parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+            says("Silav")(r, h)
+        }
         ui.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Azad")
         ui.onNodeWithContentDescription("Send").performClick()
         await("Silav")
+        wait { desk.runs.isEmpty() }
         assertTrue(sent, "Greet Azad in Sorani." in sent)
+        // The greeting is manual. An unrelated skill from its plugin stays out.
+        assertFalse("- tidy: " in prompts.single())
+        assertFalse("- greet: " in prompts.single())
+
+        // The imported skill appears for relevant work. Even a direct mention
+        // of the command in ordinary text cannot add it to automatic suggestions.
+        script += { r, h -> prompts += r.system; says("Edited")(r, h) }
+        ui.runOnUiThread { desk.send("Tidy up the text I use to greet people") }
+        wait { desk.runs.isEmpty() && desk.shown.turns.size == 2 }
+        assertEquals("Edited", desk.shown.turns.last().answer)
+        assertTrue("- tidy: Tidy up a text" in prompts[1])
+        assertFalse("- greet: " in prompts[1])
 
         menu(); ui.onNodeWithText("Skills").performClick()
         tap("The whole plugin"); tap("Delete")

@@ -54,6 +54,20 @@ class SkillRoutingBenchmarkTest {
         assertTrue(SkillRouter.select(unrelated + custom.copy(more = mapOf("only" to "person")), "سلاید").isEmpty())
     }
 
+    @Test fun pluginSkillsAreRelevantPerMessageAndCommandsStayManual() {
+        val tidy = Skill("tidy", "Tidy up a text", "Sweep from left to right.", from = "project/tidy")
+        val greet = Skill("greet", "Greets somebody", "Hello", more = mapOf("kind" to COMMAND), from = "project/greet")
+        fun names(ask: String, on: Boolean = true) =
+            SkillRouter.select(catalog + tidy.copy(on = on) + greet, ask).map { it.name }
+        assertFalse("tidy" in names("Tidy this text", on = false))
+        assertTrue("tidy" in names("Tidy this text"))
+        assertFalse("tidy" in names("Two"))
+        assertFalse("tidy" in names("Azad"))
+        val related = names("Tidy up the text I use to greet people")
+        assertTrue("tidy" in related)
+        assertFalse("greet" in related)
+    }
+
     @Test fun multiwordIntentAndExactNamesStayDistinct() {
         assertEquals("sql", SkillRouter.select(catalog, "GROUP   BY").first().name)
         assertFalse(SkillRouter.select(catalog, "group portrait").any { it.name == "sql" })
