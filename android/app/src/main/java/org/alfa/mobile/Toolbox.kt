@@ -48,7 +48,8 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
     skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null, val gallery: Gallery? = null, private val archive: Archive? = null,
     private val office: Office? = null, /** Papers that came with messages of this chat, by name. They are not in the project. */ private val given: Map<String, String> = emptyMap(),
     /** Only the one who speaks with the person has it, never a helper. */ private val phone: Phone? = null,
-    /** The model reads text only, so nothing is offered that would show it a picture. */ private val blind: Boolean = false) {
+    /** The model reads text only, so nothing is offered that would show it a picture. */ private val blind: Boolean = false,
+    /** Strategies and pretend money. master: may begin and end accounts, which helpers may not. */ private val floor: Floor? = null, private val master: Boolean = true) {
     @Volatile var skills = skills; private set
     /** Tools that came with a server which was added in this turn. */
     @Volatile var gained = emptyList<Far>(); private set
@@ -56,7 +57,8 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
     fun has(tool: Tool) = (memory != null || tool != REMEMBER) && (!blind || tool != SHEETS && tool !in SIGHT) && (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
-        (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS) && (office != null || tool !in PAPER) && (phone != null || tool !in PHONE)
+        (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS) && (office != null || tool !in PAPER) && (phone != null || tool !in PHONE) &&
+        (floor != null || tool !in STUDIO) && (web != null || tool != PRICES && tool != PAPER_TRADE) && (master || tool != PAPER_TRADE)
     fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
     /** Tools for pictures, once a chat that began without any has one. */
     fun sight(now: List<Tool>) = if (now.isEmpty()) now else SIGHT.filter { it !in now && has(it) }
@@ -73,14 +75,14 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
     fun unready(call: Part.Call): Outcome? = if (call.broken || ADDER.needs.any { call.word(it).isEmpty() }) run(call) else market!!.unready(call.word("link"), call.word("how"))?.let(::fail)
     private fun Part.Call.word(key: String) = args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty().trim()
     /** The same files and abilities for a helper, which knows only what it has read itself. It does not add new ones. */
-    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained, gallery = gallery, archive = archive, office = office, given = given, blind = blind)
+    fun another(files: Shelf = shelf) = Toolbox(files, memory, project, web, forge, lab, skills, far + gained, gallery = gallery, archive = archive, office = office, given = given, blind = blind, floor = floor, master = false)
 
     /** One line for the timeline: what this call is about. */
     fun about(call: Part.Call): String {
         fun s(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         // A change that is saved under another name is about that one.
         if (call.name == CHANGE.name && s("to").isNotBlank()) return s("to").take(120)
-        return listOf("path", "query", "url", "expression", "text", "question", "prompt", "chat", "number", "code", "name", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
+        return listOf("path", "query", "url", "expression", "text", "question", "prompt", "chat", "number", "code", "name", "market", "link").map(::s).firstOrNull { it.isNotBlank() }?.lineSequence()?.first()?.take(120) ?: far(call.name)?.let { call.args.entrySet().firstOrNull { it.value.isJsonPrimitive }?.value?.asString?.lineSequence()?.first()?.take(120) }.orEmpty()
     }
 
     /** What a picture would cost, before the person is asked and anything of it is sent. */
@@ -353,6 +355,10 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
                     "Fixed-rule rolling comparison, three independent windows over the last ${windows.first().testedBars} bars:\n" + windows.studyText()
                 Outcome(report.summary(bars, cfg, "project CSV (unverified source)") + "\n" + extra, short = "${report.trades.size}")
             }
+            STRATEGY -> floor!!.tried(::text, (o.get("markets") as? JsonArray)?.map { it.asString }.orEmpty(), int("candles", 10_000), web != null, halt) { p -> read(p.trim().removePrefix("./").trimStart('/')).second }
+            PRICES -> floor!!.prices(text("market"), text("interval"), halt)
+            PAPER_TRADE -> floor!!.pretend(text("do"), text("name"), text("market"), text("interval"), halt)
+            BOOK -> floor!!.book(text("name"), web != null, halt)
             RUN -> program(halt, hear)
             LIST -> {
                 val under = path().trimEnd('/')
@@ -550,6 +556,22 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         val BACKTEST = Tool("backtest_csv", "Read a project CSV of closed candles (timestamp,open,high,low,close,volume) and simulate a fixed rule. Timestamps must be UTC ISO, epoch seconds or milliseconds, ordered and equally spaced. Uses defaults, never places orders. Report costs and limitations.", listOf("path", "strategy"), mapOf(
             "path" to field("string", "Project CSV path"),
             "strategy" to field("string", "EMA, RSI or BREAKOUT").apply { add("enum", JsonArray().apply { Strategy.entries.forEach { add(it.name) } }) }))
+        private val STEPS = field("string", "Length of one candle").choice(*Exchange.STEPS.keys.toTypedArray())
+        val STRATEGY = Tool("test_strategy", "Test a trading strategy honestly on real past prices of Binance spot, or on a CSV of the project: walk-forward (numbers chosen on past candles, used on the next ones), double costs, buy and hold, other periods, and the newest fifth opened once at the end. Pretend money, never an order. Every try is written in the strategy book and raises the bar for the next, so have a reason before each test and do not fish.\n" +
+            "Rules are conditions on closed candles; entry is at the next open. Known: open high low close volume hour weekday, sma(n) ema(n) rsi(n) atr(n) highest(n) lowest(n) (without the candle itself) change(n) (percent) std(n) upper(n,k) lower(n,k) stoch(n) macd(f,s) macd_signal(f,s,n), sma(volume, n), close[1] for one candle ago, + - * / > < >= <= crosses above, crosses below, and, or, not, brackets.",
+            listOf("name", "interval"), mapOf(
+                "name" to field("string", "Short name in the person's language"), "why" to field("string", "Why this should earn, and who pays for it; written before the test"),
+                "long" to field("string", "When to buy, such as: close > sma(200) and rsi(n) crosses above 30"), "exit" to field("string", "When to leave a long before its stop or target"),
+                "short" to field("string", "When to sell short. Leave out for spot"), "cover" to field("string", "When to leave a short"),
+                "stop" to field("string", "Needed for every trade: 2% or 1.5 atr. Without it 2%"), "target" to field("string", "4% or 3 atr. Leave out to let it run"),
+                "params" to field("string", "Values for named numbers, such as: n = 10, 14, 20; k = 2, 3. At most ${Strategist.MOST} choices together; fewer are better"),
+                "markets" to list("One to five, such as BTCUSDT, ETHUSDT, SOLUSDT, PAXGUSDT for gold. Three show more than one"), "interval" to STEPS,
+                "candles" to field("integer", "${Proving.LEAST} to ${CandleData.MAX}; more trades prove more"), "path" to field("string", "A project CSV (${CandleData.HEADER}) in place of markets")))
+        val PRICES = Tool("market_data", "The newest price of a Binance spot market, what it did lately and its usual indicators. Public data, read only.", listOf("market", "interval"), mapOf("market" to field("string", "Such as BTCUSDT"), "interval" to STEPS))
+        val PAPER_TRADE = Tool("paper_trade", "Let a strategy from the strategy book trade live prices with pretend money, or end that. It goes on by itself, also while the app is closed, and never places an order. Alfa cannot trade real money.", listOf("do", "name", "market"), mapOf(
+            "do" to field("string", "").choice("start", "end"), "name" to field("string", "The strategy, as the book names it"), "market" to field("string", "Such as BTCUSDT"), "interval" to STEPS))
+        val BOOK = Tool("strategy_book", "What was tried as a strategy and how it ended, and how the accounts with pretend money stand. Look here before thinking of a new one.", emptyList(), mapOf("name" to field("string", "One strategy in full")))
+        val STUDIO = listOf(STRATEGY, PRICES, PAPER_TRADE, BOOK)
         private val PROGRAM = mapOf(
             "language" to field("string", "What the program is written in. page: steps on an .html file of the project").apply { add("enum", JsonArray().apply { Language.entries.forEach { add(it.id) } }) },
             "code" to field("string", "The program, as for run_code. It must end with an error, such as a failed assert or a thrown Error, unless the condition holds"),
@@ -613,7 +635,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, ZIP, SEE, DO)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, STRATEGY, PRICES, PAPER_TRADE, BOOK, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, ZIP, SEE, DO)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true

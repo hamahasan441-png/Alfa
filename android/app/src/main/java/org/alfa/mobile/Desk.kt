@@ -92,8 +92,12 @@ internal class Desk(
     private val phoneBrain: (PhoneSelection, Lang) -> Brain = { _, _ -> throw Trouble(Trouble.Kind.LOCAL) },
     /** The models that the person imported. */
     private val phoneModels: () -> List<LocalModel> = { emptyList() },
-    private val offersOf: (Link) -> List<Offer> = { models(it) }
+    private val offersOf: (Link) -> List<Offer> = { models(it) },
+    /** Public prices. Nothing can be bought there. */
+    dealer: org.alfa.mobile.trading.Exchange? = null
 ) {
+    /** What was tried as a strategy, and the accounts with pretend money. */
+    val floor = File(root, "candles").let { old -> org.alfa.mobile.trading.Floor(File(root, "bench"), dealer ?: org.alfa.mobile.trading.Exchange(old)) }
     private val backup = Backup(root)
     // A restore that was cut off is finished before anything is read.
     init { runCatching { backup.mend(::settle) } }
@@ -537,7 +541,7 @@ internal class Desk(
                     val memory = memories.takeIf { chosen.projectMemory }
                     val box = Toolbox(shelf, memory, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
                         if (sample) emptyList() else ways.all().filter { it.on || it.name == skill?.name }, if (network) reach() else emptyList(), if (!network || !chosen.finds) null else market(shelf), gallery,
-                        if (sample || device != null || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers, hand.takeIf { network && chosen.phone }, blind = device != null)
+                        if (sample || device != null || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers, hand.takeIf { network && chosen.phone }, blind = device != null, floor = floor.takeIf { !sample })
                     // A message sent again keeps exactly what the model was given the first time.
                     val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
                     // A ZIP that the person sends is unpacked first, so that every tool finds its files.

@@ -36,7 +36,7 @@ import java.io.File
 internal fun Skill.icon() = when (more["icon"]) {
     "globe" -> Icons.globe; "code" -> Icons.code; "list" -> Icons.list; "think" -> Icons.think; "spark" -> Icons.spark; "chat" -> Icons.chat; "search" -> Icons.search; "check" -> Icons.check
     "edit" -> Icons.edit; "file" -> Icons.file; "folder" -> Icons.folder; "share" -> Icons.share; "run" -> Icons.run; "image" -> Icons.image; "eye" -> Icons.eye; "sum" -> Icons.sum; "look" -> Icons.look
-    "target" -> Icons.target; "clock" -> Icons.clock; "phone" -> Icons.phone; "team" -> Icons.team; "branch" -> Icons.branch; "save" -> Icons.save; "warn" -> Icons.warn; "again" -> Icons.again; "merge" -> Icons.merge
+    "target" -> Icons.target; "chart" -> Icons.chart; "clock" -> Icons.clock; "phone" -> Icons.phone; "team" -> Icons.team; "branch" -> Icons.branch; "save" -> Icons.save; "warn" -> Icons.warn; "again" -> Icons.again; "merge" -> Icons.merge
     else -> if (kind == COMMAND) Icons.run else if (kind == EXPERT) Icons.team else if (own) Icons.save else Icons.spark
 }
 

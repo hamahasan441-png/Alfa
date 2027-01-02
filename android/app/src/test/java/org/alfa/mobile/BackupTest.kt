@@ -48,8 +48,13 @@ class BackupTest {
         val (old, talk) = full("old")
         File(old, "chats/stray.tmp").writeText("x")
         File(old, "vault").writeText("secret")
+        File(old, "candles").mkdirs(); File(old, "candles/BTCUSDT-1h.csv").writeText("prices")
+        val floor = org.alfa.mobile.trading.Floor(File(old, "bench"))
+        floor.test(org.alfa.mobile.trading.Floor.READY[1], listOf(org.alfa.mobile.trading.Tape("X", List(900) { i -> (100 + i % 7).toDouble().let { org.alfa.mobile.trading.Bar(i * 3_600_000L, it, it + 1, it - 1, it, 1.0) } })), org.alfa.mobile.trading.TradeConfig())
+        File(old, "bench/paper").mkdirs(); val one = java.util.UUID.randomUUID()
+        for (e in listOf("json", "csv", "exe")) File(old, "bench/paper/$one.$e").writeText("x")
         val bytes = write(old)
-        assertTrue(names(bytes).joinToString(), names(bytes).none { "stray" in it || "vault" in it || "pending" in it })
+        assertTrue(names(bytes).joinToString(), names(bytes).none { "stray" in it || "vault" in it || "pending" in it || "candles" in it || ".exe" in it })
         val (new, gone) = full("new")
         val b = Backup(new)
         val kept = b.open(ByteArrayInputStream(bytes))
@@ -78,6 +83,8 @@ class BackupTest {
         val branch = Repos(File(new, "repos")).branch(talk.id)!!
         assertEquals(listOf("README.md", "src/a.kt"), branch.entries().map { it.path })
         assertEquals("fun a() = 1", branch.open(branch.at("src/a.kt")!!))
+        assertEquals(floor.trials(), org.alfa.mobile.trading.Floor(File(new, "bench")).trials()); assertEquals(1, floor.trials().size)
+        assertEquals(setOf("$one.json", "$one.csv"), File(new, "bench/paper").list()!!.toSet())
         assertFalse(File(new, "restore").exists())
     }
 
@@ -118,7 +125,7 @@ class BackupTest {
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> if (n.endsWith(".jpg")) null else n to b }))
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> (if (n.endsWith(".jpg")) "data/chats/../../vault.xml" else n) to b }))
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> n to if (n.startsWith("data/chats/") && n.endsWith(".json")) ByteArray(b.size) { ' '.code.toByte() } else b }))
-        assertEquals(Unfit.NEWER, refused(new, change { n, b -> n to if (n == "alfa-backup.json") b.decodeToString().replace("\"alfa\":2", "\"alfa\":3").toByteArray() else b }))
+        assertEquals(Unfit.NEWER, refused(new, change { n, b -> n to if (n == "alfa-backup.json") b.decodeToString().replace("\"alfa\":3", "\"alfa\":4").toByteArray() else b }))
         // A paper that is not what it was.
         assertEquals(Unfit.DAMAGED, refused(new, change { n, b -> n to if (n.startsWith("data/papers/")) "%PDF-2".toByteArray() else b }))
         assertFalse(File(new, "restore").exists())

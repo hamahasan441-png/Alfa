@@ -63,7 +63,8 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "now" -> Icons.clock
     "see_phone", "use_phone" -> Icons.hand
     "open_page" -> Icons.globe
-    "backtest_csv" -> Icons.chart
+    "backtest_csv", "test_strategy", "market_data", "paper_trade" -> Icons.chart
+    "strategy_book" -> Icons.list
     "run_code" -> Icons.code
     "use_skill", "find_ability" -> Icons.spark
     "add_ability" -> Icons.plus
@@ -93,6 +94,10 @@ internal fun Block.Did.title(l: Lang): String {
         "edit_file" -> if (run) l.of("دەیگۆڕێت", "Editing") else l.of("گۆڕی", "Edited")
         "delete_file" -> if (run) l.of("دەیسڕێتەوە", "Deleting") else l.of("سڕییەوە", "Deleted")
         "backtest_csv" -> if (run) l.of("ستراتیژی تاقی دەکاتەوە", "Testing strategy") else l.of("تاقیکردنەوەی ستراتیژی", "Strategy simulation")
+        "test_strategy" -> if (run) l.of("ستراتیژییەکە تاقی دەکاتەوە", "Testing a strategy") else l.of("ستراتیژییەکی تاقی کردەوە", "Tested a strategy")
+        "market_data" -> if (run) l.of("نرخەکان دەبینێت", "Looking at prices") else l.of("نرخەکانی بینی", "Looked at prices")
+        "paper_trade" -> l.of("ترەیدی بە پارەی خەیاڵی", "Trading with pretend money")
+        "strategy_book" -> l.of("دەفتەری ستراتیژییەکانی بینی", "Looked in the strategy book")
         "run_code" -> if (run) l.of("بەرنامەکە کار پێ دەکات", "Running") else l.of("کاری پێ کرد", "Ran")
         "remember" -> l.of("لە بیری دەمێنێت", "Remembered")
         "calculate" -> l.of("ژمێرکاری", "Calculated")

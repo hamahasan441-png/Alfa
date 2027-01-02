@@ -11,7 +11,8 @@ side by side:
 
 **There is no model inside either app.** The connected app asks a provider you
 choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
-Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download.
+Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download, when you test a
+strategy, and once a minute while you look at an account with pretend money.
 
 ## Adaptive on-device agent · Android 0.14.0-dev
 
@@ -83,6 +84,27 @@ Selecting the sample removes it. In the connected build only, BTC/USDT and
 ETH/USDT fetch one public hourly Binance Spot snapshot after confirmation.
 There is no background feed, broker login or order placement.
 
+- **Strategies** holds rules in words, such as `close > sma(200) and rsi(n) crosses above 30`,
+  with a stop in percent or ATR and numbers to choose from. Write them, begin from one of five well
+  known ones, or tell Alfa in a chat what you are looking for. A test takes up to 10,000 closed candles
+  (15m, 1h, 4h or 1d) of one to five Binance Spot markets, or the Studio's own data, and walks forward in
+  six steps: numbers are chosen on past candles only and used on the next ones, for a
+  position that is entered at the next open. Beside it stand double costs, buy and hold,
+  numbers that differ a little, and how the same rules look with hindsight.
+  The newest fifth of the candles is opened once in a test, and only when every other check has passed.
+  The verdict is *Promising*, *Too little evidence* or *Did not hold*. Every try is kept and counted,
+  also the failed ones, and each one raises the bar for the check against luck. That count cannot be lowered by
+  deleting a result. Candles the exchange does not have are filled in flat.
+- **Live prices, pretend money**: a tested strategy can follow a market from now on. Its rules
+  and numbers are fixed when it begins, and nothing is decided on a candle that closed
+  before that. Where it stands is worked out again from the candles each time, so nothing is missed
+  while the app is closed. Prices refresh once a minute while the screen is open. There are
+  no notifications. Up to 12 accounts run at once, each for about 9,000 candles.
+  Sell short is simulated without borrowing costs.
+- In a chat, `test_strategy`, `market_data`, `paper_trade` and `strategy_book` do the same, with the web switched
+  on. Without it only a CSV of the project can be tested. Helpers may test, but not begin or end an account.
+  The skill `strategy-research` tells the model to have a reason before each test and to say plainly what failed.
+- The book and the accounts are part of a backup. Fetched candles are not.
 - **Backtest** uses the signal on a closed bar and enters at the next open.
   Pick EMA 9/21, RSI 14 recovery or a 20-bar Donchian breakout. Long and short
   positions are simulated with a 1× notional cap. Set fees and slippage per side.

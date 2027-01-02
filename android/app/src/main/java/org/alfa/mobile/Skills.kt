@@ -149,7 +149,7 @@ internal class Skills(private val dir: File, private val shipped: () -> Map<Stri
 
     private companion object {
         const val MOST = 300
-        val ORDER = listOf("web-page", "small-app", "slides", "charts", "data-analysis", "sorani", "translate", "edit-text", "article", "letters-and-cv", "summarise", "research", "think-it-through", "plan-a-project",
+        val ORDER = listOf("web-page", "small-app", "slides", "charts", "data-analysis", "strategy-research", "sorani", "translate", "edit-text", "article", "letters-and-cv", "summarise", "research", "think-it-through", "plan-a-project",
             "teach-me", "quiz", "find-the-cause", "tests-first", "review-code", "refactor", "design-data", "sql", "speed", "make-a-skill")
     }
 }
