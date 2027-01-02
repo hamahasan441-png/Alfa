@@ -64,7 +64,7 @@ def check(apk, package):
         for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "pypdf-BSD-3.txt", "python-docx-MIT.txt", "Superpowers-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)
         skills = [n for n in z.namelist() if re.fullmatch(r"assets/skills/[a-z0-9-]+/SKILL\.md", n)]
-        require(len(skills) == 24, "Review the list of skills")
+        require(len(skills) == 25, "Review the list of skills")
         # Everything a program may use is in the app: it has no network to fetch the rest.
         lock = json.loads(z.read("assets/run/py/pyodide-lock.json"))["packages"]
         for library in lock.values():
