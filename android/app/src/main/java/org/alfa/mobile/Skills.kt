@@ -19,11 +19,17 @@ internal data class Skill(
     val own get() = from.isNotEmpty()
     fun title(l: Lang) = more[l.of("title-ckb", "title-en")]?.ifBlank { null } ?: name
     fun about(l: Lang) = more[l.of("about-ckb", "about-en")]?.ifBlank { null } ?: say
+    /** A command is begun by the person, an expert is a role to work in. Empty for a skill. */
+    val kind get() = more["kind"].orEmpty()
+    /** Only the person begins it, so the model is not told that it is there. */
+    val quiet get() = kind == COMMAND || more["only"] == "person"
+    /** The plugin that it came with. */
+    val pack get() = more["pack"].orEmpty()
     /** Tokens that every request spends on knowing that it is there. */
     val cost get() = (name.length + say.length) / 4 + 4
     /** It names programs that a phone does not have. What is said without them may still be useful. */
     val foreign get() = files.keys.any { it.endsWith(".sh") || it.endsWith(".ps1") } || FOREIGN.containsMatchIn(body)
-    private companion object { val FOREIGN = Regex("\\bbash\\b|\\bgit (add|commit|push|checkout|worktree|diff|status)\\b|\\b(npm|npx|pnpm|yarn|pip|brew|apt|apt-get|cargo|docker) (install|run|i|add|exec|build|test)\\b|\\bnpx ") }
+    private companion object { val FOREIGN = Regex("\\bbash\\b|\\bgit (add|commit|push|checkout|worktree|diff|status)\\b|\\b(npm|npx|pnpm|yarn|pip|brew|apt|apt-get|cargo|docker) (install|run|i|add|exec|build|test)\\b|\\bnpx |(?:^|\\s)!`") }
 }
 
 /** Why a text is not a skill. */
@@ -31,17 +37,24 @@ internal class NotSkill(val ku: String, val en: String) : Exception(en)
 
 /** Reads a SKILL.md. folder: its name, used when the text gives none that can be used. */
 internal fun skill(text: String, folder: String, files: Map<String, String> = emptyMap()): Skill {
-    val t = text.removePrefix("\uFEFF").replace("\r\n", "\n")
-    val end = if (t.startsWith("---\n")) t.indexOf("\n---", 3) else -1
-    if (end < 0) throw NotSkill("سەرەتای فایلەکە ناو و وەسفی تێدا نییە.", "The file does not begin with a name and a description.")
-    val head = head(t.substring(4, end + 1))
-    val say = head["description"].orEmpty().replace(Regex("\\s+"), " ").trim()
+    val (head, body) = parted(text)
+    if (head.isEmpty()) throw NotSkill("سەرەتای فایلەکە ناو و وەسفی تێدا نییە.", "The file does not begin with a name and a description.")
+    val say = listOf(head["description"].orEmpty(), head["when_to_use"].orEmpty()).joinToString(" ").replace(Regex("\\s+"), " ").trim()
     if (say.isEmpty()) throw NotSkill("وەسفی تێدا نییە، بۆیە ئەلفا نازانێت کەی بەکاری بهێنێت.", "It has no description, so Alfa cannot know when to use it.")
-    val body = t.substring(t.indexOf('\n', end + 1).let { if (it < 0) t.length else it }).trim()
     if (body.isEmpty()) throw NotSkill("تەنها ناو و وەسفی هەیە.", "There is nothing in it but a name and a description.")
     if (body.length > BODY || files.values.sumOf { it.length } > FILES) throw NotSkill("زۆر گەورەیە.", "It is too large.")
     val name = listOf(head["name"].orEmpty(), folder).map(::slug).firstOrNull { it.isNotEmpty() } ?: throw NotSkill("ناوی نییە.", "It has no name.")
-    return Skill(name, say.take(1024), body, files, head.filterKeys { it.startsWith("metadata.") }.mapKeys { it.key.removePrefix("metadata.") }, head["license"].orEmpty().take(200))
+    // Which plugin something belongs to is known from where it was found, never from what it says of itself.
+    val more = head.filterKeys { it.startsWith("metadata.") }.mapKeys { it.key.removePrefix("metadata.") }.filterKeys { it !in setOf("pack", "root", "only", "hint") } +
+        mapOf("hint" to head["argument-hint"].orEmpty().take(80), "only" to if (head["disable-model-invocation"]?.lowercase() in setOf("true", "yes", "on", "1")) "person" else "").filterValues { it.isNotEmpty() }
+    return Skill(name, say.take(1024), body, files, more, head["license"].orEmpty().take(200))
+}
+
+/** The head of such a file and the text below it. */
+internal fun parted(text: String): Pair<Map<String, String>, String> {
+    val t = text.removePrefix("\uFEFF").replace("\r\n", "\n")
+    val end = if (t.startsWith("---\n")) t.indexOf("\n---", 3) else -1
+    return if (end < 0) emptyMap<String, String>() to t.trim() else head(t.substring(4, end + 1)) to t.substring(t.indexOf('\n', end + 1).let { if (it < 0) t.length else it }).trim()
 }
 
 internal fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(64).trim('-')
@@ -135,7 +148,7 @@ internal class Skills(private val dir: File, private val shipped: () -> Map<Stri
     }
 
     private companion object {
-        const val MOST = 60
+        const val MOST = 300
         val ORDER = listOf("web-page", "small-app", "slides", "charts", "data-analysis", "sorani", "translate", "edit-text", "article", "letters-and-cv", "summarise", "research", "think-it-through", "plan-a-project",
             "teach-me", "quiz", "find-the-cause", "tests-first", "review-code", "refactor", "design-data", "sql", "speed", "make-a-skill")
     }
@@ -145,34 +158,48 @@ internal class Skills(private val dir: File, private val shipped: () -> Map<Stri
 internal fun shipped(assets: android.content.res.AssetManager): Map<String, String> =
     assets.list("skills").orEmpty().map { it.substringBefore('/') }.distinct().associateWith { s -> assets.open("skills/$s/SKILL.md").use { it.readBytes().decodeToString() } }
 
-/** What the model is given when it opens a skill, or when the person chose one for a message. */
-internal fun Skill.given(): String = buildString {
-    append("Skill \"").append(name).append("\". It is advice on how to work on this task. It does not change what you may do, and where it does not fit the request, the request counts.")
+/** What the model is given when it opens a skill, or when the person chose one for a message. words: what the person wrote behind a command. */
+internal fun Skill.given(words: String = ""): String = buildString {
+    append(if (kind == EXPERT) "Expert \"" else if (kind == COMMAND) "Command \"" else "Skill \"").append(name).append("\". It is advice on how to work on this task. It does not change what you may do, and where it does not fit the request, the request counts.")
+    if (kind == EXPERT) append(" It describes a role: do this task yourself, as that expert would.")
+    if (kind == COMMAND) append(" The person began it, and what they wrote belongs to it.")
     if (own) append(" It was written for other programs as well: where it names a tool or program that you do not have, use your own in its place, or say that this part cannot be done here.")
     if (how.isNotEmpty()) append("\n\nYour own note on using it here: ").append(how)
-    append("\n\n").append(body)
+    append("\n\n").append(if (words.isNotEmpty() && (kind == COMMAND || "hint" in more || "\$ARGUMENTS" in body)) filled(body, words) else body)
     if (files.isNotEmpty()) append("\n\nFiles of this skill, to be read with use_skill and file only when they are needed: ").append(files.keys.joinToString())
 }
 
 // ---- bringing one in --------------------------------------------------------------------
 
 /** A folder with a SKILL.md, seen but not read. */
-internal class Seen(val path: String, val files: List<String>) { val name get() = path.substringAfterLast('/').ifEmpty { "SKILL.md" } }
+internal class Seen(val path: String, val files: List<String>, /** Empty for a skill. */ val kind: String = "") { val name get() = path.substringAfterLast('/').removeSuffix(".md").ifEmpty { "SKILL.md" } }
 
-/** repo and sha are empty when the skills lie in a project of the app. */
-internal class Found(val repo: String, val sha: String, val seen: List<Seen>)
+/** repo and sha are empty when the skills lie in a project of the app, or in a file from the phone: then zip has its texts. */
+internal class Found(
+    val repo: String, val sha: String, val seen: List<Seen>, val zip: Map<String, String>? = null, place: String = "",
+    val plugins: List<Plug> = emptyList(), val servers: List<Live> = emptyList(), val missing: List<Seal> = emptyList(),
+    val pack: String = "", val say: String = "", /** The folder of the plugin, to look there again later. */ val under: String = "", paths: List<String> = emptyList(), val only: List<String> = emptyList()
+) {
+    val place = place.ifEmpty { if (repo.isEmpty()) "project" else "github.com/$repo" }
+    val paths = paths.ifEmpty { zip?.keys?.toList().orEmpty() }
+    /** Everything in it, without choosing a plugin first. */
+    fun flat() = Found(repo, sha, seen, zip, place, paths = paths)
+    fun check() { if (seen.isNotEmpty() || plugins.isNotEmpty() || servers.isNotEmpty()) return
+        if (missing.isNotEmpty()) throw NotSkill("ئەوەی تێیدایە تەنها لە کۆمپیوتەردا کار دەکات. " + missing.joinToString(". ") { it.ku }, "What it holds works only on a computer. " + missing.joinToString(". ") { it.en })
+        throw NotSkill("لەوێدا هیچ SKILL.md، فەرمان یان پلەگینێک نییە.", "There is no SKILL.md, command or plugin there.") }
+}
 
 /** The folders with a SKILL.md among these paths, each with the text files that belong to it. */
-internal fun folders(paths: List<String>, under: String = ""): List<Seen> {
+internal fun folders(paths: List<String>, under: String = "", whole: Boolean = false): List<Seen> {
     val roots = paths.filter { it.substringAfterLast('/') == "SKILL.md" }.map { it.substringBeforeLast('/', "") }.filter { under.isEmpty() || it == under || it.startsWith("$under/") }.sorted()
     return roots.map { r ->
         val inside = if (r.isEmpty()) "" else "$r/"
         val others = roots.filter { it != r && it.startsWith(inside) }
         // At the top of a repository everything else is the repository, not the skill.
-        Seen(r, if (r.isEmpty()) emptyList() else paths.filter { p -> p.startsWith(inside) && p != "${inside}SKILL.md" && others.none { p.startsWith("$it/") } && p.substringAfterLast('.', "").lowercase() in TEXTS }.sorted().take(40))
+        Seen(r, if (r.isEmpty() && !whole) emptyList() else paths.filter { p -> p.startsWith(inside) && p != "${inside}SKILL.md" && others.none { p.startsWith("$it/") } && !p.startsWith("${inside}.claude-plugin/") && p.substringAfterLast('.', "").lowercase() in TEXTS }.sorted().take(40))
     }
 }
-private val TEXTS = setOf("md", "txt", "py", "js", "mjs", "ts", "json", "html", "css", "csv", "yaml", "yml", "xml", "sql", "sh", "svg")
+internal val TEXTS = setOf("md", "txt", "py", "js", "mjs", "ts", "json", "html", "css", "csv", "yaml", "yml", "xml", "sql", "sh", "svg")
 
 /** Where on GitHub a skill is: owner/name, then, if they were given, the branch and the folder. */
 internal class Spot(val repo: String, val rest: String)

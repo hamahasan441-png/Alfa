@@ -17,6 +17,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal const val CONNECTED = true
+
+/** How the phone is connected, in the words of the model's tools. */
+internal fun linked(app: Context): String {
+    val manager = app.getSystemService(ConnectivityManager::class.java)
+    val net = runCatching { manager.getNetworkCapabilities(manager.activeNetwork) }.getOrNull()
+    return when { net == null -> "none"; net.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"; net.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile data"; else -> "another kind" }
+}
 
 private const val DOING = 1
 private const val DONE = 2

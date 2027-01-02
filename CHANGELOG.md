@@ -59,6 +59,12 @@ the same size class as the English text and 14 of 30 the same intent.
 - **The app's work goes on** after a lost connection or when Android closed it, without
   repeating a server's call unasked. Long chats are summed up instead of losing their beginning,
   earlier chats can be searched, and some questions can be answered from the notification.
+- **The app takes in whole plugins**: one link brings the skills, commands and experts of a
+  plugin or a collection, and so does a ZIP or a `SKILL.md` from the phone. They are read and
+  checked before you choose. `/` in a chat begins one, and yours can be sent on as a ZIP.
+- **The app uses the phone**: alarms, timers, the calendar, messages, mail, calls, contacts, the
+  map, apps and settings, after your yes. It has no permission to send a message or to call:
+  both are prepared, and the last press is yours.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

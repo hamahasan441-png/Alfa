@@ -90,7 +90,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
     // A few chats may work at once; one more waits until one of them is done.
     val full = !mine && desk.full
     val ultra = talk.id in desk.ultra
-    val can = !mine && !full && (talk.draft.isNotBlank() || desk.files.isNotEmpty() || desk.photos.isNotEmpty())
+    val can = !mine && !full && (talk.draft.isNotBlank() || desk.files.isNotEmpty() || desk.photos.isNotEmpty() || desk.skill?.kind == COMMAND)
     fun send() {
         if (!can) return
         // Asked for once, when a long answer could first be worth a notice.
@@ -98,13 +98,17 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
             val seen = context.getSharedPreferences("seen", Context.MODE_PRIVATE)
             if (!seen.getBoolean("notify", false)) { seen.edit().putBoolean("notify", true).apply(); notify.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
-        onSend(talk.draft)
+        // A command that was written out is the same as one that was chosen.
+        val said = if (desk.skill == null) stroke(talk.draft, desk.skills) else null
+        said?.let { (s, rest) -> desk.skill = s; desk.draft(rest) }
+        onSend(said?.second ?: talk.draft)
     }
 
     Column(modifier.widthIn(max = WIDE).fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
         desk.permit?.takeIf { mine }?.let { PermitCard(it) }
         if (full) Small(t("${l.num(Desk.RUNS)} چات پێکەوە کار دەکەن. کاتێک یەکێکیان تەواو بوو دەتوانیت بینێریت.", "${Desk.RUNS} chats are working at once. You can send when one of them is done."), Modifier.padding(horizontal = 12.dp))
         if (error.isNotEmpty()) Small(error, Modifier.padding(horizontal = 12.dp), palette.error)
+        if (!mine && desk.skill == null) Strokes(desk, talk.draft)
         val shape = RoundedCornerShape(26.dp)
         Column(Modifier.fillMaxWidth().shadow(if (palette.dark) 0.dp else 10.dp, shape, ambientColor = palette.ink.copy(alpha = 0.10f), spotColor = palette.ink.copy(alpha = 0.14f)).clip(shape).background(palette.sheet).border(1.dp, palette.line, shape)) {
             desk.flow?.let { f ->
@@ -116,7 +120,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
             }
             desk.skill?.let { s ->
                 Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Icon(Icons.spark, null, Modifier.size(18.dp), tint = palette.accent)
+                    Icon(s.icon(), null, Modifier.size(18.dp), tint = palette.accent)
                     Text(s.title(lang), Modifier.weight(1f), palette.accent, style = MaterialTheme.typography.labelMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Plain(Icons.close, t("لابردنی سکێڵەکە", "Remove the skill"), color = palette.muted, size = 40.dp) { desk.skill = null }
                 }
@@ -129,6 +133,7 @@ internal fun Composer(desk: Desk, onSend: (String) -> Unit, modifier: Modifier =
                 mine -> t("دوای ئەم وەڵامە بنووسە…", "Write your next message…")
                 c.mode == Mode.GOAL && talk.turns.lastOrNull()?.end != End.ASKED -> t("ئامانجەکەت بنووسە…", "Write your goal…")
                 talk.turns.lastOrNull()?.end == End.ASKED -> t("وەڵامەکەت بنووسە…", "Write your answer…")
+                desk.skill?.more?.get("hint") != null -> desk.skill!!.more.getValue("hint")
                 else -> t("داوا لە ئەلفا بکە…", "Message Alfa…")
             }
             Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 4.dp)) {
@@ -199,6 +204,28 @@ internal fun FileSheet(shelf: () -> Shelf?, onClose: () -> Unit, onPick: (Shelf,
     }
 }
 
+/** What begins with a stroke chooses a command or a skill. */
+@Composable
+private fun Strokes(desk: Desk, draft: String) {
+    val l = lang
+    val fit = remember(draft, desk.skills, l) { strokes(draft, desk.skills, l) }
+    if (fit.isNullOrEmpty()) return
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.dp, palette.line)) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 260.dp).padding(6.dp)) {
+            items(fit.size, { fit[it].name }) { i ->
+                val s = fit[i]
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Kind.Button) { desk.skill = s; desk.draft("") }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Icon(s.icon(), null, Modifier.size(20.dp), tint = palette.accent)
+                    Column(Modifier.weight(1f)) {
+                        Text("\u2068${s.title(l)}\u2069", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Small("\u2066/${s.name}\u2069 · ${s.about(l)}".take(160), Modifier)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
     val image = remember(bytes) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }
@@ -216,6 +243,7 @@ private fun Photo(bytes: ByteArray, onRemove: () -> Unit) {
 private fun PermitCard(p: Permit) {
     if (p.offer != null) return OfferCard(p, p.offer)
     if (p.quote != null) return PaintCard(p, p.quote)
+    if (p.deed != null) return DeedCard(p, p.deed)
     val l = lang
     var look by remember(p) { mutableStateOf(false) }
     fun arg(key: String) = p.call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
@@ -252,6 +280,36 @@ private fun PermitCard(p: Permit) {
             else -> arg("text")
         }
         FileView(p.about, after, if (deleting || p.before == null || p.call.name == Toolbox.RUN.name) null else before) { look = false }
+    }
+}
+
+/** Something to be done with the phone, in full. Android's own question comes right after a yes, when it has one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeedCard(p: Permit, d: Deed) {
+    val l = lang
+    // Whatever is answered to Android, the phone says by itself what came of it.
+    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { p.answer(true) }
+    fun yes() { if (p.lacks.isEmpty()) p.answer(true) else runCatching { ask.launch(p.lacks.toTypedArray()) }.onFailure { p.answer(true) } }
+    val see = p.call.name == Toolbox.SEE.name
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), palette.sheet, palette.ink, border = BorderStroke(1.5.dp, palette.accent)) {
+        Column(Modifier.heightIn(max = 420.dp).padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (see) Icons.eye else d.icon, null, Modifier.size(20.dp), tint = palette.accent)
+                    Text(l.of("ئەلفا دەیەوێت ", "Alfa wants to ") + d.title(l), style = MaterialTheme.typography.titleSmall)
+                }
+                d.lines(l).forEachIndexed { i, s -> Text(s, style = (if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium).said) }
+                if (see) Small(t("ئەوەی دەیبینێت بۆ پرۆڤایدەری مۆدێلەکە دەچێت.", "What it sees goes to the provider of the model."))
+                if (p.lacks.isNotEmpty()) Small(t("دوای «بەڵێ» ئەندرۆید خۆیشی مۆڵەت دەخوازێت.", "After your yes, Android asks for its own permission."))
+                if (p.twice) Small(t("ئەپەکە داخرا کاتێک هەمان کار دەکرا. ڕەنگە پێشتر کرابێت.", "The app was closed while this same call ran. It may have been done already."))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ yes() }, shape = RoundedCornerShape(14.dp)) { Text(t("بەڵێ", "Yes")) }
+                OutlinedButton({ p.answer(false) }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("نەخێر", "No")) }
+                d.ease?.let { e -> TextButton({ p.always(); yes() }) { Text(t("ئیتر مەپرسە: ", "Stop asking: ") + e.title(l)) } }
+            }
+        }
     }
 }
 

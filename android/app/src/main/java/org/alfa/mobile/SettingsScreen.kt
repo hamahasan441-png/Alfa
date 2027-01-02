@@ -82,6 +82,7 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
                     Toggle(Icons.globe, t("گەڕان لە وێب", "Web search"), t("وشەی گەڕان بۆ DuckDuckGo دەچێت", "Search words go to DuckDuckGo"), c.web) { desk.choose(c.copy(web = it)) }
                     Toggle(Icons.bell, t("کارکردن لە پشتەوە", "Work in the background"), t("کاتێک ئەپێکی تر دەکەیتەوە بەردەوام دەبێت", "Keeps going while another app is open"), c.background) { desk.choose(c.copy(background = it)) }
                 }
+                if (desk.connected) Line(Icons.hand, t("مۆبایل", "Phone"), if (c.phone) t("زەنگ، ڕۆژژمێر، نامە، پەیوەندی، ئەپەکان", "Alarms, calendar, messages, calls, apps") else t("ناچالاکە", "Off")) { go(Screen.PHONE) }
                 Line(Icons.spark, t("سکێڵەکان", "Skills"), l.of("${l.num(desk.skills.count { it.on })} چالاکن", "${desk.skills.count { it.on }} are on")) { go(Screen.SKILLS) }
                 Line(Icons.edit, t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions.ifBlank { t("ئەلفا چۆن وەڵامت بداتەوە؟", "How should Alfa answer you?") }) { open = "instructions" }
                 if (desk.connected) Toggle(Icons.chat, t("بینینی چاتەکانی پێشوو", "Earlier chats"), t("کاتێک پێویست بێت لە چاتەکانی هەمان پرۆژەدا دەگەڕێت", "Alfa may look into other chats of the same project when it helps"), c.recall) { desk.choose(c.copy(recall = it)) }

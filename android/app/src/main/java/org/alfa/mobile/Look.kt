@@ -147,6 +147,7 @@ internal object Icons {
     val clip = icon("clip", "M8 12.500l5.500-5.500a3 3 0 0 1 4.200 4.200L10 19a5 5 0 0 1-7-7l7-7")
     val warn = icon("warn", "M12 4l9 16H3zM12 10v4M12 17h.01")
     val save = icon("save", "M7 4h10v16l-5-4-5 4z")
+    val hand = icon("hand", "M5 3h9v18H5zM8.500 18h2M17 8.500c1.300 2 1.300 5 0 7M19.700 6c2.400 3.500 2.400 8.500 0 12")
     val phone = icon("phone", "M7 3h10v18H7zM11 18h2")
     val bell = icon("bell", "M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4")
     val look = icon("look", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 3v18")
