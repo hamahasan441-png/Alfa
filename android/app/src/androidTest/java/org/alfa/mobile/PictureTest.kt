@@ -211,9 +211,16 @@ class PictureTest {
         ui.onAllNodesWithContentDescription("Attached picture").onFirst().performClick()
         wait { ui.onAllNodesWithText("1 of 2").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Save").assertIsDisplayed(); ui.onNodeWithText("Share").assertIsDisplayed()
+        ui.onNodeWithText("Use in a message").assertIsDisplayed()
+        // The way back closes it, and the chat is there again.
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithText("1 of 2").assertDoesNotExist()
+        ui.onAllNodesWithContentDescription("Attached picture").onLast().performClick()
+        wait { ui.onAllNodesWithText("2 of 2").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Use in a message").performClick()
         wait { desk.photos.size == 1 }
-        ui.onNodeWithText("1 of 2").assertDoesNotExist()
+        ui.onNodeWithText("2 of 2").assertDoesNotExist()
     }
 
     @Test fun anotherAppSharesTextAndPictures() {

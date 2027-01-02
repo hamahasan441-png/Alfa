@@ -1,5 +1,6 @@
 package org.alfa.mobile
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -32,12 +34,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -115,29 +118,28 @@ private fun Modifier.behind(image: ImageBitmap, dark: Boolean = false) = if (!im
 /** The person's own, small and square. */
 @Composable
 internal fun Sent(files: List<File>, acts: Acts) {
-    var look by remember { mutableStateOf<Int?>(null) }
+    val over = LocalOver.current
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         files.forEachIndexed { i, f ->
             val image = rememberPicture(f, 480)
-            Box(Modifier.size(if (files.size > 2) 104.dp else 150.dp).clip(RoundedCornerShape(16.dp)).background(palette.soft).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { look = i }, Alignment.Center) {
+            Box(Modifier.size(if (files.size > 2) 104.dp else 150.dp).clip(RoundedCornerShape(16.dp)).background(palette.soft).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { over.show(files, i, acts.use) }, Alignment.Center) {
                 image?.let { Image(it, t("وێنەی هاوپێچ", "Attached picture"), Modifier.fillMaxSize().behind(it), contentScale = ContentScale.Crop) } ?: Icon(Icons.image, null, tint = palette.muted)
             }
         }
     }
-    look?.let { Viewer(files, it, acts.use) { look = null } }
 }
 
 /** What was made or drawn: one picture as large as the chat, several in a row. Whole when touched. */
 @Composable
 internal fun Shots(files: List<File>, acts: Acts, quiet: Boolean = false) {
-    var look by remember { mutableStateOf<Int?>(null) }
+    val over = LocalOver.current
     val one = files.size == 1 && !quiet
     Row(if (one) Modifier else Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         files.forEachIndexed { i, f ->
             val image = rememberPicture(f, if (quiet) 320 else 1400)
             val shape = RoundedCornerShape(if (quiet) 10.dp else 18.dp)
-            Box(Modifier.clip(shape).border(1.dp, palette.line, shape).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { look = i }) {
+            Box(Modifier.clip(shape).border(1.dp, palette.line, shape).clickable(onClickLabel = t("بینین", "View"), role = Kind.Button) { over.show(files, i, if (quiet) null else acts.use) }) {
                 if (image == null) Box(Modifier.size(if (quiet) 84.dp else 220.dp).background(palette.soft))
                 else {
                     val shape1 = image.width.toFloat() / image.height
@@ -147,8 +149,15 @@ internal fun Shots(files: List<File>, acts: Acts, quiet: Boolean = false) {
             }
         }
     }
-    look?.let { Viewer(files, it, if (quiet) null else acts.use) { look = null } }
 }
+
+/** What lies over every screen. In the app's own window: one of its own would be cut off at the bars of Android 15 and later. */
+internal class Over {
+    class Look(val files: List<File>, val start: Int, val onUse: ((File) -> Unit)?)
+    var look by mutableStateOf<Look?>(null)
+    fun show(files: List<File>, start: Int, onUse: ((File) -> Unit)?) { look = Look(files, start, onUse) }
+}
+internal val LocalOver = staticCompositionLocalOf { Over() }
 
 /** One picture over the whole screen: pinch or tap twice to come closer, swipe to the next. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -159,11 +168,22 @@ internal fun Viewer(files: List<File>, start: Int, onUse: ((File) -> Unit)?, onC
     val l = lang
     var said by remember { mutableStateOf("") }
     LaunchedEffect(said) { if (said.isNotEmpty()) { kotlinx.coroutines.delay(2500); said = "" } }
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    BackHandler(onBack = onClose)
+    val view = LocalView.current
+    val focus = LocalFocusManager.current
+    DisposableEffect(Unit) {
+        focus.clearFocus()
+        // The clock and the battery are drawn light on the dark, and afterwards as they were.
+        val bars = (context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val was = bars?.run { isAppearanceLightStatusBars to isAppearanceLightNavigationBars }
+        bars?.run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+        onDispose { bars?.run { isAppearanceLightStatusBars = was!!.first; isAppearanceLightNavigationBars = was.second } }
+    }
+    run {
         val pages = rememberPagerState(start) { files.size }
         var near by remember { mutableStateOf(false) }
         LaunchedEffect(pages.currentPage) { near = false }
-        Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0C))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0C)).pointerInput(Unit) { detectTapGestures { } }) {
             HorizontalPager(pages, Modifier.fillMaxSize(), userScrollEnabled = !near) { i -> Near(files[i], i == pages.settledPage) { if (i == pages.currentPage) near = it } }
             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Plain(Icons.close, t("داخستن", "Close"), color = Color.White, onClick = onClose)

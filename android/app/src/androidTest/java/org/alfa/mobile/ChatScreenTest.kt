@@ -59,6 +59,15 @@ class ChatScreenTest {
     private fun press(label: String) = ui.onNodeWithContentDescription(label).performClick()
     private fun ask(text: String) { type(text); press("Send"); wait { desk.runs.isEmpty() && desk.shown.turns.isNotEmpty() } }
 
+    /** Its window is measured with the bars of the system, and nothing may be lost under them. */
+    @Test fun theLastLineOfALongFileIsInSight() {
+        ui.runOnUiThread { ui.activity.setContent { AlfaTheme(false, Lang.EN) { FileView("a.txt", (1..300).joinToString("\n") { "line $it" }) { } } } }
+        await("line 1")
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(299)
+        ui.onNodeWithText("line 300").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Close").assertIsDisplayed()
+    }
+
     @Test fun chatsAreSeparateAndComeBack() {
         show()
         script += says("First answer"); script += says("Second answer")

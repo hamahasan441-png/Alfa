@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 internal enum class Screen { CHAT, SETTINGS, CONNECT, FILES, NOTEBOOK, GITHUB, FLOWS, EXAM, SKILLS, SERVERS, TRADING, LOCAL_AI }
 
@@ -58,9 +59,10 @@ internal fun Alfa(desk: Desk) {
         // Everything was replaced: no screen keeps what it showed before.
         key(desk.epoch) {
             val kept = rememberSaveableStateHolder()
+            val over = remember { Over() }
             var localQuestion by remember { mutableStateOf("") }
             LaunchedEffect(screen) { if (screen != Screen.LOCAL_AI) localQuestion = "" }
-            kept.SaveableStateProvider(screen) {
+            kept.SaveableStateProvider(screen) { CompositionLocalProvider(LocalOver provides over) { Box(if (over.look == null) Modifier else Modifier.clearAndSetSemantics { }) {
                 when (screen) {
                     Screen.CHAT -> ChatScreen(desk, go)
                     Screen.SETTINGS -> SettingsScreen(desk, go, back)
@@ -75,7 +77,8 @@ internal fun Alfa(desk: Desk) {
                     Screen.LOCAL_AI -> LocalModelScreen(localQuestion, back)
                     Screen.SERVERS -> ServersScreen(desk, back)
                 }
-            }
+            } } }
+            over.look?.let { Viewer(it.files, it.start, it.onUse) { over.look = null } }
         }
         BackupNews(desk)
     }

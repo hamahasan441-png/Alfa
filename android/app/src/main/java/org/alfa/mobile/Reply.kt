@@ -484,6 +484,17 @@ private fun Ending(turn: Turn, last: Boolean, acts: Acts) {
     }
 }
 
+/** A window of its own that fills the screen. Since Android 15 it is measured with the bars, so it must not be kept between them, or its end is cut off. */
+@Composable
+internal fun Whole(onClose: () -> Unit, content: @Composable () -> Unit) {
+    val edge = android.os.Build.VERSION.SDK_INT >= 35
+    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = !edge)) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        LaunchedEffect(window) { if (edge) window?.let { w -> w.attributes = w.attributes.apply { fitInsetsTypes = 0 } } }
+        content()
+    }
+}
+
 /** A file in full, or what changed in it. */
 @Composable
 internal fun FileView(path: String, text: String, before: String? = null, onClose: () -> Unit) {
@@ -494,7 +505,7 @@ internal fun FileView(path: String, text: String, before: String? = null, onClos
     val bench = LocalBench.current
     val language = if (before == null && !page) Language.file(path) else null
     var running by remember { mutableStateOf(false) }
-    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Whole(onClose) {
         Surface(Modifier.fillMaxSize(), color = palette.ground, contentColor = palette.ink) {
             Column(Modifier.systemBarsPadding()) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
