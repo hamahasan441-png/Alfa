@@ -43,7 +43,7 @@ internal interface Forge {
 }
 
 /** Alfa's own abilities. They stay inside the files of one chat, kept in the app's private storage. */
-internal class Toolbox(val shelf: Shelf, private val memory: Memories, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null,
+internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private val project: String, private val web: Web?, private val forge: Forge? = null, private val lab: Lab? = null,
     /** Ways of working that are switched on, and what servers of the person offer. */
     skills: List<Skill> = emptyList(), private val far: List<Far> = emptyList(), private val market: Market? = null, val gallery: Gallery? = null, private val archive: Archive? = null,
     private val office: Office? = null, /** Papers that came with messages of this chat, by name. They are not in the project. */ private val given: Map<String, String> = emptyMap(),
@@ -55,7 +55,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
     /** Each file as this agent last knew it. Another chat may be working on the same project. */
     private val known = java.util.concurrent.ConcurrentHashMap(runCatching { shelf.entries().associate { it.path to it.id } }.getOrDefault(emptyMap()))
 
-    fun has(tool: Tool) = (!blind || tool != SHEETS && tool !in SIGHT) && (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
+    fun has(tool: Tool) = (memory != null || tool != REMEMBER) && (!blind || tool != SHEETS && tool !in SIGHT) && (web != null || tool !in WEB) && (forge != null || tool !in FORGE) && (lab != null || tool != RUN) && (skills.isNotEmpty() || tool != SKILL) && (market != null || tool != FINDER && tool != ADDER) &&
         (gallery?.any == true || tool !in SIGHT) && (gallery?.painter != null || tool != PAINT) && (archive != null || tool != CHATS) && (office != null || tool !in PAPER) && (phone != null || tool !in PHONE)
     fun tools(change: Boolean): List<Tool> = (ALL + far.map { it.tool }).filter { (change || !it.changes) && has(it) }
     /** Tools for pictures, once a chat that began without any has one. */
@@ -405,7 +405,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories, private v
                 Outcome("Deleted ${entry.path}.", change = Change(entry.path, text, null))
             }
             REMEMBER -> {
-                memory.add(project, text("text"))
+                memory!!.add(project, text("text"))
                 Outcome("Remembered for this project.")
             }
             CHATS -> Outcome(text("chat").trim().let { c -> if (c.isEmpty()) archive!!.search(text("query")) else archive!!.read(c, int("page", 1)) })

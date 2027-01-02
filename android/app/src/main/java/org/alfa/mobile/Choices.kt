@@ -58,7 +58,8 @@ internal data class Choices(
     /** Alfa may use the phone around it. */
     val phone: Boolean = true,
     /** What the person no longer wants to be asked about, by the names in Ease. */
-    val eased: Set<Ease> = emptySet()
+    val eased: Set<Ease> = emptySet(),
+    val projectMemory: Boolean = true
 ) {
     val model get() = models[provider].orEmpty()
 
@@ -67,6 +68,7 @@ internal data class Choices(
         put("provider", provider); put("server", server); put("ask", ask.name); put("outside", outside.name)
         put("web", "$web"); put("limit", "$limit"); put("background", "$background"); put("instructions", instructions); put("client", client)
         put("cap", "$cap"); put("minutes", "$minutes"); put("ways", "$ways"); put("finds", "$finds"); put("painter", painter); put("recall", "$recall"); put("phone", "$phone"); put("eased", eased.joinToString(",") { it.key })
+        put("projectMemory", "$projectMemory")
         put("dollars", "$dollars"); put("prices", prices.entries.joinToString("\n") { "${it.key}\t${it.value}" })
         for (s in Sort.entries) put("helper." + s.name, helpers[s].orEmpty())
         for (p in PROVIDERS) put("model." + p.id, models[p.id].orEmpty())
@@ -88,7 +90,8 @@ internal data class Choices(
                 get("dollars")?.toIntOrNull()?.takeIf { it in DOLLARS } ?: d.dollars,
                 get("prices").orEmpty().lines().mapNotNull { x -> x.split('\t').takeIf { it.size == 2 && ownPrice(it[1]) != null }?.let { it[0] to it[1] } }.toMap(), yes("finds", d.finds),
                 get("painter")?.takeIf { it == NOBODY || '|' in it && it.substringBefore('|') in PAINTERS }.orEmpty(), yes("recall", d.recall), yes("phone", d.phone),
-                get("eased").orEmpty().split(',').mapNotNull { k -> Ease.entries.find { it.key == k } }.toSet()
+                get("eased").orEmpty().split(',').mapNotNull { k -> Ease.entries.find { it.key == k } }.toSet(),
+                yes("projectMemory", d.projectMemory)
             )
         }
     }

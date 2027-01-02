@@ -112,6 +112,8 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
             } catch (e: CancellationException) {
                 status = l.of("وەستێنرا.", "Stopped.")
                 throw e
+            } catch (e: Trouble) {
+                error = e.say.ifBlank { e.title(l) }
             } catch (e: InvalidModel) {
                 error = e.issue.explain(l)
             } catch (_: Exception) {
@@ -158,7 +160,10 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
         val setup = ModelSetup(store.file(selected).absolutePath, store.cache(selected).absolutePath, gpu)
         perform(LocalWork.ASK) {
             val answer = runInterruptible(Dispatchers.IO) {
-                store.using(selected) { client.ask(setup, request) { n -> progress = n.toLong() } }
+                store.using(selected) {
+                    phoneLoad(context).available(l)
+                    client.ask(setup, request) { n -> progress = n.toLong() }
+                }
             }
             if (answer.state == ModelAnswer.State.DONE && answer.text.isNotBlank()) {
                 val seconds = l.num((answer.loadMs + answer.answerMs) / 1000.0)
@@ -216,9 +221,24 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                             Text(t("ئەجێنتی ناوخۆیی", "On-device agent"), style = MaterialTheme.typography.titleMedium)
                             Small(t("لە چاتی سەرەکی کار دەکات. چاتەکان هەڵدەگیرێن. بە پێی دۆخ و مۆڵەتەکان فایل و سکێڵ و کۆد بەکاردەهێنێت. وێب و پرۆڤایدەر و MCP ناچالاکن.",
                                 "In the main chat, history is saved. Modes and permissions control project tools, skills and code. Web, cloud models and MCP are off."))
-                            val limit = remember(active) { currentBudget(context, active.size) }
-                            Small(t("بەپێی دۆخی ئێستا تا ${num(limit)} بانگی مۆدێل بۆ هەر داواکارییەک. لە سەرەتای هەر داواکارییەکدا دووبارە دیاری دەکرێت.",
-                                "Currently up to $limit model calls per turn. Recalculated when each turn starts."))
+                            val load by produceState(phoneLoad(context), context) {
+                                while (true) {
+                                    delay(5000)
+                                    value = phoneLoad(context)
+                                }
+                            }
+                            val limit = load.limit(active.size)
+                            val ram = load.free / 1_000_000
+                            Small(t("ڕامی بەردەست ${num(ram)} MB · ${num(load.cores)} ناوک", "Available RAM $ram MB · ${load.cores} cores"))
+                            Small(when {
+                                load.hot -> t("مۆبایلەکەت گەرمە. چاوەڕێی ساردبوونەوەی بکە.", "Too hot. Let the phone cool down.")
+                                load.low -> t("ڕام کەمە. ئەپەکانی تر دابخە.", "Low memory. Close other apps.")
+                                else -> t("ئێستا تا ${num(limit)} بانگ بۆ هەر داواکارییەک. پێش هەر بانگێک ڕام، گەرمی و پاراستنی پاتری دەپشکنرێن.",
+                                    "Up to $limit calls for a new turn. Memory, temperature and battery saver are checked before each call.")
+                            }, color = if (limit == 0) palette.error else palette.muted)
+                            if (desk.choices.projectMemory) Small(t("لە بیرگەی هەمان پرۆژە تا ٥ تێبینی هەڵدەبژێرێت. لە سێتینگ دەتوانیت بیانبینیت و بیان‌سڕیتەوە.",
+                                "Selects up to 5 notes from this project. Review or forget them in Settings."))
+                            else Small(t("بیرگەی پرۆژە لە سێتینگ ناچالاکە.", "Project memory is off in Settings."))
                             if (desk.follows.values.any { it.how == null })
                                 Small(t("چالاککردن بەدواداچوونی خۆکاری GitHub دەوەستێنێت.", "Switching stops automatic GitHub follow-ups."))
                             Button({

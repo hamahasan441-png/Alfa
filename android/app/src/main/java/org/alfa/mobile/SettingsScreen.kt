@@ -144,6 +144,11 @@ internal fun SettingsScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit
         "instructions" -> Ask(t("ڕێنمایی تایبەت", "Custom instructions"), c.instructions, close, 5, INSTRUCTIONS, t("لەگەڵ هەموو پەیامێک دەنێردرێت. نموونە: «کورت وەڵام بدەوە»", "Sent with every message. For example: \"Keep answers short\"."), empty = true) { desk.choose(c.copy(instructions = it.trim())) }
         "clear" -> Confirm(t("هەموو چاتەکان بسڕێنەوە؟", "Delete all chats?"), t("هەموو گفتوگۆکان و وێنەکانیان بۆ هەمیشە دەسڕێنەوە. فایلەکانی پرۆژە دەمێننەوە.", "Every conversation and its pictures are deleted for good. Project files stay."), t("هەمووی بسڕەوە", "Delete all"), true, close) { desk.clear() }
         "memory" -> Sheet(t("بیرگەی پرۆژەکان", "Project memory"), close) {
+            Toggle(Icons.save, t("بەکارهێنانی بیرگەی پرۆژە", "Use project memory"),
+                t("بۆ داواکاریی نوێ تێبینی دەخوێنێتەوە و هەڵدەگرێت. ناچالاککردن تێبینییەکان ناسڕێتەوە.",
+                    "Read and save notes on new requests. Switching this off keeps existing notes."), c.projectMemory) {
+                desk.choose(c.copy(projectMemory = it))
+            }
             var version by remember { mutableIntStateOf(0) }
             val all by produceState<List<Triple<String, String, String>>?>(null, version) {
                 value = withContext(Dispatchers.IO) { desk.names.flatMap { (id, name) -> runCatching { desk.memories.all(id) }.getOrDefault(emptyList()).map { Triple(id, if (id == DEFAULT_PROJECT.id) DEFAULT_PROJECT.title(l) else name, it) } } }

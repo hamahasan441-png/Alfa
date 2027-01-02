@@ -56,14 +56,21 @@ internal class Agent(
 
     /** on: the turn goes on from where it was cut off, instead of beginning again. */
     fun run(start: Turn, before: List<Turn>, input: List<Part>, halt: Halt, on: Boolean = false): Turn {
-        turn = start
+        turn = start.copy(readBack = emptyMap())
         mayBe = start.sent.toSet()
         given = input
         if (on) pickUp()
         start.changes.forEach(trials::changed)
         val from = System.nanoTime()
         val end = try {
-            work(before, halt)
+            val result = work(before, halt)
+            if (result == End.DONE && brain is LocalBrain && turn.changes.isNotEmpty()) {
+                val checks = box.shelf.readBack(turn.changes, halt)
+                halt.check()
+                val failed = false in checks.values
+                set { it.copy(readBack = checks, goal = if (failed) it.goal?.stale() else it.goal) }
+                if (failed) End.UNSURE else result
+            } else result
         } catch (e: Stopped) { End.STOPPED
         } catch (e: Trouble) { set { it.copy(trouble = e) }; if (e.spent) End.LIMIT else End.FAILED
         } catch (e: Exception) { set { it.copy(trouble = Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }; Faults.note(e); End.FAILED }
@@ -71,7 +78,7 @@ internal class Agent(
             t.copy(
                 end = end, millis = start.millis + (System.nanoTime() - from) / 1_000_000, pause = null, cut = false,
                 given = if (end in BROKEN) t.given else emptyList(), sent = if (end in BROKEN) t.sent else emptyList(),
-                tried = if (!box.has(Toolbox.RUN) || t.changes.none { c -> c.after != null && Language.file(c.path) != null }) null else !untried(),
+                tried = if (!box.has(Toolbox.RUN) || t.changes.none { c -> c.after != null && Language.file(c.path) != null }) null else !untried() && false !in t.readBack.values,
                 blocks = t.blocks.map { if (it is Block.Did && it.state == State.RUNNING) it.copy(state = State.FAILED) else it }
                     .filterNot { it is Block.Said && it.text.isBlank() || it is Block.Thought && it.text.isBlank() }
             )
@@ -324,7 +331,7 @@ internal class Agent(
         set { it.copy(goal = it.goal?.copy(proofs = now, confirmed = false)) }
         now.find { it.ok == false && Engine.BROKEN in it.out && "did not run to an end" in it.out }?.let { throw Trouble(Trouble.Kind.OTHER, it.out.take(300)) }
         val ran = now.filter { it.ok != null }
-        if (ran.isNotEmpty() && ran.all { it.ok == true } && ran.any { trials.about(it.path, it.code) }) trials.ran(from)
+        if (ran.all { it.ok == true }) ran.forEach { trials.ran(from, it.path, it.code) }
         return turn.goal!!
     }
     private fun prove(p: Proof, box: Toolbox, halt: Halt): Proof {
@@ -601,7 +608,8 @@ internal class Agent(
      */
     private fun loop(start: List<Note>, tools: List<Tool>, how: String, steps: Int, halt: Halt, keep: Boolean, who: Brain = brain): End {
         val notes = start.toMutableList()
-        val system = system(how, tools)
+        val base = system(how, tools, who.brief)
+        val system = if (who.brief) ProjectRecall.prompt(base, guide.memory, turn.ask) else base
         var cut = 0
         var squeezed = 0
         // Where the request itself stands: after what is remembered, before what was done for it.
@@ -755,7 +763,7 @@ internal class Agent(
             if (at < 0) t else t.copy(blocks = t.blocks.toMutableList().also { it[at] = (it[at] as Block.Did).copy(out = s.takeLast(SHOW)) })
         } }
         fun arg(key: String) = call.args.get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-        if (tool == Toolbox.RUN && !o.error && trials.about(arg("path"), arg("code"))) trials.ran(from)
+        if (tool == Toolbox.RUN && !o.error) trials.ran(from, arg("path"), arg("code"))
         return done(o.keep?.let { keep -> synchronized(box.shelf.lock) { noted(keep()) } } ?: o).also { if (o.keep != null) firmly() }
     }
 
@@ -791,7 +799,7 @@ internal class Agent(
         return Part.Result(call.id, call.name, "Shown to the person. Their next message is the answer.", false)
     }
 
-    private fun system(how: String, tools: List<Tool>) = buildString {
+    private fun system(how: String, tools: List<Tool>, brief: Boolean) = buildString {
         append("You are Alfa, an assistant app on the person's Android phone. ").append(how)
         append("\n\nAnswer in the language the person writes in. In Kurdish, write natural Sorani in Arabic script. Use short Markdown where it helps reading, and put code in fenced blocks with the language named.")
         append("\nBe honest: never claim to have done, read or checked something you did not. If something failed or was not checked, say so.")
@@ -805,7 +813,7 @@ internal class Agent(
         if (Toolbox.ADDER in tools) append("\n\nYou can gain abilities by yourself. When the task needs expertise or live information that neither your skills nor your tools cover, or the person wants a new skill or tool, use find_ability without being told. Compare what you find by its text and its checks, not by its name or stars, and try its programs with run_code. Add the one that serves the task with add_ability; the person gives the last yes. Do not search for what you already do well. If nothing good exists, write a skill in the project, try it, and add that.")
         if (Toolbox.DO in tools) append("\n\nYou can use this phone. When the person wants something that belongs on it, such as an alarm, a message, a place on the map or an entry in the calendar, do it with use_phone instead of explaining it. What needs their press or a yes is asked for by the app, so do not ask for it a second time in words. Report what the tool said happened, and no more.")
         if (guide.project.isNotBlank()) append("\n\nProject: ").append(guide.project)
-        if (guide.memory.isNotEmpty()) append("\n\nWhat you were asked to remember about this project:\n").append(guide.memory.joinToString("\n") { "- $it" })
+        if (!brief && guide.memory.isNotEmpty()) append("\n\nWhat you were asked to remember about this project:\n").append(guide.memory.joinToString("\n") { "- $it" })
         if (guide.instructions.isNotBlank()) append("\n\nHow the person wants you to work:\n").append(guide.instructions.trim())
     }
 
