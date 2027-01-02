@@ -148,3 +148,19 @@ internal class Library(private val dir: File, private val project: Boolean = fal
 
     companion object { val mutex = Any() }
 }
+
+/** One locked snapshot of the final project state. A document mark checks the stored reference only. */
+internal fun Shelf.readBack(changes: List<Change>, halt: Halt): Map<String, Boolean> = synchronized(lock) {
+    changes.filterNot { it.undone }.associate { change ->
+        halt.check()
+        val matches = try {
+            val entry = at(change.path)
+            if (change.after == null) entry == null else entry != null && open(entry) == change.after
+        } catch (e: Stopped) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        change.path to matches
+    }
+}

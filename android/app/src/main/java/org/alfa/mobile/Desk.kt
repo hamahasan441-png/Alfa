@@ -468,7 +468,7 @@ internal class Desk(
             papers[name] = f.text
             Attached(name, f.text)
         } }
-        val first = if (on && last != null) last.copy(model = device?.label ?: last.model, end = End.RUNNING, trouble = null, cut = false, changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, device?.label.orEmpty(), files = named.map { it.name } + last?.files.orEmpty(), papers = papers, pictures = last?.pictures.orEmpty(),
+        val first = if (on && last != null) last.copy(model = device?.label ?: last.model, end = End.RUNNING, trouble = null, cut = false, readBack = emptyMap(), changes = last.changes.filter { !it.undone }, goal = last.goal?.stale()) else Turn(UUID.randomUUID().toString(), ask, now, if (sample && mode == Mode.GOAL) Mode.AUTO else mode, choices.level, device?.label.orEmpty(), files = named.map { it.name } + last?.files.orEmpty(), papers = papers, pictures = last?.pictures.orEmpty(),
             // What the first try changed can still be undone after the second.
             changes = last?.changes?.filter { !it.undone }.orEmpty(), sample = sample, ultra = deep, flow = flow?.name.orEmpty(), skill = skill?.name.orEmpty(), goal = if (mode == Mode.GOAL && flow == null && !sample) goal ?: asked ?: last?.goal?.takeIf { it.proofs.isNotEmpty() && !it.confirmed }?.stale() else null)
         if (id == open.id && typed) open = open.copy(draft = "")
@@ -505,14 +505,15 @@ internal class Desk(
                     // The pictures of a try that is now made again are gone.
                     val gallery = Gallery(before.flatMap { it.pictures + it.shots } + start.pictures + start.shots, studio, { name -> runCatching { chats.picture(name).readBytes() }.getOrNull() }, chats::keep, if (sample || device != null) null else painter(chosen))
                     // A phone model reads text only and little at a time, so it gets the tools of the project alone.
-                    val box = Toolbox(shelf, memories, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
+                    val memory = memories.takeIf { chosen.projectMemory }
+                    val box = Toolbox(shelf, memory, into.project, web, if (repo != null && network && hub.badge() != null) forge(repo, shelf as Branch, run.halt) else null, lab.takeIf { !sample },
                         if (sample) emptyList() else ways.all().filter { it.on || it.name == skill?.name }, if (network) reach() else emptyList(), if (!network || !chosen.finds) null else market(shelf), gallery,
                         if (sample || device != null || !chosen.recall) null else Archive(chats, into.project, id), office.takeIf { !sample }, had + papers, hand.takeIf { network && chosen.phone }, blind = device != null)
                     // A message sent again keeps exactly what the model was given the first time.
                     val old = last?.given.orEmpty().ifEmpty { last?.notes?.firstOrNull { !it.mine }?.parts.orEmpty() }.filter { it is Part.Picture || it is Part.Text && it.text.startsWith(FILE) }
                     val input = if (on && last?.given?.isNotEmpty() == true) last.given else old +
                         named.map { Part.Text("$FILE${it.name}\n${if (it.text.isMark) about(it) else it.text}") } + (start.pictures - first.pictures.toSet()).map { Part.Picture(it) } + listOfNotNull(skill?.let { Part.Text(it.given(ask.takeIf { a -> a != "/" + it.name }.orEmpty())) }) + Part.Text(ask.ifEmpty { "(See what is attached.)" })
-                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memories.all(into.project), place, chosen.ways)
+                    val guide = Guide(chosen.lang, repo?.name ?: if (project == DEFAULT_PROJECT) "" else project.name, chosen.instructions, memory?.all(into.project).orEmpty(), place, chosen.ways)
                     start = start.copy(given = input)
                     var saved = System.nanoTime()
                     val agent = Agent(brain, box, gate(chosen, shelf, run, sample, box, device != null), guide, ::view, flow, keep = gallery::keep,
@@ -646,7 +647,7 @@ internal class Desk(
     /** Puts one file back. False when it has been changed since, and then nothing is touched. */
     suspend fun undo(talk: Talk, turn: Turn, change: Change): Boolean {
         val ok = withContext(Dispatchers.IO) { runCatching { undo(shelf(talk)!!, change) }.getOrDefault(false) }
-        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }, goal = x.goal?.stale(), tried = if (x.tried == true) false else x.tried) }) }
+        if (ok) edit(talk.id) { t -> t.copy(turns = t.turns.map { x -> if (x.id != turn.id) x else x.copy(changes = x.changes.map { if (it == change) it.copy(undone = true) else it }, goal = x.goal?.stale(), readBack = x.readBack - change.path, tried = if (x.tried == true) false else x.tried) }) }
         look(talk)
         return ok
     }

@@ -13,7 +13,30 @@ side by side:
 choose, with your own key: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq,
 Mistral, xAI, or your own compatible server (Ollama, LM Studio). The separate Trading Studio can request public market data when you confirm a download.
 
-## Trading Studio and on-device AI · Android 0.13.0
+## Adaptive on-device agent · Android 0.14.0-dev
+
+- In **Settings → Project memory**, switch note access off to stop reading and
+  adding project notes on new requests. Existing notes stay until you forget
+  them. This setting covers both connected and on-device chats. It does not
+  remove text already in a conversation or change the separate chat history setting.
+- The on-device agent ranks saved notes from this project using sparse TF-IDF
+  word vectors, with Sorani/Arabic keyboard normalization and recency as the
+  tie-breaker. It reserves up to 900 characters for up to five complete notes
+  in the local system prompt. Recent notes fill spare slots. The index lives
+  only for the request. No extra inference, downloads or server are needed.
+- **On-device AI** shows available RAM, core count and the current ceiling for a
+  new turn. CPU/GPU selection remains manual. Calls share a ceiling that can
+  fall during a turn. Moderate heat or battery saver limits a turn to six
+  calls. Severe heat or Android low memory blocks new inference, including
+  the separate model chat. A running generation is not interrupted by polling.
+- Before a local turn with file changes finishes successfully, Alfa checks
+  the final project state under its file lock. The chat records a match for
+  saved text, a document reference or a deletion. Failed reads and mismatches
+  leave the turn unconfirmed. This checks persistence at that moment. It
+  does not certify document rendering, program behavior or factual accuracy.
+  Running one program no longer marks every changed program as tested.
+
+### Trading Studio and on-device AI
 
 Open **Trading Studio** in the drawer. Both builds work without a server or a model.
 Start with the 480 synthetic hourly candles or use **Change data** to import
@@ -77,7 +100,7 @@ the network in the connected build.
 - Context is bounded to 11,500 characters. Older history and large results may be shortened.
   Oversized current requests and image attachments are rejected. The service runs one
   generation at a time. Depending on free RAM, model size, core count and power saving,
-  a turn shares 6, 12 or 24 inference calls across its workers. Android low-memory and
+  a turn starts with 6, 12 or 24 inference calls shared across its workers. Android low-memory and
   severe thermal signals pause further work until a retry. The per-turn limits still apply.
   Local token counts are estimates and do not consume the provider's monthly allowance.
 - For a device check, select **Before every change**, then ask the agent to calculate

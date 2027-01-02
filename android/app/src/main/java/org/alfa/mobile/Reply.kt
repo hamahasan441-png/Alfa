@@ -425,6 +425,15 @@ private fun Changes(turn: Turn, acts: Acts) {
                         val gone = lines.count { it.first == '-' }
                         if (gone > 0) Small("\u2066−${l.num(gone)}\u2069", color = palette.error)
                     }
+                    if (!c.undone) turn.readBack[c.path]?.let { ok ->
+                        val status = when {
+                            !ok -> l.of("لە کۆتایی کاردا گۆڕانکارییەکە پشتڕاست نەکرایەوە.", "Could not confirm the change at completion.")
+                            c.after == null -> l.of("سڕینەوەکە پشتڕاست کرایەوە.", "Deletion confirmed at completion.")
+                            c.after.isMark -> l.of("بەستەری بەڵگەنامەکە پشکنرا.", "Document reference matched at completion.")
+                            else -> l.of("دەقەکە دووبارە خوێندرایەوە و یەکسان بوو.", "Saved text read back and matched at completion.")
+                        }
+                        Small(status, color = if (ok) palette.accent else palette.error)
+                    }
                 }
                 if (!c.undone) TextButton({ scope.launch { if (!acts.undo(turn, c)) late = c.path } }) { Text(l.of("گەڕاندنەوە", "Undo")) }
             }

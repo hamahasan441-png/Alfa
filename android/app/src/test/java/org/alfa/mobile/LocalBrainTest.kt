@@ -39,6 +39,7 @@ class LocalBrainTest {
         assertFalse(seen.first().system.contains("web_search"))
         assertEquals(listOf("write_file"), asked)
         assertEquals(listOf(Change("a.md", null, "ok")), t.changes)
+        assertEquals(mapOf("a.md" to true), t.readBack)
         assertEquals(164L, t.used.all)
         assertEquals(0.0, t.used.cost!!, 0.0)
     }
