@@ -42,7 +42,7 @@ private fun Big(text: String, enabled: Boolean = true, busy: Boolean = false, on
 
 /** Connecting the person's own GitHub account: by a code typed on github.com, or by a token they made. */
 @Composable
-internal fun GitHubScreen(desk: Desk, onBack: () -> Unit) {
+internal fun GitHubScreen(desk: Desk, go: (Screen) -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val links = LocalUriHandler.current
     val copy = rememberCopy()
@@ -53,6 +53,7 @@ internal fun GitHubScreen(desk: Desk, onBack: () -> Unit) {
     var trouble by remember { mutableStateOf<Trouble?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var own by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val app = desk.choices.client.ifBlank { GITHUB_CLIENT }
     fun open(url: String) { runCatching { links.openUri(url) } }
     Column(Modifier.fillMaxSize()) {
@@ -66,7 +67,8 @@ internal fun GitHubScreen(desk: Desk, onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) { Text(me.login, style = MaterialTheme.typography.titleMedium.said); Small(if (me.app) t("بە چوونەژوورەوەی GitHub بەستراوە", "Connected by signing in") else t("بە تۆکنێک بەستراوە کە خۆت دروستت کردووە", "Connected by a token you made")) }
                 } }
                 Text(t("ئەلفا ڕیپۆکە دادەبەزێنێتە سەر مۆبایلەکەت و لە لقێکی جیادا کار دەکات. هیچ شتێک ناچێتە GitHub تا خۆت دوگمەکەی دانەگریت، و هەرگیز خۆی تێکەڵی لقی سەرەکی ناکات.", "Alfa brings the repository to your phone and works on a branch of its own. Nothing goes to GitHub until you press the button, and Alfa never merges."), color = palette.muted)
-                OutlinedButton({ open(if (me.app) "https://github.com/settings/installations" else "https://github.com/settings/personal-access-tokens") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("دیاریکردنی ڕیپۆکان لە GitHub", "Choose repositories on GitHub")) }
+                Big(t("ڕیپۆیەک هەڵبژێرە", "Choose a repository")) { picking = true }
+                OutlinedButton({ open(if (me.app) "https://github.com/settings/installations" else "https://github.com/settings/personal-access-tokens") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, palette.line)) { Text(t("دیاریکردنی ئەوەی ئەلفا دەیبینێت", "Change what Alfa may see")) }
                 TextButton({ leaving = true }, colors = ButtonDefaults.textButtonColors(contentColor = palette.error)) { Text(t("پچڕاندن", "Disconnect")) }
             } else if (code != null) {
                 Text(t("ئەم کۆدە لە پەڕەی GitHub بنووسە", "Type this code on GitHub's page"), style = MaterialTheme.typography.titleMedium)
@@ -97,6 +99,7 @@ internal fun GitHubScreen(desk: Desk, onBack: () -> Unit) {
             }
         }
     }
+    if (picking) RepoSheet(desk, { picking = false }) { done -> picking = false; if (done) go(Screen.CHAT) }
     if (leaving) Confirm(t("GitHub بپچڕێنرێت؟", "Disconnect GitHub?"), t("تۆکنەکە لە مۆبایلەکە دەسڕێتەوە. چات و گۆڕانکارییەکانت دەمێننەوە. بۆ ئەوەی بە تەواوی بوەستێنرێت، لە GitHubیش بیسڕەوە.", "The token is deleted from the phone. Your chats and changes stay. To end it completely, revoke it on GitHub too."), t("بیپچڕێنە", "Disconnect"), true, { leaving = false }) { desk.signOut() }
 }
 
@@ -135,7 +138,11 @@ internal fun RepoSheet(desk: Desk, onConnect: () -> Unit, onClose: (Boolean) -> 
                     val facts = listOfNotNull(if (r.private) t("تایبەت", "Private") else t("گشتی", "Public"), "\u2068${r.branch}\u2069", if (r.size >= 1000) l.num(r.size / 1000) + " MB" else null, if (r.push) null else t("تەنها خوێندنەوە", "Read only"))
                     Option(r.name, facts.joinToString(" · "), if (r.private) Icons.key else Icons.branch) { desk.enter(r); onClose(true) }
                 }
-                if (!loading && seen.isEmpty() && trouble == null) item { Small(t("هیچ ڕیپۆیەک نەدۆزرایەوە.", "No repository was found."), Modifier.padding(14.dp)) }
+                if (!loading && seen.isEmpty() && trouble == null) item {
+                    // Signing in says who you are. What Alfa may see is decided where its GitHub App is installed.
+                    Small(if (found.isEmpty() && desk.account?.app == true) t("هێشتا ڕێگەت بە هیچ ڕیپۆیەک نەداوە. لە GitHub ئەپی ئەلفا دابمەزرێنە و ڕیپۆکانت هەڵبژێرە، پاشان ئەم لیستە دووبارە بکەرەوە.", "You have not allowed any repository yet. Install Alfa's app on GitHub, choose your repositories there, then open this list again.")
+                        else t("هیچ ڕیپۆیەک نەدۆزرایەوە.", "No repository was found."), Modifier.padding(14.dp))
+                }
                 item { TextButton({ runCatching { links.openUri(if (desk.account?.app == true) "https://github.com/settings/installations" else "https://github.com/settings/personal-access-tokens") } }) { Text(t("ڕیپۆکەم لێرە نییە", "My repository is not here")) } }
             }
         }

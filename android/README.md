@@ -263,11 +263,15 @@ links and submodules are not changed. A repository may be up to 150 MB packed.
 
 ### Connecting
 
-**With a token** (works now). The button opens GitHub's page with the permissions
-filled in. Choose the repositories, create the token, and paste it.
+**With one button.** *Sign in with GitHub* shows a short code and opens GitHub's page for
+it. Paste the code and approve, then press *Choose a repository*. Alfa sees only the
+repositories on which its GitHub App was installed; *Change what Alfa may see* opens that
+page. No secret is in the app.
 
-**With one button.** This needs a GitHub App, which only the account's owner can
-register, once:
+**With a token.** The button opens GitHub's page with the permissions filled in. Choose
+the repositories, create the token, and paste it.
+
+**With a GitHub App of your own**, for example in a copy of Alfa. Its owner registers it once:
 
 1. Open <https://github.com/settings/apps/new>. Any name; the homepage can be
    your profile.

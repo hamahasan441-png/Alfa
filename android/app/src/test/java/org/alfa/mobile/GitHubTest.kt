@@ -88,6 +88,19 @@ class GitHubTest {
         try { hub.wait("Iv1", code, halt); fail() } catch (_: Stopped) { }
     }
 
+    @Test fun aSignInSeesTheRepositoriesItsAppWasGiven() {
+        link(Badge("one", "r1", time + 9_000_000, "me", GITHUB_CLIENT))
+        answer = { when (it.path) {
+            "/user/installations?per_page=100" -> ok("""{"installations":[{"id":5},{"id":6}]}""")
+            "/user/installations/5/repositories?per_page=100&page=1" -> ok("""{"repositories":[{"id":7,"full_name":"me/app","default_branch":"main"}]}""")
+            "/user/installations/6/repositories?per_page=100&page=1" -> ok("""{"repositories":[{"id":8,"full_name":"team/web","default_branch":"dev"}]}""")
+            else -> ok("""{"message":"Not Found"}""", 404)
+        } }
+        assertEquals(listOf("me/app", "team/web"), hub.repos(1).map { it.name })
+        // What is built in would also be accepted if the person typed it.
+        assertEquals(GITHUB_CLIENT, Choices.read(mutableMapOf<String, String>().also { Choices(client = GITHUB_CLIENT).write(it::put) }::get).client)
+    }
+
     @Test fun oneRenewalServesEveryoneAndTheNewPairIsKept() {
         link(Badge("old", "r1", time + 1000, "me", "Iv1"))
         answer = { g -> if (g.path == "/login/oauth/access_token") { Thread.sleep(50); ok("""{"access_token":"new","expires_in":28800,"refresh_token":"r2"}""") } else ok("""{"id":7,"full_name":"me/app","default_branch":"main","private":true}""") }

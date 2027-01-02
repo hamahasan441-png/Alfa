@@ -63,8 +63,8 @@ class ChatScreenTest {
     @Test fun theLastLineOfALongFileIsInSight() {
         ui.runOnUiThread { ui.activity.setContent { AlfaTheme(false, Lang.EN) { FileView("a.txt", (1..300).joinToString("\n") { "line $it" }) { } } } }
         await("line 1")
-        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(299)
-        ui.onNodeWithText("line 300").assertIsDisplayed()
+        // A new window is told a moment later where the bars are, and the list gets shorter then.
+        wait { ui.onNode(hasScrollToIndexAction()).performScrollToIndex(299); ui.onNodeWithText("line 300").isDisplayed() }
         ui.onNodeWithContentDescription("Close").assertIsDisplayed()
     }
 
