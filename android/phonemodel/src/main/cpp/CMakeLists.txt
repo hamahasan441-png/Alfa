@@ -1,0 +1,51 @@
+# The engine for GGUF files: llama.cpp, built from its released source, and a small bridge to Java.
+cmake_minimum_required(VERSION 3.22.1)
+project(alfa-gguf C CXX)
+if(NOT EXISTS "${LLAMA_DIR}/include/llama.h")
+    message(FATAL_ERROR "LLAMA_DIR must hold the source of llama.cpp")
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(BUILD_SHARED_LIBS ON)
+# Only the library: no tools, no server, nothing that opens the network.
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_NUMBER 0)
+set(LLAMA_BUILD_COMMIT "release")
+set(GGML_BUILD_COMMIT "release")
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+set(GGML_CCACHE OFF CACHE BOOL "" FORCE)
+if(ANDROID)
+    # Phones differ in what their processor can do. Each kind has its own library, and the phone takes the best one it can run.
+    set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+    if(ANDROID_ABI STREQUAL "arm64-v8a")
+        set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
+        set(GGML_CPU_ALL_VARIANTS ON CACHE BOOL "" FORCE)
+    else()
+        # The emulator of the tests. Nothing beyond what Android asks of every x86_64 processor.
+        foreach(extra AVX AVX2 BMI2 FMA F16C)
+            set(GGML_${extra} OFF CACHE BOOL "" FORCE)
+        endforeach()
+    endif()
+    add_link_options("-Wl,-z,max-page-size=16384")
+endif()
+add_subdirectory("${LLAMA_DIR}" llama EXCLUDE_FROM_ALL)
+
+# The chat template of a model is a small program of its own, in Jinja. This is the interpreter that llama.cpp has for it.
+set(COMMON "${LLAMA_DIR}/common")
+add_library(alfa-gguf SHARED bridge.cpp
+    "${COMMON}/jinja/lexer.cpp" "${COMMON}/jinja/parser.cpp" "${COMMON}/jinja/runtime.cpp" "${COMMON}/jinja/string.cpp" "${COMMON}/jinja/value.cpp"
+    "${COMMON}/json.cpp" "${COMMON}/unicode.cpp")
+target_include_directories(alfa-gguf PRIVATE "${COMMON}" "${LLAMA_DIR}/vendor")
+target_link_libraries(alfa-gguf PRIVATE llama ggml)
+set_target_properties(alfa-gguf PROPERTIES CXX_VISIBILITY_PRESET hidden)
+target_compile_options(alfa-gguf PRIVATE -ffunction-sections -fdata-sections)
+target_link_options(alfa-gguf PRIVATE "-Wl,--gc-sections")
+if(GGML_BACKEND_DL)
+    target_compile_definitions(alfa-gguf PRIVATE ALFA_CHOOSES_PROCESSOR)
+endif()
+if(NOT ANDROID)
+    # Off the phone, for tests.
+    find_package(JNI REQUIRED)
+    target_include_directories(alfa-gguf PRIVATE ${JNI_INCLUDE_DIRS})
+endif()

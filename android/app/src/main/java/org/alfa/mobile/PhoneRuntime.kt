@@ -7,9 +7,14 @@ import com.fot.core.phonemodel.ModelSetup
 import com.fot.core.phonemodel.PhoneModelClient
 import java.io.File
 
-internal data class PhoneSelection(val sha: String, val gpu: Boolean) {
-    val label get() = LOCAL_PREFIX + if (gpu) "GPU" else "CPU"
+internal data class PhoneSelection(val sha: String, val gpu: Boolean, /** As the person knows it. Empty in what an earlier version kept. */ val name: String = "") {
+    val label get() = LOCAL_PREFIX + name.ifEmpty { if (gpu) "GPU" else "CPU" }
+    /** As one of several models that answer together. */
+    val key get() = "$PHONE|$sha|${if (gpu) "gpu" else "cpu"}|$name"
 }
+internal fun phoneSelection(key: String): PhoneSelection? = key.split('|', limit = 4).takeIf { it.size == 4 && it[0] == PHONE && LocalModelStore.digestPattern.matches(it[1]) }?.let { PhoneSelection(it[1], it[2] == "gpu", it[3]) }
+internal const val PHONE = "phone"
+internal val LocalModel.selection get() = PhoneSelection(sha, false, title)
 
 /** Limits total model loads across all workers. The user's own token and goal limits still apply. */
 internal fun phoneBudget(free: Long, size: Long, cores: Int, saving: Boolean): Int = when {
@@ -55,16 +60,16 @@ internal fun phoneLoad(context: Context): PhoneLoad {
 }
 
 internal class PhoneRuntime(private val context: Context) {
-    private val store = LocalModelStore(File(context.noBackupFilesDir, "local-model"))
+    val store = LocalModelStore(File(context.noBackupFilesDir, "local-model"))
     private val client = PhoneModelClient(context)
 
     fun brain(selection: PhoneSelection, lang: Lang): Brain {
         if (!PhoneModelClient.supported()) throw Trouble(Trouble.Kind.LOCAL)
-        val model = runCatching { store.load() }.getOrNull()?.takeIf { it.sha == selection.sha }
+        val model = runCatching { store.find(selection.sha) }.getOrNull()
             ?: throw Trouble(Trouble.Kind.LOCAL, lang.of("مۆدێلەکە دووبارە هەڵبژێرە.", "Select the imported model again."))
         fun limit() = phoneLoad(context).available(lang).limit(model.size)
-        val setup = ModelSetup(store.file(model).absolutePath, store.cache(model).absolutePath, selection.gpu)
-        return LocalBrain(selection.label.removePrefix(LOCAL_PREFIX) + " · " + model.name, lang, limit(), ::limit) { q, halt ->
+        val setup = ModelSetup(store.file(model).absolutePath, store.cache(model).absolutePath, selection.gpu && !model.gguf)
+        return LocalBrain(model.title + if (selection.gpu && !model.gguf) " · GPU" else "", lang, limit(), ::limit) { q, halt ->
             store.using(model, halt) {
                 halt.check()
                 // Another worker may have occupied the model since admission.

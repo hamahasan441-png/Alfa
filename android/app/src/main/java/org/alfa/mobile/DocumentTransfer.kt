@@ -61,6 +61,7 @@ internal fun Problem.message(l: Lang = Lang.KU) = when (this) {
     Problem.JSON -> l.of("JSON دروست نییە. کلیلەکان نابێت دووبارە بنەوە و قووڵایی نابێت لە ٣٢ ئاست زیاتر بێت.", "This is not valid JSON. Keys may not repeat, and it may be at most 32 levels deep.")
     Problem.CSV -> l.of("CSV دروست نییە. کۆما، نیشانەکانی وتە و ژمارەی خانەکانی هەر ڕیزێک بپشکنە.", "This is not valid CSV. Check commas, quotes and the number of cells in each row.")
     Problem.FORMULA -> l.of("خانەیەک لە فۆرمولا دەچێت. دەقەکە دەستکاری بکە یان وەک TXT هەناردەی بکە.", "A cell looks like a formula. Edit the text or export it as TXT.")
+    Problem.ZIP -> l.of("ZIPەکە بەتاڵە، تێکچووە یان زۆر گەورەیە.", "This ZIP is empty, damaged or too large.")
     Problem.VERIFY -> l.of("فایلەکە نووسرا، بەڵام یەکسانی ناوەڕۆکەکە پشتڕاست نەکرایەوە. پێش دووبارەکردنەوە فایلەکە بپشکنە.", "The file was written, but its content could not be confirmed. Check the file before you repeat it.")
 }
 

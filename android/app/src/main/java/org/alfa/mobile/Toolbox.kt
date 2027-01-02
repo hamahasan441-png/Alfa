@@ -204,13 +204,14 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
                 Outcome(say + (if (made.isEmpty()) "" else "\nSaved in the project: ${made.joinToString { it.path }}") + (if (lost.isEmpty()) "" else "\nNot saved: ${lost.joinToString("; ")}"), bad, short = short, more = made, pictures = end.pictures)
             })
         }
-        private fun unpaper(path: String) { Paper.of(path)?.let { k -> throw Refuse(if (k.picture) "$path is a picture, not text. Nothing was done." else if (office != null) "$path is not a text file. Make a PDF or Word file with make_document, and change one with edit_document. Nothing was done." else "$path is not a text file. Nothing was done.") } }
+        private fun unpaper(path: String) { Paper.of(path)?.let { k -> throw Refuse(if (k.picture) "$path is a picture, not text. Nothing was done." else if (k == Paper.ZIP && office != null) "$path is not a text file. Make a ZIP with make_zip. Nothing was done." else if (office != null) "$path is not a text file. Make a PDF or Word file with make_document, and change one with edit_document. Nothing was done." else "$path is not a text file. Nothing was done.") } }
 
         private fun paper(name: String, mark: String, from: Int, halt: Halt): Outcome {
             val kind = mark.paper!!
             val say = "$name, ${kind.ending.uppercase()}, ${size(mark.weight)}"
             if (kind.picture) return gallery?.let { g -> val b = g.studio.take((office ?: throw Refuse("$say. It cannot be read here.")).papers.bytes(mark)); val (w, h) = g.studio.size(b); Outcome("$say. The picture, $w x $h, follows.", short = "$w x $h", pictures = listOf(b), quiet = true) } ?: throw Refuse("$say. Pictures cannot be seen here.")
             val office = office ?: throw Refuse("$say. Such files can only be read where programs run.")
+            if (kind == Paper.ZIP) return zipNames(office.papers.file(mark)).let { all -> Outcome("$say, ${all.size} file(s):\n" + all.take(400).joinToString("\n") { "${it.first}  (${it.second} bytes)" } + if (all.size > 400) "\n… ${all.size - 400} more" else "", short = "${all.size}") }
             if (kind == Paper.PDF) {
                 val s = office.pdf(mark, from, PAGE, halt)
                 val last = s.int("pages")
@@ -287,7 +288,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
 
         private fun make(halt: Halt): Outcome {
             val path = path()
-            val kind = Paper.of(path)?.takeIf { !it.picture } ?: throw Refuse("path ends in .pdf or .docx. Nothing was done.")
+            val kind = Paper.of(path)?.takeIf { it == Paper.PDF || it == Paper.WORD } ?: throw Refuse("path ends in .pdf or .docx. Nothing was done.")
             if (text("text").isBlank() == text("from").isBlank()) throw Refuse("Give either text, or from with a file of the project. Nothing was done.")
             val was = fresh(path)
             var lost = ""
@@ -301,9 +302,29 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
             return kept(path, was, mark, "${if (was == null) "Made" else "Made anew"}: $path.$lost", listOf(1, 2), halt)
         }
 
+        private fun zip(halt: Halt): Outcome {
+            val path = path()
+            if (Paper.of(path) != Paper.ZIP) throw Refuse("path ends in .zip. Nothing was done.")
+            val was = fresh(path)
+            val want = (o.get("files") as? JsonArray)?.mapNotNull { e -> e.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
+            val tmp = java.io.File.createTempFile("alfa", ".zip")
+            try {
+                val z = shelf.pack(tmp, office!!.papers, want, path, Papers.MOST - 1_000_000L, halt)
+                val mark = office.papers.keep(tmp.readBytes(), Paper.ZIP) ?: throw Refuse("The ZIP would be larger than ${size(Papers.MOST.toLong())}. Put fewer files in it. Nothing was done.")
+                val change = synchronized(shelf.lock) {
+                    if (shelf.at(path)?.id != was) throw Refuse("$path was changed by someone else meanwhile. Nothing was done.")
+                    val before = shelf.put(path, mark)
+                    wrote(path)
+                    if (before == mark) null else Change(path, before, mark)
+                }
+                return Outcome("Made $path, ${size(mark.weight)}, with ${z.files.size} file(s):\n${z.say(60)}\nThe person finds it among the changed files and can save or share it there.", change = change, short = "${z.files.size}")
+            } finally { tmp.delete() }
+        }
+
         private fun change(halt: Halt): Outcome {
             val (name, mark) = mark(path())
             if (mark.paper!!.picture) throw Refuse("$name is a picture. Nothing was done.")
+            if (mark.paper == Paper.ZIP) throw Refuse("$name is a ZIP. Make it anew with make_zip. Nothing was done.")
             val steps = (o.get("steps") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
             if (steps.size !in 1..60) throw Refuse("Give 1 to 60 steps. Nothing was done.")
             val to = path("to").ifEmpty { name }
@@ -372,6 +393,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
             }
             SHEETS -> sheets(halt)
             MAKE -> make(halt)
+            ZIP -> zip(halt)
             CHANGE -> change(halt)
             WRITE -> synchronized(shelf.lock) {
                 val text = text("text")
@@ -579,7 +601,9 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
                 listOf("pages", "from", "at", "text", "color", "background", "align", "picture", "old", "new").associateWith { field("string", "") } + listOf("by", "left", "top", "right", "bottom", "size", "opacity", "row", "column").associateWith { field("number", "") } + listOf("bold", "kurdish", "all").associateWith { field("boolean", "") } +
                 mapOf("cells" to names(""), "fields" to JsonObject().apply { addProperty("type", "object"); addProperty("description", "Name and value") })),
             "to" to field("string", "Save it under this name instead, and leave the first file as it is")), changes = true)
-        private val PAPER = listOf(SHEETS, MAKE, CHANGE)
+        val ZIP = Tool("make_zip", "Put files of the project into one ZIP file, for the person to save or send. The files stay as they are. A ZIP that the person attaches is unpacked into the project by the app.", listOf("path"),
+            mapOf("path" to field("string", "Ends in .zip"), "files" to names("Files and folders to put in. Without it: everything in the project")), changes = true)
+        private val PAPER = listOf(SHEETS, MAKE, CHANGE, ZIP)
         private val SIGHT = listOf(LOOK, TOUCH, JOIN)
         val PROOFS = Tool("set_proofs", "Set the conditions that prove the goal. The app runs each program itself on the project's files, now and after every round, and nobody who does the work can change them. You get how each one stands now. Send the whole list again to replace it.", listOf("proofs"), mapOf(
             "proofs" to rows("One to twelve conditions that together mean the goal is reached", listOf("text"), mapOf("text" to field("string", "What must hold, in the person's language, in one short sentence")) + PROGRAM)))
@@ -589,7 +613,7 @@ internal class Toolbox(val shelf: Shelf, private val memory: Memories?, private 
         val KEEP = Tool("keep_way", "Take over the files of one of the ways you had tried, and drop the others.", listOf("name"), mapOf("name" to field("string", "The name of the way, exactly as you gave it")))
         val WEB = listOf(FIND, PAGE_OF)
         val FORGE = listOf(ISSUES, CHECKS, REVIEWS)
-        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, SEE, DO)
+        val ALL = listOf(LIST, READ, SEARCH, WRITE, EDIT, DELETE, PLAN, ASK, REMEMBER, NOW, SUM, FIND, PAGE_OF, ISSUES, CHECKS, REVIEWS, RUN, SKILL, FINDER, ADDER, BACKTEST, LOOK, TOUCH, JOIN, PAINT, CHATS, SHEETS, MAKE, CHANGE, ZIP, SEE, DO)
 
         /** Will change files of the project, so the person may want to be asked. */
         fun changes(tool: Tool, call: Part.Call) = tool.changes || tool == RUN && call.args.get("keep")?.takeIf { it.isJsonPrimitive }?.asBoolean == true

@@ -56,6 +56,7 @@ private fun Block.Did.icon(): ImageVector = when (name) {
     "delete_file" -> Icons.trash
     "see_pages" -> Icons.eye
     "make_document" -> Icons.file
+    "open_zip", "make_zip" -> Icons.folder
     "edit_document" -> Icons.edit
     "remember" -> Icons.save
     "calculate" -> Icons.sum
@@ -84,6 +85,8 @@ internal fun Block.Did.title(l: Lang): String {
         "read_file" -> if (run) l.of("دەخوێنێتەوە", "Reading") else l.of("خوێندییەوە", "Read")
         "search_files" -> if (run) l.of("لە فایلەکاندا دەگەڕێت", "Searching files") else l.of("لە فایلەکاندا گەڕا", "Searched files")
         "see_pages" -> if (run) l.of("لاپەڕەکان دەبینێت", "Looking at pages") else l.of("لاپەڕەکانی بینی", "Looked at pages")
+        "open_zip" -> if (run) l.of("ZIPەکە دەکاتەوە", "Unpacking the ZIP") else l.of("ZIPەکەی کردەوە", "Unpacked the ZIP")
+        "make_zip" -> if (run) l.of("ZIP دروست دەکات", "Making a ZIP") else l.of("ZIPی دروست کرد", "Made a ZIP")
         "make_document" -> if (run) l.of("بەڵگەنامە دروست دەکات", "Making a document") else l.of("بەڵگەنامەی دروست کرد", "Made a document")
         "edit_document" -> if (run) l.of("بەڵگەنامەکە دەگۆڕێت", "Changing the document") else l.of("بەڵگەنامەکەی گۆڕی", "Changed the document")
         "write_file" -> if (run) l.of("دەنووسێت", "Writing") else l.of("نووسی", "Wrote")
@@ -322,7 +325,7 @@ private fun Team(team: Block.Team, busy: Boolean) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(m.job.name, style = MaterialTheme.typography.bodyMedium.said, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Small(m.job.sort.title(l) + (if (m.model.isEmpty()) "" else " · \u2068${m.model.substringAfterLast('/')}\u2069") + " · " + say, color = if (wrong) palette.error else palette.muted)
+                    Small(if (team.id == Agent.VOICES) say else m.job.sort.title(l) + (if (m.model.isEmpty()) "" else " · \u2068${m.model.substringAfterLast('/')}\u2069") + " · " + say, color = if (wrong) palette.error else palette.muted)
                 }
                 Icon(Icons.down, null, Modifier.size(16.dp).rotate(if (open) 180f else 0f), tint = palette.muted)
             }

@@ -115,6 +115,7 @@ internal fun PaperView(path: String, mark: String, before: String?, onClose: () 
                     if (reading == null || kind == null) Gone() else key(now) { when {
                         kind == Paper.PDF -> Pages(reading, now) { near = it }
                         kind == Paper.WORD -> Words(reading, now)
+                        kind == Paper.ZIP -> Names(reading, now)
                         else -> runCatching { reading.papers.file(now) }.getOrNull()?.let { f ->
                             val image by produceState<ImageBitmap?>(null, f) { value = withContext(Dispatchers.IO) { runCatching { Darkroom().small(f.readBytes(), 2000)?.asImageBitmap() }.getOrNull() } }
                             image?.let { Image(it, path, Modifier.fillMaxSize().clickable(onClickLabel = t("گەورەکردن", "Enlarge"), role = Kind.Button) { near = f }.padding(12.dp)) }
@@ -127,6 +128,20 @@ internal fun PaperView(path: String, mark: String, before: String?, onClose: () 
     }
 }
 private val SOFT = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+
+@Composable
+private fun Names(reading: Reading, mark: String) {
+    val all by produceState<List<Pair<String, Long>>?>(null, mark) { value = withContext(Dispatchers.IO) { runCatching { zipNames(reading.papers.file(mark)) }.getOrDefault(emptyList()) } }
+    val names = all ?: return
+    if (names.isEmpty()) return Gone()
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(names.size) { i -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.file, null, Modifier.size(18.dp), tint = palette.accent)
+            Text("\u2068${names[i].first}\u2069", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.said)
+            if (names[i].second >= 0) Small("\u2068${size(names[i].second)}\u2069")
+        } }
+    }
+}
 
 @Composable
 private fun Gone() = Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Small(t("ئەم فایلە لێرەدا پیشان نادرێت. دەتوانیت لە ئەپێکی تردا بیکەیتەوە.", "This file cannot be shown here. You can open it in another app.")) }

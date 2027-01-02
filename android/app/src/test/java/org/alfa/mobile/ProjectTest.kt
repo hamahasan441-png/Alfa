@@ -109,7 +109,7 @@ class ProjectTest {
 
     @Test fun rejectPathsAndAliases() {
         listOf("../a.txt", "a/../b.txt", "a\\b.txt", "/x.txt", "C:/x.txt", "foo//a.txt",
-            "CON.txt", "a./b.txt", "b\u202etxt.md", "a/".repeat(8) + "a.txt", "a".repeat(149) + ".txt",
+            "CON.txt", "a./b.txt", "b\u202etxt.md", "a/".repeat(16) + "a.txt", "a".repeat(149) + ".txt",
             "inside.zip", "unknown.bin").forEach { reject(archive(it to "x")) }
         listOf("a.txt" to "A.TXT", "é.md" to "e\u0301.md", "a.txt" to "a.txt/b.txt",
             "a.txt/b.txt" to "a.txt", "a/x.md" to "A/y.md").forEach { (a,b) ->

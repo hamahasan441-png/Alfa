@@ -152,7 +152,7 @@ internal fun ProjectPanel(
             }
         }
     }
-    Text(l.of("ZIP • تا ٣٢ MiB و ٦٤ فایل • تا ١٢ پرۆژە", "ZIP • up to 32 MiB and 64 files • up to 12 projects"))
+    Text(l.of("ZIP • تا ٦٤ MiB و ${l.num(MAX_FILES)} فایل • تا ${l.num(MAX_PROJECTS)} پرۆژە", "ZIP • up to 64 MiB and $MAX_FILES files • up to $MAX_PROJECTS projects"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(enabled = canAdd, onClick = {
             onStatus("")

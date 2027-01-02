@@ -65,6 +65,14 @@ the same size class as the English text and 14 of 30 the same intent.
 - **The app uses the phone**: alarms, timers, the calendar, messages, mail, calls, contacts, the
   map, apps and settings, after your yes. It has no permission to send a message or to call:
   both are prepared, and the last press is yours.
+- **Several models answer one message in the app**: up to three beside the main one, from any
+  provider you connected or from the phone; it weighs their answers, and each can be read.
+- **The app runs GGUF files** that you import, on llama.cpp 1.3.0 built from its pinned
+  source, beside LiteRT-LM files. Several can be kept. None is inside the app.
+- **ZIP files go in and out of the app**: one you attach, share or add is unpacked into a
+  folder of the project, and a project or a part of it leaves as one.
+- **Connections are inside the chat**: GitHub sign-in, the list of repositories and opening
+  one by its address, MCP servers and models, from the link beside the message field.
 - **Sorani is read, not passed over** (`sorani.js`). A matching copy only: the
   user's text is never changed. All 30 pairs now keep the same enforced limits
   and are routed to the intent written down for them in `tests/test-sorani.mjs`

@@ -9,10 +9,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-internal const val MAX_FILES = 64
-internal const val MAX_ARCHIVE = 32 * 1024 * 1024
-private const val MAX_RECORDS = 128 // includes explicit directories
-private const val MAX_DEPTH = 8
+internal const val MAX_FILES = 500
+internal const val MAX_ARCHIVE = 64 * 1024 * 1024
+private const val MAX_RECORDS = 1000 // includes explicit directories
+private const val MAX_DEPTH = 16
 
 /** text: what it holds, or the mark of a file that is not text. */
 internal data class ProjectFile(val path: String, val text: String)

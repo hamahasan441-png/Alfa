@@ -45,12 +45,15 @@ private fun ContentResolver.details(uri: Uri): Pair<String, Long?> {
 }
 
 private fun ModelIssue.explain(l: Lang) = when (this) {
-    ModelIssue.FORMAT -> l.of("فایلێکی دروستی .litertlm هەڵبژێرە.", "Choose a LiteRT-LM file with a .litertlm extension.")
+    ModelIssue.FORMAT -> l.of("فایلێکی دروستی .gguf یان .litertlm هەڵبژێرە.", "Choose a GGUF or LiteRT-LM file, ending in .gguf or .litertlm.")
     ModelIssue.TARGET -> l.of("وەشانی CPU یان GPU هەڵبژێرە.", "Choose a CPU or GPU model. This file targets a specific NPU.")
+    ModelIssue.PART -> l.of("ئەمە تەنها بەشێکی مۆدێلێکە. ئەو فایلە هەڵبژێرە کە هەموو مۆدێلەکەی تێدایە.", "This is only one part of a model. Choose the file that holds all of it.")
     ModelIssue.SIZE -> l.of("فایلەکە ناتەواوە یان لە ٨ GiB گەورەترە.", "File incomplete or larger than 8 GiB. Import a complete copy.")
-    ModelIssue.STORAGE -> l.of("بۆ مۆدێل و کاشەکەی بۆشایی بەس نییە.", "Free up space for the model, a GPU cache of similar size and 500 MB to spare.")
+    ModelIssue.STORAGE -> l.of("بۆشایی بەس نییە. بۆ .litertlm شوێنی کاشیش پێویستە، و ٥٠٠ MB دەبێت بەتاڵ بمێنێتەوە.", "Not enough storage. Free up space for the model and 500 MB to spare; a .litertlm file also needs a cache of similar size.")
     ModelIssue.HASH -> l.of("پەنجەمۆری SHA-256 ناگونجێت. فایلەکە هێنەناوە.", "SHA-256 mismatch. The file was rejected.")
 }
+
+private fun LocalModel.about(l: Lang) = "${if (gguf) "GGUF" else "LiteRT-LM"} · ${l.num(size / 1_000_000)} MB"
 
 internal fun ModelAnswer.problem(l: Lang) = when (state) {
     ModelAnswer.State.STOPPED -> l.of("وەستێنرا.", "Stopped.")
@@ -82,9 +85,14 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
     val client = remember(context) { PhoneModelClient(context) }
     val store = remember(context) { LocalModelStore(File(context.noBackupFilesDir, "local-model")) }
     val scope = rememberCoroutineScope()
+    var models by remember { mutableStateOf<List<LocalModel>>(emptyList()) }
+    /** The one that answers on this screen. */
     var model by remember { mutableStateOf<LocalModel?>(null) }
     var expanded by remember { mutableStateOf(false) }
-    var gpu by remember { mutableStateOf(desk.phone?.gpu == true) }
+    var more by remember { mutableStateOf(false) }
+    var wanted by remember { mutableStateOf(desk.phone?.gpu == true) }
+    // A GGUF file always runs on the processor.
+    val gpu = wanted && model?.gguf == false
     var digest by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<LocalWork?>(null) }
@@ -124,8 +132,12 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
         }
     }
     LaunchedEffect(store) {
-        perform(LocalWork.OPEN) { model = withContext(Dispatchers.IO) { store.load() } }
+        perform(LocalWork.OPEN) {
+            models = withContext(Dispatchers.IO) { store.all() }
+            model = models.find { it.sha == desk.phone?.sha } ?: models.firstOrNull()
+        }
     }
+    LaunchedEffect(models) { if (models.isNotEmpty() || busy == null) desk.know(models) }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) list.animateScrollToItem(chat.size) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -142,9 +154,11 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                         scope.launch { if (task.isActive) progress = n }
                     }
                 }
+                models = withContext(Dispatchers.IO) { store.all() }
                 model = next
                 digest = ""
                 expanded = false
+                more = false
                 chat.clear()
                 status = l.of("مۆدێلەکە هێنرایە ناو ئەلفا.", "Model imported.")
             }
@@ -196,16 +210,23 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.phone, null, tint = palette.accent)
                             Spacer(Modifier.width(10.dp))
-                            Text(active?.name ?: t("مۆدێلی ناوخۆیی", "Local model"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.said)
+                            Text(if (models.size > 1) t("مۆدێلەکانی ناو مۆبایل", "Models on this phone") else active?.let { "\u2068${it.title}\u2069" } ?: t("مۆدێلی ناوخۆیی", "Local model"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.said)
                             if (active != null) Plain(Icons.gear, t("ڕێکخستنی مۆدێل", "Model settings"), enabled = idle) { expanded = !expanded }
                         }
                         Small(t("ئۆفلاینە. چاتەکە تەنها تا دەرچوونت لەم شاشەیە دەمێنێتەوە. تا دوو گفتوگۆی پێشوو لەبیر دەگرێت.", "Offline. Chat lasts only while this screen is open. Up to two recent exchanges are used for context."))
                         if (!supported) Small(t("پێویستی بە مۆبایلی ARM64 هەیە.", "Running a local model requires a 64-bit ARM phone."), color = palette.error)
+                        if (models.size > 1) Column { models.forEach { m ->
+                            Option("\u2068${m.title}\u2069", m.about(l) + if (desk.phone?.sha == m.sha) t(" · لە چاتی سەرەکی", " · in the main chat") else "", null, m.sha == active?.sha, enabled = idle) {
+                                if (m.sha != active?.sha) { model = m; chat.clear(); error = ""; status = "" }
+                            }
+                        } }
                         if (active != null) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(!gpu, { gpu = false }, { Text("CPU") }, enabled = idle && supported)
-                                FilterChip(gpu, { gpu = true }, { Text("GPU") }, enabled = idle && supported)
-                                Small("${num(active.size / 1_000_000)} MB")
+                                if (!active.gguf) {
+                                    FilterChip(!gpu, { wanted = false }, { Text("CPU") }, enabled = idle && supported)
+                                    FilterChip(gpu, { wanted = true }, { Text("GPU") }, enabled = idle && supported)
+                                }
+                                Small(active.about(l))
                             }
                             if (gpu) Small(t("ئەگەر GPU کاری نەکرد، CPU تاقی بکەرەوە.", "GPU support varies. Switch to CPU if it fails."))
                             if (expanded) {
@@ -215,8 +236,8 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                             }
                         }
                         if (active != null && supported) {
-                            val selection = PhoneSelection(active.sha, gpu)
-                            val chosen = desk.phone == selection
+                            val selection = active.selection.copy(gpu = gpu)
+                            val chosen = desk.phone?.let { it.sha == selection.sha && it.gpu == selection.gpu } == true
                             HorizontalDivider()
                             Text(t("ئەجێنتی ناوخۆیی", "On-device agent"), style = MaterialTheme.typography.titleMedium)
                             Small(t("لە چاتی سەرەکی کار دەکات. چاتەکان هەڵدەگیرێن. بە پێی دۆخ و مۆڵەتەکان فایل و سکێڵ و کۆد بەکاردەهێنێت. وێب و پرۆڤایدەر و MCP ناچالاکن.",
@@ -253,14 +274,15 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                             }
                         }
                         if (desk.local) {
-                            if (idle && active?.sha != desk.phone?.sha)
+                            if (idle && models.none { it.sha == desk.phone?.sha })
                                 Small(t("مۆدێلی چاتی سەرەکی بەردەست نییە. مۆدێلێک هەڵبژێرە.", "Main chat is paused. Select a model to continue."), color = palette.error)
                             TextButton({ desk.selectPhone(null) }, enabled = idle) {
                                 Text(t("ناچالاککردنی ئەجێنت و گەڕانەوە بۆ ڕێکخستنی پێشوو", "Turn off local agent and restore previous settings"))
                             }
                         }
-                        if (supported && (active == null || expanded)) {
-                            Small(t("تەنها فایلی .litertlm لە سەرچاوەی متمانەپێکراو هەڵبژێرە. بۆ پشکنین SHA-256ی بڵاوکەرەوە دابنێ.", "Import a trusted .litertlm file. Paste the publisher’s SHA-256 to verify it."))
+                        if (supported && active != null && !more) TextButton({ more = true }, enabled = idle) { Text(t("مۆدێلێکی تر زیاد بکە", "Add another model")) }
+                        if (supported && (active == null || more)) {
+                            Small(t("فایلی GGUF (بۆ llama.cpp) یان .litertlm لە سەرچاوەی متمانەپێکراو هەڵبژێرە. مۆدێلی بچووک، نزیکەی ٠٫٥ تا ٣ GB، باشترە بۆ مۆبایل. بۆ پشکنین SHA-256ی بڵاوکەرەوە دابنێ.", "Import a GGUF file (for llama.cpp) or a .litertlm file from a source you trust. Small ones, about 0.5 to 3 GB, suit a phone best. Paste the publisher’s SHA-256 to verify it."))
                             val valid = digest.isBlank() || LocalModelStore.digestPattern.matches(digest.trim())
                             OutlinedTextField(
                                 digest, { digest = it.take(128) }, Modifier.fillMaxWidth(), enabled = idle,
@@ -274,7 +296,7 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
                                     putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                                 })
                             }, Modifier.fillMaxWidth(), enabled = idle && valid) {
-                                Text(if (active == null) t("هەڵبژاردنی فایل", "Choose model file") else t("گۆڕینی مۆدێل و پاککردنەوەی چات", "Replace model and clear chat"))
+                                Text(t("هەڵبژاردنی فایل", "Choose model file"))
                             }
                         }
                     }
@@ -325,8 +347,9 @@ internal fun LocalModelScreen(desk: Desk, initialPrompt: String, onBack: () -> U
     ) {
         perform(LocalWork.DELETE) {
             client.close()
-            withContext(Dispatchers.IO) { store.delete() }
-            model = null
+            val gone = model ?: return@perform
+            models = withContext(Dispatchers.IO) { store.delete(gone); store.all() }
+            model = models.firstOrNull()
             chat.clear()
             expanded = false
         }

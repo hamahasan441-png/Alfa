@@ -24,7 +24,7 @@ public final class PhoneModelService extends Service {
     static final int ANSWER = 5;
 
     /** Tests put a runner without a model here. */
-    static Supplier<ModelRunner> runners = LiteRtRunner::new;
+    static Supplier<ModelRunner> runners = FileRunner::new;
 
     /** All native calls happen on this thread, one after the other. */
     private final ExecutorService work = Executors.newSingleThreadExecutor(r -> new Thread(r, "phone-model"));

@@ -54,10 +54,12 @@ def check(apk, package):
     print(perms.strip())
     with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as work:
         native = [n for n in z.namelist() if n.endswith(".so")]
-        require(sorted(native) == ["lib/arm64-v8a/libandroidx.graphics.path.so", "lib/arm64-v8a/liblitertlm_jni.so"], "Review native inventory")
+        # llama.cpp, built here from its pinned source, with one processor library for each generation of ARM.
+        llama = ["alfa-gguf", "llama", "ggml", "ggml-base", "c++_shared"] + [f"ggml-cpu-android_armv{v}" for v in ("8.0_1", "8.2_1", "8.2_2", "8.6_1", "9.0_1", "9.2_1", "9.2_2")]
+        require(sorted(native) == sorted(f"lib/arm64-v8a/lib{n}.so" for n in ["androidx.graphics.path", "litertlm_jni"] + llama), "Review native inventory: " + " ".join(native))
         require(not any(n.lower().endswith(".gguf") for n in z.namelist()), "Bundled GGUF")
         require(not any(n.lower().endswith(".litertlm") for n in z.namelist()), "Bundled model")
-        for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt"):
+        for name in ("LITERT-LM-NOTICES.txt", "LITERT-LM-LICENSE.txt", "LLAMA-CPP-MIT.txt", "NLOHMANN-JSON-MIT.txt"):
             require(len(z.read("assets/licenses/" + name)) > 0, "Missing " + name)
         for name in ("Apache-2.0.txt", "OFL-Vazirmatn.txt", "MPL-2.0.txt", "Python-PSF.txt", "Amaro-MIT.txt", "pypdf-BSD-3.txt", "python-docx-MIT.txt", "Superpowers-MIT.txt"):
             require("assets/notices/" + name in z.namelist(), "Missing license " + name)

@@ -152,6 +152,7 @@ internal fun ChatMenu(desk: Desk, head: Head, open: Boolean, onClose: () -> Unit
     val scope = rememberCoroutineScope()
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var zipping by rememberSaveable { mutableStateOf(false) }
     DropdownMenu(open, onClose, shape = RoundedCornerShape(16.dp)) {
         @Composable fun Item(icon: ImageVector, name: String, danger: Boolean = false, act: () -> Unit) = DropdownMenuItem(
             { Text(name, color = if (danger) palette.error else palette.ink) }, { onClose(); act() }, leadingIcon = { Icon(icon, null, Modifier.size(20.dp), tint = if (danger) palette.error else palette.ink) }
@@ -159,8 +160,10 @@ internal fun ChatMenu(desk: Desk, head: Head, open: Boolean, onClose: () -> Unit
         Item(Icons.edit, t("گۆڕینی ناو", "Rename")) { naming = true }
         Item(Icons.pin, if (head.pinned) t("لابردنی هەڵواسین", "Unpin") else t("هەڵواسین", "Pin")) { desk.pin(head.id, !head.pinned) }
         Item(Icons.share, t("هاوبەشکردن", "Share")) { scope.launch { withContext(Dispatchers.IO) { desk.chats.open(head.id) }?.let { share(context, it.markdown(l)) } } }
+        if (head.id == desk.shown.id) Item(Icons.folder, t("فایلەکان وەک ZIP", "Files as ZIP")) { zipping = true }
         Item(Icons.trash, t("سڕینەوە", "Delete"), danger = true) { deleting = true }
     }
+    if (zipping) ZipSheet(desk, desk.shown) { zipping = false }
     if (naming) Ask(t("ناوی چات", "Chat name"), head.title, { naming = false }) { desk.rename(head.id, it) }
     if (deleting) Confirm(t("ئەم چاتە بسڕێتەوە؟", "Delete this chat?"), t("گفتوگۆکە و وێنەکانی بۆ هەمیشە دەسڕێنەوە. فایلەکانی پرۆژە دەمێننەوە.", "The conversation and its pictures are deleted for good. Project files stay."), t("بسڕەوە", "Delete"), true, { deleting = false }) { desk.delete(head.id) }
 }
