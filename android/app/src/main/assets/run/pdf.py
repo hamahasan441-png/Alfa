@@ -40,6 +40,42 @@ def spoken(line):
     return line
 
 
+def flow(content, res, fonts, left, pdf, deep=0):
+    """The operations of a page together with those of the parts that it places on itself. Every part has fonts of its own, so each of these gets a name of its own."""
+    from pypdf import _page
+    from pypdf.generic import ContentStream, NameObject
+    tag = f'/{len(fonts)}'
+    for name, font in _page._create_fonts(_page._get_font_resources(res)).items():
+        fonts[tag + name] = font
+    fonts[tag] = None
+    parts = res.get('/XObject')
+    parts = parts.get_object() if parts is not None else {}
+    open_ = 0
+    for args, op in content:
+        if op == b'Tf' and len(args) > 1:
+            args = [NameObject(tag + args[0]), args[1]]
+        elif op == b'Do' and args and deep < 6 and left[0] > 0:
+            part = parts.get(args[0])
+            part = part.get_object() if part is not None else {}
+            if part.get('/Subtype') == '/Form':
+                left[0] -= 1
+                own = part.get('/Resources')
+                yield [], b'q'
+                yield list(part.get('/Matrix', [1, 0, 0, 1, 0, 0])), b'cm'
+                yield from flow(ContentStream(part, pdf, 'bytes').operations, own.get_object() if own is not None else res, fonts, left, pdf, deep + 1)
+                yield [], b'Q'
+                continue
+        elif op == b'q':
+            open_ += 1
+        elif op == b'Q':
+            if not open_:
+                continue
+            open_ -= 1
+        yield args, op
+    for _ in range(open_):
+        yield [], b'Q'
+
+
 def steps(ops):
     """The operations of a page, with every piece of text followed by exactly one move, which is what the reader under bits needs to know where the next piece begins."""
     from pypdf.generic import ArrayObject
@@ -66,17 +102,27 @@ def steps(ops):
 
 
 def bits(page):
-    """Every piece of text on a page with the place where it stands: (x, end, y, height, text)."""
+    """Every piece of text on a page with the place where it stands: (slant, x, end, y, height, text). The places of slanted text are those on a page turned to it."""
+    import math
     from pypdf import _page
     from pypdf._text_extraction._layout_mode import _fixed_width_page as inner
     from pypdf.generic import ContentStream
-    fonts = _page._create_fonts(_page._get_font_resources(_page._get_page_resources(page)))
+
+    class State(inner.TextStateManager):
+        def text_state_params(self, *args):
+            t = super().text_state_params(*args)
+            t.real = self.effective_transform
+            return t
+    fonts = {}
+    # All of it is gone through first, so that every font is known.
+    ops = list(flow(ContentStream(page['/Contents'].get_object(), page.pdf, 'bytes').operations, _page._get_page_resources(page), fonts, [400], page.pdf))
+    fonts = {n: f for n, f in fonts.items() if f is not None}
     for f in fonts.values():
         for k, v in f.character_map.items():
             if len(v) > 1 and RTL.search(v):
                 f.character_map[k] = v[::-1]
-    state, out = inner.TextStateManager(), []
-    ops = iter(steps(ContentStream(page['/Contents'].get_object(), page.pdf, 'bytes').operations))
+    state, out = State(), []
+    ops = iter(steps(ops))
     for operands, op in ops:
         if op in (b'BT', b'q'):
             out += inner.recurse_to_target_op(ops, state, b'ET' if op == b'BT' else b'Q', fonts, False)[1]
@@ -86,7 +132,43 @@ def bits(page):
             state.add_cm(*operands)
         else:
             state.set_state_param(op, operands)
-    return [(t.tx, t.displaced_tx, t.ty, abs(t.font_height) or 1, t.text) for t in out if t.font.interpretable and t.text]
+
+    def place(t):
+        a, b, c, d, x, y = t.real
+        turn = math.atan2(b, a)
+        slant = round(math.degrees(turn)) % 360
+        if not slant:
+            return 0, t.tx, t.displaced_tx, t.ty, abs(t.font_height) or 1, t.text
+        along, up = x * math.cos(turn) + y * math.sin(turn), y * math.cos(turn) - x * math.sin(turn)
+        return slant, along, along + t.word_tx(t.value) * math.hypot(a, b), up, abs(t.font_size) * math.hypot(c, d) or 1, t.text
+    return [place(t) for t in out if t.font.interpretable and t.text]
+
+
+def rows(bits):
+    """Pieces of one slant as lines."""
+    rows = []
+    for b in sorted(bits, key=lambda b: -b[2]):
+        # What stands a little higher or lower belongs to the same line.
+        if rows and abs(rows[-1][0][2] - b[2]) < 0.45 * min(rows[-1][0][3], b[3]):
+            rows[-1].append(b)
+        else:
+            rows.append([b])
+    lines, last = [], None
+    for row in rows:
+        row.sort(key=lambda b: b[0])
+        text, end = '', None
+        for x, to, y, high, t in row:
+            gap = 0 if end is None else (x - end) / high
+            text += ('  ' if gap > 1.4 else ' ' if gap > 0.16 and text[-1:] != ' ' and t[:1] != ' ' else '') + t
+            end = to if end is None else max(end, to)
+        text = re.sub(r'\s{2,}', '  ', spoken(text).strip())
+        if not text:
+            continue
+        if last is not None and last - row[0][2] > 1.9 * row[0][3]:
+            lines.append('')
+        lines.append(text)
+        last = row[0][2]
+    return '\n'.join(lines)
 
 
 def words(page):
@@ -96,32 +178,15 @@ def words(page):
     except Exception:
         whole = ''
     try:
-        rows = []
-        for b in sorted(bits(page), key=lambda b: -b[2]):
-            # What stands a little higher or lower belongs to the same line.
-            if rows and abs(rows[-1][0][2] - b[2]) < 0.45 * min(rows[-1][0][3], b[3]):
-                rows[-1].append(b)
-            else:
-                rows.append([b])
-        lines, last = [], None
-        for row in rows:
-            row.sort(key=lambda b: b[0])
-            text, end = '', None
-            for x, to, y, high, t in row:
-                gap = 0 if end is None else (x - end) / high
-                text += ('  ' if gap > 1.4 else ' ' if gap > 0.16 and text[-1:] != ' ' and t[:1] != ' ' else '') + t
-                end = to if end is None else max(end, to)
-            text = re.sub(r'\s{2,}', '  ', spoken(text).strip())
-            if not text:
-                continue
-            if last is not None and last - row[0][2] > 1.9 * row[0][3]:
-                lines.append('')
-            lines.append(text)
-            last = row[0][2]
-        text = '\n'.join(lines)
+        slants = {}
+        for slant, *b in bits(page):
+            slants.setdefault(slant, []).append(b)
+        # What is written across the page, such as a watermark, comes after the text and not between its lines.
+        most = sorted(slants.values(), key=lambda bs: -sum(len(b[4].strip()) for b in bs))
+        text = '\n\n'.join(filter(None, map(rows, most)))
     except Exception:
         text = ''
-    # Text inside forms and other parts is only found the plain way.
+    # Where too much is missing, the plain way has found more.
     return text if len(re.sub(r'\s', '', text)) >= 0.7 * len(re.sub(r'\s', '', whole)) else whole
 
 

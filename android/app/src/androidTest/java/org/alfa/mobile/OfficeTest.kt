@@ -121,6 +121,8 @@ class OfficeTest {
         good("make_document", """{"path":"a.pdf","text":"# One\n\n[page]\n\n# Two"}""")
         val o = good("run_code", """{"language":"python","keep":true,"code":"import pypdf\nr = pypdf.PdfReader('a.pdf')\nprint(len(r.pages))\nw = pypdf.PdfWriter()\nw.add_page(r.pages[1])\nw.write('two.pdf')"}""")
         has(o.text, "2")
+        // What a program made is saved only after the person was asked, so the run hands that over as a step of its own.
+        has(o.keep!!().text, "Saved in the project: two.pdf")
         has(reads("two.pdf"), "1 page(s)", "Two")
     }
 }
