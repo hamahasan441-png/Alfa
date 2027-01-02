@@ -65,6 +65,24 @@ class AdaptiveAgentTest {
         }
     }
 
+    @Test fun inferenceRechecksPressureBeforeEveryCallAcrossHelpers() {
+        var limit = 24
+        var sent = 0
+        val brain = LocalBrain("test", Lang.EN, 24, { limit }) { _, _ ->
+            sent++
+            ModelAnswer(ModelAnswer.State.DONE, "ok", 1, 0, 0)
+        }
+        val ask = Request("system", listOf(Note(false, listOf(Part.Text("hi")))), emptyList(), Level.AUTO)
+        val helper = brain.another()
+        repeat(5) { brain.answer(ask, Halt()) {} }
+        limit = 6
+        helper.answer(ask, Halt()) {}
+        limit = 24
+        val blocked = runCatching { brain.answer(ask, Halt()) {} }.exceptionOrNull()
+        assertEquals(Trouble.Kind.LOCAL_LIMIT, (blocked as Trouble).kind)
+        assertEquals(6, sent)
+    }
+
     @Test fun helpersCannotRefillBudgetAfterCooling() {
         val allowance = PhoneAllowance(24)
         allowance.take(24)
@@ -93,7 +111,8 @@ class AdaptiveAgentTest {
     }
 
     @Test fun readBackDistinguishesDeletionEmptyFilesAndUnreadableContent() {
-        val files = Library(folder.newFolder())
+        // Local projects reject empty documents. A repository workspace can hold them.
+        val files = Aside(object : Shelf by Library(folder.newFolder()) { override val strict = false })
         files.put("empty.md", "")
         val changes = listOf(Change("empty.md", "old", ""), Change("gone.md", "old", null))
         assertEquals(mapOf("empty.md" to true, "gone.md" to true), files.readBack(changes, Halt()))
