@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.Role as Kind
 
-internal suspend fun tried(onTrouble: (Trouble?) -> Unit, work: suspend () -> Unit) {
+/** On the main thread: a sheet that draws itself for the first time would miss a change from another one. */
+internal suspend fun tried(onTrouble: (Trouble?) -> Unit, work: suspend () -> Unit) = withContext(Dispatchers.Main) {
     onTrouble(null)
     try { work() } catch (e: CancellationException) { throw e } catch (e: Trouble) { onTrouble(e) } catch (e: Exception) { onTrouble(Trouble(Trouble.Kind.OTHER, e.javaClass.simpleName)) }
 }
@@ -129,7 +130,7 @@ internal fun RepoSheet(desk: Desk, onConnect: () -> Unit, onClose: (Boolean) -> 
                 if (next.size < 100) break
             }
         }
-        loading = false
+        withContext(Dispatchers.Main) { loading = false }
     }
     val scope = rememberCoroutineScope()
     /** One that was named in full, or whose address was pasted. */
