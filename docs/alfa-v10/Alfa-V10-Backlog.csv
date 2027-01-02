@@ -1,0 +1,31 @@
+﻿ID,Priority,Owner,Work item (ckb),Dependencies,Acceptance (ckb),Status,Existing reference,Evidence needed
+V10-01,P0,Android,جێگیریی هەڵبژاردنی ڕیپۆی GitHub,—,٢٠ جار بێ تێپەڕینی کات لەسەر کۆمیتی پشکنراو,Coordinate with PR,PR #188 @ 8c2c381,Commit + test report
+V10-02,P0,QA,پشکنینی گواستنەوەی ZIP و چات,V10-01,داتای ٠٫١٣ و ٠٫١٤، پچڕان و گەڕانەوە,Extend existing,main@0f3a61b,Commit + test report
+V10-03,P0,AI,مانیفێستی ژمارەی پارامەتەر,—,تێستی سنوور، ژمارەی نادیار و کێشی گۆڕدراو,Planned,main@0f3a61b,Commit + test report
+V10-04,P0,Android,دەروازەی ١٤B بۆ هەموو مۆدێلەکان,V10-03,GGUF و LiteRT-LM و Together بێ ڕێگای لاوەکی,Extend existing,main@0f3a61b,Commit + test report
+V10-05,P0,QA,پڕۆفایلی ARM64,V10-04,ڕام، CPU، GPU و دوو سووڕی بارکردن,Needs physical device,main@0f3a61b,Device ID + version + trace
+V10-06,P0,Design,سیستەمی دیزاین و چوار بەش,—,١٣ شاشە، فۆنتی ٢٠٠٪ و RTL,Planned,main@0f3a61b,Commit + test report
+V10-07,P0,Android,پەیوەستکردنی چات و کارەکان,V10-06,ئەرکی CSV تا ڕاپۆرت و Undo,Extend existing,main@0f3a61b,Commit + test report
+V10-08,P0,QA,پێوانەی سەرەتایی فڕەیم,V10-07,تۆماری پشکنراوی ٣ سناریۆ,Needs physical device,main@0f3a61b,Device ID + version + trace
+V10-09,P0,Platform,مۆڵەتی کاتدار و Owner,—,ماتریسی کردار بە پرۆژەی جیاواز,Extend existing,main@0f3a61b,Commit + test report
+V10-10,P0,Platform,وەستاندن و هەڵوەشاندنەوە,V10-09,١٠٠ تێستی پچڕان و سفر کاری نوێ,Planned,main@0f3a61b,Commit + test report
+V10-11,P0,Android,بودجەی هاوبەشی Together,V10-05,بانگی چوار مۆدێل لە سنووری یەک نۆرەدا,Extend existing,main@0f3a61b,Commit + test report
+V10-12,P0,AI,هەڵبژاردنی مۆدێلی پێوانەکراو,V10-05 V10-11,بەراوردی ١٠ ئەرک و هۆکاری بڕیار,Needs physical device,main@0f3a61b,Device ID + version + trace
+V10-13,P0,Platform,بەردەوامبوونی کار بێ دووبارەنووسین,V10-07 V10-10,پچڕانی پێش و دوای نووسین و یەک ئەنجام,Extend existing,main@0f3a61b,Commit + test report
+V10-14,P0,QA,پشکنینی کار لە فڕۆکەدۆخ,V10-10 V10-12,سفر داواکاریی تۆڕ لە Offline,Planned,main@0f3a61b,Commit + test report
+V10-15,P0,Android,چاککردنی خێرایی جووڵە,V10-08 V10-11,پێوەری ١٢٠ Hz لە هەر سناریۆ,Needs physical device,main@0f3a61b,Device ID + version + trace
+V10-16,P1,AI,تێستی یادەوەریی پرۆژە,V10-04 V10-09,٢٠٠ پرسیار و ١٠٠٠ تێستی جیاوازی,Extend existing,main@0f3a61b,Commit + test report
+V10-17,P1,AI,گەڕانی وشە و واتا,V10-16,بەراوردی وردی و کات بە بناغە,Planned,main@0f3a61b,Commit + test report
+V10-18,P1,Platform,پشکنینی ناوەڕۆکی فایل و بەڵگەنامە,V10-13,دەقی گۆڕدراو و پەڕەی بەتاڵ ڕەت بکرێنەوە,Extend existing,main@0f3a61b,Commit + test report
+V10-19,P1,Platform,وۆرکفلۆ و سنووری یاریدەدەر,V10-13 V10-18,بڕینی بازنە و تێستی کاری هاوکات,Extend existing,main@0f3a61b,Commit + test report
+V10-20,P1,Quant,تێستی کاریگەریی بۆشایی داتا,—,بەراوردی داتای پڕکراو و داتای پاک,Coordinate with PR,PR #188 @ 8c2c381,Commit + test report
+V10-21,P1,Quant,بەراوردی ئەنجامی دوو ئینجن,V10-20,هەمان ژمارە لە تۆمار، چارت و ڕاپۆرت,Coordinate with PR,PR #188 @ 8c2c381,Commit + test report
+V10-22,P1,Quant,پشکنینی تێچووی سێ هێندە و درەنگی,V10-21,پشکنینی ماوەی کۆتایی و هەموو هەوڵەکان,Coordinate with PR,PR #188 @ 8c2c381,Commit + test report
+V10-23,P1,Android,چارتی ١٠ هەزار شەم,V10-15 V10-21,تێستی زووم، گۆڕانی قەبارە و دابەزینی Hz,Extend existing,main@0f3a61b,Commit + test report
+V10-24,P1,Platform,دەستگەیشتنی پێوەکراو و SDK,V10-09 V10-10,مۆڵەتی زیادە بەبێ پەسەندکردن ناچالاک بێت,Extend existing,main@0f3a61b,Commit + test report
+V10-25,P1,QA,پشکنینی کوردی و ئینگلیزی,V10-06 V10-18,گۆڕینی زمان و ١٢ بەکارهێنەر,Planned,main@0f3a61b,Commit + test report
+V10-26,P2,Platform,پەرەپێدانی سکێڵ,V10-24 V10-19,پێداچوونەوە و گەڕاندنەوەی وەشان,Extend existing,main@0f3a61b,Commit + test report
+V10-27,P2,AI,دەنگ و بینینی بێ‌تۆڕ,V10-04 V10-14,داتای ساختە، گەرمی و هەڵوەشاندنەوە,Needs physical device,main@0f3a61b,Device ID + version + trace
+V10-28,P2,Android,پەیوەندیی ئامێری ئارەزوومەندانە,V10-09 V10-14,بڕینی پەیوەندی و بەردەوامبوونی لوکاڵ,Planned,main@0f3a61b,Commit + test report
+V10-29,P1,QA,تێستی ٤٠٠ ئەرکی کۆتایی,V10-17 V10-19 V10-22 V10-23 V10-24 V10-25,ڕاپۆرتی پۆل، زمان و مەودای متمانە,Planned,main@0f3a61b,Commit + test report
+V10-30,P0,Release,بڕیاری بڵاوکردنەوەی بناغە,V10-02 V10-14 V10-15 V10-29,واژۆ، تێستی گەڕانەوە و ڕاپۆرتی مەترسی,Planned,main@0f3a61b,Commit + test report
